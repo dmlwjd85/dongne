@@ -7,5 +7,8 @@ import { dangjin } from '../packs/dangjin/index';
 import * as FX from '../ui/fx';
 import { seatColor, esc } from '../ui/text';
 import { CHARACTERS, charById } from '../characters';
+import { AudioMix, arriveLine, buyLine, gradeOf } from '../voice/audio';
 
-(window as unknown as { DN: unknown }).DN = { E, R, botAction, pack: dangjin, FX, seatColor, esc, CHARACTERS, charById };
+const audio = new AudioMix(import.meta.env.BASE_URL, __AUDIO__);
+
+(window as unknown as { DN: unknown }).DN = { E, R, botAction, pack: dangjin, FX, seatColor, esc, CHARACTERS, charById, audio, arriveLine, buyLine, gradeOf };

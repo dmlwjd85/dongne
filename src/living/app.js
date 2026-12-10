@@ -3,7 +3,7 @@
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
 (() => {
 'use strict';
-const { E, R, botAction, pack, FX, seatColor, esc, charById } = window.DN;
+const { E, R, botAction, pack, FX, seatColor, esc, charById, audio, arriveLine, buyLine, gradeOf } = window.DN;
 const GEO = window.GEO;
 const $ = (id) => document.getElementById(id);
 const won = E.won;
@@ -551,10 +551,26 @@ function showArrive(s, tile, seat) {
 function showPurchase(s, plan) {
   const color = colorOf(plan.seat);
   const c = FX.cheerOf(s, plan);
+  const vl = voiceOfPurchase(s, plan);
+  if (vl) c.text = vl.text;
   const card = FX.cardHtml(FX.cardInfo(pack, s, plan.tile), { banner: esc(FX.purchaseBanner(plan, s.players[plan.seat].name)), gold: true, closable: false });
   dock.innerHTML = (faceFix(FX.bubbleHtml(c.char, c.name, c.text, color), CHARS[plan.seat]) + card).replace(/🎉\s*/g, '');
 }
 function hideDock() { dock.innerHTML = ''; }
+
+// ---------------------------------------------------------------- 더빙 음성 (안내원 도착 멘트 · 내 캐릭터 구매 멘트)
+// 4배속에서는 말하지 않는다. 음성 파일이 아직 없으면 조용히 넘어가고 자막만 나온다.
+function voiceOfPurchase(s, plan) {
+  return buyLine(s.players[plan.seat]?.char, gradeOf(plan.how, pack.tiles[plan.tile].kind, plan.level));
+}
+function talk(line) {
+  if (!line || speed >= 4) return Promise.resolve();
+  return audio.say(line.key);
+}
+/** 연출 시간과 음성 중 긴 쪽까지 기다린다 (1배속일 때만 음성을 끝까지 들려준다) */
+function holdWith(ms, voice) {
+  return Promise.all([sleep(ms), speed === 1 ? voice : null]);
+}
 function burst(s, plan) {
   const t = TILES[plan.tile];
   const color = colorOf(plan.seat);
@@ -636,8 +652,9 @@ async function playEvents(prev, next, myGen) {
     await zoomTo(plan.tile);
     showArrive(next, plan.tile, plan.seat);
     renderSide(next);
+    const said = talk(arriveLine(plan.tile));
     if (!FX.holdsFor(next, plan.tile)) {
-      await sleep(D(FX.arriveMs(!(mode === 'direct' && plan.seat === 0))));
+      await holdWith(D(FX.arriveMs(!(mode === 'direct' && plan.seat === 0))), said);
       hideDock(); pulseTile = null; drawMarks(next);
       await zoomOut();
     }
@@ -652,12 +669,13 @@ async function playEvents(prev, next, myGen) {
     const lay = burst(next, plan);
     if (isDeal) lay.classList.add('deal');
     showPurchase(next, plan);
+    const said = talk(voiceOfPurchase(next, plan));
     renderSide(next);
     delta(plan.seat, next.players[plan.seat].cash - prev.players[plan.seat].cash);
     if (plan.level >= 2 && speed < 4 && !reduceMotion()) stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'none' }], { duration: 260, iterations: 2 });
     await syncPieces(next, how);
     layoutPawns(next, true);
-    await sleep(D(Math.max(600, FX.purchaseMs(plan.level) - 900)));
+    await holdWith(D(Math.max(600, FX.purchaseMs(plan.level) - 900)), said);
     lay.remove();
     hideDock();
     await zoomOut();
@@ -853,6 +871,15 @@ $('speedSeg').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   speed = Number(b.dataset.speed); segOn($('speedSeg'), 'speed', speed);
 });
+function soundLabels() {
+  $('voiceBtn').textContent = audio.voiceOn ? '음성 켬' : '음성 끔';
+  $('voiceBtn').classList.toggle('on', audio.voiceOn);
+  $('bgmBtn').textContent = audio.bgmOn ? '음악 켬' : '음악 끔';
+  $('bgmBtn').classList.toggle('on', audio.bgmOn);
+}
+$('voiceBtn').addEventListener('click', () => { audio.toggleVoice(); soundLabels(); });
+$('bgmBtn').addEventListener('click', () => { audio.toggleBgm(); soundLabels(); });
+soundLabels();
 $('scene').addEventListener('change', (e) => {
   const v = e.target.value; e.target.value = '';
   if (v === 'new') newGame(); else if (v) runScene(v);

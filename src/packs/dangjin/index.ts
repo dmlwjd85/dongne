@@ -30,6 +30,7 @@ export const dangjin: RegionPack = {
     { kind: 'land', name: '우강면', price: 8 * MAN, group: 1, intro: '소나무가 우거진 마을로, 한국 첫 신부 김대건 신부가 태어난 곳이에요.' },
     { kind: 'spot', name: '솔뫼성지', price: 20 * MAN, historic: true, intro: '우리나라 첫 천주교 신부인 김대건 신부가 태어난 곳이에요.' },
     { kind: 'land', name: '순성면', price: 10 * MAN, group: 1, intro: '봄이면 매화가 피고, 매실이 많이 나는 마을이에요.' },
+    { kind: 'spot', name: '아미미술관', price: 20 * MAN, intro: '문을 닫은 유동초등학교를 고쳐 만든 미술관으로, 하얀 벽을 담쟁이덩굴이 덮고 있어요.' },
     // 2변
     { kind: 'island', name: '무인도(난지도)' },
     { kind: 'land', name: '면천면', price: 12 * MAN, group: 2, intro: '진달래꽃으로 빚는 전통술 면천두견주로 이름난 마을이에요.' },
@@ -48,6 +49,7 @@ export const dangjin: RegionPack = {
     { kind: 'land', name: '신평면', price: 24 * MAN, group: 4, intro: '삽교호 방조제와 함상공원이 있는 마을이에요.' },
     { kind: 'spot', name: '삽교호', price: 20 * MAN, intro: '1979년 바닷물을 막아 만든 인공 호수로, 퇴역한 군함을 둘러보는 함상공원이 있어요.' },
     { kind: 'land', name: '송악읍', price: 30 * MAN, group: 5, intro: '기지시줄다리기가 열리고, 밤 풍경이 아름다운 서해대교가 있는 곳이에요.' },
+    { kind: 'spot', name: '한진포구', price: 20 * MAN, intro: '바지락이 맛있기로 이름난 송악읍의 작은 포구로, 서해대교가 한눈에 보여요.' },
     // 4변
     { kind: 'travel', name: '여행' },
     { kind: 'spot', name: '필경사', price: 20 * MAN, historic: true, intro: '소설 「상록수」를 쓴 심훈 선생님이 살며 글을 쓴 집이에요.' },
@@ -57,8 +59,9 @@ export const dangjin: RegionPack = {
     { kind: 'tax', name: '세금' },
     { kind: 'chance', name: '찬스' },
     { kind: 'land', name: '당진2동', price: 60 * MAN, group: 6, intro: '채운동·대덕동·행정동 등 여섯 동네가 모인, 세 동 가운데 가장 넓은 동이에요.' },
+    { kind: 'spot', name: '삼선산수목원', price: 20 * MAN, intro: '고대면에 있는 수목원으로, 귀한 식물 77종과 숲 위를 걷는 출렁다리 숲하늘길이 있어요.' },
   ],
-  chanceMoveTo: { 8: 22 },
+  chanceMoveTo: { 8: 23 },
   chance: [
     { id: 1, good: true, title: '왜목마을에서 해돋이를 봤어요!', effect: '출발칸으로 가요(월급 받기).' },
     { id: 2, good: true, title: '장고항 실치축제 대박!', effect: '은행에서 10만 원을 받아요.' },

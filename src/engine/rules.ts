@@ -21,10 +21,10 @@ export const TOLL_RATE = [0.2, 0.6, 1.5, 4] as const;
 export const LEVEL_NAMES = ['땅', '한옥', '아파트', '신도시'] as const;
 export const ERA_NAMES = ['', '조선시대', '근대', '현대'] as const;
 
-/** 바로 승리 조건: 같은 색 묶음 3개 독점(그 안에 신도시가 1곳 이상) 또는 명소 8곳 */
+/** 바로 승리 조건: 같은 색 묶음 3개 독점(그 안에 신도시가 1곳 이상) 또는 명소 12곳 중 9곳 */
 export const WIN_GROUPS = 3;
 export const WIN_GROUPS_NEED_TOP = 1;
-export const WIN_SPOTS = 8;
+export const WIN_SPOTS = 9;
 
 /** 뒤 순서 보너스: 둘째 +15만, 셋째 +30만, 넷째 +45만 (자리 번호 × 15만 원) */
 export const SEAT_BONUS = 15 * MAN;

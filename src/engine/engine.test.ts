@@ -6,9 +6,10 @@ const MAN = 10_000;
 // 칸 번호 (당진편)
 const T = {
   start: 0, daehoji: 1, anguk: 2, jeongmi: 3, chance1: 4, ugang: 5, solmoe: 6, sunseong: 7,
-  island: 8, myeoncheon: 9, eupseong: 10, godae: 11, songsan: 12, janggo: 13, seokmun: 14, waemok: 15,
-  festival: 16, hapdeok: 17, sinri: 18, hapdeokje: 19, chance2: 20, sinpyeong: 21, sapgyo: 22, songak: 23,
-  travel: 24, pilgyeong: 25, dj3: 26, chance3: 27, dj1: 28, tax: 29, chance4: 30, dj2: 31,
+  island: 9, myeoncheon: 10, eupseong: 11, godae: 12, songsan: 13, janggo: 14, seokmun: 15, waemok: 16,
+  festival: 17, hapdeok: 18, sinri: 19, hapdeokje: 20, chance2: 21, sinpyeong: 22, sapgyo: 23, songak: 24,
+  travel: 26, pilgyeong: 27, dj3: 28, chance3: 29, dj1: 30, tax: 31, chance4: 32, dj2: 33,
+  ami: 8, hanjin: 25, samseon: 34,
 };
 
 function game(n = 2, turnLimit = 20): GameState {
@@ -39,16 +40,16 @@ describe('출발과 월급', () => {
   it('시작 돈 200만 원, 출발칸을 지나면 월급 20만 원', () => {
     let s = game();
     expect(s.players[0].cash).toBe(200 * MAN);
-    s = edit(s, (c) => (c.players[0].pos = T.dj2));
-    s = roll(s, [1, 2]); // 31 → 2 (안국사지)
+    s = edit(s, (c) => (c.players[0].pos = T.samseon));
+    s = roll(s, [1, 2]); // 34 → 2 (안국사지)
     expect(s.players[0].pos).toBe(T.anguk);
     expect(s.players[0].cash).toBe(220 * MAN);
     expect(s.players[0].laps).toBe(1);
   });
 
   it('출발칸에 딱 멈춰도 월급', () => {
-    let s = edit(game(), (c) => (c.players[0].pos = T.tax)); // 29
-    s = roll(s, [1, 2]);
+    let s = edit(game(), (c) => (c.players[0].pos = T.tax)); // 31
+    s = roll(s, [1, 3]);
     expect(s.players[0].pos).toBe(T.start);
     expect(s.players[0].cash).toBe(220 * MAN);
   });
@@ -178,7 +179,7 @@ describe('더블과 무인도', () => {
     s = edit(game(), jailed);
     s = roll(s, [2, 2]);
     expect(s.players[0].island).toBe(0);
-    expect(s.players[0].pos).toBe(12);
+    expect(s.players[0].pos).toBe(T.songsan); // 9 → 13
   });
 });
 
@@ -260,9 +261,9 @@ describe('흥정', () => {
     s = edit(game(), (c) => {
       c.owners[T.daehoji] = { owner: 1, level: 0 };
       c.owners[T.godae] = { owner: 1, level: 0 };
-      c.players[0].pos = T.dj2;
+      c.players[0].pos = T.samseon;
     });
-    s = roll(s, [1, 1]); // 31 → 1 대호지면 (더블)
+    s = roll(s, [1, 1]); // 34 → 1 대호지면 (더블)
     s = go(s, 0, { type: 'trade', price: 5 * MAN });
     s = go(s, 1, { type: 'answer', reply: 'reject' });
     expect(s.pending).toMatchObject({ kind: 'roll', actor: 0 });
@@ -303,7 +304,7 @@ describe('축제·세금·여행', () => {
 
   it('여행: 다음 차례에 원하는 칸으로 (5만 원), 출발칸을 지나면 월급', () => {
     let s = edit(game(), (c) => (c.players[0].pos = T.songak));
-    s = roll(s, [0, 1]); // 23 → 24 여행
+    s = roll(s, [0, 2]); // 24 → 26 여행
     expect(s.players[0].travel).toBe(true);
     expect(s.turn).toBe(1);
     s = roll(s, [1, 2]); // 상대 차례
@@ -457,20 +458,20 @@ describe('승리 4가지', () => {
     expect(t.winner).toEqual({ seats: [0], reason: 'monopoly' });
   });
 
-  it('③ 명소 9곳 중 8곳 (7곳으로는 안 끝난다)', () => {
+  it('③ 명소 12곳 중 9곳 (8곳으로는 안 끝난다)', () => {
     let s = edit(game(2), (c) => {
-      for (const t of [T.anguk, T.solmoe, T.eupseong, T.janggo, T.waemok, T.pilgyeong]) c.owners[t] = { owner: 0, level: 0 };
+      for (const t of [T.anguk, T.solmoe, T.ami, T.eupseong, T.janggo, T.waemok, T.hanjin]) c.owners[t] = { owner: 0, level: 0 };
       c.players[0].pos = T.hapdeok;
     });
-    s = roll(s, [0, 1]); // 17 → 18 신리성지: 7번째 명소
+    s = roll(s, [0, 1]); // 18 → 19 신리성지: 8번째 명소
     s = go(s, 0, { type: 'buy', option: 'land' });
     expect(s.winner).toBeNull();
 
     let t = edit(game(2), (c) => {
-      for (const k of [T.anguk, T.solmoe, T.eupseong, T.janggo, T.waemok, T.hapdeokje, T.pilgyeong]) c.owners[k] = { owner: 0, level: 0 };
+      for (const k of [T.anguk, T.solmoe, T.ami, T.eupseong, T.janggo, T.waemok, T.hanjin, T.hapdeokje]) c.owners[k] = { owner: 0, level: 0 };
       c.players[0].pos = T.hapdeok;
     });
-    t = roll(t, [0, 1]); // 8번째 명소
+    t = roll(t, [0, 1]); // 9번째 명소
     t = go(t, 0, { type: 'buy', option: 'land' });
     expect(t.winner).toEqual({ seats: [0], reason: 'spots' });
   });

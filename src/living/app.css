@@ -274,7 +274,7 @@ img.corner.art{position:absolute;max-width:none;border-radius:0;pointer-events:n
 
 /* ---------- 칸: 안 산 칸은 회색 톤만 (튀어나온 모양은 그대로) ---------- */
 /* 안 산 칸 회색: 판 그림을 흑백으로 한 장 더 깔고 안 산 칸 모양으로만 오려 보인다 (색 섞기 없이, 칸이 팔릴 때만 다시 그림) */
-#grayl,#decorl{position:absolute;inset:0;width:2048px;height:2048px;pointer-events:none}
+#grayl{position:absolute;inset:0;width:2048px;height:2048px;pointer-events:none}
 #grayl{filter:grayscale(.95) brightness(.98)}
 
 /* ---------- 지명: 칸 이름표(현판)와 가운데 지도 글씨 ---------- */
@@ -369,10 +369,6 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 #dicefx .dw::after{content:'';position:absolute;left:8%;right:8%;bottom:-14%;height:18%;border-radius:50%;background:radial-gradient(closest-side,rgb(0 0 0 / .5),rgb(0 0 0 / 0));z-index:-1}
 
 /* ---------- 귀퉁이 앞 장식 칸 (판 그림에만 있는 칸: 게임 칸이 아니라 귀퉁이로 가는 길) ---------- */
-#decorl .dk{fill:#ecdcb8;stroke:#b0823f;stroke-width:5;stroke-linejoin:round}
-#decorl .dk2{fill:none;stroke:rgb(176 130 63 / .55);stroke-width:2;stroke-dasharray:6 6;stroke-linejoin:round}
-#decorl .dv{fill:none;stroke:#a0602a;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
-#decorl text{font-family:'Gowun Batang',serif;font-weight:700;font-size:17px;fill:#6e4a1c;text-anchor:middle;dominant-baseline:middle}
 /* ---------- 잠시 멈춤 ---------- */
 #pauseBtn{min-height:34px;padding:4px 12px;font-size:14px}
 #pauseBtn[aria-pressed=true]{background:rgb(201 165 92 / .2);color:var(--gold-hi);border-color:var(--gold)}

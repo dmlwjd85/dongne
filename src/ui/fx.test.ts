@@ -30,7 +30,7 @@ import {
 import { tilePct } from './board';
 
 const MAN = 10_000;
-const T = { start: 0, daehoji: 1, chance1: 4, ugang: 5, solmoe: 6, tax: 29, dj2: 31 };
+const T = { start: 0, daehoji: 1, chance1: 4, ugang: 5, solmoe: 6, tax: 31, dj2: 33 };
 
 function game(n = 2): GameState {
   const seats = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `사람${i + 1}`, bot: false }));
@@ -80,7 +80,7 @@ describe('어떤 연출을 할까 (planFx)', () => {
   });
 
   it('출발·세금 같은 규칙 칸과 찬스 카드가 나온 이동은 확대하지 않는다', () => {
-    const toStart = roll(edit(game(), (c) => (c.players[0].pos = T.tax)), [1, 2]);
+    const toStart = roll(edit(game(), (c) => (c.players[0].pos = T.tax)), [1, 3]);
     expect(planFx(dangjin, toStart, toStart.events)).toBeNull();
     const toChance = roll(game(), [1, 3]);
     expect(toChance.events.some((e) => e.type === 'chance')).toBe(true);

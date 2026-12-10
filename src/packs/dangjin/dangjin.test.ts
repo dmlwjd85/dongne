@@ -4,28 +4,28 @@ import { dangjin } from '.';
 const MAN = 10_000;
 
 describe('당진 지역팩', () => {
-  it('32칸: 모서리 4 + 땅 14 + 명소 9 + 찬스 4 + 세금 1', () => {
+  it('35칸: 모서리 4 + 땅 14 + 명소 12 + 찬스 4 + 세금 1', () => {
     const count = (k: string) => dangjin.tiles.filter((t) => t.kind === k).length;
-    expect(dangjin.tiles).toHaveLength(32);
+    expect(dangjin.tiles).toHaveLength(35);
     expect(count('start') + count('island') + count('festival') + count('travel')).toBe(4);
     expect(count('land')).toBe(14);
-    expect(count('spot')).toBe(9);
+    expect(count('spot')).toBe(12);
     expect(count('chance')).toBe(4);
     expect(count('tax')).toBe(1);
   });
 
-  it('모서리는 0·8·16·24번 칸', () => {
-    expect([0, 8, 16, 24].map((i) => dangjin.tiles[i].kind)).toEqual(['start', 'island', 'festival', 'travel']);
+  it('모서리는 0·9·17·26번 칸 (판 그림 35칸 그대로)', () => {
+    expect([0, 9, 17, 26].map((i) => dangjin.tiles[i].kind)).toEqual(['start', 'island', 'festival', 'travel']);
   });
 
   it('기획안 칸 순서와 땅값 그대로', () => {
     const line = dangjin.tiles.map((t) => (t.kind === 'land' ? `${t.name}(${(t.price ?? 0) / MAN})` : t.name)).join(' · ');
     expect(line).toBe(
       [
-        '출발 · 대호지면(5) · 안국사지 · 정미면(6) · 찬스 · 우강면(8) · 솔뫼성지 · 순성면(10)',
+        '출발 · 대호지면(5) · 안국사지 · 정미면(6) · 찬스 · 우강면(8) · 솔뫼성지 · 순성면(10) · 아미미술관',
         '무인도(난지도) · 면천면(12) · 면천읍성 · 고대면(14) · 송산면(16) · 장고항 · 석문면(18) · 왜목마을',
-        '축제(기지시줄다리기) · 합덕읍(22) · 신리성지 · 합덕제 · 찬스 · 신평면(24) · 삽교호 · 송악읍(30)',
-        '여행 · 필경사 · 당진3동(32) · 찬스 · 당진1동(45) · 세금 · 찬스 · 당진2동(60)',
+        '축제(기지시줄다리기) · 합덕읍(22) · 신리성지 · 합덕제 · 찬스 · 신평면(24) · 삽교호 · 송악읍(30) · 한진포구',
+        '여행 · 필경사 · 당진3동(32) · 찬스 · 당진1동(45) · 세금 · 찬스 · 당진2동(60) · 삼선산수목원',
       ].join(' · '),
     );
   });
@@ -43,9 +43,9 @@ describe('당진 지역팩', () => {
     ]);
   });
 
-  it('명소 9곳은 모두 20만 원', () => {
+  it('명소 12곳은 모두 20만 원', () => {
     const spots = dangjin.tiles.filter((t) => t.kind === 'spot');
-    expect(spots.map((t) => t.name).sort()).toEqual(['왜목마을', '장고항', '솔뫼성지', '합덕제', '면천읍성', '삽교호', '필경사', '신리성지', '안국사지'].sort());
+    expect(spots.map((t) => t.name).sort()).toEqual(['왜목마을', '장고항', '솔뫼성지', '합덕제', '면천읍성', '삽교호', '필경사', '신리성지', '안국사지', '아미미술관', '한진포구', '삼선산수목원'].sort());
     expect(spots.every((t) => t.price === 20 * MAN)).toBe(true);
   });
 

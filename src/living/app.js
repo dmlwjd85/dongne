@@ -22,7 +22,9 @@ const TILES = GEO.tiles.map((t) => {
   const v = [(bl[0] - tl[0] + br[0] - tr[0]) / 2, (bl[1] - tl[1] + br[1] - tr[1]) / 2]; // 칸 세로(판 y축, 앞쪽 +)
   return { c: t.c, q: t.q, u, v, w: Math.hypot(u[0], u[1]), d: Math.hypot(v[0], v[1]), ang: Math.atan2(u[1], u[0]) };
 });
-const N = TILES.length; // 32
+const N = TILES.length; // 35
+const kindAt = (k) => pack.tiles.findIndex((t) => t.kind === k);
+const I_START = 0, I_ISLAND = kindAt('island'), I_FEST = kindAt('festival'), I_TRAVEL = kindAt('travel');
 const quadPts = (i, grow = 0) => {
   const t = TILES[i];
   return t.q.map(([x, y]) => {
@@ -286,7 +288,7 @@ function dust(i, n, dur) {
   });
   setTimeout(() => d.remove(), dur + 60);
 }
-const CORNER_TILES = new Set([0, 8, 16, 24]);
+const CORNER_TILES = new Set([I_START, I_ISLAND, I_FEST, I_TRAVEL]);
 function drawMarks(s, pulse = null) {
   // 아직 아무도 안 산 칸은 튀어나온 모양 그대로 두고 색만 회색 톤으로 (산 칸은 원래 색)
   let g = '';
@@ -311,8 +313,8 @@ function drawMarks(s, pulse = null) {
 
 // ---------------------------------------------------------------- 지명: 칸 이름표(현판)와 가운데 당진 지도 지명
 // 이름표는 말·건물 그림 아래 층(#nms)에 있어 말이나 그림을 가리지 않는다. 글자 크기는 화면에서 늘 읽히는 크기(PC 12.5px·휴대폰 9.5px 이상)로 맞춘다.
-const TILE_NAME = { 16: '기지시줄다리기' };
-const MAP_NAME = { 0: '당진시청', 8: '난지도', 16: '기지시' };
+const TILE_NAME = { [I_FEST]: '기지시줄다리기' };
+const MAP_NAME = { [I_START]: '당진시청', [I_ISLAND]: '난지도', [I_FEST]: '기지시' };
 const nmEls = [];
 const nameLen = (t) => [...t].reduce((a, c) => a + (/[()·]/.test(c) ? 0.5 : c === ' ' ? 0.4 : 1), 0);
 function splitName(t) {
@@ -379,22 +381,22 @@ function layoutNames() {
     h += `<div class="mn" style="left:${(best.x + w / 2).toFixed(1)}px;top:${(best.y + hgt / 2).toFixed(1)}px;font-size:${mf.toFixed(1)}px">${esc(label)}</div>`;
   }
   // 모서리 칸 현판: 그림이 칸을 거의 다 채워서 칸 바깥 장식 테두리 쪽으로 비킨다(글자는 줄과 나란히).
-  // 8번(무인도)은 위·오른쪽 바깥이 화면 밖으로 잘리고 왼쪽은 옆 칸과 겹쳐서, 칸 아래 나무 테두리(물가 쪽) 위에 둔다.
+  // 무인도 칸은 위·오른쪽 바깥이 화면 밖으로 잘리고 왼쪽은 옆 칸과 겹쳐서, 칸 아래 나무 테두리(물가 쪽) 위에 둔다.
   for (const n of nameEls) {
     const i = n.i, t = TILES[i], q = t.q;
     const ul = Math.hypot(t.u[0], t.u[1]), vl = Math.hypot(t.v[0], t.v[1]);
     const U = [t.u[0] / ul, t.u[1] / ul], V = [t.v[0] / vl, t.v[1] / vl];
     let lines = n.lines, fs = n.fs;
     n.ang = Math.atan2(t.u[1], t.u[0]);
-    if (i === 0 || i === 24 || i === 16) {
-      const [dx, dy] = i === 16 ? [-U[0], -U[1]] : V;
+    if (i === I_START || i === I_TRAVEL || i === I_FEST) {
+      const [dx, dy] = i === I_FEST ? [-U[0], -U[1]] : V;
       const hh = fs * (1.12 * lines.length + 0.3), ww = nameLen(n.label) * fs + fs * 0.9;
       const cr = Math.cos(n.ang), sr = Math.sin(n.ang);
       const ext = (Math.abs(dx * cr + dy * sr) * ww + Math.abs(-dx * sr + dy * cr) * hh) / 2;
       const far = Math.max(...q.map((p) => (p[0] - t.c[0]) * dx + (p[1] - t.c[1]) * dy));
       n.cx = t.c[0] + dx * (far + ext + fs * 0.15);
       n.cy = t.c[1] + dy * (far + ext + fs * 0.15);
-    } else if (i === 8) {
+    } else if (i === I_ISLAND) {
       lines = ['무인도(난지도)'];
       fs = n.fs * 0.62;
       const far = Math.max(...q.map((p) => (p[0] - t.c[0]) * V[0] + (p[1] - t.c[1]) * V[1]));
@@ -402,7 +404,7 @@ function layoutNames() {
       n.cx = t.c[0] + V[0] * d + U[0] * fs * 0.35;
       n.cy = t.c[1] + V[1] * d + U[1] * fs * 0.35;
     }
-    h += `<div class="nm${CORNER_TILES.has(i) ? ' cor' : ''}" data-i="${i}" style="left:${n.cx.toFixed(1)}px;top:${n.cy.toFixed(1)}px;z-index:${i === 8 ? Math.round(backY(i)) + 1 : 5};font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${(n.ang * 180 / Math.PI).toFixed(2)}deg)">${lines.map(esc).join('<br>')}</div>`;
+    h += `<div class="nm${CORNER_TILES.has(i) ? ' cor' : ''}" data-i="${i}" style="left:${n.cx.toFixed(1)}px;top:${n.cy.toFixed(1)}px;z-index:${i === I_ISLAND ? Math.round(backY(i)) + 1 : 5};font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${(n.ang * 180 / Math.PI).toFixed(2)}deg)">${lines.map(esc).join('<br>')}</div>`;
   }
   nms.innerHTML = h;
   nms.querySelectorAll('.nm').forEach((el) => { nmEls[Number(el.dataset.i)] = el; });
@@ -503,27 +505,14 @@ async function movePawn(s, k, from, to, opt = {}) {
   let cur = view.pawnXY[k] ?? quadPos(from, q, isBuilt(s, from));
   // 한 칸씩 콩콩: 칸마다 뛰어올랐다 내려앉고 아주 잠깐 멈춘다 (주사위 수만큼 세어 볼 수 있게)
   const per = opt.jump ? D(700) : D(Math.max(240, 340 - steps.length * 8));
-  let prevTile = from;
   for (const st of steps) {
     const target = quadPos(st, q, isBuilt(s, st));
     const a = cur;
     const H = opt.jump ? 140 : 30;
-    const via = opt.jump ? null : decorBetween(prevTile, st);
-    if (via) {
-      // 귀퉁이 앞 '가는 길'을 밟고 지나 귀퉁이로 (한 칸으로 센다)
-      const w = decorPos(via, q);
-      const l1 = Math.hypot(w[0] - a[0], w[1] - a[1]), l2 = Math.hypot(target[0] - w[0], target[1] - w[1]), f = l1 / ((l1 + l2) || 1);
-      await animFrames(per * 1.5, (u) => {
-        const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-        const p = e < f ? [lerp(a[0], w[0], e / f), lerp(a[1], w[1], e / f)] : [lerp(w[0], target[0], (e - f) / (1 - f)), lerp(w[1], target[1], (e - f) / (1 - f))];
-        const hop = e < f ? 4 * H * (e / f) * (1 - e / f) : 4 * H * ((e - f) / (1 - f)) * (1 - (e - f) / (1 - f));
-        setPawn(k, p[0], p[1], hop);
-      });
-    } else await animFrames(per, (u) => {
+    await animFrames(per, (u) => {
       const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       setPawn(k, lerp(a[0], target[0], e), lerp(a[1], target[1], e), 4 * H * u * (1 - u));
     });
-    prevTile = st;
     cur = target;
     view.pos[k] = st;
     if (!opt.jump) await sleep(D(45));
@@ -782,46 +771,8 @@ function syncAmbient(s) {
 }
 
 // ---------------------------------------------------------------- 네 귀퉁이 칸 (그림이 들어오기 전까지 금선 문양)
-const CORNERS = { 0: ['출발', '월급 받는 곳'], 8: ['무인도', '난지도'], 16: ['축제', '기지시줄다리기'], 24: ['여행', '서해대교'] };
+const CORNERS = { [I_START]: ['출발', '월급 받는 곳'], [I_ISLAND]: ['무인도', '난지도'], [I_FEST]: ['축제', '기지시줄다리기'], [I_TRAVEL]: ['여행', '서해대교'] };
 const cornerEls = new Map();
-// 판 그림에는 귀퉁이(출발·무인도·여행) 앞에 칸이 하나씩 더 그려져 있다(GEO.decor). 게임 칸이 아니라서
-// 말이 그 위를 건너뛰는 것처럼 보였다 → 그 자리를 '귀퉁이로 가는 길' 판으로 덮고, 말은 그 길을 지나 귀퉁이로 간다.
-const DECOR = (GEO.decor || []).map((d) => {
-  const [tl, tr, br, bl] = d.q;
-  const u = [(tr[0] - tl[0] + br[0] - bl[0]) / 2, (tr[1] - tl[1] + br[1] - bl[1]) / 2];
-  const v = [(bl[0] - tl[0] + br[0] - tr[0]) / 2, (bl[1] - tl[1] + br[1] - tr[1]) / 2];
-  // 가장 가까운 두 칸 = 앞 칸과 귀퉁이
-  const near = TILES.map((t, i) => [Math.hypot(t.c[0] - d.c[0], t.c[1] - d.c[1]), i]).sort((a, b) => a[0] - b[0]).slice(0, 2).map((x) => x[1]);
-  const corner = near.find((i) => CORNER_TILES.has(i)), before = near.find((i) => !CORNER_TILES.has(i));
-  return { c: d.c, q: d.q, u, v, corner, before };
-});
-const DECOR_NAME = { 0: '출발', 8: '무인도', 16: '축제', 24: '여행' };
-function decorBetween(a, b) {
-  return DECOR.find((d) => (d.before === a && d.corner === b) || (d.before === b && d.corner === a)) || null;
-}
-function decorPos(d, q) {
-  const [sx, sy] = QS[q];
-  return [d.c[0] + sx * 0.3 * d.u[0] + sy * 0.27 * d.v[0], d.c[1] + sx * 0.3 * d.u[1] + sy * 0.27 * d.v[1]];
-}
-function makeDecor() {
-  let h = '';
-  for (const d of DECOR) {
-    if (d.corner === undefined || d.before === undefined) continue;
-    const pts = (grow) => d.q.map(([x, y]) => { const dx = x - d.c[0], dy = y - d.c[1], l = Math.hypot(dx, dy) || 1; return `${(x + dx / l * grow).toFixed(1)},${(y + dy / l * grow).toFixed(1)}`; }).join(' ');
-    const a = TILES[d.before].c, b = TILES[d.corner].c;
-    const dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / dl, dy = (b[1] - a[1]) / dl;
-    const px = -dy, py = dx, z = 12;
-    let chev = '';
-    for (const k of [-1, 0, 1]) {
-      const cx = d.c[0] + dx * k * 16, cy = d.c[1] + dy * k * 16 - 17;
-      chev += `<polyline class="dv" points="${(cx - dx * z + px * z).toFixed(1)},${(cy - dy * z + py * z).toFixed(1)} ${cx.toFixed(1)},${cy.toFixed(1)} ${(cx - dx * z - px * z).toFixed(1)},${(cy - dy * z - py * z).toFixed(1)}"/>`;
-    }
-    const ang = Math.atan2(d.u[1], d.u[0]) * 180 / Math.PI;
-    h += `<polygon class="dk" points="${pts(4)}"/><polygon class="dk2" points="${pts(-9)}"/>${chev}
-      <text x="${d.c[0].toFixed(1)}" y="${(d.c[1] + 28).toFixed(1)}" transform="rotate(${ang.toFixed(1)} ${d.c[0].toFixed(1)} ${(d.c[1] + 28).toFixed(1)})">${esc(DECOR_NAME[d.corner] ?? '')}</text>`;
-  }
-  $('decorl').innerHTML = h;
-}
 function makeCorners() {
   for (const [k, [name, sub]] of Object.entries(CORNERS)) {
     const i = Number(k), t = TILES[i];
@@ -1480,54 +1431,54 @@ async function runScene(name) {
   $('act').innerHTML = '<p class="muted">장면 보기 중… (메뉴에서 새 게임을 고르면 다시 시작해요)</p>';
   if (name === 'build') {
     caption('<em>①</em> 주인 없는 땅은 칸 바닥에 그림이 평면으로 찍혀 있어요');
-    await zoomTo(11); await pause(1600); await zoomOut();
+    await zoomTo(12); await pause(1600); await zoomOut();
     caption('<em>②</em> 땅을 사면 그 그림이 칸 앞쪽 바닥선을 축으로 일어서요');
-    await rollTo(0, 8, [1, 2]); if (my !== gen) return;
-    await go(0, { kind: 'buy', tile: 11 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
+    await rollTo(0, 9, [1, 2]); if (my !== gen) return;
+    await go(0, { kind: 'buy', tile: 12 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
     const steps = ['<em>③</em> 조선시대: 한옥', '<em>④</em> 근대: 아파트', '<em>⑤</em> 현대: 신도시'];
     for (let k = 0; k < 3; k += 1) {
       caption(steps[k]); await pause(500);
       S.players[0].laps = Math.max(1, S.players[0].laps);
-      await go(0, { kind: 'build', tile: 11 }, { type: 'build', yes: true }); if (my !== gen) return;
+      await go(0, { kind: 'build', tile: 12 }, { type: 'build', yes: true }); if (my !== gen) return;
       await pause(500);
     }
     caption('끝! 메뉴에서 다른 장면이나 새 게임을 골라요', 4000);
   } else if (name === 'spot') {
     caption('<em>①</em> 명소 장고항을 사면 칸의 등대 그림이 일어서요');
-    await rollTo(0, 8, [2, 3]); if (my !== gen) return;
-    await go(0, { kind: 'buy', tile: 13 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
+    await rollTo(0, 9, [2, 3]); if (my !== gen) return;
+    await go(0, { kind: 'buy', tile: 14 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
     caption('<em>②</em> 명소를 2곳 가지면 명소 표시가 한 칸 늘어요 (통행료 = 명소 수 × 5만 원)');
     await pause(400);
-    await rollTo(0, 13, [1, 1]); if (my !== gen) return;
+    await rollTo(0, 14, [1, 1]); if (my !== gen) return;
     S.again = false;
-    await go(0, { kind: 'buy', tile: 15 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
+    await go(0, { kind: 'buy', tile: 16 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
     caption('<em>③</em> 3곳이면 명소 표시가 세 칸까지 차요');
     await pause(400);
-    await rollTo(0, 7, [1, 2]); if (my !== gen) return;
-    await go(0, { kind: 'buy', tile: 10 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
-    await zoomTo(13);
+    await rollTo(0, 8, [1, 2]); if (my !== gen) return;
+    await go(0, { kind: 'buy', tile: 11 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
+    await zoomTo(14);
     caption('명소마다 그 칸에 그려져 있던 그림이 그대로 일어서요', 5000);
   } else if (name === 'corner') {
     caption('<em>①</em> 귀퉁이 칸 축제에 도착하면 지도의 기지시 줄다리기 자리가 먼저 빛나요');
-    await rollTo(0, 13, [1, 2]); if (my !== gen) return;
+    await rollTo(0, 14, [1, 2]); if (my !== gen) return;
     await pause(800);
   } else if (name === 'ring9' || name === 'ring17') {
-    // 검수용: 둥근 빛 하이라이트 구역(면천면 9, 합덕읍 17)에 도착
-    if (name === 'ring9') await rollTo(0, 5, [2, 2]); else await rollTo(0, 13, [2, 2]);
+    // 검수용: 둥근 빛 하이라이트 구역(면천면 10, 합덕읍 18)에 도착
+    if (name === 'ring9') await rollTo(0, 6, [2, 2]); else await rollTo(0, 14, [2, 2]);
     if (my !== gen) return;
   } else if (name === 'four') {
     // 고대면에 한옥을 미리 지어 두고 네 명이 차례로 들어온다
-    S.owners[11] = { owner: 0, level: 1 };
-    await syncPieces(S, { 11: 'rise' });
+    S.owners[12] = { owner: 0, level: 1 };
+    await syncPieces(S, { 12: 'rise' });
     caption('<em>①</em> 네 명이 한 칸에 서도 칸을 4분면으로 나눠 겹치지 않아요');
-    await zoomTo(11);
+    await zoomTo(12);
     for (const k of [0, 1, 2, 3]) {
-      await rollTo(k, 8, [1, 2]); if (my !== gen) return;
+      await rollTo(k, 9, [1, 2]); if (my !== gen) return;
       while (S.pending && S.pending.actor === k && S.pending.kind !== 'roll') {
         const a = S.pending.kind === 'tradeOffer' ? { type: 'noTrade' } : botAction(S, k);
         await apply(k, a, my); if (my !== gen) return;
       }
-      await zoomTo(11);
+      await zoomTo(12);
       await pause(300);
     }
     caption('<em>②</em> 건물이 선 칸에서도 네 명이 각자 자기 분면에서 건물을 비켜 서요', 6000);
@@ -1589,7 +1540,6 @@ window.__dn = { pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, 
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
   ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); syncAmbient(S); } };
 makeCorners();
-makeDecor();
 layoutNames();
 setTimeout(layoutNames, 600);
 { // 판 바탕 그림이 다 받아진 뒤에 판을 보인다 (작은 조각 그림만 먼저 떠 보이지 않게)

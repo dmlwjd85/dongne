@@ -65,100 +65,112 @@
       "text": "순성면 도착! 봄이면 매화가 활짝 피어요."
     },
     "arrive-8": {
+      "tag": "[cheerful]",
+      "text": "아미미술관이에요! 담쟁이 덮인 학교 미술관!"
+    },
+    "arrive-9": {
       "tag": "[playful]",
       "text": "앗, 무인도 난지도예요! 잠깐 쉬어 가요~"
     },
-    "arrive-9": {
+    "arrive-10": {
       "tag": "[cheerful]",
       "text": "면천면이에요! 진달래로 빚는 두견주로 유명하죠."
     },
-    "arrive-10": {
+    "arrive-11": {
       "tag": "[cheerful]",
       "text": "면천읍성이에요! 세종 때 쌓은 튼튼한 성이랍니다."
     },
-    "arrive-11": {
+    "arrive-12": {
       "tag": "[cheerful]",
       "text": "고대면 도착! 체험과 낭만이 가득한 마을이에요."
     },
-    "arrive-12": {
+    "arrive-13": {
       "tag": "[cheerful]",
       "text": "송산면이에요! 바다와 철강 단지가 함께 있어요."
     },
-    "arrive-13": {
+    "arrive-14": {
       "tag": "[cheerful]",
       "text": "장고항이에요! 봄이면 실치 축제가 열려요."
     },
-    "arrive-14": {
+    "arrive-15": {
       "tag": "[cheerful]",
       "text": "석문면 도착! 해돋이도 해넘이도 아름다워요."
     },
-    "arrive-15": {
+    "arrive-16": {
       "tag": "[excited]",
       "text": "왜목마을이에요! 일출과 일몰을 한곳에서 봐요."
     },
-    "arrive-16": {
+    "arrive-17": {
       "tag": "[excited]",
       "text": "기지시줄다리기 축제! 영차, 영차!"
     },
-    "arrive-17": {
+    "arrive-18": {
       "tag": "[cheerful]",
       "text": "합덕읍이에요! 오래된 합덕성당이 있어요."
     },
-    "arrive-18": {
+    "arrive-19": {
       "tag": "[cheerful]",
       "text": "신리성지예요! 다블뤼 주교가 머문 집이 남아 있어요."
     },
-    "arrive-19": {
+    "arrive-20": {
       "tag": "[cheerful]",
       "text": "합덕제예요! 연꽃 피는 아주 오래된 둑이랍니다."
     },
-    "arrive-20": {
+    "arrive-21": {
       "tag": "[excited]",
       "text": "찬스! 행운이 함께하길 바라요~"
     },
-    "arrive-21": {
+    "arrive-22": {
       "tag": "[cheerful]",
       "text": "신평면 도착! 삽교호 방조제가 보이네요."
     },
-    "arrive-22": {
+    "arrive-23": {
       "tag": "[cheerful]",
       "text": "삽교호예요! 군함을 둘러보는 함상공원이 있어요."
     },
-    "arrive-23": {
+    "arrive-24": {
       "tag": "[cheerful]",
       "text": "송악읍이에요! 서해대교 밤 풍경이 멋지답니다."
     },
-    "arrive-24": {
+    "arrive-25": {
+      "tag": "[cheerful]",
+      "text": "한진포구 도착! 서해대교가 한눈에 보여요."
+    },
+    "arrive-26": {
       "tag": "[excited]",
       "text": "여행 칸이에요! 가고 싶은 곳을 골라 보세요."
     },
-    "arrive-25": {
+    "arrive-27": {
       "tag": "[cheerful]",
       "text": "필경사예요! 심훈 선생님이 상록수를 쓰신 집이에요."
     },
-    "arrive-26": {
+    "arrive-28": {
       "tag": "[cheerful]",
       "text": "당진3동 도착! 세 동네가 모인 시내랍니다."
     },
-    "arrive-27": {
+    "arrive-29": {
       "tag": "[excited]",
       "text": "찬스 카드를 뽑아 볼까요?"
     },
-    "arrive-28": {
+    "arrive-30": {
       "tag": "[cheerful]",
       "text": "당진1동이에요! 당진시청이 여기 있어요."
     },
-    "arrive-29": {
+    "arrive-31": {
       "tag": "[cheerful]",
       "text": "세금 칸이에요. 모인 세금은 축제 칸에서 돌아와요!"
     },
-    "arrive-30": {
+    "arrive-32": {
       "tag": "[excited]",
       "text": "또 찬스! 두근두근하네요~"
     },
-    "arrive-31": {
+    "arrive-33": {
       "tag": "[cheerful]",
       "text": "당진2동 도착! 세 동 가운데 가장 넓은 동이에요."
+    },
+    "arrive-34": {
+      "tag": "[cheerful]",
+      "text": "삼선산수목원! 숲 위 출렁다리 건너 볼까요?"
     },
     "finale": {
       "tag": "[excited]",

@@ -38,7 +38,7 @@ export interface RegionPack {
   name: string;
   /** 별명 */
   nickname?: string;
-  /** 32칸, 출발에서 시계 반대 방향 순서 */
+  /** 판 칸 전체(당진편 35칸), 출발에서 시계 반대 방향 순서 */
   tiles: PackTile[];
   groups: PackGroup[];
   /** 찬스 카드 16장 문구 (효과 번호는 엔진의 1~16번과 같다) */

@@ -10,9 +10,9 @@ import type { Action, GameState, Level } from './types';
 
 const MAN = 10_000;
 const T = {
-  start: 0, daehoji: 1, anguk: 2, jeongmi: 3, ugang: 5, solmoe: 6, sunseong: 7, island: 8, myeoncheon: 9, eupseong: 10, godae: 11,
-  songsan: 12, janggo: 13, seokmun: 14, waemok: 15, hapdeok: 17, sinri: 18, hapdeokje: 19, sinpyeong: 21, sapgyo: 22, songak: 23,
-  pilgyeong: 25, dj3: 26, dj1: 28, dj2: 31,
+  start: 0, daehoji: 1, anguk: 2, jeongmi: 3, ugang: 5, solmoe: 6, sunseong: 7, island: 9, myeoncheon: 10, eupseong: 11, godae: 12,
+  songsan: 13, janggo: 14, seokmun: 15, waemok: 16, hapdeok: 18, sinri: 19, hapdeokje: 20, sinpyeong: 22, sapgyo: 23, songak: 24,
+  pilgyeong: 27, dj3: 28, dj1: 30, dj2: 33, ami: 8, hanjin: 25, samseon: 34,
 };
 
 function game(n: number, human = true): GameState {
@@ -97,12 +97,12 @@ describe('막판 대축제 (마지막 3턴)', () => {
   });
   it('바로 승리 진행도', () => {
     const c = edit(game(2), (x) => { x.owners[T.anguk] = { owner: 0, level: 0 }; x.owners[T.ugang] = { owner: 0, level: 0 }; x.owners[T.sunseong] = { owner: 0, level: 3 }; });
-    expect(winProgress(c, 0)).toEqual({ spots: 1, spotsNeed: 8, groups: 1, groupsNeed: 3, top: true });
+    expect(winProgress(c, 0)).toEqual({ spots: 1, spotsNeed: 9, groups: 1, groupsNeed: 3, top: true });
   });
 });
 
 describe('월급날 증축', () => {
-  const lap = (s: GameState) => roll(edit(s, (c) => (c.players[0].pos = T.dj2)), [1, 2]); // 31 → 2, 출발칸 통과
+  const lap = (s: GameState) => roll(edit(s, (c) => (c.players[0].pos = T.samseon)), [1, 2]); // 34 → 2, 출발칸 통과
   it('사람: 낮은 단계 땅 한 곳을 반값에 올릴지 묻는다', () => {
     const base = edit(game(2), (c) => {
       c.owners[T.ugang] = { owner: 0, level: 0 };
@@ -240,15 +240,15 @@ describe('소수 없애기', () => {
   });
 });
 
-describe('명소 8곳', () => {
-  it('승리 이유 글에 8곳이 들어간다', () => {
+describe('명소 12곳 중 9곳', () => {
+  it('승리 이유 글에 9곳이 들어간다', () => {
     let s = edit(game(2), (c) => {
-      for (const k of [T.anguk, T.solmoe, T.eupseong, T.janggo, T.waemok, T.hapdeokje, T.pilgyeong]) c.owners[k] = { owner: 0, level: 0 };
+      for (const k of [T.anguk, T.solmoe, T.ami, T.eupseong, T.janggo, T.waemok, T.hanjin, T.hapdeokje]) c.owners[k] = { owner: 0, level: 0 };
       c.players[0].pos = T.hapdeok;
     });
     s = roll(s, [0, 1]);
     s = go(s, 0, { type: 'buy', option: 'land' });
-    expect(s.log.join(' ')).toContain('명소 8곳 보유');
-    expect(R.WIN_SPOTS).toBe(8);
+    expect(s.log.join(' ')).toContain('명소 9곳 보유');
+    expect(R.WIN_SPOTS).toBe(9);
   });
 });

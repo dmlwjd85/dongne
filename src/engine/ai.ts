@@ -99,7 +99,7 @@ function baseAction(s: GameState, seat: number, level: BotLevel): Action {
       const value = tileValue(s, pend.tile);
       const t = tileOf(s, pend.tile);
       const score = wantScore(s, seat, pend.tile);
-      // 같은 색을 채우거나 명소 8곳에 가까워질 때만 (어려움은 더 적극적으로)
+      // 같은 색을 채우거나 명소 독점에 가까워질 때만 (어려움은 더 적극적으로)
       const useful = (t.kind === 'land' && score >= (level === 3 ? 2 : 2.5)) || (t.kind === 'spot' && spotCount(s, seat) >= (level === 3 ? 2 : 3));
       const offer = Math.round((value * 1.2) / 10_000) * 10_000;
       if (useful && cash - offer >= keep) return { type: 'trade', price: Math.max(offer, value) };

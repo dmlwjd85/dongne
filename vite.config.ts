@@ -13,6 +13,17 @@ function publicFiles(dir = 'public'): string[] {
   });
 }
 
+/** 넣어 둔 음성·음악 파일 (public/voice, public/bgm). 게임은 이 목록에 있는 것만 불러서 없는 파일 404가 안 난다 */
+function audioFiles(): string[] {
+  return ['voice', 'bgm'].flatMap((d) => {
+    try {
+      return readdirSync(join('public', d)).filter((f) => f.endsWith('.mp3')).map((f) => `${d}/${f}`);
+    } catch {
+      return [];
+    }
+  });
+}
+
 /**
  * 서비스 워커(sw.js)를 빌드할 때마다 새 버전 번호로 만든다.
  * 버전이 바뀌면 브라우저가 새 버전을 받아 두고, 홈 화면의 업데이트 버튼으로 바꾼다.
@@ -22,7 +33,7 @@ function serviceWorker(): Plugin {
     name: 'dongne-sw',
     apply: 'build',
     generateBundle(_opts, bundle) {
-      const files = ['./', ...Object.keys(bundle).filter((f) => !f.endsWith('.map')), ...publicFiles()];
+      const files = ['./', ...Object.keys(bundle).filter((f) => !f.endsWith('.map')), ...publicFiles().filter((f) => !/^(voice|bgm)\//.test(f))]; // 음성·음악은 처음 들을 때 받아 둔다
       const source = `// 빌드할 때 vite.config.ts가 만든 파일입니다. 손으로 고치지 마세요.
 const VERSION = ${JSON.stringify(BUILD)};
 const CACHE = 'dongne-' + VERSION;
@@ -63,7 +74,7 @@ self.addEventListener('fetch', (e) => {
 
 export default defineConfig({
   base: '/dongne/',
-  define: { __BUILD__: JSON.stringify(BUILD) },
+  define: { __BUILD__: JSON.stringify(BUILD), __AUDIO__: JSON.stringify(audioFiles()) },
   plugins: [serviceWorker()],
   server: { port: 5181 },
   preview: { port: 4181 },

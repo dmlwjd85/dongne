@@ -1,0 +1,103 @@
+{
+  "_설명": "더빙 대본. 이 파일이 원본이다. scripts/make-voices.mjs 가 이 글로 일레븐랩스 음성을 만들어 public/voice/<이름>.mp3 로 저장하고, 게임은 같은 글을 자막(말풍선)으로 띄운다. tag는 eleven_v3 말투 지시(소리로 읽히지 않음).",
+  "model": "eleven_v3",
+  "voices": {
+    "guide": { "id": "", "direction": "밝고 명랑한 20대 시티투어 안내원. 또랑또랑하고 신나게, 5초 안에." },
+    "sejong": { "id": "", "direction": "인자하지만 위엄 있는 임금. 여유 있고 자신만만하게." },
+    "sunsin": { "id": "", "direction": "굵고 단단한 장수. 짧고 힘차게, 결의에 찬 말투." },
+    "yeongsil": { "id": "", "direction": "호기심 많은 발명가. 들뜨고 재치 있게." },
+    "heojun": { "id": "", "direction": "따뜻하고 차분한 의원. 부드럽지만 자신 있게." },
+    "jeongho": { "id": "", "direction": "씩씩한 지도꾼. 활기차고 당당하게." },
+    "kimgu": { "id": "", "direction": "곧고 따뜻한 지도자. 진중하지만 힘 있게." }
+  },
+  "guide": {
+    "arrive-0": { "tag": "[cheerful]", "text": "출발! 한 바퀴 돌 때마다 월급 받아 가세요~" },
+    "arrive-1": { "tag": "[cheerful]", "text": "대호지면이에요! 만세 운동의 함성이 울린 곳이랍니다." },
+    "arrive-2": { "tag": "[cheerful]", "text": "안국사지예요! 커다란 돌부처님이 반겨 주시네요." },
+    "arrive-3": { "tag": "[cheerful]", "text": "정미면 도착! 옛 천의장터가 있던 마을이에요." },
+    "arrive-4": { "tag": "[excited]", "text": "찬스 칸이에요! 어떤 카드가 나올까요?" },
+    "arrive-5": { "tag": "[cheerful]", "text": "우강면이에요! 소나무가 우거진 마을이죠." },
+    "arrive-6": { "tag": "[cheerful]", "text": "솔뫼성지예요! 김대건 신부님이 태어나신 곳이에요." },
+    "arrive-7": { "tag": "[cheerful]", "text": "순성면 도착! 봄이면 매화가 활짝 피어요." },
+    "arrive-8": { "tag": "[playful]", "text": "앗, 무인도 난지도예요! 잠깐 쉬어 가요~" },
+    "arrive-9": { "tag": "[cheerful]", "text": "면천면이에요! 진달래로 빚는 두견주로 유명하죠." },
+    "arrive-10": { "tag": "[cheerful]", "text": "면천읍성이에요! 세종 때 쌓은 튼튼한 성이랍니다." },
+    "arrive-11": { "tag": "[cheerful]", "text": "고대면 도착! 체험과 낭만이 가득한 마을이에요." },
+    "arrive-12": { "tag": "[cheerful]", "text": "송산면이에요! 바다와 철강 단지가 함께 있어요." },
+    "arrive-13": { "tag": "[cheerful]", "text": "장고항이에요! 봄이면 실치 축제가 열려요." },
+    "arrive-14": { "tag": "[cheerful]", "text": "석문면 도착! 해돋이도 해넘이도 아름다워요." },
+    "arrive-15": { "tag": "[excited]", "text": "왜목마을이에요! 일출과 일몰을 한곳에서 봐요." },
+    "arrive-16": { "tag": "[excited]", "text": "기지시줄다리기 축제! 영차, 영차!" },
+    "arrive-17": { "tag": "[cheerful]", "text": "합덕읍이에요! 오래된 합덕성당이 있어요." },
+    "arrive-18": { "tag": "[cheerful]", "text": "신리성지예요! 다블뤼 주교가 머문 집이 남아 있어요." },
+    "arrive-19": { "tag": "[cheerful]", "text": "합덕제예요! 연꽃 피는 아주 오래된 둑이랍니다." },
+    "arrive-20": { "tag": "[excited]", "text": "찬스! 행운이 함께하길 바라요~" },
+    "arrive-21": { "tag": "[cheerful]", "text": "신평면 도착! 삽교호 방조제가 보이네요." },
+    "arrive-22": { "tag": "[cheerful]", "text": "삽교호예요! 군함을 둘러보는 함상공원이 있어요." },
+    "arrive-23": { "tag": "[cheerful]", "text": "송악읍이에요! 서해대교 밤 풍경이 멋지답니다." },
+    "arrive-24": { "tag": "[excited]", "text": "여행 칸이에요! 가고 싶은 곳을 골라 보세요." },
+    "arrive-25": { "tag": "[cheerful]", "text": "필경사예요! 심훈 선생님이 상록수를 쓰신 집이에요." },
+    "arrive-26": { "tag": "[cheerful]", "text": "당진3동 도착! 세 동네가 모인 시내랍니다." },
+    "arrive-27": { "tag": "[excited]", "text": "찬스 카드를 뽑아 볼까요?" },
+    "arrive-28": { "tag": "[cheerful]", "text": "당진1동이에요! 당진시청이 여기 있어요." },
+    "arrive-29": { "tag": "[cheerful]", "text": "세금 칸이에요. 모인 세금은 축제 칸에서 돌아와요!" },
+    "arrive-30": { "tag": "[excited]", "text": "또 찬스! 두근두근하네요~" },
+    "arrive-31": { "tag": "[cheerful]", "text": "당진2동 도착! 세 동 가운데 가장 넓은 동이에요." }
+  },
+  "chars": {
+    "sejong": {
+      "land": { "tag": "[confident]", "text": "이 땅, 과인이 백성을 위해 맡겠노라!" },
+      "spot": { "tag": "[confident]", "text": "이 명소, 온 백성이 누리게 하리라!" },
+      "house": { "tag": "[pleased]", "text": "첫 집을 지었노라! 백성이 편히 쉬게 하라!" },
+      "apt": { "tag": "[confident]", "text": "아파트를 올려 더 많은 백성을 모시겠노라!" },
+      "hotel": { "tag": "[excited]", "text": "호텔이라! 팔도의 손님을 다 모시겠노라!" },
+      "landmark": { "tag": "[triumphant]", "text": "랜드마크 완성! 이 땅이 조선 제일이로다!" },
+      "trade": { "tag": "[pleased]", "text": "흥정 성사! 이 땅은 이제 과인의 것이로다!" }
+    },
+    "sunsin": {
+      "land": { "tag": "[determined]", "text": "이 땅, 한 치도 물러서지 않고 지키겠소!" },
+      "spot": { "tag": "[determined]", "text": "이 명소, 거북선처럼 든든히 지키겠소!" },
+      "house": { "tag": "[determined]", "text": "진지를 세웠소! 이제부터 반격이오!" },
+      "apt": { "tag": "[determined]", "text": "아파트로 성벽을 높이 쌓았소!" },
+      "hotel": { "tag": "[confident]", "text": "호텔 완성! 학익진처럼 손님을 모으겠소!" },
+      "landmark": { "tag": "[triumphant]", "text": "필승이오! 랜드마크로 승리를 굳히겠소!" },
+      "trade": { "tag": "[confident]", "text": "작전대로요! 흥정으로 이 땅을 얻었소!" }
+    },
+    "yeongsil": {
+      "land": { "tag": "[excited]", "text": "측우기로 재 보니, 딱 좋은 땅이오!" },
+      "spot": { "tag": "[excited]", "text": "이 명소에 내 발명품을 놓아 보겠소!" },
+      "house": { "tag": "[pleased]", "text": "집 한 채 뚝딱! 설계대로 지었소!" },
+      "apt": { "tag": "[excited]", "text": "아파트도 자격루처럼 정확하게 올렸소!" },
+      "hotel": { "tag": "[excited]", "text": "호텔이라니, 내 최고의 발명이오!" },
+      "landmark": { "tag": "[triumphant]", "text": "랜드마크 완성! 조선 과학의 힘이오!" },
+      "trade": { "tag": "[playful]", "text": "계산 끝! 이 값이면 남는 장사요!" }
+    },
+    "heojun": {
+      "land": { "tag": "[warm]", "text": "이 땅, 기운이 아주 좋소! 내가 맡겠소!" },
+      "spot": { "tag": "[warm]", "text": "이 명소, 마음까지 건강해지는 곳이오!" },
+      "house": { "tag": "[warm]", "text": "집을 지었소! 이웃 건강은 내가 챙기겠소!" },
+      "apt": { "tag": "[pleased]", "text": "아파트에 약방도 하나 들이겠소!" },
+      "hotel": { "tag": "[pleased]", "text": "호텔에서 푹 쉬면 병도 낫는다오!" },
+      "landmark": { "tag": "[triumphant]", "text": "랜드마크 완성! 동의보감에 길이 남기겠소!" },
+      "trade": { "tag": "[warm]", "text": "흥정도 처방이 중요하지요. 성사요!" }
+    },
+    "jeongho": {
+      "land": { "tag": "[excited]", "text": "내 지도에 이 땅을 크게 그려 넣겠소!" },
+      "spot": { "tag": "[excited]", "text": "이 명소, 대동여지도에 꼭 싣겠소!" },
+      "house": { "tag": "[pleased]", "text": "지도에 집 하나 표시! 시작이 좋소!" },
+      "apt": { "tag": "[pleased]", "text": "아파트라, 지도가 점점 빽빽해지는구려!" },
+      "hotel": { "tag": "[excited]", "text": "호텔까지! 길손들이 다 이리 오겠소!" },
+      "landmark": { "tag": "[triumphant]", "text": "랜드마크 완성! 이곳이 지도의 한가운데요!" },
+      "trade": { "tag": "[confident]", "text": "발로 뛰어 알아낸 땅, 흥정으로 얻었소!" }
+    },
+    "kimgu": {
+      "land": { "tag": "[determined]", "text": "이 땅, 정직하게 땀 흘려 얻었소!" },
+      "spot": { "tag": "[determined]", "text": "이 명소를 문화의 힘으로 빛내겠소!" },
+      "house": { "tag": "[warm]", "text": "집 한 채부터 차근차근 세우겠소!" },
+      "apt": { "tag": "[warm]", "text": "아파트를 올려 이웃과 함께 살겠소!" },
+      "hotel": { "tag": "[pleased]", "text": "호텔 완성! 모두가 쉬어 가는 곳이 되리다!" },
+      "landmark": { "tag": "[triumphant]", "text": "랜드마크 완성! 우리 동네가 가장 아름답소!" },
+      "trade": { "tag": "[warm]", "text": "서로 좋은 흥정이었소. 고맙소!" }
+    }
+  }
+}

@@ -1,0 +1,227 @@
+import LINES from './lines.json';
+
+/**
+ * 더빙 음성 + 배경음악. Web Audio 하나로 튼다(아이폰도 첫 터치 뒤에는 막히지 않게).
+ * - 음성: public/voice/<이름>.mp3 (일레븐랩스, scripts/make-voices.mjs 로 만든다)
+ * - 음악: public/bgm/main.mp3 (제미나이로 작곡, 이음매 없이 반복)
+ * 파일이 아직 없으면 조용히 넘어간다. 어떤 파일이 있는지는 빌드할 때 __AUDIO__ 로 받는다(없는 파일을 요청해 404가 나지 않게).
+ */
+
+export type Grade = 'land' | 'spot' | 'house' | 'apt' | 'hotel' | 'landmark' | 'trade';
+const GRADE_BY_LEVEL: Grade[] = ['land', 'house', 'apt', 'hotel', 'landmark'];
+
+interface Line {
+  tag?: string;
+  text: string;
+}
+const GUIDE = LINES.guide as Record<string, Line>;
+const CHARS = LINES.chars as Record<string, Record<Grade, Line>>;
+
+/** 구매 연출 → 대사 등급. 흥정으로 샀으면 trade, 명소는 spot, 나머지는 건물 단계 */
+export function gradeOf(how: string, kind: string, level: number): Grade {
+  if (how === 'trade') return 'trade';
+  if (kind === 'spot') return 'spot';
+  return GRADE_BY_LEVEL[Math.max(0, Math.min(4, level))];
+}
+
+/** 칸 도착 안내 (안내원) */
+export function arriveLine(tile: number): { key: string; text: string } | null {
+  const l = GUIDE[`arrive-${tile}`];
+  return l ? { key: `arrive-${tile}`, text: l.text } : null;
+}
+
+/** 내 캐릭터의 구매 대사 */
+export function buyLine(char: string | undefined, grade: Grade): { key: string; text: string } | null {
+  const l = char ? CHARS[char]?.[grade] : undefined;
+  return l ? { key: `${char}-${grade}`, text: l.text } : null;
+}
+
+const VOICE_KEY = 'dongne-voice';
+const BGM_KEY = 'dongne-bgm';
+const read = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const write = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* */
+  }
+};
+
+const BGM_VOL = 0.32;
+const BGM_DUCK = 0.1;
+
+export class AudioMix {
+  voiceOn = read(VOICE_KEY) !== 'off';
+  bgmOn = read(BGM_KEY) !== 'off';
+  private ctx: AudioContext | null = null;
+  private bgmGain: GainNode | null = null;
+  private voiceGain: GainNode | null = null;
+  private bufs = new Map<string, Promise<AudioBuffer | null>>();
+  private cur: AudioBufferSourceNode | null = null;
+  private bgmSrc: AudioBufferSourceNode | null = null;
+  private bgmName = '';
+  /** 지금 틀어야 할 곡 (홈 화면은 home, 게임 중은 main. home이 없으면 main) */
+  private want = 'main';
+  private have: Set<string>;
+
+  constructor(
+    private base: string,
+    files: readonly string[],
+  ) {
+    this.have = new Set(files);
+    const unlock = () => {
+      this.ensure();
+      void this.ctx?.resume();
+      if (this.bgmOn) void this.startBgm();
+    };
+    addEventListener('pointerdown', unlock, { once: true, capture: true });
+    addEventListener('keydown', unlock, { once: true, capture: true });
+  }
+
+  /** 이 음성 파일이 있나 */
+  has(path: string): boolean {
+    return this.have.has(path);
+  }
+
+  private ensure(): AudioContext | null {
+    if (this.ctx) return this.ctx;
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    const ctx = new AC();
+    this.ctx = ctx;
+    this.bgmGain = ctx.createGain();
+    this.bgmGain.gain.value = BGM_VOL;
+    this.bgmGain.connect(ctx.destination);
+    this.voiceGain = ctx.createGain();
+    this.voiceGain.gain.value = 1;
+    this.voiceGain.connect(ctx.destination);
+    return ctx;
+  }
+
+  private load(path: string): Promise<AudioBuffer | null> {
+    if (!this.has(path)) return Promise.resolve(null);
+    let p = this.bufs.get(path);
+    if (!p) {
+      const ctx = this.ensure();
+      p = ctx
+        ? fetch(this.base + path)
+            .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+            .then((b) => ctx.decodeAudioData(b))
+            .catch(() => null)
+        : Promise.resolve(null);
+      this.bufs.set(path, p);
+    }
+    return p;
+  }
+
+  /** 다음에 쓸 음성을 미리 받아 둔다 */
+  preload(key: string): void {
+    void this.load(`voice/${key}.mp3`);
+  }
+
+  /**
+   * 음성 한 마디. 앞 음성은 끊고, 말하는 동안 음악을 줄인다. 끝나면(또는 파일이 없으면) 풀린다.
+   */
+  async say(key: string): Promise<void> {
+    if (!this.voiceOn) return;
+    const ctx = this.ensure();
+    const buf = await this.load(`voice/${key}.mp3`);
+    if (!ctx || !buf || !this.voiceGain || ctx.state !== 'running') return;
+    this.stopVoice();
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(this.voiceGain);
+    this.cur = src;
+    this.duck(true);
+    await new Promise<void>((done) => {
+      src.onended = () => done();
+      src.start();
+    });
+    if (this.cur === src) {
+      this.cur = null;
+      this.duck(false);
+    }
+  }
+
+  stopVoice(): void {
+    if (this.cur) {
+      try {
+        this.cur.onended = null;
+        this.cur.stop();
+      } catch {
+        /* */
+      }
+      this.cur = null;
+      this.duck(false);
+    }
+  }
+
+  private duck(on: boolean) {
+    if (!this.ctx || !this.bgmGain) return;
+    const g = this.bgmGain.gain;
+    const t = this.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(this.bgmOn ? (on ? BGM_DUCK : BGM_VOL) : 0, t + (on ? 0.15 : 0.6));
+  }
+
+  /** 틀 곡을 바꾼다 (홈 ↔ 게임). 소리가 아직 막혀 있으면 첫 터치 때 이 곡으로 시작한다 */
+  setTrack(name: string): void {
+    this.want = this.has(`bgm/${name}.mp3`) ? name : 'main';
+    if (this.bgmSrc && this.bgmName !== this.want) {
+      this.stopBgm();
+      void this.startBgm();
+    }
+  }
+
+  /** 배경음악을 이음매 없이 반복 */
+  async startBgm(): Promise<void> {
+    const name = this.want;
+    if (!this.bgmOn || this.bgmSrc) return;
+    const ctx = this.ensure();
+    if (!ctx || ctx.state !== 'running') return;
+    const buf = await this.load(`bgm/${name}.mp3`);
+    // 불러오는 사이 곡이 바뀌었으면 바뀐 곡으로 다시 시작
+    if (this.want !== name) return void this.startBgm();
+    if (!buf || !this.bgmGain || this.bgmSrc || !this.bgmOn) return;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.connect(this.bgmGain);
+    src.start();
+    this.bgmSrc = src;
+    this.bgmName = name;
+  }
+
+  stopBgm(): void {
+    try {
+      this.bgmSrc?.stop();
+    } catch {
+      /* */
+    }
+    this.bgmSrc = null;
+  }
+
+  toggleVoice(): boolean {
+    this.voiceOn = !this.voiceOn;
+    write(VOICE_KEY, this.voiceOn ? 'on' : 'off');
+    if (!this.voiceOn) this.stopVoice();
+    return this.voiceOn;
+  }
+
+  toggleBgm(): boolean {
+    this.bgmOn = !this.bgmOn;
+    write(BGM_KEY, this.bgmOn ? 'on' : 'off');
+    if (this.bgmOn) {
+      void this.ctx?.resume();
+      void this.startBgm();
+    } else this.stopBgm();
+    return this.bgmOn;
+  }
+}

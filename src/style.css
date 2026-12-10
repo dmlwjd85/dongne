@@ -93,7 +93,7 @@ em { font-style: normal; font-size: 0.75em; background: #eef1f6; border-radius: 
 .tl span { font-size: 1.45cqw; font-weight: 800; background: rgba(255,255,255,.88); border-radius: 0.6cqw; padding: 0.15cqw 0.5cqw; white-space: nowrap; }
 .tl small { font-size: 1.1cqw; color: #4b5563; font-weight: 700; }
 .tl.k-spot span { border: 0.2cqw solid #a8875a; }
-.tl .own { margin-top: 0.2cqw; font-size: 1.3cqw; background: var(--c); color: #fff; border-radius: 0.6cqw; padding: 0.1cqw 0.5cqw; animation: rise 0.45s ease-out; }
+.tl .own { margin-top: 0.2cqw; font-size: 1.3cqw; background: var(--c); color: #fff; border-radius: 0.6cqw; padding: 0.1cqw 0.5cqw; }
 .tl.lm .own { font-size: 1.3cqw; box-shadow: 0 0 0 0.25cqw #ffd54a; }
 .tl .festtag { font-size: 1.05cqw; color: #fff; background: #e11d48; border-radius: 0.6cqw; padding: 0.1cqw 0.4cqw; margin-top: 0.2cqw; }
 @keyframes rise { from { transform: translateY(1.5cqw) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -103,7 +103,7 @@ em { font-style: normal; font-size: 0.75em; background: #eef1f6; border-radius: 
 .token.away { opacity: 0.55; }
 @keyframes bob { 50% { margin-top: -0.6cqw; } }
 
-.overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(30,40,60,.18); border-radius: 20px; z-index: 10; animation: fade 0.2s ease; }
+.overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(30,40,60,.18); border-radius: 20px; z-index: 100; animation: fade 0.2s ease; }
 @keyframes fade { from { opacity: 0; } }
 .card { background: #fff; border-radius: 18px; padding: 14px; width: min(320px, 86%); box-shadow: 0 10px 30px rgba(0,0,0,.18); border: 3px solid var(--c, #ffd27a); text-align: center; animation: pop 0.3s ease-out; }
 @keyframes pop { from { transform: scale(0.85); opacity: 0; } }
@@ -201,3 +201,138 @@ em { font-style: normal; font-size: 0.75em; background: #eef1f6; border-radius: 
   .overlay .card { padding: 10px; width: 92%; }
   .overlay .card .pic { display: none; }
 }
+
+/* 말 캐릭터 */
+.token { font-size: 1.05cqw; letter-spacing: -0.02em; }
+.token.hop { animation: hop 0.45s cubic-bezier(.3,1.6,.5,1); }
+.token.cur.hop { animation: hop 0.45s cubic-bezier(.3,1.6,.5,1), bob 1s ease-in-out 0.45s infinite; }
+@keyframes hop { 0% { margin-top: 0; } 35% { margin-top: -2.2cqw; } 70% { margin-top: 0.2cqw; } 100% { margin-top: 0; } }
+.seats .chip { display: inline-block; margin-left: 0.3rem; padding: 0 0.45rem; border-radius: 999px; background: var(--c); color: #fff; font-size: 0.8rem; }
+.chars .charlist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.charbtn { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.55rem 0.3rem; border-radius: 12px; border: 2px solid #e5e7eb; background: #fff; }
+.charbtn i { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--c); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--c); }
+.charbtn b { font-size: 0.95rem; }
+.charbtn small { font-size: 0.72rem; color: #6b7280; }
+.charbtn.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); }
+.charbtn:disabled { opacity: 0.45; }
+@media (prefers-reduced-motion: reduce) { .token.hop { animation: none; } }
+
+/* ---------- 도착 확대 · 구매 연출 (src/ui/fx.ts) ---------- */
+.board-stage { position: relative; overflow: hidden; border-radius: 14px; }
+.board-stage .board { transform-origin: 0 0; }
+.board-stage.shake { animation: fxshake 0.6s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes fxshake {
+  10%, 90% { transform: translate(calc(var(--shake, 3px) * -0.3), 0); }
+  20%, 80% { transform: translate(calc(var(--shake, 3px) * 0.6), calc(var(--shake, 3px) * -0.3)); }
+  30%, 50%, 70% { transform: translate(calc(var(--shake, 3px) * -1), calc(var(--shake, 3px) * 0.4)); }
+  40%, 60% { transform: translate(var(--shake, 3px), calc(var(--shake, 3px) * -0.4)); }
+}
+
+.fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.fx-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fx-pulse { fill: rgba(255, 210, 90, 0.2); stroke: #ff9a3d; stroke-width: 4; stroke-linejoin: round; animation: fxpulse 1s ease-in-out infinite; animation-delay: calc(-1 * var(--el, 0s)); }
+@keyframes fxpulse { 50% { fill: rgba(255, 210, 90, 0.4); stroke-width: 6; } }
+.fx-gold { fill: none; stroke: #ffd54a; stroke-width: 5; stroke-linejoin: round; stroke-dasharray: 70 22; filter: drop-shadow(0 0 3px #ffb300) drop-shadow(0 0 9px #ffd54a); animation: fxflow 1.1s linear infinite; animation-delay: calc(-1 * var(--el, 0s)); }
+@keyframes fxflow { to { stroke-dashoffset: -92; } }
+.fx-gold2 { fill: none; stroke: rgba(255, 244, 176, 0.85); stroke-width: 2; stroke-linejoin: round; animation: fxtwinkle 0.8s ease-in-out infinite; animation-delay: calc(-1 * var(--el, 0s)); }
+@keyframes fxtwinkle { 50% { opacity: 0.25; } }
+.fx-ring { fill: none; stroke: #fff3b0; stroke-width: 6; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; opacity: 0; animation: fxring 0.9s ease-out forwards; animation-delay: calc(0.12s - var(--el, 0s)); }
+@keyframes fxring { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); } }
+
+.fx-at { position: absolute; width: 0; height: 0; }
+.fx-spark { position: absolute; left: 0; top: 0; width: var(--sz); height: var(--sz); background: var(--k); opacity: 0; animation: fxspark 1.15s cubic-bezier(.15,.7,.3,1) forwards; animation-delay: calc(var(--t, 0s) - var(--el, 0s)); }
+.fx-spark.star { clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.fx-spark.dot { border-radius: 50%; box-shadow: 0 0 0.7cqw var(--k); }
+.fx-spark.bar { width: calc(var(--sz) * 0.5); height: calc(var(--sz) * 1.3); animation-name: fxconfetti; animation-duration: 1.7s; }
+@keyframes fxspark {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.2) rotate(0deg); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 2.2cqw)) scale(1) rotate(var(--r)); }
+}
+@keyframes fxconfetti {
+  0% { opacity: 1; transform: translate(-50%, -300%) rotate(0deg); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)); }
+}
+/* 도장은 칸 하나에만 올라가게 작게, 칸 위쪽(말 뒤쪽)에 둔다. 크면 옆 칸(출발 등)까지 덮어 어느 칸인지 헷갈린다 */
+.fx-stamp { position: absolute; left: 0; top: 0; transform: translate(-50%, -95%) rotate(0deg); font-weight: 900; font-size: calc(1.35cqw * var(--z, 1)); line-height: 1; color: var(--c); background: rgba(255, 255, 255, 0.92); border: 0.28cqw solid var(--c); border-radius: 0.7cqw; padding: 0.2cqw 0.65cqw; white-space: nowrap; box-shadow: 0 0 0 0.2cqw #fff, 0 0.6cqw 1.2cqw rgba(0, 0, 0, 0.35); animation: fxslam 0.55s cubic-bezier(.2,1.4,.4,1) both; animation-delay: calc(-1 * var(--el, 0s)); }
+@keyframes fxslam {
+  0% { opacity: 0; transform: translate(-50%, -95%) rotate(0deg) scale(3.4); }
+  55% { opacity: 1; transform: translate(-50%, -95%) rotate(0deg) scale(0.9); }
+  100% { opacity: 1; transform: translate(-50%, -95%) rotate(0deg) scale(1); }
+}
+.fx-layer.lv4::before, .fx-layer.lv3::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #fff 0, rgba(255, 233, 150, 0.7) 30%, transparent 65%); opacity: 0; animation: fxflash 0.7s ease-out; animation-delay: calc(0.05s - var(--el, 0s)); }
+.fx-layer.lv3::before { background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.7) 0, rgba(255, 233, 150, 0.4) 30%, transparent 60%); }
+@keyframes fxflash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+.fx-layer.still .fx-gold { stroke-dasharray: none; animation: none; }
+.fx-layer.still * { animation: none !important; }
+
+.fx-dock { position: absolute; left: 8px; right: 8px; bottom: 10px; z-index: 90; display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: none; }
+.fx-dock > * { pointer-events: auto; }
+.fx-card { position: relative; width: min(560px, 100%); display: grid; grid-template-columns: 1.15fr 1fr; gap: 4px 16px; text-align: left; background: #fff; border: 3px solid var(--c, #ffd27a); border-radius: 18px; padding: 12px 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25), 0 0 0 3px rgba(255, 255, 255, 0.7); cursor: pointer; animation: fxpop 0.35s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: calc(-1 * var(--el, 0s)); }
+@keyframes fxpop { 0% { opacity: 0; transform: translateY(14px) scale(0.92); } 100% { opacity: 1; transform: none; } }
+.fx-card.old { border-style: double; border-width: 6px; border-color: #a8875a; }
+.fx-card.gold { border-color: transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(110deg, #ffe27a, #fff7cf, #ffb300, #ffe27a, #fff7cf) border-box; background-size: 100% 100%, 300% 100%; animation: fxpop 0.35s cubic-bezier(.2,.9,.3,1.2) both, fxshine 1.6s linear infinite; animation-delay: calc(-1 * var(--el, 0s)), calc(-1 * var(--el, 0s)); }
+@keyframes fxshine { to { background-position: 0 0, -300% 0; } }
+.fx-who, .fx-banner, .fx-note { grid-column: 1 / -1; margin: 0; }
+.fx-who { font-weight: 800; color: #c2410c; padding-right: 36px; }
+.fx-banner { font-weight: 900; font-size: 1.05rem; color: #9a5b00; padding-right: 36px; }
+.fx-note { color: var(--soft); font-size: 0.88rem; font-weight: 700; }
+.fx-head { min-width: 0; }
+.fx-kind { display: inline-block; font-size: 0.78rem; font-weight: 800; background: var(--c); border-radius: 999px; padding: 1px 10px; color: rgba(0, 0, 0, 0.65); }
+.fx-card h4 { margin: 4px 0 2px; font-size: 1.35rem; line-height: 1.15; }
+.fx-intro { margin: 2px 0 0; line-height: 1.4; }
+.fx-card dl { margin: 0; display: grid; gap: 4px; align-content: start; }
+.fx-card dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px dashed #e5e7eb; padding-bottom: 3px; }
+.fx-card dt { color: var(--soft); font-weight: 700; font-size: 0.9rem; }
+.fx-card dd { margin: 0; font-weight: 800; text-align: right; }
+.fx-card dd small { display: block; font-weight: 600; color: #6b7280; font-size: 0.72rem; }
+.fx-owner { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+.fx-owner i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+.fx-owner em { font-style: normal; background: var(--c); color: #fff; border-radius: 999px; padding: 0 8px; font-size: 0.75rem; }
+.fx-owner.none { color: var(--soft); font-weight: 700; }
+.fx-x { position: absolute; right: 6px; top: 6px; min-height: 0; width: 32px; height: 32px; padding: 0; border-radius: 50%; display: grid; place-items: center; line-height: 1; }
+.fx-bubble { position: relative; display: flex; align-items: center; gap: 10px; max-width: min(560px, 100%); background: #fffbe8; border: 3px solid var(--c); border-radius: 20px; padding: 8px 16px 8px 8px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22); animation: fxbubble 0.45s cubic-bezier(.2,1.5,.4,1) both; animation-delay: calc(0.12s - var(--el, 0s)); }
+@keyframes fxbubble { 0% { opacity: 0; transform: translateY(10px) scale(0.6); } 100% { opacity: 1; transform: none; } }
+.fx-bubble::after { content: ''; position: absolute; left: 30px; bottom: -11px; width: 16px; height: 16px; background: #fffbe8; border-right: 3px solid var(--c); border-bottom: 3px solid var(--c); transform: rotate(45deg); }
+.fx-face { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 0.8rem; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--c); }
+.fx-bubble p { margin: 0; font-weight: 700; line-height: 1.35; }
+.fx-bubble strong { display: block; font-size: 0.78rem; color: var(--c); }
+.card .cheer { font-weight: 700; color: #7c5a17; }
+.fx-dock.calm *, .fx-dock.calm { animation: none !important; }
+
+@media (max-width: 600px) {
+  /* 휴대폰에서도 판 바로 아래 흐름에 둔다. 화면에 띄우면(fixed) 말풍선·카드가 플레이어 목록을 덮었다 */
+  .fx-dock { position: static; margin-top: 8px; padding-bottom: 4px; gap: 10px; }
+  .fx-card { grid-template-columns: 1fr; padding: 10px 12px; }
+  .fx-card h4 { font-size: 1.2rem; }
+  .fx-bubble { padding: 6px 12px 6px 6px; }
+  .fx-bubble p { font-size: 0.9rem; }
+  .fx-face { width: 38px; height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-layer *, .fx-dock, .fx-dock *, .board-stage { animation: none !important; }
+  .board-stage .board { transition: none !important; }
+}
+
+/* ---------- 고침: 태블릿·PC에서는 소개 카드·말풍선을 판 아래(빈 공간)에 둔다. 판 위 도장·칸을 가리지 않게 ---------- */
+@media (min-width: 601px) {
+  .fx-dock { position: static; margin-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 16px 18px; padding-bottom: 4px; }
+  .fx-dock .fx-card { width: 100%; max-width: 600px; padding: 8px 14px; gap: 2px 14px; }
+  .fx-dock .fx-card dl { min-width: 0; }
+  .fx-dock .fx-card dd, .fx-dock .fx-card dt { white-space: nowrap; }
+  .fx-dock .fx-owner { flex-wrap: nowrap; white-space: nowrap; }
+  .fx-dock .fx-card { padding-right: 44px; }
+  .fx-dock .fx-banner, .fx-dock .fx-who { padding-right: 0; }
+  .fx-dock .fx-card h4 { font-size: 1.15rem; margin: 2px 0 1px; }
+  .fx-dock .fx-intro { font-size: 0.9rem; line-height: 1.35; }
+  .fx-dock .fx-who, .fx-dock .fx-banner { font-size: 0.92rem; }
+  .fx-dock .fx-bubble { max-width: min(600px, 100%); }
+  .fx-dock:not(.has-bubble) .fx-bubble { display: none; }
+}
+/* 도착 소개 카드가 떠 있는 동안 오른쪽 '내 화면'의 같은 소개 카드는 숨긴다(넓은 화면에서만) */
+@media (min-width: 1001px) {
+  .game.fx-dedupe .view-me .act .card.intro { display: none; }
+}
+
+

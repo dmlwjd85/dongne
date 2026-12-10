@@ -1,7 +1,8 @@
 import { LEVEL_NAMES } from '../engine/rules';
 import type { GameState } from '../engine/types';
 import type { RegionPack } from '../packs/types';
-import { esc, PLAYER_COLORS } from './text';
+import { charById } from '../characters';
+import { esc, seatColor } from './text';
 
 /**
  * 쿼터뷰(비스듬히 내려다보는) 판.
@@ -32,6 +33,20 @@ export function tileCenter(i: number): [number, number] {
   return project(x, y);
 }
 
+/** 칸 중심이 판 안에서 놓인 자리 (왼쪽·위쪽 %). 칸 위에 연출을 얹을 때 쓴다 */
+export function tilePct(i: number): [number, number] {
+  const [cx, cy] = tileCenter(i);
+  return [((cx - VIEW.x) / VIEW.w) * 100, ((cy - VIEW.y) / VIEW.h) * 100];
+}
+
+/** 칸 윗면(마름모) 네 꼭짓점을 판 좌표계(VIEW)로 */
+export function tileDiamond(i: number, grow = 0): string {
+  const [cx, cy] = tileCenter(i);
+  const w = W / 2 + grow;
+  const h = H / 2 + grow / 2;
+  return `${cx},${cy - h} ${cx + w},${cy} ${cx},${cy + h} ${cx - w},${cy}`;
+}
+
 function pct(px: number, py: number): string {
   return `left:${(((px - VIEW.x) / VIEW.w) * 100).toFixed(3)}%;top:${(((py - VIEW.y) / VIEW.h) * 100).toFixed(3)}%`;
 }
@@ -60,8 +75,12 @@ export function tileColor(pack: RegionPack, i: number): string {
 
 export interface BoardOptions {
   highlight?: number | null;
+  /** 방금 칸을 옮긴 자리 (통통 튀는 움직임) */
+  hop?: number[];
   /** 끊겨서 AI가 대신 두는 자리 */
   away?: number[];
+  /** 판 위(칸·말 위)에 얹는 연출 조각. 판과 같이 확대된다 */
+  extra?: string;
 }
 
 export function renderBoard(pack: RegionPack, s: GameState | null, opts: BoardOptions = {}): string {
@@ -94,7 +113,7 @@ export function renderBoard(pack: RegionPack, s: GameState | null, opts: BoardOp
     const own = s?.owners[i];
     const price = t.price ? `<small>${t.price / 10_000}만</small>` : '';
     const ownTag = own
-      ? `<b class="own" style="--c:${PLAYER_COLORS[own.owner]}">${t.kind === 'land' ? LEVEL_NAMES[own.level] : '명소'}</b>`
+      ? `<b class="own" style="--c:${seatColor(s?.players[own.owner]?.char, own.owner)}">${t.kind === 'land' ? LEVEL_NAMES[own.level] : '명소'}</b>`
       : '';
     const fest = s?.festival === i ? '<b class="festtag">축제 ×2</b>' : '';
     labels.push(
@@ -109,8 +128,10 @@ export function renderBoard(pack: RegionPack, s: GameState | null, opts: BoardOp
       const dx = (k - (s.players.length - 1) / 2) * 15;
       const away = opts.away?.includes(k) ? ' away' : '';
       const cur = s.turn === k && !s.winner ? ' cur' : '';
+      const ch = charById(p.char);
+      const hop = opts.hop?.includes(k) ? ' hop' : '';
       tokens.push(
-        `<div class="token${cur}${away}" style="${pct(cx + dx, cy - 30)};--c:${PLAYER_COLORS[k]}" title="${esc(p.name)}">${esc(p.name.slice(0, 1))}</div>`,
+        `<div class="token${cur}${away}${hop}" data-dir="${tokenDir(p.pos)}" data-char="${esc(p.char ?? '')}" style="${pct(cx + dx, cy - 30)};--c:${seatColor(p.char, k)}" title="${esc(ch ? `${p.name} · ${ch.name}` : p.name)}">${esc(ch ? ch.short : p.name.slice(0, 1))}</div>`,
       );
     });
   }
@@ -120,7 +141,17 @@ export function renderBoard(pack: RegionPack, s: GameState | null, opts: BoardOp
     <div class="board-title" style="${pct(mx, my - 18)}"><strong>동네방네</strong><span>${esc(pack.name)}</span><em>임시 판 (그림 준비 중)</em></div>
     ${labels.join('')}
     ${tokens.join('')}
+    ${opts.extra ?? ''}
   </div>`;
+}
+
+/**
+ * 말이 바라보는 방향 (쿼터뷰 네 방향). 출발에서 시계 반대 방향으로 판을 돈다.
+ * 1변(0~7) 오른쪽 뒤로 · 2변(8~15) 왼쪽 뒤로 · 3변(16~23) 왼쪽 앞으로 · 4변(24~31) 오른쪽 앞으로
+ */
+export type TokenDir = 'back-left' | 'back-right' | 'front-right' | 'front-left';
+export function tokenDir(pos: number): TokenDir {
+  return (['back-right', 'back-left', 'front-left', 'front-right'] as const)[Math.floor((((pos % 32) + 32) % 32) / 8)];
 }
 
 export function shortName(name: string): string {

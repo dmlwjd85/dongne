@@ -7,7 +7,33 @@ import type { RegionPack } from '../packs/types';
 import { getNet } from '../sync/net';
 import { GuestRoom, HostRoom, isRoomCode, NAME_MAX, savedGuest, savedHost, SoloRoom, type Room, type RoomMode } from '../sync/room';
 import { renderBoard, shortName } from './board';
-import { esc, PLAYER_COLORS } from './text';
+import { CHARACTERS, charById } from '../characters';
+import { cheerFor } from '../cheers';
+import {
+  FxPrefs,
+  ZOOM_DELAY_MS,
+  ZOOM_IN_S,
+  ZOOM_OUT_S,
+  arriveMs,
+  bubbleHtml,
+  cardHtml,
+  cardInfo,
+  cheerOf,
+  holdsFor,
+  intensity,
+  layerHtml,
+  FOCUS_AT,
+  planFx,
+  purchaseBanner,
+  purchaseMs,
+  PURCHASE_FOCUS_Y,
+  ZOOM_SCALE,
+  zoomCss,
+  zoomFor,
+  HOLD_MAX_MS,
+  type FxPlan,
+} from './fx';
+import { esc, seatColor } from './text';
 
 type Screen = 'home' | 'solo' | 'create' | 'join' | 'room';
 
@@ -31,6 +57,21 @@ const PENDING_TEXT: Record<Pending['kind'], string> = {
   pickSpot: '갈 명소를 골라요',
   raise: '땅을 팔아 돈을 마련해요',
 };
+
+/** 지금 붙잡고 있는 도착·구매 연출 */
+interface Focus {
+  plan: FxPlan;
+  /** 말이 선 사람이 AI(또는 끊겨서 AI가 대신)인가 */
+  bot: boolean;
+  /** 이 칸에서 고르는 동안 소개 카드를 붙잡아 두나 */
+  hold: boolean;
+  /** 확대·카드가 실제로 보이는 중인가 (말이 들어간 뒤 잠깐 기다림) */
+  live: boolean;
+  /** 내가 움직인 말인가 */
+  mine: boolean;
+  /** 보이기 시작한 시각(ms) */
+  liveAt: number;
+}
 
 function man(n: number): number {
   return Math.round((n / R.MAN) * 10) / 10;
@@ -56,6 +97,14 @@ export class App {
   private sfx = new Sfx(import.meta.env.BASE_URL);
   private pack: RegionPack = getPack('dangjin');
   private prefillCode = '';
+  /** 도착·구매 연출 (src/ui/fx.ts) */
+  private fxPrefs = new FxPrefs();
+  private focus: Focus | null = null;
+  private focusTimer: ReturnType<typeof setTimeout> | null = null;
+  private focusDelay: ReturnType<typeof setTimeout> | null = null;
+  private queuedPlan: FxPlan | null = null;
+  /** 좁은 화면: 연출이 끝나면 '내 화면' 탭으로 */
+  private tabAfterFocus = false;
 
   constructor(private root: HTMLElement) {
     const q = new URLSearchParams(location.search);
@@ -81,6 +130,8 @@ export class App {
     }
     this.dirty = false;
     const keep = this.keepInputs();
+    const oldBoard = this.root.querySelector<HTMLElement>('.board');
+    const oldZoom = oldBoard ? getComputedStyle(oldBoard).transform : '';
     let html = '';
     if (this.screen === 'home') html = this.homeView();
     else if (this.screen === 'solo') html = this.soloView();
@@ -92,6 +143,7 @@ export class App {
     if (this.overlayFresh) this.overlayFresh = false;
     else this.root.querySelectorAll('.overlay').forEach((el) => el.classList.add('still'));
     this.restoreInputs(keep);
+    this.applyZoom(oldZoom);
   }
 
   /** 다시 그려도 입력 중인 값이 지워지지 않게 */
@@ -115,6 +167,11 @@ export class App {
     return `<button class="ghost sound" data-act="sound" aria-label="효과음">${this.sfx.on ? '🔊 소리 켬' : '🔇 소리 끔'}</button>`;
   }
 
+  private reduceBtn() {
+    const on = this.fxPrefs.reduced;
+    return `<button class="ghost sound" data-act="fxReduce" aria-pressed="${on}" aria-label="연출 줄이기">${on ? '✨ 연출 줄임' : '✨ 연출 켬'}</button>`;
+  }
+
   private homeView(): string {
     const host = savedHost();
     const guest = savedGuest();
@@ -130,7 +187,7 @@ export class App {
         <button class="wide" data-act="goJoin">방 들어가기 <small>방 번호 4자리</small></button>
         ${resume}
       </div>
-      <footer>${this.soundBtn()}</footer>
+      <footer>${this.soundBtn()} ${this.reduceBtn()}</footer>
     </main>`;
   }
 
@@ -178,13 +235,26 @@ export class App {
     </main>`;
   }
 
+  private charPicker(room: Room): string {
+    const me = room.mySeat();
+    if (me === null) return '';
+    const seats = room.seats();
+    const mine = seats[me]?.char;
+    const btns = CHARACTERS.map((c) => {
+      const holder = seats.findIndex((s, i) => i !== me && !s.bot && s.char === c.id);
+      const taken = holder >= 0;
+      return `<button class="charbtn${mine === c.id ? ' on' : ''}" style="--c:${c.color}" data-act="charPick" data-id="${c.id}" ${taken ? 'disabled' : ''} aria-pressed="${mine === c.id}"><i></i><b>${esc(c.name)}</b>${taken ? `<small>${esc(seats[holder].name)} 선택</small>` : mine === c.id ? '<small>내 캐릭터</small>' : ''}</button>`;
+    }).join('');
+    return `<div class="field chars"><span>내 말 캐릭터</span><div class="charlist">${btns}</div></div>`;
+  }
+
   private lobbyView(room: Room): string {
     const seats = room.seats();
     const isTv = room.mode === 'tv';
     const url = room.code ? `${location.origin}${location.pathname}?room=${room.code}${location.search.includes('local=1') ? '&local=1' : ''}` : '';
     const list = seats
       .map(
-        (s, i) => `<li><i class="dot" style="--c:${PLAYER_COLORS[i]}"></i><span>${esc(s.name)}${s.bot ? ' <em>AI</em>' : ''}${s.uid === room.myUid ? ' <em>나</em>' : ''}</span>${
+        (s, i) => `<li><i class="dot" style="--c:${seatColor(s.char, i)}"></i><span>${esc(s.name)}${s.bot ? ' <em>AI</em>' : ''}${s.uid === room.myUid ? ' <em>나</em>' : ''}${charById(s.char) ? ` <b class="chip" style="--c:${seatColor(s.char, i)}">${esc(charById(s.char)!.name)}</b>` : ''}</span>${
           room.canEdit && s.uid !== room.myUid ? `<button class="ghost small" data-act="remove" data-uid="${esc(s.uid)}">빼기</button>` : ''
         }</li>`,
       )
@@ -195,6 +265,7 @@ export class App {
       ${room.code ? `<div class="code"><span>방 번호</span><strong>${esc(room.code)}</strong><small>${esc(url)}</small></div>` : ''}
       ${isTv && room.kind === 'host' ? '<p class="hint">이 화면은 큰 화면이 돼요. 학생들은 각자 기기에서 「방 들어가기」로 방 번호를 넣어요.</p>' : ''}
       <ul class="seats">${list}${empty}</ul>
+      ${this.charPicker(room)}
       <div class="field"><span>턴 수</span>${room.canEdit ? this.limitPicker(room.turnLimit(), 'roomLimit') : `<b>${room.turnLimit()}턴</b>`}</div>
       <div class="row">
         <button class="ghost" data-act="leave">나가기</button>
@@ -208,9 +279,13 @@ export class App {
     const me = room.mySeat();
     const isTvHost = room.mode === 'tv' && room.kind === 'host';
     const isTvGuest = room.mode === 'tv' && room.kind === 'guest';
-    const highlight = s.players[s.turn]?.pos ?? null;
-    const board = `<section class="view-board">${this.banner(s)}${renderBoard(this.pack, s, { highlight, away: room.away() })}${this.overlay ?? ''}</section>`;
-    const corner = `<div class="corner">${this.soundBtn()}<button class="ghost small" data-act="leave">${room.kind === 'host' && room.mode === 'tv' ? '방 닫기' : '나가기'}</button></div>`;
+    // 연출(도착·구매)이 보이는 동안에는 차례 표시(주황 테두리)를 끈다. 연출 칸(금빛·도착 테두리)과 다른 칸에 있으면 헷갈리기 때문
+    const fxOn = !!this.focus && this.focus.live;
+    const highlight = fxOn ? null : (s.players[s.turn]?.pos ?? null);
+    const fx = this.fxView(s, room);
+    const dedupe = this.focus && this.focus.live && this.focus.plan.kind === 'arrive' && typeof matchMedia === 'function' && matchMedia('(min-width: 1001px)').matches;
+    const board = `<section class="view-board">${this.banner(s)}<div class="board-stage">${renderBoard(this.pack, s, { highlight, away: room.away(), hop: this.hops(s), extra: fx.layer })}</div>${fx.dock}${this.overlay ?? ''}</section>`;
+    const corner = `<div class="corner">${this.soundBtn()}${this.reduceBtn()}<button class="ghost small" data-act="leave">${room.kind === 'host' && room.mode === 'tv' ? '방 닫기' : '나가기'}</button></div>`;
     const info = `<aside class="info">${corner}${this.playersView(s, room)}${this.logView(s)}</aside>`;
     const result = s.winner ? this.resultView(s) : '';
     if (isTvHost) {
@@ -220,7 +295,7 @@ export class App {
     if (isTvGuest) {
       return `<main class="game student"><section class="view-me">${mine}${this.overlay ?? ''}</section>${info}${result}</main>`;
     }
-    return `<main class="game home tab-${this.tab}">
+    return `<main class="game home tab-${this.tab}${dedupe ? ' fx-dedupe' : ''}">
       <nav class="tabs"><button class="${this.tab === 'board' ? 'on' : ''}" data-act="tab" data-tab="board">판 화면</button><button class="${this.tab === 'me' ? 'on' : ''}" data-act="tab" data-tab="me">내 화면${me !== null && s.pending?.actor === me ? ' <b class="badge">!</b>' : ''}</button></nav>
       ${board}<section class="view-me">${mine}</section>${info}${result}
     </main>`;
@@ -256,7 +331,7 @@ export class App {
           p.coupon ? '반값 쿠폰' : '',
           away.includes(i) ? '끊김(AI가 대신)' : '',
         ].filter(Boolean);
-        return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${PLAYER_COLORS[i]}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}</small>${
+        return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${seatColor(p.char, i)}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}</small>${
           tags.length ? `<span class="tags">${tags.map((t) => `<i>${t}</i>`).join('')}</span>` : ''
         }</li>`;
       })
@@ -288,7 +363,7 @@ export class App {
     const myTurn = pend && pend.actor === me && !s.winner;
     const act = myTurn ? this.actionView(s, me, pend) : `<div class="wait">${s.winner ? '판이 끝났어요.' : `${esc(s.players[pend?.actor ?? s.turn].name)}님이 ${pend ? PENDING_TEXT[pend.kind] : ''}`}</div>`;
     const dl = room.deadline();
-    return `<div class="me" style="--c:${PLAYER_COLORS[me]}">
+    return `<div class="me" style="--c:${seatColor(s.players[me]?.char, me)}">
       <header><i class="dot"></i><strong>${esc(p.name)}</strong><span class="cash">${won(p.cash)}</span></header>
       <div class="chips">${[
         p.island ? `무인도 (남은 ${p.island}차례)` : '',
@@ -332,7 +407,7 @@ export class App {
         const t = tiles[pend.tile];
         const price = t.price ?? 0;
         const house = price * 1.5;
-        return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(price * R.TOLL_RATE[0])}${t.kind === 'spot' ? ' (명소 수 × 5만 원)' : ''}</p>`)}
+        return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(t.kind === 'spot' ? R.SPOT_TOLL : price * R.TOLL_RATE[0])}${t.kind === 'spot' ? ' (산 명소 수 × 5만 원)' : ''}</p>`)}
           <div class="btns">
             <button class="primary" data-act="buy" data-opt="land" data-auto="1">${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}</button>
             ${t.kind === 'land' ? `<button data-act="buy" data-opt="house" ${p.cash < house ? 'disabled' : ''}>땅+주택 ${won(house)}</button>` : ''}
@@ -397,7 +472,7 @@ export class App {
       <ol>${rank
         .map(
           (r, k) =>
-            `<li><span class="rk">${k + 1}</span><i class="dot" style="--c:${PLAYER_COLORS[r.i]}"></i><span>${esc(r.p.name)}</span><b>${r.p.alive ? won(r.a) : '파산'}</b><small>현금 ${won(r.p.cash)} · 땅 ${ownedBy(s, r.i).length} · 명소 ${
+            `<li><span class="rk">${k + 1}</span><i class="dot" style="--c:${seatColor(r.p.char, r.i)}"></i><span>${esc(r.p.name)}</span><b>${r.p.alive ? won(r.a) : '파산'}</b><small>현금 ${won(r.p.cash)} · 땅 ${ownedBy(s, r.i).length} · 명소 ${
               ownedBy(s, r.i).filter((t) => this.pack.tiles[t].kind === 'spot').length
             }</small></li>`,
         )
@@ -414,15 +489,192 @@ export class App {
       const first = this.lastSeq < 0;
       this.lastSeq = s.seq;
       this.sfx.events(s.seq, s.events);
-      if (!first) this.showOverlay(s, s.events);
+      if (!first) {
+        this.showOverlay(s, s.events);
+        this.fxStep(s);
+      }
       // 집 모드: 내가 고를 차례면 내 화면으로, 끝나면 판 화면으로
       const me = this.room?.mySeat() ?? null;
       const mineKey = me !== null && s.pending?.actor === me ? `${s.pending.kind}` : '';
-      if (mineKey && !this.lastMine) this.tab = 'me';
-      if (!mineKey && this.lastMine) this.tab = 'board';
+      // 좁은 화면에서 내 말이 도착한 연출 중이면 연출이 끝난 뒤에 내 화면으로 (연출이 판 화면에 있어서)
+      if (mineKey && !this.lastMine && !this.tabAfterFocus) this.tab = 'me';
+      if (!mineKey && this.lastMine) {
+        this.tab = 'board';
+        this.tabAfterFocus = false;
+      }
       this.lastMine = mineKey;
     }
     this.render();
+  }
+
+  // ======================= 도착 확대 · 구매 연출 =======================
+
+  /** 이 화면에 판이 있나 (교실 모드의 학생 기기에는 판이 없다) */
+  private hasBoard(): boolean {
+    const r = this.room;
+    return !!r && !(r.mode === 'tv' && r.kind === 'guest');
+  }
+
+  private narrowHome(): boolean {
+    return this.room?.mode === 'home' && typeof matchMedia === 'function' && matchMedia('(max-width: 1000px)').matches;
+  }
+
+  /** 새 판 상태가 올 때마다: 연출을 새로 시작하거나, 고르기가 끝났으면 풀어 준다 */
+  private fxStep(s: GameState) {
+    if (!this.hasBoard()) return;
+    const plan = planFx(this.pack, s, s.events);
+    const f = this.focus;
+    if (f && f.plan.kind === 'arrive' && f.hold && !plan && !holdsFor(s, f.plan.tile)) this.endFocus();
+    if (plan) this.requestFocus(plan, s);
+  }
+
+  private requestFocus(plan: FxPlan, s: GameState) {
+    const f = this.focus;
+    // 구매 연출이 한창이거나, AI 도착 카드를 아직 다 못 보여 줬으면 다음 연출은 기다린다 (가장 새것 하나만)
+    if (f && f.live && (f.plan.kind === 'purchase' || (f.bot && f.plan.kind === 'arrive'))) {
+      this.queuedPlan = plan;
+      return;
+    }
+    this.startFocus(plan, s);
+  }
+
+  private clearFocusTimers() {
+    if (this.focusTimer) clearTimeout(this.focusTimer);
+    if (this.focusDelay) clearTimeout(this.focusDelay);
+    this.focusTimer = this.focusDelay = null;
+  }
+
+  private startFocus(plan: FxPlan, s: GameState) {
+    this.clearFocusTimers();
+    const bot = !!s.players[plan.seat]?.bot || !!this.room?.away().includes(plan.seat);
+    const mine = this.room?.mySeat() === plan.seat;
+    const phone = this.narrowHome() && mine;
+    // 좁은 화면에서 내가 고를 차례면 카드를 오래 붙잡지 않는다 (고르는 단추는 '내 화면' 탭에 있다)
+    // AI 차례는 고르는 것과 상관없이 약 1.2초만 보여 주고 넘어간다
+    const hold = plan.kind === 'arrive' && holdsFor(s, plan.tile) && !phone && !bot;
+    this.focus = { plan, bot, hold, live: false, mine, liveAt: 0 };
+    if (plan.kind === 'arrive' && phone) {
+      this.tab = 'board';
+      this.tabAfterFocus = true;
+    }
+    const delay = plan.kind === 'arrive' && !this.fxPrefs.reduced ? ZOOM_DELAY_MS : 0;
+    if (delay) this.focusDelay = setTimeout(() => this.goLive(), delay);
+    else this.goLive();
+  }
+
+  private goLive() {
+    const f = this.focus;
+    const s = this.room?.state();
+    if (!f || !s) return;
+    f.live = true;
+    f.liveAt = Date.now();
+    // 말이 들어가는 사이에 고르기가 이미 끝났으면 잠깐만 보여 준다
+    if (f.plan.kind === 'arrive' && f.hold && !holdsFor(s, f.plan.tile)) f.hold = false;
+    if (f.plan.kind === 'purchase') this.sfx.stamp(f.plan.level);
+    else this.sfx.arrive();
+    const ms = f.plan.kind === 'purchase' ? purchaseMs(f.plan.level) : f.hold ? HOLD_MAX_MS : arriveMs(f.bot);
+    this.focusTimer = setTimeout(() => this.endFocus(), ms);
+    this.render();
+    if (f.plan.kind === 'purchase' && !this.fxPrefs.reduced) this.shake(f.plan.level);
+  }
+
+  /** 화면이 살짝 흔들린다 (건물 단계가 높을수록 세게) */
+  private shake(level: FxPlan['level']) {
+    const st = this.root.querySelector<HTMLElement>('.board-stage');
+    if (!st) return;
+    st.style.setProperty('--shake', `${intensity(level).shake}px`);
+    st.classList.remove('shake');
+    void st.offsetWidth;
+    st.classList.add('shake');
+    setTimeout(() => st.classList.remove('shake'), 800);
+  }
+
+  /** 연출을 끝내고 원래 크기로. 기다리던 연출이 있으면 이어서 */
+  private endFocus() {
+    this.clearFocusTimers();
+    this.focus = null;
+    const s = this.room?.state();
+    if (this.tabAfterFocus) {
+      this.tabAfterFocus = false;
+      const me = this.room?.mySeat() ?? null;
+      if (s && me !== null && s.pending?.actor === me && !s.winner) this.tab = 'me';
+    }
+    const q = this.queuedPlan;
+    this.queuedPlan = null;
+    if (q && s) {
+      this.startFocus(q, s);
+      return;
+    }
+    this.render();
+  }
+
+  private dropFocus() {
+    this.clearFocusTimers();
+    this.focus = null;
+    this.queuedPlan = null;
+    this.tabAfterFocus = false;
+  }
+
+  /** 화면에 올릴 연출 조각: 판 위 효과(layer)와 아래쪽 카드·말풍선(dock) */
+  private fxView(s: GameState, room: Room): { layer: string; dock: string } {
+    const f = this.focus;
+    if (!f || !f.live) return { layer: '', dock: '' };
+    const reduced = this.fxPrefs.reduced;
+    const plan = f.plan;
+    const seatPlayer = s.players[plan.seat];
+    const color = seatColor(seatPlayer?.char, plan.seat);
+    const info = cardInfo(this.pack, s, plan.tile);
+    // 시연 모드는 판 상태를 안 바꾸므로, 산 사람을 주인으로 보여 준다
+    const d = this.demoOwner;
+    if (d && plan.kind === 'purchase' && d.tile === plan.tile && !info.owner) {
+      const pl = s.players[d.seat];
+      info.owner = { seat: d.seat, name: pl?.name ?? '', charName: charById(pl?.char)?.name ?? '', levelName: this.pack.tiles[plan.tile].kind === 'spot' ? '명소' : R.LEVEL_NAMES[d.level], color: seatColor(pl?.char, d.seat) };
+    }
+    const elapsed = (Date.now() - f.liveAt) / 1000;
+    const layer = layerHtml(plan, color, reduced, elapsed);
+    let card: string;
+    let bubble = '';
+    if (plan.kind === 'purchase') {
+      card = cardHtml(info, { banner: esc(purchaseBanner(plan, seatPlayer?.name ?? '')), gold: true });
+      const c = cheerOf(s, plan);
+      bubble = bubbleHtml(c.char, c.name, c.text, color);
+    } else {
+      const me = room.mySeat();
+      const note = f.hold ? (me === plan.seat ? '고르면 원래 화면으로 돌아가요.' : `${seatPlayer?.name ?? ''}님이 고르는 중이에요…`) : '';
+      card = cardHtml(info, { arrivedName: seatPlayer?.name ?? '', note });
+    }
+    return { layer, dock: `<div class="fx-dock${reduced ? ' calm' : ''}${bubble ? ' has-bubble' : ''}" style="--el:${elapsed.toFixed(2)}s">${bubble}${card}</div>` };
+  }
+
+  /**
+   * 시연용: 주소에 ?fxdemo=1 을 붙여 열었을 때만 main.ts 가 연결한다.
+   * 판 상태(돈·땅)는 하나도 바꾸지 않고 연출만 한 번 보여 준다.
+   */
+  private demoOwner: { tile: number; seat: number; level: Level } | null = null;
+
+  demoFx(tile: number, level: FxPlan['level'], kind: FxPlan['kind'] = 'purchase') {
+    const s = this.room?.state();
+    if (!s || !this.hasBoard()) return;
+    this.queuedPlan = null;
+    this.demoOwner = kind === 'purchase' ? { tile, seat: s.turn, level } : null;
+    this.startFocus({ kind, tile, seat: s.turn, level, how: kind === 'purchase' ? (level >= 2 ? 'build' : 'buy') : undefined, seq: s.seq }, s);
+  }
+
+  /** 도착한 칸으로 부드럽게 확대하고, 끝나면 원래 크기로. 다시 그려도 움직임이 이어지게 이전 모양에서 출발한다 */
+  private applyZoom(prev: string) {
+    const b = this.root.querySelector<HTMLElement>('.board');
+    if (!b) return;
+    const f = this.focus;
+    const on = !!f && f.live && !this.fxPrefs.reduced && this.hasBoard();
+    const target = zoomCss(on ? zoomFor(f!.plan.tile, ZOOM_SCALE, f!.plan.kind === 'purchase' ? PURCHASE_FOCUS_Y : FOCUS_AT.y) : null);
+    const idle = !prev || prev === 'none' || prev === 'matrix(1, 0, 0, 1, 0, 0)';
+    if (!on && idle) return;
+    const from = idle ? zoomCss(null) : prev;
+    b.style.transition = 'none';
+    b.style.transform = from;
+    void b.offsetWidth;
+    b.style.transition = `transform ${on ? ZOOM_IN_S : ZOOM_OUT_S}s cubic-bezier(.3,.55,.3,1)`;
+    b.style.transform = target;
   }
 
   private showOverlay(s: GameState, events: GameEvent[]) {
@@ -431,10 +683,10 @@ export class App {
       if (e.type === 'chance') {
         const c = this.pack.chance.find((x) => x.id === e.card);
         if (c) html = `<div class="card chance ${c.good ? 'good' : 'bad'}"><span class="tag">찬스</span><h4>${esc(c.title)}</h4><p>${esc(c.effect)}</p></div>`;
-      } else if (e.type === 'buy') {
-        html = this.introCard(e.tile, `<p class="who">${esc(s.players[e.seat].name)}님이 샀어요!</p>`);
-      } else if (e.type === 'build' && e.level === 4) {
-        html = this.introCard(e.tile, `<p class="who">🏛️ 랜드마크 완성! ${esc(s.players[e.seat].name)}님</p>`);
+      } else if (e.type === 'buy' && !this.hasBoard()) {
+        html = this.introCard(e.tile, `<p class="who">${esc(s.players[e.seat].name)}님이 샀어요!</p><p class="cheer">“${esc(cheerFor(s.players[e.seat].char, s.seq + e.tile))}”</p>`);
+      } else if (e.type === 'build' && e.level === 4 && !this.hasBoard()) {
+        html = this.introCard(e.tile, `<p class="who">🏛️ 랜드마크 완성! ${esc(s.players[e.seat].name)}님</p><p class="cheer">“${esc(cheerFor(s.players[e.seat].char, s.seq + e.tile, true))}”</p>`);
       } else if (e.type === 'tradeDone') {
         html = `<div class="card flash"><h4>흥정 성사!</h4><p>${esc(s.players[e.seat].name)}님이 ${esc(this.pack.tiles[e.tile].name)}을(를) ${won(e.price)}에 샀어요.</p></div>`;
       } else if (e.type === 'festival') {
@@ -499,6 +751,15 @@ export class App {
     if (this.dirty) this.render();
   }
 
+  /** 지난 화면 뒤로 칸을 옮긴 자리 (그 한 번만 통통 튄다) */
+  private lastPos: number[] = [];
+  private hops(s: GameState): number[] {
+    const now = s.players.map((p) => p.pos);
+    const moved = now.map((_, i) => i).filter((i) => this.lastPos.length === now.length && this.lastPos[i] !== now[i]);
+    this.lastPos = now;
+    return moved;
+  }
+
   private showError(msg: string) {
     this.err = msg;
     if (this.errTimer) clearTimeout(this.errTimer);
@@ -526,6 +787,7 @@ export class App {
     this.lastSeq = -1;
     this.lastMine = '';
     this.tab = 'board';
+    this.dropFocus();
     this.unwatch = room.watch(() => this.onRoomChange());
     this.onRoomChange();
   }
@@ -536,6 +798,8 @@ export class App {
     this.room?.leave();
     this.room = null;
     this.overlay = null;
+    this.dropFocus();
+    this.demoOwner = null;
     this.screen = 'home';
     this.render();
   }
@@ -562,13 +826,18 @@ export class App {
     if (!el || (el as HTMLButtonElement).disabled) return;
     const act = el.dataset.act as string;
     const room = this.room;
-    if (act !== 'closeOverlay' && act !== 'sound') this.sfx.play('click');
+    if (act !== 'closeOverlay' && act !== 'sound' && act !== 'fxClose') this.sfx.play('click');
     switch (act) {
       case 'sound':
         this.sfx.toggle();
         return this.render();
       case 'closeOverlay':
         this.overlay = null;
+        return this.render();
+      case 'fxClose':
+        return this.endFocus();
+      case 'fxReduce':
+        this.fxPrefs.toggle();
         return this.render();
       case 'goSolo':
         this.screen = 'solo';
@@ -622,7 +891,7 @@ export class App {
       case 'resumeGuest': {
         const g = savedGuest();
         if (!g) return;
-        const r = await this.withNet(async () => GuestRoom.join(await getNet(), g.code, g.name));
+        const r = await this.withNet(async () => GuestRoom.join(await getNet(), g.code, g.name, g.char));
         if (r) this.enter(r);
         return;
       }
@@ -636,6 +905,11 @@ export class App {
     switch (act) {
       case 'addBot':
         return room.addBot();
+      case 'charPick': {
+        const err = room.setChar(String(el.dataset.id));
+        if (err) this.showError(err);
+        return;
+      }
       case 'remove':
         return room.removeSeat(el.dataset.uid as string);
       case 'roomLimit':

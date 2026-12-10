@@ -2,6 +2,7 @@ import { createGame } from '../engine/engine';
 import { newSeed } from '../engine/rng';
 import { MAX_PLAYERS, TURN_LIMITS } from '../engine/rules';
 import type { Action, GameState } from '../engine/types';
+import { assignChars, isCharId, pickChar } from '../characters';
 import type { Net } from './net';
 import { Referee, type RefereeOptions } from './referee';
 
@@ -10,7 +11,7 @@ import { Referee, type RefereeOptions } from './referee';
  *  hostUid             방장 기기
  *  public              { status, mode, seats, turnLimit, view(JSON), deadline, at } 모두가 읽는다
  *  secret              판 전체(JSON) — 방장만, 새로고침 이어하기용
- *  joinRequests/{uid}  { name, at } — 참가 신청 겸 접속 신호(8초마다 at 갱신). 지우면 나감
+ *  joinRequests/{uid}  { name, at, char } — 참가 신청 겸 접속 신호(8초마다 at 갱신), 고른 캐릭터. 지우면 나감
  *  actions/{uid}       { n, a(JSON), at } — 내 차례 행동
  */
 export const ROOT = 'dongneRooms';
@@ -21,6 +22,8 @@ export interface RoomSeat {
   uid: string;
   name: string;
   bot: boolean;
+  /** 말 캐릭터 id */
+  char?: string;
 }
 
 export interface RoomPublic {
@@ -52,6 +55,8 @@ export interface Room {
   addBot(): void;
   removeSeat(uid: string): void;
   setTurnLimit(n: number): void;
+  /** 내 말 캐릭터 고르기. 못 고르면 까닭 */
+  setChar(id: string): string | null;
   start(): string | null;
   leave(): void;
 }
@@ -77,6 +82,12 @@ function botSeat(seats: RoomSeat[]): RoomSeat {
   const used = new Set(seats.map((s) => s.name));
   const name = BOT_NAMES.find((n) => !used.has(n)) ?? 'AI';
   return { uid: `bot-${Math.random().toString(36).slice(2, 8)}`, name, bot: true };
+}
+
+const TAKEN = '다른 사람이 이미 고른 캐릭터예요.';
+
+function toSeats(seats: RoomSeat[]) {
+  return seats.map((s) => ({ id: s.uid, name: s.name, bot: s.bot, ...(s.char ? { char: s.char } : {}) }));
 }
 
 function parse<T>(raw: unknown): T | null {
@@ -121,6 +132,15 @@ export class SoloRoom implements Room {
   constructor(name: string, bots = 3) {
     this._seats = [{ uid: 'me', name: cleanName(name), bot: false }];
     for (let i = 0; i < bots; i += 1) this._seats.push(botSeat(this._seats));
+    this._seats = assignChars(this._seats);
+  }
+  setChar(id: string) {
+    if (this.ref) return '이미 시작했어요.';
+    const next = pickChar(this._seats, 0, id);
+    if (!next) return TAKEN;
+    this._seats = next;
+    this.w.fire();
+    return null;
   }
   status(): RoomStatus {
     return this.ref ? 'play' : 'lobby';
@@ -153,7 +173,7 @@ export class SoloRoom implements Room {
   }
   addBot() {
     if (this.ref || this._seats.length >= MAX_PLAYERS) return;
-    this._seats = [...this._seats, botSeat(this._seats)];
+    this._seats = assignChars([...this._seats, botSeat(this._seats)]);
     this.w.fire();
   }
   removeSeat(uid: string) {
@@ -166,8 +186,9 @@ export class SoloRoom implements Room {
     this.w.fire();
   }
   start() {
+    this._seats = assignChars(this._seats);
     const state = createGame(
-      this._seats.map((s) => ({ id: s.uid, name: s.name, bot: s.bot })),
+      toSeats(this._seats),
       { seed: newSeed(), turnLimit: this._limit },
     );
     this.ref = new Referee(state, () => this.w.fire(), () => false, refereeOptions());
@@ -190,9 +211,9 @@ export function savedHost(): string | null {
     return null;
   }
 }
-export function savedGuest(): { code: string; name: string } | null {
+export function savedGuest(): { code: string; name: string; char?: string } | null {
   try {
-    return parse<{ code: string; name: string }>(localStorage.getItem(GUEST_KEY));
+    return parse<{ code: string; name: string; char?: string }>(localStorage.getItem(GUEST_KEY));
   } catch {
     return null;
   }
@@ -213,7 +234,7 @@ export class HostRoom implements Room {
   private ref: Referee | null = null;
   private w = new Watchers();
   private stops: (() => void)[] = [];
-  private requests: Record<string, { name: string; at: number }> = {};
+  private requests: Record<string, { name: string; at: number; char?: string }> = {};
   private seen = new Map<string, number>();
   private beat: ReturnType<typeof setInterval>;
 
@@ -255,7 +276,7 @@ export class HostRoom implements Room {
       }
     }
     if (!code) throw new Error('방 번호를 못 정했어요. 다시 해 주세요.');
-    const seats: RoomSeat[] = mode === 'home' ? [{ uid: net.uid, name: cleanName(hostName), bot: false }] : [];
+    const seats: RoomSeat[] = mode === 'home' ? assignChars([{ uid: net.uid, name: cleanName(hostName), bot: false }]) : [];
     const pub: RoomPublic = { status: 'lobby', mode, seats, turnLimit: cleanLimit(turnLimit), view: null, deadline: 0, at: Date.now() };
     const room = new HostRoom(net, code, pub, null);
     await room.publish();
@@ -316,8 +337,18 @@ export class HostRoom implements Room {
   }
   addBot() {
     if (this.pub.status !== 'lobby' || this.pub.seats.length >= MAX_PLAYERS) return;
-    this.pub.seats = [...this.pub.seats, botSeat(this.pub.seats)];
+    this.pub.seats = assignChars([...this.pub.seats, botSeat(this.pub.seats)]);
     void this.publish();
+  }
+  setChar(id: string) {
+    const me = this.mySeat();
+    if (me === null) return '참가자가 아니에요.';
+    if (this.pub.status !== 'lobby') return '이미 시작했어요.';
+    const next = pickChar(this.pub.seats, me, id);
+    if (!next) return TAKEN;
+    this.pub.seats = next;
+    void this.publish();
+    return null;
   }
   removeSeat(uid: string) {
     if (this.pub.status !== 'lobby' || uid === this.net.uid) return;
@@ -334,8 +365,9 @@ export class HostRoom implements Room {
     if (this.pub.seats.length < 1) return '한 명 이상 있어야 시작해요.';
     // 빈자리는 AI가 채운다 (교실 모드에서 학생이 1명뿐이어도 판이 돌게 최소 2자리)
     while (this.pub.seats.length < 2) this.pub.seats = [...this.pub.seats, botSeat(this.pub.seats)];
+    this.pub.seats = assignChars(this.pub.seats);
     const state = createGame(
-      this.pub.seats.map((s) => ({ id: s.uid, name: s.name, bot: s.bot })),
+      toSeats(this.pub.seats),
       { seed: newSeed(), turnLimit: this.pub.turnLimit },
     );
     this.pub.status = 'play';
@@ -368,7 +400,7 @@ export class HostRoom implements Room {
   }
 
   private onRequests(v: unknown) {
-    this.requests = (v && typeof v === 'object' ? v : {}) as Record<string, { name: string; at: number }>;
+    this.requests = (v && typeof v === 'object' ? v : {}) as Record<string, { name: string; at: number; char?: string }>;
     if (this.pub.status === 'lobby') {
       let changed = false;
       for (const [uid, r] of Object.entries(this.requests)) {
@@ -377,9 +409,24 @@ export class HostRoom implements Room {
         this.pub.seats = [...this.pub.seats, { uid, name: cleanName(String(r?.name ?? '')), bot: false }];
         changed = true;
       }
+      // 참가자가 고른 캐릭터를 반영한다 (이미 다른 사람이 가진 것이면 무시)
+      for (const [uid, r] of Object.entries(this.requests)) {
+        const i = this.pub.seats.findIndex((s) => s.uid === uid);
+        if (i < 0 || !isCharId(r?.char) || this.pub.seats[i].char === r.char) continue;
+        const next = pickChar(this.pub.seats, i, r.char);
+        if (next) {
+          this.pub.seats = next;
+          changed = true;
+        }
+      }
       const left = this.pub.seats.filter((s) => !s.bot && s.uid !== this.net.uid && !this.requests[s.uid]);
       if (left.length) {
         this.pub.seats = this.pub.seats.filter((s) => !left.includes(s));
+        changed = true;
+      }
+      const fixed = assignChars(this.pub.seats);
+      if (fixed.some((s, i) => s.char !== this.pub.seats[i].char)) {
+        this.pub.seats = fixed;
         changed = true;
       }
       if (changed) void this.publish();
@@ -411,6 +458,8 @@ export class GuestRoom implements Room {
   private stops: (() => void)[] = [];
   private n = 0;
   private beat: ReturnType<typeof setInterval>;
+  /** 내가 고른 캐릭터 (방장이 받아 자리에 적는다) */
+  private char: string | undefined;
 
   private constructor(
     private net: Net,
@@ -427,7 +476,7 @@ export class GuestRoom implements Room {
     this.beat = setInterval(() => void this.ping(), HEARTBEAT_MS);
   }
 
-  static async join(net: Net, code: string, name: string): Promise<GuestRoom> {
+  static async join(net: Net, code: string, name: string, char?: string): Promise<GuestRoom> {
     if (!isRoomCode(code)) throw new Error('방 번호는 숫자 4자리예요.');
     const pub = (await net.get(`${ROOT}/${code}/public`).catch(() => null)) as RoomPublic | null;
     if (!pub || pub.status === 'closed') throw new Error('그런 방이 없어요. 번호를 다시 확인해 주세요.');
@@ -435,15 +484,22 @@ export class GuestRoom implements Room {
     if (pub.status === 'play' && !seated) throw new Error('이미 시작한 방이에요.');
     if (pub.status === 'lobby' && !seated && (pub.seats ?? []).length >= MAX_PLAYERS) throw new Error('방이 꽉 찼어요.');
     const room = new GuestRoom(net, code, cleanName(name));
+    // 다시 들어오면 이미 앉은 자리의 캐릭터를, 처음이면 저장해 둔 캐릭터를 쓴다
+    const mine = (pub.seats ?? []).find((s) => s.uid === net.uid);
+    room.char = isCharId(mine?.char) ? mine.char : isCharId(char) ? char : undefined;
     const last = (await net.get(`${ROOT}/${code}/actions/${net.uid}`).catch(() => null)) as { n: number } | null;
     room.n = Number(last?.n) || 0;
     await room.ping();
-    save(GUEST_KEY, JSON.stringify({ code, name: cleanName(name) }));
+    room.remember();
     return room;
   }
 
+  private remember() {
+    save(GUEST_KEY, JSON.stringify({ code: this.code, name: this.name, ...(this.char ? { char: this.char } : {}) }));
+  }
+
   private async ping() {
-    await this.net.set(`${ROOT}/${this.code}/joinRequests/${this.net.uid}`, { name: this.name, at: Date.now() });
+    await this.net.set(`${ROOT}/${this.code}/joinRequests/${this.net.uid}`, { name: this.name, at: Date.now(), ...(this.char ? { char: this.char } : {}) });
   }
 
   get mode(): RoomMode {
@@ -486,6 +542,16 @@ export class GuestRoom implements Room {
   addBot() {}
   removeSeat() {}
   setTurnLimit() {}
+  setChar(id: string) {
+    const me = this.mySeat();
+    if (me === null) return '참가자가 아니에요.';
+    if (this.status() !== 'lobby') return '이미 시작했어요.';
+    if (!pickChar(this.seats(), me, id)) return TAKEN;
+    this.char = id;
+    this.remember();
+    void this.ping();
+    return null;
+  }
   start() {
     return '방장만 시작할 수 있어요.';
   }

@@ -123,6 +123,7 @@ export function createGame(seats: Seat[], opts: CreateOptions): GameState {
     id: s.id,
     name: s.name,
     bot: s.bot,
+    ...(s.char ? { char: s.char } : {}),
     cash: R.START_CASH,
     pos: 0,
     alive: true,

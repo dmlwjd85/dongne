@@ -7,7 +7,8 @@ import type { RegionPack } from '../packs/types';
 import { getNet } from '../sync/net';
 import { GuestRoom, HostRoom, isRoomCode, NAME_MAX, savedGuest, savedHost, SoloRoom, type Room, type RoomMode } from '../sync/room';
 import { renderBoard, shortName } from './board';
-import { esc, PLAYER_COLORS } from './text';
+import { CHARACTERS, charById } from '../characters';
+import { esc, seatColor } from './text';
 
 type Screen = 'home' | 'solo' | 'create' | 'join' | 'room';
 
@@ -178,13 +179,26 @@ export class App {
     </main>`;
   }
 
+  private charPicker(room: Room): string {
+    const me = room.mySeat();
+    if (me === null) return '';
+    const seats = room.seats();
+    const mine = seats[me]?.char;
+    const btns = CHARACTERS.map((c) => {
+      const holder = seats.findIndex((s, i) => i !== me && !s.bot && s.char === c.id);
+      const taken = holder >= 0;
+      return `<button class="charbtn${mine === c.id ? ' on' : ''}" style="--c:${c.color}" data-act="charPick" data-id="${c.id}" ${taken ? 'disabled' : ''} aria-pressed="${mine === c.id}"><i></i><b>${esc(c.name)}</b>${taken ? `<small>${esc(seats[holder].name)} 선택</small>` : mine === c.id ? '<small>내 캐릭터</small>' : ''}</button>`;
+    }).join('');
+    return `<div class="field chars"><span>내 말 캐릭터</span><div class="charlist">${btns}</div></div>`;
+  }
+
   private lobbyView(room: Room): string {
     const seats = room.seats();
     const isTv = room.mode === 'tv';
     const url = room.code ? `${location.origin}${location.pathname}?room=${room.code}${location.search.includes('local=1') ? '&local=1' : ''}` : '';
     const list = seats
       .map(
-        (s, i) => `<li><i class="dot" style="--c:${PLAYER_COLORS[i]}"></i><span>${esc(s.name)}${s.bot ? ' <em>AI</em>' : ''}${s.uid === room.myUid ? ' <em>나</em>' : ''}</span>${
+        (s, i) => `<li><i class="dot" style="--c:${seatColor(s.char, i)}"></i><span>${esc(s.name)}${s.bot ? ' <em>AI</em>' : ''}${s.uid === room.myUid ? ' <em>나</em>' : ''}${charById(s.char) ? ` <b class="chip" style="--c:${seatColor(s.char, i)}">${esc(charById(s.char)!.name)}</b>` : ''}</span>${
           room.canEdit && s.uid !== room.myUid ? `<button class="ghost small" data-act="remove" data-uid="${esc(s.uid)}">빼기</button>` : ''
         }</li>`,
       )
@@ -195,6 +209,7 @@ export class App {
       ${room.code ? `<div class="code"><span>방 번호</span><strong>${esc(room.code)}</strong><small>${esc(url)}</small></div>` : ''}
       ${isTv && room.kind === 'host' ? '<p class="hint">이 화면은 큰 화면이 돼요. 학생들은 각자 기기에서 「방 들어가기」로 방 번호를 넣어요.</p>' : ''}
       <ul class="seats">${list}${empty}</ul>
+      ${this.charPicker(room)}
       <div class="field"><span>턴 수</span>${room.canEdit ? this.limitPicker(room.turnLimit(), 'roomLimit') : `<b>${room.turnLimit()}턴</b>`}</div>
       <div class="row">
         <button class="ghost" data-act="leave">나가기</button>
@@ -209,7 +224,7 @@ export class App {
     const isTvHost = room.mode === 'tv' && room.kind === 'host';
     const isTvGuest = room.mode === 'tv' && room.kind === 'guest';
     const highlight = s.players[s.turn]?.pos ?? null;
-    const board = `<section class="view-board">${this.banner(s)}${renderBoard(this.pack, s, { highlight, away: room.away() })}${this.overlay ?? ''}</section>`;
+    const board = `<section class="view-board">${this.banner(s)}${renderBoard(this.pack, s, { highlight, away: room.away(), hop: this.hops(s) })}${this.overlay ?? ''}</section>`;
     const corner = `<div class="corner">${this.soundBtn()}<button class="ghost small" data-act="leave">${room.kind === 'host' && room.mode === 'tv' ? '방 닫기' : '나가기'}</button></div>`;
     const info = `<aside class="info">${corner}${this.playersView(s, room)}${this.logView(s)}</aside>`;
     const result = s.winner ? this.resultView(s) : '';
@@ -256,7 +271,7 @@ export class App {
           p.coupon ? '반값 쿠폰' : '',
           away.includes(i) ? '끊김(AI가 대신)' : '',
         ].filter(Boolean);
-        return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${PLAYER_COLORS[i]}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}</small>${
+        return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${seatColor(p.char, i)}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}</small>${
           tags.length ? `<span class="tags">${tags.map((t) => `<i>${t}</i>`).join('')}</span>` : ''
         }</li>`;
       })
@@ -288,7 +303,7 @@ export class App {
     const myTurn = pend && pend.actor === me && !s.winner;
     const act = myTurn ? this.actionView(s, me, pend) : `<div class="wait">${s.winner ? '판이 끝났어요.' : `${esc(s.players[pend?.actor ?? s.turn].name)}님이 ${pend ? PENDING_TEXT[pend.kind] : ''}`}</div>`;
     const dl = room.deadline();
-    return `<div class="me" style="--c:${PLAYER_COLORS[me]}">
+    return `<div class="me" style="--c:${seatColor(s.players[me]?.char, me)}">
       <header><i class="dot"></i><strong>${esc(p.name)}</strong><span class="cash">${won(p.cash)}</span></header>
       <div class="chips">${[
         p.island ? `무인도 (남은 ${p.island}차례)` : '',
@@ -397,7 +412,7 @@ export class App {
       <ol>${rank
         .map(
           (r, k) =>
-            `<li><span class="rk">${k + 1}</span><i class="dot" style="--c:${PLAYER_COLORS[r.i]}"></i><span>${esc(r.p.name)}</span><b>${r.p.alive ? won(r.a) : '파산'}</b><small>현금 ${won(r.p.cash)} · 땅 ${ownedBy(s, r.i).length} · 명소 ${
+            `<li><span class="rk">${k + 1}</span><i class="dot" style="--c:${seatColor(r.p.char, r.i)}"></i><span>${esc(r.p.name)}</span><b>${r.p.alive ? won(r.a) : '파산'}</b><small>현금 ${won(r.p.cash)} · 땅 ${ownedBy(s, r.i).length} · 명소 ${
               ownedBy(s, r.i).filter((t) => this.pack.tiles[t].kind === 'spot').length
             }</small></li>`,
         )
@@ -497,6 +512,15 @@ export class App {
     this.sfx.play('click');
     this.send({ type: 'roll', gauge: g });
     if (this.dirty) this.render();
+  }
+
+  /** 지난 화면 뒤로 칸을 옮긴 자리 (그 한 번만 통통 튄다) */
+  private lastPos: number[] = [];
+  private hops(s: GameState): number[] {
+    const now = s.players.map((p) => p.pos);
+    const moved = now.map((_, i) => i).filter((i) => this.lastPos.length === now.length && this.lastPos[i] !== now[i]);
+    this.lastPos = now;
+    return moved;
   }
 
   private showError(msg: string) {
@@ -622,7 +646,7 @@ export class App {
       case 'resumeGuest': {
         const g = savedGuest();
         if (!g) return;
-        const r = await this.withNet(async () => GuestRoom.join(await getNet(), g.code, g.name));
+        const r = await this.withNet(async () => GuestRoom.join(await getNet(), g.code, g.name, g.char));
         if (r) this.enter(r);
         return;
       }
@@ -636,6 +660,11 @@ export class App {
     switch (act) {
       case 'addBot':
         return room.addBot();
+      case 'charPick': {
+        const err = room.setChar(String(el.dataset.id));
+        if (err) this.showError(err);
+        return;
+      }
       case 'remove':
         return room.removeSeat(el.dataset.uid as string);
       case 'roomLimit':

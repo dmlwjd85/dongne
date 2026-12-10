@@ -5,6 +5,8 @@ export interface Seat {
   id: string;
   name: string;
   bot: boolean;
+  /** 말 캐릭터 id (src/characters.ts) */
+  char?: string;
 }
 
 export interface Player extends Seat {

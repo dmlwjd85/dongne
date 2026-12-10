@@ -34,8 +34,20 @@ import {
   type FxPlan,
 } from './fx';
 import { esc, seatColor } from './text';
+import { BUILD, pwa } from '../pwa';
 
-type Screen = 'home' | 'solo' | 'create' | 'join' | 'room';
+const OPENED_KEY = 'dongne-opened';
+/** 처음 열 때 오프닝 장면. 같은 창에서 한 번 봤거나 ?fast 로 열면 바로 홈 */
+function firstScreen(): 'opening' | 'home' {
+  try {
+    if (new URLSearchParams(location.search).has('fast') || sessionStorage.getItem(OPENED_KEY)) return 'home';
+  } catch {
+    return 'home';
+  }
+  return 'opening';
+}
+
+type Screen = 'opening' | 'home' | 'solo' | 'create' | 'join' | 'room';
 
 const REASON: Record<string, string> = {
   bankrupt: '나머지 모두 파산',
@@ -78,7 +90,7 @@ function man(n: number): number {
 }
 
 export class App {
-  private screen: Screen = 'home';
+  private screen: Screen = firstScreen();
   private room: Room | null = null;
   private unwatch: (() => void) | null = null;
   private tab: 'board' | 'me' = 'board';
@@ -133,7 +145,8 @@ export class App {
     const oldBoard = this.root.querySelector<HTMLElement>('.board');
     const oldZoom = oldBoard ? getComputedStyle(oldBoard).transform : '';
     let html = '';
-    if (this.screen === 'home') html = this.homeView();
+    if (this.screen === 'opening') html = this.openingView();
+    else if (this.screen === 'home') html = this.homeView();
     else if (this.screen === 'solo') html = this.soloView();
     else if (this.screen === 'create') html = this.createView();
     else if (this.screen === 'join') html = this.joinView();
@@ -172,6 +185,39 @@ export class App {
     return `<button class="ghost sound" data-act="fxReduce" aria-pressed="${on}" aria-label="연출 줄이기">${on ? '✨ 연출 줄임' : '✨ 연출 켬'}</button>`;
   }
 
+  /** 홈 화면의 설치·업데이트 단추가 바뀌면 다시 그린다 */
+  refreshHome(): void {
+    if (this.screen === 'home') this.render();
+  }
+
+  /** 오프닝 장면. 지역팩에 오프닝 그림이 있으면 그것을, 없으면 가운데 지도를 천천히 비춘다 */
+  private openingView(): string {
+    const art = this.pack.art;
+    const img = art ? `${import.meta.env.BASE_URL}${art.opening ?? art.map}` : '';
+    return `<main class="opening${art?.opening ? ' has-art' : ''}" data-act="openDone">
+      ${img ? `<img class="opening-bg" src="${esc(img)}" alt="" />` : ''}
+      <div class="opening-title"><h1>동네방네</h1><p>${esc(this.pack.name)} · 우리 고장 한 바퀴</p></div>
+      <button class="opening-go" data-act="openDone">눌러서 시작</button>
+    </main>`;
+  }
+
+  private iosHintOpen = false;
+
+  private appRow(): string {
+    const btns: string[] = [];
+    if (pwa.canInstall) btns.push(`<button class="ghost" data-act="install">📲 앱으로 설치</button>`);
+    else if (pwa.iosHint) btns.push(`<button class="ghost" data-act="iosHint">📲 홈 화면에 추가</button>`);
+    const up =
+      pwa.update === 'ready'
+        ? `<button class="primary update-ready" data-act="update">🔄 새 버전으로 업데이트</button>`
+        : `<button class="ghost" data-act="update" ${pwa.update === 'checking' ? 'disabled' : ''}>${pwa.update === 'checking' ? '확인 중…' : pwa.update === 'latest' ? '✅ 최신 버전이에요' : '🔄 업데이트 확인'}</button>`;
+    btns.push(up);
+    const hint = this.iosHintOpen
+      ? `<p class="ios-hint">사파리 아래쪽의 <b>공유 버튼(□↑)</b>을 누르고 <b>홈 화면에 추가</b>를 고르면 앱처럼 쓸 수 있어요.</p>`
+      : '';
+    return `<div class="app-row">${btns.join('')}</div>${hint}<p class="ver">버전 ${esc(BUILD)}</p>`;
+  }
+
   private homeView(): string {
     const host = savedHost();
     const guest = savedGuest();
@@ -187,6 +233,7 @@ export class App {
         <button class="wide" data-act="goJoin">방 들어가기 <small>방 번호 4자리</small></button>
         ${resume}
       </div>
+      ${this.appRow()}
       <footer>${this.soundBtn()} ${this.reduceBtn()}</footer>
     </main>`;
   }
@@ -839,6 +886,21 @@ export class App {
       case 'fxReduce':
         this.fxPrefs.toggle();
         return this.render();
+      case 'openDone':
+        try {
+          sessionStorage.setItem(OPENED_KEY, '1');
+        } catch {
+          /* 저장 못 해도 괜찮음 */
+        }
+        this.screen = 'home';
+        return this.render();
+      case 'install':
+        return pwa.install();
+      case 'iosHint':
+        this.iosHintOpen = !this.iosHintOpen;
+        return this.render();
+      case 'update':
+        return pwa.applyOrCheck();
       case 'goSolo':
         this.screen = 'solo';
         return this.render();

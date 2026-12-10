@@ -1,0 +1,16 @@
+{
+  "name": "동네방네 · 우리 고장 주사위 땅따먹기",
+  "short_name": "동네방네",
+  "description": "우리 고장을 주사위 땅따먹기로 돌아보는 보드게임 (첫 지역팩: 당진편)",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6fbff",
+  "theme_color": "#2f7a6e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

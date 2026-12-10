@@ -336,3 +336,24 @@ em { font-style: normal; font-size: 0.75em; background: #eef1f6; border-radius: 
 }
 
 
+
+/* ===== 오프닝 장면 ===== */
+.opening { position: fixed; inset: 0; overflow: hidden; background: #2f4a5c; display: grid; place-items: center; cursor: pointer; z-index: 50; }
+.opening-bg { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; animation: openPan 14s ease-out both; }
+.opening:not(.has-art) .opening-bg { filter: saturate(1.05) brightness(0.92); }
+.opening::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 35%, rgba(20,30,40,.45) 100%); pointer-events: none; }
+.opening-title { position: relative; z-index: 1; text-align: center; padding: 0.6em 1.4em 0.8em; border-radius: 28px; background: radial-gradient(ellipse at center, rgba(20,45,55,.62) 0%, rgba(20,45,55,.45) 60%, rgba(20,45,55,0) 100%); animation: openTitle 1.4s 0.4s cubic-bezier(.2,1.4,.4,1) both; }
+.opening-title h1 { margin: 0; font-size: clamp(3.4rem, 13vw, 8rem); color: #fff; letter-spacing: -0.02em; -webkit-text-stroke: 0.025em #1f5a50; paint-order: stroke fill; text-shadow: 0 0.06em 0 #2f7a6e, 0 0.12em 0.3em rgba(0,0,0,.35); }
+.opening-title p { margin: 0.4rem 0 0; font-size: clamp(1rem, 3vw, 1.6rem); font-weight: 800; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.opening-go { position: absolute; z-index: 1; bottom: max(8vh, 40px); left: 50%; translate: -50% 0; padding: 14px 34px; font-size: 1.2rem; border-radius: 999px; animation: openBlink 1.6s 1.8s ease-in-out infinite both; }
+@keyframes openPan { from { transform: scale(1.12) translate(2%, 3%); } to { transform: scale(1) translate(0, 0); } }
+@keyframes openTitle { from { opacity: 0; transform: translateY(30px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes openBlink { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .opening-bg, .opening-title, .opening-go { animation: none; } }
+
+/* ===== 앱 설치·업데이트 ===== */
+.app-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.app-row button { min-height: 44px; }
+.update-ready { animation: openBlink 1.6s ease-in-out infinite; }
+.ios-hint { margin: 0; text-align: center; font-size: 0.95rem; background: #fff; border-radius: 12px; padding: 10px 12px; }
+.ver { margin: 0; text-align: center; font-size: 0.8rem; color: var(--soft); }

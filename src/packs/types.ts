@@ -49,5 +49,7 @@ export interface RegionPack {
     map: string;
     /** 단청 띠 테두리 (정사각형, 판 한 변 전체) */
     frame: string;
+    /** 오프닝 장면 그림 (가로 16:9). 없으면 가운데 지도를 비춘다 */
+    opening?: string;
   };
 }

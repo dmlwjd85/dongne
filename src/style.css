@@ -189,7 +189,7 @@ em { font-style: normal; font-size: 0.75em; background: #eef1f6; border-radius: 
   .game { padding: 6px; padding-bottom: 12px; }
 }
 @media (max-width: 600px) {
-  .tl span { font-size: 2.3cqw; }
+  .tl span { font-size: 1.85cqw; letter-spacing: -0.06em; padding: 0.1cqw 0.25cqw; }
   .tl small { display: none; }
   .tl .own, .tl .festtag { font-size: 1.9cqw; }
   .token { width: 4.4cqw; height: 4.4cqw; font-size: 2cqw; }

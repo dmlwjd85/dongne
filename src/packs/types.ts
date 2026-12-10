@@ -43,4 +43,11 @@ export interface RegionPack {
   chance: ChanceCard[];
   /** 정해진 칸으로 가는 찬스 카드의 도착 칸 번호 (예: 8번 삽교호 견학 → 22) */
   chanceMoveTo: Record<number, number>;
+  /** 판 그림 (public 아래 경로). 없으면 단색 판 */
+  art?: {
+    /** 판 가운데 지도 (정사각형) */
+    map: string;
+    /** 단청 띠 테두리 (정사각형, 판 한 변 전체) */
+    frame: string;
+  };
 }

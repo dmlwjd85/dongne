@@ -4,7 +4,7 @@ import { toll, won } from '../engine/engine';
 import * as R from '../engine/rules';
 import type { GameEvent, GameState, Level } from '../engine/types';
 import type { RegionPack } from '../packs/types';
-import { tileDiamond, tilePct } from './board';
+import { tileDiamond, tilePct, VIEW_BOX } from './board';
 import { esc, seatColor } from './text';
 
 /**
@@ -322,10 +322,10 @@ export function layerHtml(plan: FxPlan, color: string, reduced: boolean, elapsed
   const [l, t] = tilePct(plan.tile);
   const at = `left:${l.toFixed(3)}%;top:${t.toFixed(3)}%`;
   if (plan.kind === 'arrive') {
-    return `<div class="fx-layer arrive" style="${el}" data-tile="${plan.tile}" aria-hidden="true"><svg viewBox="-470 -70 940 520"><polygon class="fx-pulse" points="${tileDiamond(plan.tile, 5)}" data-tile="${plan.tile}"/></svg></div>`;
+    return `<div class="fx-layer arrive" style="${el}" data-tile="${plan.tile}" aria-hidden="true"><svg viewBox="${VIEW_BOX}"><polygon class="fx-pulse" points="${tileDiamond(plan.tile, 5)}" data-tile="${plan.tile}"/></svg></div>`;
   }
   const it = intensity(plan.level);
-  const gold = `<svg viewBox="-470 -70 940 520"><polygon class="fx-ring" points="${tileDiamond(plan.tile, 4)}"/><polygon class="fx-gold" points="${tileDiamond(plan.tile, 4)}" data-tile="${plan.tile}"/><polygon class="fx-gold2" points="${tileDiamond(plan.tile, 9)}"/></svg>`;
+  const gold = `<svg viewBox="${VIEW_BOX}"><polygon class="fx-ring" points="${tileDiamond(plan.tile, 4)}"/><polygon class="fx-gold" points="${tileDiamond(plan.tile, 4)}" data-tile="${plan.tile}"/><polygon class="fx-gold2" points="${tileDiamond(plan.tile, 9)}"/></svg>`;
   if (reduced) return `<div class="fx-layer buy still" style="${el}" data-tile="${plan.tile}" aria-hidden="true">${gold}</div>`;
   const sparks = sparkSpecs(plan.seq + plan.tile, plan.level, color)
     .map(

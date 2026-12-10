@@ -1,20 +1,66 @@
 <!doctype html>
 <html lang="ko">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#2f7a6e" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="동네방네" />
-    <title>동네방네 · 당진편</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap&amp;text=%EB%8F%99%EB%84%A4%EB%B0%A9%EB%8B%B9%EC%A7%84%ED%8E%B8%ED%98%BC%EC%9E%90%ED%95%98%EA%B8%B0%EB%A7%8C%EB%93%A4%EC%96%B4%EA%B0%80" />
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>동네방네 · 당진편</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="동네방네">
+<meta name="theme-color" content="#111013">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="preload" href="/img/base.webp" as="image">
+</head>
+<body>
+<header id="top">
+  <h1><span class="t">동네방네</span><span class="sub">당진편 · 살아 있는 판</span></h1>
+  <div class="ctrl">
+    <div class="seg" id="modeSeg" role="group" aria-label="진행 방식">
+      <button data-mode="auto" class="on">자동 진행</button>
+      <button data-mode="direct">직접 하기</button>
+    </div>
+    <div class="seg" id="speedSeg" role="group" aria-label="속도">
+      <button data-speed="1" class="on">1×</button>
+      <button data-speed="2">2×</button>
+      <button data-speed="4">4×</button>
+    </div>
+    <select id="scene" aria-label="장면 보기">
+      <option value="">장면 바로 보기</option>
+      <option value="build">땅 사고 투자하기 (고대면)</option>
+      <option value="spot">명소 사기 (장고항)</option>
+      <option value="four">네 명이 한 칸에</option>
+      <option value="corner">귀퉁이 칸 도착 (축제)</option>
+      <option value="new">새 게임</option>
+    </select>
+  </div>
+</header>
+<main id="main">
+  <section id="stage" aria-label="게임 판">
+    <div id="world">
+      <img class="base" src="/img/base.webp" alt="동네방네 당진편 판" width="2048" height="2048" decoding="async">
+      <div id="corners"></div>
+      <svg id="marks" viewBox="0 0 2048 2048" aria-hidden="true"></svg>
+      <div id="ents"></div>
+      <div id="fxl"></div>
+    </div>
+    <div id="cap" hidden></div>
+    <div id="dock"></div>
+  </section>
+  <aside id="side">
+    <h2 class="sec">객 주 명 부</h2>
+    <div id="players"></div>
+    <h2 class="sec">이 번 차 례</h2>
+    <div id="turn"></div>
+    <div id="act"></div>
+    <h2 class="sec">장 부</h2>
+    <ol id="log" aria-live="polite"></ol>
+  </aside>
+</main>
+<div id="win" hidden></div>
+<script type="module" src="/src/living/main.ts"></script>
+</body>
 </html>

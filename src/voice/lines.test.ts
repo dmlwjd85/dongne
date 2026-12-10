@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import L from './lines.json';
-import { arriveLine, buyLine, gradeOf } from './audio';
+import { arriveLine, buyLine, gradeOf, guideLine } from './audio';
 import { dangjin } from '../packs/dangjin';
 import { CHARACTERS } from '../characters';
 
@@ -29,6 +29,13 @@ describe('더빙 대본', () => {
       }
     }
     expect(Object.keys(L.chars).sort()).toEqual(CHARACTERS.map((c) => c.id).sort());
+  });
+  it('막판 대축제·승리 경고 멘트가 있다', () => {
+    for (const k of ['finale', 'threat-spots', 'threat-mono', 'threat-top', 'season-spring', 'season-summer', 'season-autumn', 'season-winter']) {
+      const l = guideLine(k);
+      expect(l, k).not.toBeNull();
+      expect(syllables(l!.text)).toBeLessThanOrEqual(24);
+    }
   });
   it('구매 연출을 대사 등급으로 바꾼다', () => {
     expect(gradeOf('buy', 'land', 0)).toBe('land');

@@ -159,6 +159,38 @@
     "arrive-31": {
       "tag": "[cheerful]",
       "text": "당진2동 도착! 세 동 가운데 가장 넓은 동이에요."
+    },
+    "finale": {
+      "tag": "[excited]",
+      "text": "막판 대축제! 마지막 세 턴, 통행료가 껑충 뛰어요!"
+    },
+    "threat-spots": {
+      "tag": "[surprised]",
+      "text": "명소 한 곳만 더 모으면 승리예요! 막아야 해요!"
+    },
+    "threat-mono": {
+      "tag": "[surprised]",
+      "text": "같은 색 한 묶음만 더! 승리가 코앞이에요!"
+    },
+    "threat-top": {
+      "tag": "[surprised]",
+      "text": "신도시 하나면 승리예요! 조심하세요!"
+    },
+    "season-spring": {
+      "tag": "[cheerful]",
+      "text": "봄이 왔어요! 벚꽃 흩날리는 당진으로 출발!"
+    },
+    "season-summer": {
+      "tag": "[cheerful]",
+      "text": "여름이에요! 시원한 장맛비가 내려요!"
+    },
+    "season-autumn": {
+      "tag": "[cheerful]",
+      "text": "가을이 왔어요! 들판이 황금빛으로 물들었어요!"
+    },
+    "season-winter": {
+      "tag": "[cheerful]",
+      "text": "겨울이에요! 하얀 눈 위로 힘차게 달려요!"
     }
   },
   "chars": {

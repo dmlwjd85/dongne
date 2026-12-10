@@ -3,7 +3,7 @@
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
 (() => {
 'use strict';
-const { E, R, botAction, pack, FX, seatColor, esc, charById, audio, arriveLine, buyLine, gradeOf } = window.DN;
+const { E, R, botAction, pack, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
 const GEO = window.GEO;
 const $ = (id) => document.getElementById(id);
 const won = E.won;
@@ -71,6 +71,10 @@ const qs = new URLSearchParams(location.search);
 let S = null;
 let mode = qs.get('mode') === 'direct' ? 'direct' : 'auto';
 let speed = Number(qs.get('speed')) || 1;
+let baseSpeed = speed; // 고른 속도. 사람이 있는 판에서 AI 차례는 잠깐 2배속으로 올린다 (pace)
+function setSpeed(v) { baseSpeed = speed = v; }
+function pace(fast) { speed = fast ? Math.max(baseSpeed, 2) : baseSpeed; }
+const aiFast = () => humans.size > 0 && !!S && !!S.players[S.turn]?.bot && !isMine(S.turn);
 let gen = 0; // 새 게임·장면마다 올려서 이전 흐름을 멈춘다
 let running = false;
 let humanResolve = null;
@@ -822,9 +826,12 @@ function playersHtml(s) {
   return s.players.map((p, k) => {
     const n = E.ownedBy(s, k).length;
     const st = !p.alive ? '파산' : p.island ? `무인도 ${p.island}` : `${pack.tiles[p.pos].name}`;
+    const w = E.winProgress(s, k), near = p.alive && threatOf(s, k);
+    const low = p.alive && E.isFinale(s) && E.lastPlace(s).includes(k);
+    const prog = `<em class="wp${near ? ' near' : ''}" title="바로 승리까지">명소 ${w.spots}/${w.spotsNeed} · 독점 ${w.groups}/${w.groupsNeed}${w.groups >= w.groupsNeed && !w.top ? ' · 신도시 필요' : ''}${low ? ' · <span class="low">꼴찌 찬스</span>' : ''}</em>`;
     return `<div class="pc${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}">
       <div class="ph"><img src="img/${CHARS[k]}-front.webp" alt=""></div>
-      <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ' <i class="ai">AI</i>' : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · 땅 ${n}곳 · ${esc(st)}</small><span class="cash">${won(p.cash)}</span></div></div>`;
+      <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ' <i class="ai">AI</i>' : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · 땅 ${n}곳 · ${esc(st)}</small><span class="cash">${won(p.cash)}</span>${prog}</div></div>`;
   }).join('');
 }
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -837,7 +844,7 @@ function turnHtml(s, rolling = null) {
   const d = rolling ?? lastDice;
   const dice = d ? d.map((v) => dieHtml(v, !!rolling)).join('') : dieHtml(0) + dieHtml(0);
   const sum = d && !rolling ? `${d.reduce((a, b) => a + b, 0)}칸` : '';
-  return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit ? `${s.turnLimit}턴` : "끝까지"} · 이번 차례</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}${lastDbl && !rolling ? `<em class="dbltag">${esc(lastDbl)}</em>` : ''}</div><div class="dice">${dice}</div><b>${sum}</b>`;
+  return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit ? `${s.turnLimit}턴` : "끝까지"} · <b class="sea">${SEASONS[seasonOf(s.round)].name}</b> · 이번 차례${E.isFinale(s) ? ' · <b class="fin">막판 대축제</b>' : ''}</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}${lastDbl && !rolling ? `<em class="dbltag">${esc(lastDbl)}</em>` : ''}</div><div class="dice">${dice}</div><b>${sum}</b>`;
 }
 function renderSide(s) {
   $('players').innerHTML = playersHtml(s);
@@ -1078,6 +1085,14 @@ async function playEvents(prev, next, myGen) {
       case 'sell': renderSide(next); delta(e.seat, e.amount); break;
       case 'tradeDone': how[e.tile] = 'swap'; break;
       case 'bankrupt': caption(`${esc(next.players[e.seat].name)}님 파산!`, D(1600)); break;
+      case 'finale': {
+        document.body.classList.add('finale');
+        const low = e.seats.map((k) => esc(next.players[k].name)).join(', ');
+        caption(`<b class="warn">막판 대축제</b> 남은 ${R.FINALE_TURNS}턴, 통행료 ${R.FINALE_TOLL}배!${low ? ` 꼴찌 ${low}님은 주사위 조절 ${R.FINALE_CONTROL * 100}%` : ''}`, D(3200));
+        renderSide(next);
+        await holdWith(D(1800), talk(guideLine('finale')));
+        break;
+      }
       default: break;
     }
   }
@@ -1089,7 +1104,8 @@ async function playEvents(prev, next, myGen) {
     await zoomTo(plan.tile);
     showArrive(next, plan.tile, plan.seat);
     renderSide(next);
-    const said = talk(arriveLine(plan.tile));
+    // 사람이 있는 판에서는 사람이 멈춘 칸만 안내원이 말한다 (AI 차례는 빨리 넘긴다)
+    const said = humans.size > 0 && !isMine(plan.seat) ? null : talk(arriveLine(plan.tile));
     if (!FX.holdsFor(next, plan.tile)) {
       await holdWith(D(FX.arriveMs(!isMine(plan.seat))), said);
       hideDock(); pulseTile = null; drawMarks(next);
@@ -1124,6 +1140,57 @@ async function playEvents(prev, next, myGen) {
   drawMarks(next, pulseTile);
   renderSide(next);
   syncAmbient(next);
+  if (myGen === gen && !next.winner) await seasonCheck(next);
+  if (myGen === gen && !next.winner) await warnThreats(next);
+}
+
+// ---------------------------------------------------------------- 사계절: 5턴마다 한 계절 (화면만 바뀐다)
+const weather = new Weather($('stage'));
+let seasonNow = -1;
+let seasonIntro = false; // 새 판 첫 차례 전에 봄 카드를 한 번 보여 준다
+function applySeason(i) {
+  seasonNow = i;
+  document.body.dataset.season = SEASONS[i].key;
+  weather.set(SEASONS[i].key);
+}
+async function showSeason(round, i) {
+  const se = SEASONS[i], [a, b] = seasonSpan(round), el = $('seasonCard');
+  el.dataset.k = se.key;
+  el.innerHTML = `<b>${se.han}</b><h3>${se.name}</h3><p>${esc(se.note)}</p><small>${a}~${b}턴</small>`;
+  el.hidden = false;
+  const fast = speed >= 4;
+  el.animate([{ opacity: 0, transform: 'translate(-50%,-46%) scale(.92)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: fast ? 160 : 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+  await holdWith(D(fast ? 900 : 2200), talk(guideLine(`season-${se.key}`)));
+  await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 160 : 500, fill: 'both' }).finished;
+  el.hidden = true;
+}
+async function seasonCheck(s) {
+  const i = seasonOf(s.round);
+  if (i === seasonNow) return;
+  applySeason(i);
+  renderSide(s);
+  await showSeason(s.round, i);
+}
+
+// ---------------------------------------------------------------- 바로 승리 경고: 한 걸음 남은 사람이 생기면 한 번씩 알린다
+let threatSeen = new Set();
+function threatOf(s, k) {
+  const w = E.winProgress(s, k);
+  if (w.groups >= w.groupsNeed && !w.top) return { kind: 'top', text: '신도시 하나만 지으면 승리' };
+  if (w.groups === w.groupsNeed - 1) return { kind: 'mono', text: '같은 색 한 묶음만 더 가지면 승리' };
+  if (w.spots === w.spotsNeed - 1) return { kind: 'spots', text: `명소 ${w.spotsNeed}곳 중 ${w.spots}곳, 한 곳만 더 모으면 승리` };
+  return null;
+}
+async function warnThreats(s) {
+  for (let k = 0; k < s.players.length; k += 1) {
+    if (!s.players[k].alive) continue;
+    const t = threatOf(s, k);
+    if (!t || threatSeen.has(`${k}-${t.kind}`)) continue;
+    threatSeen.add(`${k}-${t.kind}`);
+    caption(`<b class="warn">승리 경고</b> ${esc(s.players[k].name)}님, ${t.text}!`, D(3000));
+    $('players').querySelector(`.pc[data-seat="${k}"]`)?.animate([{ boxShadow: '0 0 0 0 rgb(224 122 110 / .9)' }, { boxShadow: '0 0 0 8px rgb(224 122 110 / 0)' }], { duration: 700, iterations: 3 });
+    await holdWith(D(1600), talk(guideLine(`threat-${t.kind}`)));
+  }
 }
 
 // ---------------------------------------------------------------- 사람 차례 단추
@@ -1189,14 +1256,16 @@ async function loop() {
   running = true;
   try {
     let n = 0;
+    if (seasonIntro && S && S.round === 1) { seasonIntro = false; await showSeason(S.round, seasonNow); }
     while (my === gen && S && !S.winner && S.pending) {
       const actor = S.pending.actor;
+      pace(aiFast());
       let action;
       if (isMine(actor)) {
         action = await askHuman();
         if (my !== gen) break;
       } else {
-        $('act').innerHTML = `<p class="muted">${esc(S.players[actor].name)}님(AI)이 생각 중…</p>`;
+        $('act').innerHTML = `<p class="muted">${esc(S.players[actor].name)}님(AI)이 생각 중…${speed > baseSpeed ? ' <span class="fastai">AI 차례 빨리 넘기는 중</span>' : ''}</p>`;
         await sleep(D(S.pending.kind === 'roll' ? 350 : 500));
         if (my !== gen) break;
         action = botAction(S, actor, cfg.aiLevel);
@@ -1208,6 +1277,7 @@ async function loop() {
     }
     if (my === gen && S && S.winner) showWin(S);
   } finally {
+    pace(false);
     if (my === gen) running = false;
   }
 }
@@ -1226,6 +1296,7 @@ function reset(seed) {
   if (humanResolve) { humanResolve = null; }
   $('win').hidden = true;
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
+  threatSeen = new Set(); document.body.classList.remove('finale');
   camZ = null; camApply(0); pulseTile = null; lastDice = null; lastDbl = '';
   // 자동 진행 구경은 AI 넷, 직접 하기는 홈 화면 설정대로 (빈자리는 빼고 앞으로 당긴다)
   const live = mode === 'direct' ? cfg.seats.map((kind, i) => ({ kind, i })).filter((x) => x.kind !== 'off') : [0, 1, 2, 3].map((i) => ({ kind: 'ai', i }));
@@ -1238,6 +1309,7 @@ function reset(seed) {
   });
   S = E.createGame(seats, { seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: mode === 'direct' ? cfg.turnLimit : 20 });
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
+  applySeason(seasonOf(S.round)); seasonIntro = true;
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S);
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.actions = 0;
 }
@@ -1258,6 +1330,7 @@ function startRoom(r) {
   room = r; roomQueue = [];
   $('win').hidden = true;
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
+  threatSeen = new Set(); document.body.classList.remove('finale');
   camZ = null; camApply(0); pulseTile = null; lastDice = null; lastDbl = '';
   S = r.state();
   CHARS = resolveChars(S.players.map((p) => p.char), S.players.map((p) => !p.bot));
@@ -1265,6 +1338,7 @@ function startRoom(r) {
   const me = r.mySeat();
   if (me !== null && me !== undefined) humans.add(me);
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
+  applySeason(seasonOf(S.round));
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S); void syncPieces(S);
   window.__dn.state = () => S; window.__dn.finished = false;
   roomUnwatch = r.watch(() => {
@@ -1283,10 +1357,10 @@ async function roomLoop(my) {
     if (roomQueue.length) {
       const next = roomQueue.shift();
       const prev = S; S = next;
-      const keep = speed;
       if (roomQueue.length > 1) speed = 4; // 판이 밀리면 연출을 빨리 넘긴다
+      else pace(prev && aiFast());
       await playEvents(prev, next, my);
-      speed = keep;
+      pace(false);
       if (my !== gen) return;
       // 건너뛴 판이 있어도 말 자리·소유를 받은 판과 맞춘다
       view.pos = S.players.map((p) => p.pos); layoutPawns(S, true); drawMarks(S, pulseTile); renderSide(S); syncAmbient(S); void syncPieces(S);
@@ -1389,7 +1463,7 @@ $('modeSeg').addEventListener('click', (e) => {
 });
 $('speedSeg').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  speed = Number(b.dataset.speed); segOn($('speedSeg'), 'speed', speed);
+  setSpeed(Number(b.dataset.speed)); segOn($('speedSeg'), 'speed', baseSpeed);
 });
 function soundLabels() {
   $('voiceBtn').textContent = audio.voiceOn ? '음성 켬' : '음성 끔';
@@ -1405,15 +1479,15 @@ $('scene').addEventListener('change', (e) => {
   if (v === 'new') newGame(); else if (v) runScene(v);
 });
 
-window.__dn = { rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
+window.__dn = { season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
   // 홈 화면에서 고른 방식으로 새 판 시작 / 홈으로 돌아갈 때 지금 판 멈추기
   // conf: { seats, names, turnLimit, aiLevel, speed } (홈 화면 설정)
   start: (m, conf) => {
-    if (conf) { Object.assign(cfg, conf); if (conf.speed) { speed = conf.speed; segOn($('speedSeg'), 'speed', speed); } }
+    if (conf) { Object.assign(cfg, conf); if (conf.speed) { setSpeed(conf.speed); segOn($('speedSeg'), 'speed', speed); } }
     mode = m === 'direct' ? 'direct' : 'auto'; segOn($('modeSeg'), 'mode', mode); audio.setTrack('main'); newGame();
   },
-  startRoom: (r, conf) => { if (conf && conf.speed) { speed = conf.speed; segOn($('speedSeg'), 'speed', speed); } mode = 'direct'; audio.setTrack('main'); startRoom(r); },
-  stop: () => { gen += 1; running = false; humanResolve = null; hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed: (v) => { speed = v; }, zoomTo, zoomOut, view, TILES,
+  startRoom: (r, conf) => { if (conf && conf.speed) { setSpeed(conf.speed); segOn($('speedSeg'), 'speed', speed); } mode = 'direct'; audio.setTrack('main'); startRoom(r); },
+  stop: () => { gen += 1; running = false; humanResolve = null; hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
   ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); syncAmbient(S); } };
 makeCorners();
@@ -1428,4 +1502,5 @@ segOn($('modeSeg'), 'mode', mode); segOn($('speedSeg'), 'speed', [1, 2, 4].inclu
 const scene = qs.get('scene');
 // 주소에 장면·방식·시드가 없으면 홈 화면(home.ts)에서 고를 때까지 기다린다
 if (scene) runScene(scene); else if (qs.has('mode') || qs.has('seed') || qs.has('play')) newGame(qs.has('seed') ? Number(qs.get('seed')) : undefined); else window.__dn.atHome = true;
+if (qs.has('season')) applySeason(Number(qs.get('season')) % 4); // 검수용: 계절 바로 보기
 })();

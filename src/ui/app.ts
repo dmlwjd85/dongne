@@ -22,9 +22,12 @@ import {
   holdsFor,
   intensity,
   layerHtml,
+  FOCUS_AT,
   planFx,
   purchaseBanner,
   purchaseMs,
+  PURCHASE_FOCUS_Y,
+  ZOOM_SCALE,
   zoomCss,
   zoomFor,
   HOLD_MAX_MS,
@@ -278,6 +281,7 @@ export class App {
     const isTvGuest = room.mode === 'tv' && room.kind === 'guest';
     const highlight = s.players[s.turn]?.pos ?? null;
     const fx = this.fxView(s, room);
+    const dedupe = this.focus && this.focus.live && this.focus.plan.kind === 'arrive' && typeof matchMedia === 'function' && matchMedia('(min-width: 1001px)').matches;
     const board = `<section class="view-board">${this.banner(s)}<div class="board-stage">${renderBoard(this.pack, s, { highlight, away: room.away(), hop: this.hops(s), extra: fx.layer })}</div>${fx.dock}${this.overlay ?? ''}</section>`;
     const corner = `<div class="corner">${this.soundBtn()}${this.reduceBtn()}<button class="ghost small" data-act="leave">${room.kind === 'host' && room.mode === 'tv' ? '방 닫기' : '나가기'}</button></div>`;
     const info = `<aside class="info">${corner}${this.playersView(s, room)}${this.logView(s)}</aside>`;
@@ -289,7 +293,7 @@ export class App {
     if (isTvGuest) {
       return `<main class="game student"><section class="view-me">${mine}${this.overlay ?? ''}</section>${info}${result}</main>`;
     }
-    return `<main class="game home tab-${this.tab}">
+    return `<main class="game home tab-${this.tab}${dedupe ? ' fx-dedupe' : ''}">
       <nav class="tabs"><button class="${this.tab === 'board' ? 'on' : ''}" data-act="tab" data-tab="board">판 화면</button><button class="${this.tab === 'me' ? 'on' : ''}" data-act="tab" data-tab="me">내 화면${me !== null && s.pending?.actor === me ? ' <b class="badge">!</b>' : ''}</button></nav>
       ${board}<section class="view-me">${mine}</section>${info}${result}
     </main>`;
@@ -618,6 +622,12 @@ export class App {
     const seatPlayer = s.players[plan.seat];
     const color = seatColor(seatPlayer?.char, plan.seat);
     const info = cardInfo(this.pack, s, plan.tile);
+    // 시연 모드는 판 상태를 안 바꾸므로, 산 사람을 주인으로 보여 준다
+    const d = this.demoOwner;
+    if (d && plan.kind === 'purchase' && d.tile === plan.tile && !info.owner) {
+      const pl = s.players[d.seat];
+      info.owner = { seat: d.seat, name: pl?.name ?? '', charName: charById(pl?.char)?.name ?? '', levelName: this.pack.tiles[plan.tile].kind === 'spot' ? '명소' : R.LEVEL_NAMES[d.level], color: seatColor(pl?.char, d.seat) };
+    }
     const elapsed = (Date.now() - f.liveAt) / 1000;
     const layer = layerHtml(plan, color, reduced, elapsed);
     let card: string;
@@ -631,17 +641,20 @@ export class App {
       const note = f.hold ? (me === plan.seat ? '고르면 원래 화면으로 돌아가요.' : `${seatPlayer?.name ?? ''}님이 고르는 중이에요…`) : '';
       card = cardHtml(info, { arrivedName: seatPlayer?.name ?? '', note });
     }
-    return { layer, dock: `<div class="fx-dock${reduced ? ' calm' : ''}" style="--el:${elapsed.toFixed(2)}s">${bubble}${card}</div>` };
+    return { layer, dock: `<div class="fx-dock${reduced ? ' calm' : ''}${bubble ? ' has-bubble' : ''}" style="--el:${elapsed.toFixed(2)}s">${bubble}${card}</div>` };
   }
 
   /**
    * 시연용: 주소에 ?fxdemo=1 을 붙여 열었을 때만 main.ts 가 연결한다.
    * 판 상태(돈·땅)는 하나도 바꾸지 않고 연출만 한 번 보여 준다.
    */
+  private demoOwner: { tile: number; seat: number; level: Level } | null = null;
+
   demoFx(tile: number, level: FxPlan['level'], kind: FxPlan['kind'] = 'purchase') {
     const s = this.room?.state();
     if (!s || !this.hasBoard()) return;
     this.queuedPlan = null;
+    this.demoOwner = kind === 'purchase' ? { tile, seat: s.turn, level } : null;
     this.startFocus({ kind, tile, seat: s.turn, level, how: kind === 'purchase' ? (level >= 2 ? 'build' : 'buy') : undefined, seq: s.seq }, s);
   }
 
@@ -651,7 +664,7 @@ export class App {
     if (!b) return;
     const f = this.focus;
     const on = !!f && f.live && !this.fxPrefs.reduced && this.hasBoard();
-    const target = zoomCss(on ? zoomFor(f!.plan.tile) : null);
+    const target = zoomCss(on ? zoomFor(f!.plan.tile, ZOOM_SCALE, f!.plan.kind === 'purchase' ? PURCHASE_FOCUS_Y : FOCUS_AT.y) : null);
     const idle = !prev || prev === 'none' || prev === 'matrix(1, 0, 0, 1, 0, 0)';
     if (!on && idle) return;
     const from = idle ? zoomCss(null) : prev;
@@ -784,6 +797,7 @@ export class App {
     this.room = null;
     this.overlay = null;
     this.dropFocus();
+    this.demoOwner = null;
     this.screen = 'home';
     this.render();
   }

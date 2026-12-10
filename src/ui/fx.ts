@@ -33,12 +33,14 @@ export interface Zoom {
 }
 
 /** 확대한 뒤 도착한 칸이 놓이는 자리 (판 가로 가운데, 세로 위쪽 22%). 소개 카드는 그 아래에 뜬다 */
-export const FOCUS_AT = { x: 50, y: 22 } as const;
+/** 도착 확대: 위쪽 22% (소개 카드는 판 아래) · 구매·랜드마크 연출: 판 한가운데(48%) */
+export const FOCUS_AT = { x: 50, y: 32 } as const;
+export const PURCHASE_FOCUS_Y = 48;
 
 /** 칸이 FOCUS_AT 자리에 오도록 판을 scale배 확대·이동 (transform-origin: 왼쪽 위 기준, % 단위) */
-export function zoomFor(tile: number, scale = ZOOM_SCALE): Zoom {
+export function zoomFor(tile: number, scale = ZOOM_SCALE, focusY: number = FOCUS_AT.y): Zoom {
   const [px, py] = tilePct(tile);
-  return { s: scale, x: FOCUS_AT.x - scale * px, y: FOCUS_AT.y - scale * py };
+  return { s: scale, x: FOCUS_AT.x - scale * px, y: focusY - scale * py };
 }
 
 export function zoomCss(z: Zoom | null): string {

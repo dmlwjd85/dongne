@@ -7,6 +7,8 @@ import { dangjin } from '../packs/dangjin';
 import {
   BOT_CARD_MS,
   FOCUS_AT,
+  PURCHASE_FOCUS_Y,
+  ZOOM_SCALE,
   FxPrefs,
   HUMAN_CARD_MS,
   ZOOM_IN_S,
@@ -278,5 +280,39 @@ describe('구매 연출 글', () => {
     expect(purchaseBanner({ ...base, level: 3, how: 'build' }, '시하')).toBe('🎉 시하님이 호텔을 지었어요!');
     expect(purchaseBanner({ ...base, level: 4, how: 'build' }, '시하')).toBe('🏛️ 시하님이 랜드마크를 완성했어요!');
     expect(purchaseBanner({ ...base, level: 0, how: 'trade' }, '시하')).toContain('흥정');
+  });
+});
+
+describe('고친 뒤: 확대 자리와 주인 표시', () => {
+  it('구매·랜드마크 연출은 도착 확대보다 칸을 판 가운데 쪽에 둔다', () => {
+    for (const i of [0, 8, 16, 24, 31]) {
+      const arrive = zoomFor(i);
+      const buy = zoomFor(i, ZOOM_SCALE, PURCHASE_FOCUS_Y);
+      const [, py] = tilePct(i);
+      expect(arrive.s * py + arrive.y).toBeCloseTo(FOCUS_AT.y, 5);
+      expect(buy.s * py + buy.y).toBeCloseTo(PURCHASE_FOCUS_Y, 5);
+      expect(PURCHASE_FOCUS_Y).toBeGreaterThan(FOCUS_AT.y);
+    }
+  });
+
+  it('실제 게임: 땅·명소를 사면 카드에 산 사람이 주인으로 나온다', () => {
+    let s = roll(game(), [2, 3]);
+    s = go(s, 0, { type: 'buy', option: 'land' });
+    const plan = planFx(dangjin, s, s.events)!;
+    expect(plan.kind).toBe('purchase');
+    expect(cardInfo(dangjin, s, plan.tile).owner).toMatchObject({ seat: 0, name: '사람1' });
+  });
+
+  it('실제 게임: 랜드마크를 지으면 주인은 그대로 그 사람이고 단계는 랜드마크', () => {
+    const base = edit(game(), (c) => {
+      c.owners[T.ugang] = { owner: 0, level: 3 };
+      c.players[0].pos = 2;
+      c.players[0].cash = 900 * MAN;
+      c.players[0].laps = 1;
+    });
+    const s = go(roll(base, [1, 2]), 0, { type: 'build', yes: true });
+    const plan = planFx(dangjin, s, s.events)!;
+    expect(plan).toMatchObject({ kind: 'purchase', level: 4 });
+    expect(cardInfo(dangjin, s, T.ugang).owner).toMatchObject({ seat: 0, levelName: '랜드마크' });
   });
 });

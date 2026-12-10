@@ -312,7 +312,25 @@ em { font-style: normal; font-size: 0.75em; background: #eef1f6; border-radius: 
   .fx-layer *, .fx-dock, .fx-dock *, .board-stage { animation: none !important; }
   .board-stage .board { transition: none !important; }
 }
-/* 연출 줄임: 확대를 안 하니 판 위를 가리지 않게 카드는 판 아래 흐름 안에 둔다(휴대폰은 아래 고정 카드 그대로) */
+
+/* ---------- 고침: 태블릿·PC에서는 소개 카드·말풍선을 판 아래(빈 공간)에 둔다. 판 위 도장·칸을 가리지 않게 ---------- */
 @media (min-width: 601px) {
-  .fx-dock.calm { position: static; margin-top: 10px; }
+  .fx-dock { position: static; margin-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 16px 18px; padding-bottom: 4px; }
+  .fx-dock .fx-card { width: 100%; max-width: 600px; padding: 8px 14px; gap: 2px 14px; }
+  .fx-dock .fx-card dl { min-width: 0; }
+  .fx-dock .fx-card dd, .fx-dock .fx-card dt { white-space: nowrap; }
+  .fx-dock .fx-owner { flex-wrap: nowrap; white-space: nowrap; }
+  .fx-dock .fx-card { padding-right: 44px; }
+  .fx-dock .fx-banner, .fx-dock .fx-who { padding-right: 0; }
+  .fx-dock .fx-card h4 { font-size: 1.15rem; margin: 2px 0 1px; }
+  .fx-dock .fx-intro { font-size: 0.9rem; line-height: 1.35; }
+  .fx-dock .fx-who, .fx-dock .fx-banner { font-size: 0.92rem; }
+  .fx-dock .fx-bubble { max-width: min(600px, 100%); }
+  .fx-dock:not(.has-bubble) .fx-bubble { display: none; }
 }
+/* 도착 소개 카드가 떠 있는 동안 오른쪽 '내 화면'의 같은 소개 카드는 숨긴다(넓은 화면에서만) */
+@media (min-width: 1001px) {
+  .game.fx-dedupe .view-me .act .card.intro { display: none; }
+}
+
+

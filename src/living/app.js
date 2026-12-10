@@ -61,7 +61,9 @@ const D = (ms) => ms / speed; // 속도 반영
 
 // ---------------------------------------------------------------- 카메라
 const stage = $('stage'), world = $('world');
-const VB = { x: 40, y: 70, w: 1975, h: 1950 };
+// 판(마름모처럼 돌아간 네모)의 실제 꼭짓점: 위 (504,138) · 오른쪽 (1946,412) · 아래 (1690,1900) · 왼쪽 (86,1547)
+// 화면에 꽉 차게: 위·아래 꼭짓점(화면 왼쪽 위·오른쪽 아래 테두리 끝)이 살짝 잘릴 만큼 키운다
+const VB = { x: 86 + 30, y: 138 + 60, w: 1860 - 60, h: 1762 - 120 };
 let camZ = null; // null이면 판 전체
 function camFit() {
   const W = stage.clientWidth, H = stage.clientHeight;
@@ -262,7 +264,9 @@ function makePawns() {
     const el = document.createElement('div');
     el.className = 'pawn';
     el.dataset.seat = String(k);
-    el.innerHTML = `<div class="sh"></div><img src="img/${CHARS[k]}-front.webp" alt="${NAMES[k]}">`;
+    el.style.setProperty('--c', colorOf(k));
+    // 자기 색 받침과 자기 색 테두리: 비슷한 옷 색이라도 누구 말인지 바로 보이게
+    el.innerHTML = `<div class="sh"></div><div class="base"></div><img src="img/${CHARS[k]}-front.webp" alt="${NAMES[k]}">`;
     ents.appendChild(el);
     pawnEls.push(el);
   }
@@ -327,17 +331,19 @@ async function movePawn(s, k, from, to, opt = {}) {
   else if (opt.back) { let i = from; while (i !== to) { i = (i - 1 + N) % N; steps.push(i); } }
   else { let i = from; while (i !== to) { i = (i + 1) % N; steps.push(i); } }
   let cur = view.pawnXY[k] ?? quadPos(from, q, isBuilt(s, from));
-  const per = opt.jump ? D(700) : D(Math.max(150, 300 - steps.length * 8));
+  // 한 칸씩 콩콩: 칸마다 뛰어올랐다 내려앉고 아주 잠깐 멈춘다 (주사위 수만큼 세어 볼 수 있게)
+  const per = opt.jump ? D(700) : D(Math.max(240, 340 - steps.length * 8));
   for (const st of steps) {
     const target = quadPos(st, q, isBuilt(s, st));
     const a = cur;
-    const H = opt.jump ? 140 : 22;
+    const H = opt.jump ? 140 : 30;
     await animFrames(per, (u) => {
       const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       setPawn(k, lerp(a[0], target[0], e), lerp(a[1], target[1], e), 4 * H * u * (1 - u));
     });
     cur = target;
     view.pos[k] = st;
+    if (!opt.jump) await sleep(D(45));
   }
   view.moving.delete(k);
   view.pos[k] = to;
@@ -487,18 +493,23 @@ async function tilePop(i, reduce) {
 const ambEls = new Map();
 const AMB_TINT = { sway: 'rgb(236 255 200 / .30)', ripple: 'rgb(220 245 255 / .40)', glow: 'rgb(255 238 190 / .34)' };
 const rnd = (a, b) => a + Math.random() * (b - a);
+/** 배: 뱃머리 쪽으로만 간다. 그림의 뱃머리는 왼쪽 아래를 보고, 좌우 반전하면 오른쪽 아래를 본다.
+ *  그래서 a → b가 오른쪽으로 가면 반전, 왼쪽으로 가면 그대로. 끝에서 스르르 사라졌다가 다시 출발점에서 나타난다 */
 function ambBoat(el, a) {
   const img = document.createElement('img');
   img.className = 'boat'; img.src = 'img/s/boat.webp'; img.alt = '';
   el.appendChild(img);
   const [ax, ay] = a.a, [bx, by] = a.b, L = Math.hypot(bx - ax, by - ay);
-  const dur = Math.max(14000, L * 140); // 아주 천천히 (초당 7px 정도)
+  const f = bx > ax ? -1 : 1;
+  const run = Math.max(14000, L * 140); // 아주 천천히 (초당 7px 정도)
+  const dur = run + rnd(2500, 5000), e = run / dur;
+  const at = (u) => `translate(${(ax + (bx - ax) * u).toFixed(1)}px,${(ay + (by - ay) * u).toFixed(1)}px) scaleX(${f})`;
   img.animate([
-    { transform: `translate(${ax}px,${ay}px) scaleX(1)` },
-    { transform: `translate(${bx}px,${by}px) scaleX(1)`, offset: 0.47 },
-    { transform: `translate(${bx}px,${by}px) scaleX(-1)`, offset: 0.5 },
-    { transform: `translate(${ax}px,${ay}px) scaleX(-1)`, offset: 0.97 },
-    { transform: `translate(${ax}px,${ay}px) scaleX(1)` },
+    { opacity: 0, transform: at(0) },
+    { opacity: 1, transform: at(0.1), offset: e * 0.1 },
+    { opacity: 1, transform: at(0.9), offset: e * 0.9 },
+    { opacity: 0, transform: at(1), offset: e },
+    { opacity: 0, transform: at(1) },
   ], { duration: dur, iterations: Infinity, easing: 'linear', delay: -Math.random() * dur });
 }
 /** 바닷가: 물고기가 가끔(10~14초에 한 번) 톡 튀어 올랐다가 물보라와 함께 들어간다 */
@@ -574,7 +585,8 @@ function syncAmbient(s) {
   const want = new Set();
   if (s && !reduceMotion()) {
     // 귀퉁이 칸(난지도·서해대교)은 살 수 없지만 배가 늘 다닌다: reg.amb.always
-    for (const [k, reg] of Object.entries(REGIONS)) if (reg.amb && (reg.amb.always || s.owners[Number(k)])) want.add(k);
+    // 도로의 차는 땅 주인과 상관없이 늘 다닌다
+    for (const [k, reg] of Object.entries(REGIONS)) if (reg.amb && (reg.amb.always || reg.amb.t === 'car' || s.owners[Number(k)])) want.add(k);
   }
   for (const [k, el] of ambEls) if (!want.has(k)) { el.remove(); ambEls.delete(k); }
   for (const k of want) {
@@ -632,17 +644,17 @@ async function deedFx(s, plan, prev) {
   paper.animate([{ opacity: 0, transform: 'translateY(30px) scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: f(320), fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
   await sleep(f(380));
   // ② 도장 쾅
-  if (reduce) seal.style.opacity = '.92';
+  if (reduce) seal.style.opacity = '1';
   else {
     await seal.animate([
       { opacity: 0, transform: 'rotate(-14deg) translateY(-120px) scale(2.2)' },
-      { opacity: 0.95, transform: 'rotate(-8deg) scale(.92)', offset: 0.82 },
-      { opacity: 0.92, transform: 'rotate(-8deg) scale(1)' },
+      { opacity: 1, transform: 'rotate(-8deg) scale(.92)', offset: 0.82 },
+      { opacity: 1, transform: 'rotate(-8deg) scale(1)' },
     ], { duration: f(240), easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }).finished;
     paper.animate([{ transform: 'none' }, { transform: 'translate(-5px,4px) rotate(-.5deg)' }, { transform: 'translate(4px,-3px) rotate(.4deg)' }, { transform: 'translate(-1px,1px)' }, { transform: 'none' }], { duration: f(280) });
     stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(2px,-1px)' }, { transform: 'none' }], { duration: f(200) });
   }
-  await sleep(f(760));
+  await sleep(f(1100)); // 도장을 충분히 보여 준다
   // ③ 반으로 접혀 사라진다 (위쪽 절반이 아래로 접히고, 접힌 문서가 작아지며 흐려진다)
   if (reduce) await d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: f(160), fill: 'forwards' }).finished;
   else {
@@ -723,10 +735,16 @@ function burst(s, plan) {
   const lay = document.createElement('div');
   lay.className = `fx-layer buy lv${plan.level}`;
   lay.style.cssText = `--el:0s;animation-duration:${D(1000)}ms`;
-  lay.innerHTML = `<svg viewBox="0 0 2048 2048"><polygon class="fx-ring" points="${quadPts(plan.tile, 8)}"/><polygon class="fx-gold" points="${quadPts(plan.tile, 8)}" style="stroke-width:7"/><polygon class="fx-gold2" points="${quadPts(plan.tile, 16)}" style="stroke-width:3"/></svg>
-    <div class="fx-at" style="left:${t.c[0]}px;top:${t.c[1] - 20}px">${sparks}</div>
+  // 금빛 테두리는 칸 바닥 층(#tfxl, 말·건물 아래)에: 말을 가리지 않게
+  const ring = document.createElement('div');
+  ring.className = `fx-layer buy lv${plan.level} ring-only`;
+  ring.style.cssText = lay.style.cssText = `--el:0s;animation-duration:${D(1000)}ms`;
+  ring.innerHTML = `<svg viewBox="0 0 2048 2048"><polygon class="fx-ring" points="${quadPts(plan.tile, 8)}"/><polygon class="fx-gold" points="${quadPts(plan.tile, 8)}" style="stroke-width:7"/><polygon class="fx-gold2" points="${quadPts(plan.tile, 16)}" style="stroke-width:3"/></svg>`;
+  $('tfxl').appendChild(ring);
+  lay._ring = ring;
+  lay.innerHTML = `<div class="fx-at" style="left:${t.c[0]}px;top:${t.c[1] - 20}px">${sparks}</div>
     <div class="fx-at" style="left:${t.c[0]}px;top:${(t.c[1] - top - 6).toFixed(1)}px"><span class="fx-stamp" style="--c:${color};--z:${(it.stampSize * 1.25).toFixed(2)}">${esc(it.stamp)}</span></div>`;
-  if (speed > 1) lay.querySelectorAll('*').forEach((e) => { e.style.animationDuration = ''; });
+  if (speed > 1) [lay, ring].forEach((l) => l.querySelectorAll('*').forEach((e) => { e.style.animationDuration = ''; }));
   $('fxl').appendChild(lay);
   return lay;
 }
@@ -815,7 +833,7 @@ async function playEvents(prev, next, myGen) {
     await syncPieces(next, how);
     layoutPawns(next, true);
     await sleep(D(Math.max(600, FX.purchaseMs(plan.level) - 900)));
-    lay.remove();
+    lay.remove(); lay._ring?.remove();
     hideDock();
     await zoomOut();
   } else {

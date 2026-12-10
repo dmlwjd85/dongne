@@ -45,3 +45,26 @@ describe('입체 판 자리', () => {
     }
   });
 });
+
+describe('미리 그린 판 그림과 겹치는 자리', () => {
+  it('matrix3d 계산이 toScreen과 같은 자리에 찍힌다 (판 그림과 말·표시가 어긋나지 않음)', async () => {
+    const { boardMatrix3d, toScreen, VIEW } = await import('./board');
+    const m = boardMatrix3d().slice(9, -1).split(',').map(Number);
+    for (const [px, py, z] of [[0, 0, 0], [2048, 2048, 0], [400, 1700, 34], [1800, 300, -90]]) {
+      const X = m[0] * px + m[4] * py + m[8] * z + m[12];
+      const Y = m[1] * px + m[5] * py + m[9] * z + m[13];
+      const W = m[3] * px + m[7] * py + m[11] * z + m[15];
+      const [sx, sy] = toScreen(px, py, z);
+      expect(X / W).toBeCloseTo(sx - VIEW.x, 3);
+      expect(Y / W).toBeCloseTo(sy - VIEW.y, 3);
+    }
+  });
+  it('원근: 앞쪽 칸(출발 줄)이 뒤쪽 칸(무인도 줄)보다 크게 보인다', async () => {
+    const { tileDiamond } = await import('./board');
+    const width = (i: number) => {
+      const q = tileDiamond(i).split(' ').map((p) => p.split(',').map(Number));
+      return Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
+    };
+    expect(width(28)).toBeGreaterThan(width(12) * 1.15);
+  });
+});

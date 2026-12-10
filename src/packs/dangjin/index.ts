@@ -10,7 +10,7 @@ export const dangjin: RegionPack = {
   id: 'dangjin',
   name: '당진편',
   nickname: '당진의 마블',
-  art: { map: 'packs/dangjin/map.webp', frame: 'packs/dangjin/frame.webp' },
+  art: { map: 'packs/dangjin/map.webp', frame: 'packs/dangjin/frame.webp', board: 'packs/dangjin/board.webp' },
   groups: [
     { name: '대호지·정미', color: '#d8b98f' },
     { name: '우강·순성', color: '#9fd3e6' },

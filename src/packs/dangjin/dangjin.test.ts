@@ -64,3 +64,21 @@ describe('당진 지역팩', () => {
     for (const t of dangjin.tiles) if (t.kind === 'land' || t.kind === 'spot') expect(t.intro, t.name).toBeTruthy();
   });
 });
+
+describe('소개글 (카드에 뜨는 글)', () => {
+  const cards = dangjin.tiles.filter((t) => t.kind === 'land' || t.kind === 'spot');
+
+  it('초등 6학년이 읽기 쉽게 한두 문장, 너무 길지 않다', () => {
+    for (const t of cards) {
+      const sentences = (t.intro ?? '').split(/(?<=[.!?])\s+/).filter(Boolean);
+      expect(sentences.length, t.name).toBeLessThanOrEqual(2);
+      expect((t.intro ?? '').length, t.name).toBeLessThanOrEqual(90);
+    }
+  });
+
+  it('출처 문서에 땅·명소 칸이 모두 적혀 있다', async () => {
+    const { readFileSync } = await import('node:fs');
+    const doc = readFileSync(new URL('../../../docs/소개글-출처.md', import.meta.url), 'utf8');
+    for (const t of cards) expect(doc, t.name).toContain(`| ${t.name} |`);
+  });
+});

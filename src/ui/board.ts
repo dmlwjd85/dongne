@@ -33,6 +33,20 @@ export function tileCenter(i: number): [number, number] {
   return project(x, y);
 }
 
+/** 칸 중심이 판 안에서 놓인 자리 (왼쪽·위쪽 %). 칸 위에 연출을 얹을 때 쓴다 */
+export function tilePct(i: number): [number, number] {
+  const [cx, cy] = tileCenter(i);
+  return [((cx - VIEW.x) / VIEW.w) * 100, ((cy - VIEW.y) / VIEW.h) * 100];
+}
+
+/** 칸 윗면(마름모) 네 꼭짓점을 판 좌표계(VIEW)로 */
+export function tileDiamond(i: number, grow = 0): string {
+  const [cx, cy] = tileCenter(i);
+  const w = W / 2 + grow;
+  const h = H / 2 + grow / 2;
+  return `${cx},${cy - h} ${cx + w},${cy} ${cx},${cy + h} ${cx - w},${cy}`;
+}
+
 function pct(px: number, py: number): string {
   return `left:${(((px - VIEW.x) / VIEW.w) * 100).toFixed(3)}%;top:${(((py - VIEW.y) / VIEW.h) * 100).toFixed(3)}%`;
 }
@@ -65,6 +79,8 @@ export interface BoardOptions {
   hop?: number[];
   /** 끊겨서 AI가 대신 두는 자리 */
   away?: number[];
+  /** 판 위(칸·말 위)에 얹는 연출 조각. 판과 같이 확대된다 */
+  extra?: string;
 }
 
 export function renderBoard(pack: RegionPack, s: GameState | null, opts: BoardOptions = {}): string {
@@ -125,6 +141,7 @@ export function renderBoard(pack: RegionPack, s: GameState | null, opts: BoardOp
     <div class="board-title" style="${pct(mx, my - 18)}"><strong>동네방네</strong><span>${esc(pack.name)}</span><em>임시 판 (그림 준비 중)</em></div>
     ${labels.join('')}
     ${tokens.join('')}
+    ${opts.extra ?? ''}
   </div>`;
 }
 

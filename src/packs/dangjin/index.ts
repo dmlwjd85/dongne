@@ -4,7 +4,7 @@ const MAN = 10_000;
 
 /**
  * 당진 지역팩. 칸 배치·땅값·색 묶음·찬스 문구는 「동네방네 기획안 (당진편)」 그대로.
- * 소개글(intro)은 선생님 확인을 받았고, 당진1·2·3동·고대면·송산면·송악읍은 당진시청 누리집(읍면동 안내·행정구역·산업단지 현황)으로 사실을 확인했다(2026-12-10).
+ * 소개글(intro)은 당진시청 누리집·당진시 문화관광·문화유산포털·디지털당진문화대전 등으로 사실을 확인했다. 칸마다 출처는 docs/소개글-출처.md 에 있다(2026-12-10 다시 확인).
  */
 export const dangjin: RegionPack = {
   id: 'dangjin',
@@ -23,36 +23,36 @@ export const dangjin: RegionPack = {
     // 1변
     { kind: 'start', name: '출발' },
     { kind: 'land', name: '대호지면', price: 5 * MAN, group: 0, intro: '1919년 4월, 대호지 사람들이 천의장터까지 걸어가 독립 만세를 외쳤어요.' },
-    { kind: 'spot', name: '안국사지', price: 20 * MAN, historic: true, intro: '고려 시대 절이 있던 자리로, 커다란 돌부처님이 서 있어요.' },
+    { kind: 'spot', name: '안국사지', price: 20 * MAN, historic: true, intro: '고려 시대에 세운 것으로 보는 절이 있던 자리로, 키가 5미터쯤 되는 큰 돌부처님이 서 있어요.' },
     { kind: 'land', name: '정미면', price: 6 * MAN, group: 0, intro: '옛 천의장터가 있던 곳으로, 대호지와 함께 만세 운동이 펼쳐졌어요.' },
     { kind: 'chance', name: '찬스' },
-    { kind: 'land', name: '우강면', price: 8 * MAN, group: 1, intro: '넓은 들판에서 당진 해나루쌀이 자라는 곡창 마을이에요.' },
+    { kind: 'land', name: '우강면', price: 8 * MAN, group: 1, intro: '소나무가 우거진 마을로, 한국 첫 신부 김대건 신부가 태어난 곳이에요.' },
     { kind: 'spot', name: '솔뫼성지', price: 20 * MAN, historic: true, intro: '우리나라 첫 천주교 신부인 김대건 신부가 태어난 곳이에요.' },
     { kind: 'land', name: '순성면', price: 10 * MAN, group: 1, intro: '봄이면 매화가 피고, 매실이 많이 나는 마을이에요.' },
     // 2변
     { kind: 'island', name: '무인도(난지도)' },
     { kind: 'land', name: '면천면', price: 12 * MAN, group: 2, intro: '진달래꽃으로 빚는 전통술 면천두견주로 이름난 마을이에요.' },
-    { kind: 'spot', name: '면천읍성', price: 20 * MAN, historic: true, intro: '조선 시대에 돌로 쌓은 성으로, 성문과 성벽을 걸어 볼 수 있어요.' },
+    { kind: 'spot', name: '면천읍성', price: 20 * MAN, historic: true, intro: '1439년 세종 때 마을을 지키려고 평지에 쌓은 성이에요.' },
     { kind: 'land', name: '고대면', price: 14 * MAN, group: 2, intro: '다양한 체험과 여행, 낭만을 즐길 수 있는 마을이에요.' },
-    { kind: 'land', name: '송산면', price: 16 * MAN, group: 3, intro: '아름다운 바닷가가 있고, 철을 만드는 큰 제철소 단지가 있는 마을이에요.' },
+    { kind: 'land', name: '송산면', price: 16 * MAN, group: 3, intro: '아름다운 바닷가와 철강 회사들이 모인 철강 산업 단지가 있는 마을이에요.' },
     { kind: 'spot', name: '장고항', price: 20 * MAN, intro: '봄마다 실치 축제가 열리고, 바닷가에 촛대처럼 솟은 바위가 있어요.' },
-    { kind: 'land', name: '석문면', price: 18 * MAN, group: 3, intro: '왜목마을과 장고항이 있는 바닷가 마을이고, 큰 산업단지도 있어요.' },
-    { kind: 'spot', name: '왜목마을', price: 20 * MAN, intro: '바다에서 해가 뜨고 바다로 해가 지는 모습을 함께 볼 수 있어요.' },
+    { kind: 'land', name: '석문면', price: 18 * MAN, group: 3, intro: '해가 뜨고 지는 모습이 아름다운 마을로, 왜목마을과 장고항이 있어요.' },
+    { kind: 'spot', name: '왜목마을', price: 20 * MAN, intro: '한곳에서 일출과 일몰, 달이 뜨는 모습까지 볼 수 있는 바닷가 마을이에요.' },
     // 3변
     { kind: 'festival', name: '축제(기지시줄다리기)' },
-    { kind: 'land', name: '합덕읍', price: 22 * MAN, group: 4, intro: '오래된 합덕성당과 넓은 들판이 있는 읍내예요.' },
-    { kind: 'spot', name: '신리성지', price: 20 * MAN, historic: true, intro: '천주교 신자들이 숨어 살며 믿음을 지킨 마을이에요.' },
-    { kind: 'spot', name: '합덕제', price: 20 * MAN, historic: true, intro: '옛날 농사짓는 물을 모아 두던 큰 저수지 둑으로, 여름엔 연꽃이 가득해요.' },
+    { kind: 'land', name: '합덕읍', price: 22 * MAN, group: 4, intro: '충청남도에서 가장 오래된 성당 가운데 하나인 합덕성당과 합덕수리민속박물관이 있어요.' },
+    { kind: 'spot', name: '신리성지', price: 20 * MAN, historic: true, intro: '천주교 박해 때 신자들이 가장 크게 모여 살았던 마을로, 다블뤼 주교가 머문 집이 남아 있어요.' },
+    { kind: 'spot', name: '합덕제', price: 20 * MAN, historic: true, intro: '견훤이 쌓았다고 전해지는 아주 오래된 둑으로, 연꽃이 피는 생태 공간이에요.' },
     { kind: 'chance', name: '찬스' },
-    { kind: 'land', name: '신평면', price: 24 * MAN, group: 4, intro: '서해대교와 삽교호 관광지가 가까운 마을이에요.' },
-    { kind: 'spot', name: '삽교호', price: 20 * MAN, intro: '바다를 막아 만든 호수로, 진짜 군함을 둘러보는 함상공원이 있어요.' },
+    { kind: 'land', name: '신평면', price: 24 * MAN, group: 4, intro: '삽교호 방조제와 함상공원이 있는 마을이에요.' },
+    { kind: 'spot', name: '삽교호', price: 20 * MAN, intro: '1979년 바닷물을 막아 만든 인공 호수로, 퇴역한 군함을 둘러보는 함상공원이 있어요.' },
     { kind: 'land', name: '송악읍', price: 30 * MAN, group: 5, intro: '기지시줄다리기가 열리고, 밤 풍경이 아름다운 서해대교가 있는 곳이에요.' },
     // 4변
     { kind: 'travel', name: '여행' },
     { kind: 'spot', name: '필경사', price: 20 * MAN, historic: true, intro: '소설 「상록수」를 쓴 심훈 선생님이 살며 글을 쓴 집이에요.' },
     { kind: 'land', name: '당진3동', price: 32 * MAN, group: 5, intro: '우두동·원당동·시곡동, 세 동네가 모인 시내 동이에요.' },
     { kind: 'chance', name: '찬스' },
-    { kind: 'land', name: '당진1동', price: 45 * MAN, group: 6, intro: '당진시청이 있는 수청동과 옛 읍내인 읍내동이 모인 시내 한가운데예요.' },
+    { kind: 'land', name: '당진1동', price: 45 * MAN, group: 6, intro: '읍내동과 수청동이 모인 동이고, 당진시청이 수청동에 있어요.' },
     { kind: 'tax', name: '세금' },
     { kind: 'chance', name: '찬스' },
     { kind: 'land', name: '당진2동', price: 60 * MAN, group: 6, intro: '채운동·대덕동·행정동 등 여섯 동네가 모인, 세 동 가운데 가장 넓은 동이에요.' },

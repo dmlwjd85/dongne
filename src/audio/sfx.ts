@@ -73,6 +73,22 @@ export class Sfx {
     else go();
   }
 
+  /**
+   * 도착 연출 효과음 자리 (아직 소리 파일이 없어 비워 둠).
+   * 소리가 생기면 여기서 this.play(...) 만 부르면 된다.
+   */
+  arrive(): void {
+    /* 소리 자리 */
+  }
+
+  /**
+   * 구매 연출(도장 쾅·폭죽) 효과음 자리. level 0 땅 · 1 주택 · 2 아파트 · 3 호텔 · 4 랜드마크.
+   * 단계가 높을수록 더 큰 소리를 붙일 수 있게 level 을 받는다.
+   */
+  stamp(_level: number): void {
+    /* 소리 자리 */
+  }
+
   /** 새 판 상태가 오면 그 사이 사건 소리를 낸다 (같은 사건은 한 번만) */
   events(seq: number, events: GameEvent[]) {
     if (seq === this.lastSeq) return;

@@ -204,7 +204,7 @@ describe('소개 카드', () => {
     const c = cardInfo(dangjin, s, T.ugang);
     expect(c.name).toBe('우강면');
     expect(c.price).toBe(8 * MAN);
-    expect(c.toll).toBe(Math.round(8 * MAN * 0.2));
+    expect(c.toll).toBe(2 * MAN); // 1.6만 → 만 원 단위로 2만
     expect(c.owner).toBeNull();
     expect(c.intro.length).toBeGreaterThan(5);
   });

@@ -1,5 +1,5 @@
 import { Sfx } from '../audio/sfx';
-import { assets, buildCost, hasGroup, ownedBy, sellValue, tileValue, toll, totalSell, won } from '../engine/engine';
+import { assets, baseToll, buildCost, hasGroup, houseCost, ownedBy, sellValue, tileValue, toll, totalSell, tradeWorthPopup, won } from '../engine/engine';
 import * as R from '../engine/rules';
 import type { Action, GameEvent, GameState, Level, Owned, Pending } from '../engine/types';
 import { getPack } from '../packs';
@@ -52,7 +52,7 @@ type Screen = 'opening' | 'home' | 'solo' | 'create' | 'join' | 'room';
 const REASON: Record<string, string> = {
   bankrupt: '나머지 모두 파산',
   monopoly: '같은 색 땅 3묶음 독점',
-  spots: '명소 6곳 보유',
+  spots: '명소 7곳 보유',
   turns: '턴 끝 총재산 1등',
 };
 
@@ -62,6 +62,7 @@ const PENDING_TEXT: Record<Pending['kind'], string> = {
   travel: '여행 갈 곳을 골라요',
   buy: '땅을 살지 고민 중이에요',
   build: '건물을 지을지 고민 중이에요',
+  salaryBuild: '월급날 증축을 고민 중이에요',
   tradeOffer: '흥정할지 고민 중이에요',
   tradeOwner: '흥정에 답하는 중이에요',
   tradeBuyer: '되받은 값에 답하는 중이에요',
@@ -86,7 +87,7 @@ interface Focus {
 }
 
 function man(n: number): number {
-  return Math.round((n / R.MAN) * 10) / 10;
+  return Math.round(n / R.MAN);
 }
 
 export class App {
@@ -98,6 +99,8 @@ export class App {
   private errTimer: ReturnType<typeof setTimeout> | null = null;
   private busy = false;
   private holding = false;
+  /** '흥정하기' 버튼으로 흥정 창을 연 판 상태 번호 */
+  private tradeOpenSeq = -1;
   private dirty = false;
   private gaugeStart = 0;
   private overlay: string | null = null;
@@ -372,9 +375,14 @@ export class App {
     const dice = s.dice ? `<span class="dice">${s.dice.map((d) => `<i>${d}</i>`).join('')}</span>` : '';
     const dl = this.room?.deadline() ?? 0;
     const cd = dl && !s.winner ? `<span class="cd" data-deadline="${dl}"></span>` : '';
+    const names = ['둘째', '셋째', '넷째'];
+    const bonus =
+      s.round === 1 && !s.winner && s.players.length >= 2
+        ? `<span class="bonusnote">🎁 뒤 순서 보너스: ${s.players.slice(1).map((_, k) => `${names[k]} +${man(R.SEAT_BONUS * (k + 1))}만`).join(' · ')} 원으로 시작해요</span>`
+        : '';
     return `<div class="banner"><span class="round">${Math.min(s.round, s.turnLimit)} / ${s.turnLimit}턴</span><span class="what">${text}</span>${dice}${cd}${
       s.taxPool ? `<span class="pool">세금 모은 돈 ${won(s.taxPool)}</span>` : ''
-    }</div>`;
+    }${bonus}</div>`;
   }
 
   private playersView(s: GameState, room: Room): string {
@@ -391,7 +399,7 @@ export class App {
           p.coupon ? '반값 쿠폰' : '',
           away.includes(i) ? '끊김(AI가 대신)' : '',
         ].filter(Boolean);
-        return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${seatColor(p.char, i)}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}</small>${
+        return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${seatColor(p.char, i)}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}${s.round === 1 && i > 0 ? ` · 뒤 순서 보너스 +${man(R.SEAT_BONUS * i)}만` : ''}</small>${
           tags.length ? `<span class="tags">${tags.map((t) => `<i>${t}</i>`).join('')}</span>` : ''
         }</li>`;
       })
@@ -466,8 +474,8 @@ export class App {
       case 'buy': {
         const t = tiles[pend.tile];
         const price = t.price ?? 0;
-        const house = price * 1.5;
-        return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(t.kind === 'spot' ? R.SPOT_TOLL : price * R.TOLL_RATE[0])}${t.kind === 'spot' ? ' (산 명소 수 × 5만 원)' : ''}</p>`)}
+        const house = houseCost(s, pend.tile);
+        return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(baseToll(s, pend.tile))}${t.kind === 'spot' ? ' (산 명소 수 × 5만 원)' : ''}</p>`)}
           <div class="btns">
             <button class="primary" data-act="buy" data-opt="land" data-auto="1">${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}</button>
             ${t.kind === 'land' ? `<button data-act="buy" data-opt="house" ${p.cash < house ? 'disabled' : ''}>땅+주택 ${won(house)}</button>` : ''}
@@ -480,9 +488,20 @@ export class App {
         const story = next === 4 ? `<p class="story">랜드마크를 지으면: ${esc(tiles[pend.tile].intro ?? '')}</p>` : '';
         return `${this.introCard(pend.tile)}${story}<div class="btns"><button class="primary" data-act="build" data-yes="1" data-auto="1">${R.LEVEL_NAMES[next]} 짓기 ${won(buildCost(s, pend.tile, next))}</button><button class="ghost" data-act="build" data-yes="0">안 짓기</button></div>`;
       }
+      case 'salaryBuild': {
+        const o = s.owners[pend.tile] as Owned;
+        const next = (o.level + 1) as Level;
+        return `${this.introCard(pend.tile)}<p class="story">월급날 증축! <b>${esc(tiles[pend.tile].name)}</b>을(를) ${R.LEVEL_NAMES[o.level]}에서 ${R.LEVEL_NAMES[next]}(으)로 키울 수 있어요. 짓는 값의 반값 <b>${won(pend.cost)}</b>이에요.</p>
+          <div class="btns"><button class="primary" data-act="salaryBuild" data-yes="1" data-auto="1">${R.LEVEL_NAMES[next]}(으)로 키우기 ${won(pend.cost)}</button><button class="ghost" data-act="salaryBuild" data-yes="0">안 키우기</button></div>`;
+      }
       case 'tradeOffer': {
         const min = tileValue(s, pend.tile);
         const owner = (s.owners[pend.tile] as Owned).owner;
+        // 같은 색을 완성하거나 명소가 4곳 이상이 될 때만 창을 저절로 연다. 그 밖에는 '흥정하기' 버튼만 둔다
+        if (!tradeWorthPopup(s, me, pend.tile) && this.tradeOpenSeq !== s.seq) {
+          return `<p>통행료를 냈어요. <b>${esc(tiles[pend.tile].name)}</b>을(를) ${esc(s.players[owner].name)}님에게 사 볼까요?</p>
+          <div class="btns"><button data-act="openTrade">흥정하기</button><button class="ghost" data-act="noTrade" data-auto="1">넘어가기</button></div>`;
+        }
         return `<p><b>${esc(tiles[pend.tile].name)}</b>을(를) ${esc(s.players[owner].name)}님에게 사고 싶나요? 최소 ${won(min)}부터 불러요.</p>
           <label class="money">부를 값 <input id="tradePrice" data-fresh="1" type="number" min="${man(min)}" max="${man(p.cash)}" step="1" value="${Math.ceil(man(min))}" />만 원</label>
           <div class="btns"><button class="primary" data-act="trade">흥정하기</button><button class="ghost" data-act="noTrade" data-auto="1">안 할래요</button></div>`;
@@ -1006,6 +1025,11 @@ export class App {
         return this.send({ type: 'build', yes: el.dataset.yes === '1' });
       case 'trade':
         return this.send({ type: 'trade', price: Math.round(Number(this.val('tradePrice')) * R.MAN) });
+      case 'openTrade':
+        this.tradeOpenSeq = (this.room?.state() as GameState | undefined)?.seq ?? -1;
+        return this.render();
+      case 'salaryBuild':
+        return this.send({ type: 'salaryBuild', yes: el.dataset.yes === '1' });
       case 'noTrade':
         return this.send({ type: 'noTrade' });
       case 'answer':

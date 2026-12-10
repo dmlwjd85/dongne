@@ -48,6 +48,7 @@ export type Pending =
   | { kind: 'tradeOffer'; actor: number; tile: number }
   | { kind: 'tradeOwner'; actor: number; tile: number; buyer: number; price: number }
   | { kind: 'tradeBuyer'; actor: number; tile: number; owner: number; price: number }
+  | { kind: 'salaryBuild'; actor: number; tile: number; cost: number; next: 'land' | 'end' }
   | { kind: 'festival'; actor: number }
   | { kind: 'pickSpot'; actor: number }
   | { kind: 'raise'; actor: number; amount: number; to: number | 'bank' | 'pool'; after: After };
@@ -61,6 +62,7 @@ export type Action =
   | { type: 'trade'; price: number }
   | { type: 'noTrade' }
   | { type: 'answer'; reply: 'accept' | 'reject' | 'counter'; price?: number }
+  | { type: 'salaryBuild'; yes: boolean }
   | { type: 'festival'; tile: number | null }
   | { type: 'pick'; tile: number }
   | { type: 'sell'; tile: number };
@@ -72,7 +74,7 @@ export type GameEvent =
   | { type: 'move'; seat: number; from: number; to: number; back?: boolean; jump?: boolean }
   | { type: 'salary'; seat: number; amount: number }
   | { type: 'buy'; seat: number; tile: number; level: Level }
-  | { type: 'build'; seat: number; tile: number; level: Level }
+  | { type: 'build'; seat: number; tile: number; level: Level; salary?: boolean }
   | { type: 'toll'; seat: number; owner: number; tile: number; amount: number }
   | { type: 'pay'; seat: number; amount: number; to: 'bank' | 'pool' }
   | { type: 'chance'; seat: number; card: number }

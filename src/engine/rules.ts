@@ -19,7 +19,16 @@ export const LEVEL_NAMES = ['땅', '주택', '아파트', '호텔', '랜드마�
 
 /** 바로 승리 조건 */
 export const WIN_GROUPS = 3;
-export const WIN_SPOTS = 6;
+export const WIN_SPOTS = 7;
+
+/** 뒤 순서 보너스: 둘째 +15만, 셋째 +30만, 넷째 +45만 (자리 번호 × 15만 원) */
+export const SEAT_BONUS = 15 * MAN;
+/** 월급날 증축: 낮은 단계 땅 한 곳을 반값에 한 단계. 현금이 이만큼 남을 때만. 아파트(단계 2)까지만 */
+export const SALARY_BUILD_KEEP = 30 * MAN;
+export const SALARY_BUILD_MAX_LEVEL = 2;
+export const SALARY_BUILD_DISCOUNT = 0.5;
+/** 흥정 창을 저절로 띄우는 기준: 이 흥정으로 명소가 이만큼 이상 되면 */
+export const TRADE_POPUP_SPOTS = 4;
 
 /** 시간 제한 (밀리초) */
 export const DICE_MS = 15_000;

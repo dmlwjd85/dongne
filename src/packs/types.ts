@@ -21,6 +21,8 @@ export interface PackTile {
 export interface PackGroup {
   name: string;
   color: string;
+  /** 이 색 묶음 통행료 배수 (없으면 1배). 모든 단계에 곱한다 */
+  tollRate?: number;
 }
 
 export interface ChanceCard {

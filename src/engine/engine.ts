@@ -81,7 +81,7 @@ export function topInGroups(state: GameState, seat: number): number {
   return tiles.filter((t, i) => t.kind === 'land' && t.group !== undefined && hasGroup(state, seat, t.group) && state.owners[i]?.level === R.TOP_LEVEL).length;
 }
 
-/** 색 묶음 통행료 배수 (당진1·2동 2.5배 같은 지역팩 값). 없으면 1 */
+/** 색 묶음 통행료 배수 (당진1·2동 2배 같은 지역팩 값). 없으면 1 */
 export function groupTollRate(state: GameState, i: number): number {
   const t = tileOf(state, i);
   return t.group !== undefined ? (packOf(state).groups[t.group]?.tollRate ?? 1) : 1;
@@ -107,7 +107,33 @@ export function toll(state: GameState, i: number): number {
     if (t.group !== undefined && hasGroup(state, own.owner, t.group)) v *= 2;
   }
   if (state.festival === i) v *= 2;
+  if (isFinale(state)) v *= R.FINALE_TOLL;
   return roundMan(v);
+}
+
+/** 막판 대축제 중인가 (정한 턴의 마지막 3턴) */
+export function isFinale(state: GameState): boolean {
+  return state.turnLimit > 0 && state.round > state.turnLimit - R.FINALE_TURNS;
+}
+
+/** 살아 있는 사람 중 총재산이 가장 적은 사람들 (같으면 여럿) */
+export function lastPlace(state: GameState): number[] {
+  const live = alive(state);
+  if (live.length < 2) return [];
+  const low = Math.min(...live.map((i) => assets(state, i)));
+  const lows = live.filter((i) => assets(state, i) === low);
+  return lows.length === live.length ? [] : lows;
+}
+
+/** 바로 승리까지 얼마나 왔나: 명소 수, 독점한 색 수, 독점 안 신도시가 있나 */
+export function winProgress(state: GameState, seat: number): { spots: number; spotsNeed: number; groups: number; groupsNeed: number; top: boolean } {
+  return {
+    spots: spotCount(state, seat),
+    spotsNeed: R.WIN_SPOTS,
+    groups: groupCount(state, seat),
+    groupsNeed: R.WIN_GROUPS,
+    top: topInGroups(state, seat) >= R.WIN_GROUPS_NEED_TOP,
+  };
 }
 
 /** 반값에 팔면 받는 돈 */
@@ -262,6 +288,10 @@ function nextTurn(s: GameState, ctx: Ctx) {
     finishByAssets(s, ctx);
     return;
   }
+  if (next <= cur && s.turnLimit > R.FINALE_TURNS && s.round === s.turnLimit - R.FINALE_TURNS + 1) {
+    ctx.ev({ type: 'finale', seats: lastPlace(s) });
+    ctx.log(`막판 대축제! 남은 ${R.FINALE_TURNS}턴 동안 통행료가 ${R.FINALE_TOLL}배, 꼴찌는 주사위를 더 잘 조절해요.`);
+  }
   beginTurn(s, ctx);
 }
 
@@ -284,7 +314,9 @@ function rollDice(ctx: Ctx, gauge: number | undefined, one: boolean): number[] {
   const forced = ctx.s.forced?.shift();
   if (forced) return one ? [forced[0]] : forced;
   if (one) return [ctx.rng.int(6) + 1];
-  if (gauge !== undefined && Number.isFinite(gauge) && ctx.rng.float() < R.GAUGE_CONTROL) {
+  const s = ctx.s;
+  const control = isFinale(s) && lastPlace(s).includes(s.turn) ? R.FINALE_CONTROL : R.GAUGE_CONTROL;
+  if (gauge !== undefined && Number.isFinite(gauge) && ctx.rng.float() < control) {
     const wantOdd = gauge < 0.5;
     const pairs: number[][] = [];
     for (let a = 1; a <= 6; a += 1) for (let b = 1; b <= 6; b += 1) if (((a + b) % 2 === 1) === wantOdd) pairs.push([a, b]);
@@ -343,10 +375,11 @@ function moveForwardTo(s: GameState, ctx: Ctx, seat: number, target: number, sal
 /** 월급날 증축 후보: 내 땅 중 가장 낮은 단계(아파트 미만) 한 곳. 같으면 땅값이 큰 곳. 짓는 값의 반값, 현금이 30만 원 이상 남을 때만 */
 export function salaryOffer(s: GameState, seat: number): { tile: number; cost: number } | null {
   const p = s.players[seat];
-  const cands = ownedBy(s, seat).filter((i) => tileOf(s, i).kind === 'land' && (s.owners[i] as Owned).level < R.SALARY_BUILD_MAX_LEVEL);
+  // 도심(통행료 배수가 붙는 땅)은 빼고, 낮은 단계 → 싼 땅부터 (비싼 땅이 싸게 크면 한 칸이 판을 정해 버린다)
+  const cands = ownedBy(s, seat).filter((i) => tileOf(s, i).kind === 'land' && groupTollRate(s, i) === 1 && (s.owners[i] as Owned).level < R.SALARY_BUILD_MAX_LEVEL);
   if (cands.length === 0) return null;
   const lv = (i: number) => (s.owners[i] as Owned).level;
-  cands.sort((a, b) => lv(a) - lv(b) || (tileOf(s, b).price ?? 0) - (tileOf(s, a).price ?? 0) || a - b);
+  cands.sort((a, b) => lv(a) - lv(b) || (tileOf(s, a).price ?? 0) - (tileOf(s, b).price ?? 0) || a - b);
   const tile = cands[0];
   const cost = roundMan(buildCost(s, tile, (lv(tile) + 1) as Level) * R.SALARY_BUILD_DISCOUNT);
   return p.cash - cost >= R.SALARY_BUILD_KEEP ? { tile, cost } : null;

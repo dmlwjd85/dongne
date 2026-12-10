@@ -90,6 +90,7 @@ export type GameEvent =
   | { type: 'tradeDone'; seat: number; owner: number; tile: number; price: number }
   | { type: 'tradeNo'; seat: number; tile: number }
   | { type: 'bankrupt'; seat: number }
+  | { type: 'finale'; seats: number[] }
   | { type: 'win'; seats: number[]; reason: WinReason };
 
 export interface GameState {

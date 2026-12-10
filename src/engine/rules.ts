@@ -32,6 +32,10 @@ export const SEAT_BONUS = 15 * MAN;
 export const SALARY_BUILD_KEEP = 30 * MAN;
 export const SALARY_BUILD_MAX_LEVEL = 2;
 export const SALARY_BUILD_DISCOUNT = 0.5;
+/** 막판 대축제: 정한 턴이 있을 때 마지막 이만큼 턴은 모든 통행료 1.5배, 꼴찌는 주사위 조절이 30% → 50% */
+export const FINALE_TURNS = 3;
+export const FINALE_TOLL = 1.5;
+export const FINALE_CONTROL = 0.5;
 /** 흥정 창을 저절로 띄우는 기준: 이 흥정으로 명소가 이만큼 이상 되면 */
 export const TRADE_POPUP_SPOTS = 4;
 

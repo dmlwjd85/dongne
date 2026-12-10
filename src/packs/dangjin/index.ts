@@ -1,0 +1,79 @@
+import type { RegionPack } from '../types';
+
+const MAN = 10_000;
+
+/**
+ * 당진 지역팩. 칸 배치·땅값·색 묶음·찬스 문구는 「동네방네 기획안 (당진편)」 그대로.
+ * 소개글(intro)은 첫 버전 임시 문구라 선생님 확인이 필요하다.
+ */
+export const dangjin: RegionPack = {
+  id: 'dangjin',
+  name: '당진편',
+  nickname: '당진의 마블',
+  groups: [
+    { name: '대호지·정미', color: '#d8b98f' },
+    { name: '우강·순성', color: '#9fd3e6' },
+    { name: '면천·고대', color: '#f2b8d0' },
+    { name: '송산·석문', color: '#f6c98a' },
+    { name: '합덕·신평', color: '#f19a8c' },
+    { name: '송악·당진3동', color: '#f3dc7a' },
+    { name: '당진1·2동', color: '#a9bff0' },
+  ],
+  tiles: [
+    // 1변
+    { kind: 'start', name: '출발' },
+    { kind: 'land', name: '대호지면', price: 5 * MAN, group: 0, intro: '1919년 4월, 대호지 사람들이 천의장터까지 걸어가 독립 만세를 외쳤어요.' },
+    { kind: 'spot', name: '안국사지', price: 20 * MAN, historic: true, intro: '고려 시대 절이 있던 자리로, 커다란 돌부처님이 서 있어요.' },
+    { kind: 'land', name: '정미면', price: 6 * MAN, group: 0, intro: '옛 천의장터가 있던 곳으로, 대호지와 함께 만세 운동이 펼쳐졌어요.' },
+    { kind: 'chance', name: '찬스' },
+    { kind: 'land', name: '우강면', price: 8 * MAN, group: 1, intro: '넓은 들판에서 당진 해나루쌀이 자라는 곡창 마을이에요.' },
+    { kind: 'spot', name: '솔뫼성지', price: 20 * MAN, historic: true, intro: '우리나라 첫 천주교 신부인 김대건 신부가 태어난 곳이에요.' },
+    { kind: 'land', name: '순성면', price: 10 * MAN, group: 1, intro: '봄이면 매화가 피고, 매실이 많이 나는 마을이에요.' },
+    // 2변
+    { kind: 'island', name: '무인도(난지도)' },
+    { kind: 'land', name: '면천면', price: 12 * MAN, group: 2, intro: '진달래꽃으로 빚는 전통술 면천두견주로 이름난 마을이에요.' },
+    { kind: 'spot', name: '면천읍성', price: 20 * MAN, historic: true, intro: '조선 시대에 돌로 쌓은 성으로, 성문과 성벽을 걸어 볼 수 있어요.' },
+    { kind: 'land', name: '고대면', price: 14 * MAN, group: 2, intro: '큰 배가 드나드는 당진항 부두가 있는 바닷가 마을이에요.' },
+    { kind: 'land', name: '송산면', price: 16 * MAN, group: 3, intro: '바다와 공장이 함께 있는, 일터가 많은 마을이에요.' },
+    { kind: 'spot', name: '장고항', price: 20 * MAN, intro: '봄마다 실치 축제가 열리고, 바닷가에 촛대처럼 솟은 바위가 있어요.' },
+    { kind: 'land', name: '석문면', price: 18 * MAN, group: 3, intro: '왜목마을과 장고항이 있는 바닷가 마을이고, 큰 산업단지도 있어요.' },
+    { kind: 'spot', name: '왜목마을', price: 20 * MAN, intro: '바다에서 해가 뜨고 바다로 해가 지는 모습을 함께 볼 수 있어요.' },
+    // 3변
+    { kind: 'festival', name: '축제(기지시줄다리기)' },
+    { kind: 'land', name: '합덕읍', price: 22 * MAN, group: 4, intro: '오래된 합덕성당과 넓은 들판이 있는 읍내예요.' },
+    { kind: 'spot', name: '신리성지', price: 20 * MAN, historic: true, intro: '천주교 신자들이 숨어 살며 믿음을 지킨 마을이에요.' },
+    { kind: 'spot', name: '합덕제', price: 20 * MAN, historic: true, intro: '옛날 농사짓는 물을 모아 두던 큰 저수지 둑으로, 여름엔 연꽃이 가득해요.' },
+    { kind: 'chance', name: '찬스' },
+    { kind: 'land', name: '신평면', price: 24 * MAN, group: 4, intro: '서해대교와 삽교호 관광지가 가까운 마을이에요.' },
+    { kind: 'spot', name: '삽교호', price: 20 * MAN, intro: '바다를 막아 만든 호수로, 진짜 군함을 둘러보는 함상공원이 있어요.' },
+    { kind: 'land', name: '송악읍', price: 30 * MAN, group: 5, intro: '기지시줄다리기가 열리는 곳이고, 큰 제철소가 있어요.' },
+    // 4변
+    { kind: 'travel', name: '여행' },
+    { kind: 'spot', name: '필경사', price: 20 * MAN, historic: true, intro: '소설 「상록수」를 쓴 심훈 선생님이 살며 글을 쓴 집이에요.' },
+    { kind: 'land', name: '당진3동', price: 32 * MAN, group: 5, intro: '아파트와 학교가 많이 들어선 시내 동네예요.' },
+    { kind: 'chance', name: '찬스' },
+    { kind: 'land', name: '당진1동', price: 45 * MAN, group: 6, intro: '오래된 시장과 가게가 모여 있는 당진 시내 한가운데예요.' },
+    { kind: 'tax', name: '세금' },
+    { kind: 'chance', name: '찬스' },
+    { kind: 'land', name: '당진2동', price: 60 * MAN, group: 6, intro: '수청동 새 도시가 있어 당진에서 땅값이 가장 비싼 동네예요.' },
+  ],
+  chanceMoveTo: { 8: 22 },
+  chance: [
+    { id: 1, good: true, title: '왜목마을에서 해돋이를 봤어요!', effect: '출발칸으로 가요(월급 받기).' },
+    { id: 2, good: true, title: '장고항 실치축제 대박!', effect: '은행에서 10만 원을 받아요.' },
+    { id: 3, good: true, title: '해나루쌀 풍년!', effect: '다른 사람에게 3만 원씩 받아요.' },
+    { id: 4, good: true, title: '솔뫼성지 순례길 걷기', effect: '원하는 명소로 가요.' },
+    { id: 5, good: true, title: '기지시줄다리기 우승!', effect: '내 땅 하나에 축제를 열어요.' },
+    { id: 6, good: true, title: '무인도 탈출권', effect: '갖고 있다가 무인도에서 써요.' },
+    { id: 7, good: true, title: '통행료 반값 쿠폰', effect: '갖고 있다가 다음 통행료를 낼 때 한 번 써요.' },
+    { id: 8, good: true, title: '삽교호 함상공원 견학', effect: '삽교호로 가요.' },
+    { id: 9, good: false, title: '서해대교에 안개', effect: '한 차례 쉬어요.' },
+    { id: 10, good: false, title: '갯벌에 신발이 빠졌어요', effect: '뒤로 3칸 가요.' },
+    { id: 11, good: false, title: '태풍', effect: '내 건물 하나가 한 단계 낮아져요(랜드마크는 안전).' },
+    { id: 12, good: false, title: '과속 벌금', effect: '5만 원을 내요.' },
+    { id: 13, good: false, title: '난지도행 배를 잘못 탔어요', effect: '무인도로 가요.' },
+    { id: 14, good: false, title: '건물 수리비', effect: '주택 5만, 아파트 10만, 호텔 15만 원씩 내요.' },
+    { id: 15, good: false, title: '꽈리고추가 너무 매워요', effect: '다음 차례에는 주사위 1개만 굴려요.' },
+    { id: 16, good: false, title: '길을 잃었어요', effect: '출발칸 반대편(축제칸)으로 가요. 월급·축제·세금 모은 돈은 없어요.' },
+  ],
+};

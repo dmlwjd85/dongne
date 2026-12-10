@@ -1,0 +1,487 @@
+import { describe, expect, it } from 'vitest';
+import { act, assets, createGame, stackDeck, timeoutAction, toll } from './engine';
+import type { Action, GameState } from './types';
+
+const MAN = 10_000;
+// 칸 번호 (당진편)
+const T = {
+  start: 0, daehoji: 1, anguk: 2, jeongmi: 3, chance1: 4, ugang: 5, solmoe: 6, sunseong: 7,
+  island: 8, myeoncheon: 9, eupseong: 10, godae: 11, songsan: 12, janggo: 13, seokmun: 14, waemok: 15,
+  festival: 16, hapdeok: 17, sinri: 18, hapdeokje: 19, chance2: 20, sinpyeong: 21, sapgyo: 22, songak: 23,
+  travel: 24, pilgyeong: 25, dj3: 26, chance3: 27, dj1: 28, tax: 29, chance4: 30, dj2: 31,
+};
+
+function game(n = 2, turnLimit = 20): GameState {
+  const seats = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `사람${i + 1}`, bot: false }));
+  return createGame(seats, { seed: 7, turnLimit });
+}
+
+function edit(s: GameState, fn: (s: GameState) => void): GameState {
+  const c = structuredClone(s);
+  fn(c);
+  return c;
+}
+
+function go(s: GameState, seat: number, a: Action): GameState {
+  const r = act(s, seat, a);
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+}
+
+function roll(s: GameState, dice: number[], seat = s.turn): GameState {
+  return go(edit(s, (c) => (c.forced = [dice])), seat, { type: 'roll' });
+}
+
+describe('출발과 월급', () => {
+  it('시작 돈 200만 원, 출발칸을 지나면 월급 20만 원', () => {
+    let s = game();
+    expect(s.players[0].cash).toBe(200 * MAN);
+    s = edit(s, (c) => (c.players[0].pos = T.dj2));
+    s = roll(s, [1, 2]); // 31 → 2 (안국사지)
+    expect(s.players[0].pos).toBe(T.anguk);
+    expect(s.players[0].cash).toBe(220 * MAN);
+    expect(s.players[0].laps).toBe(1);
+  });
+
+  it('출발칸에 딱 멈춰도 월급', () => {
+    let s = edit(game(), (c) => (c.players[0].pos = T.tax)); // 29
+    s = roll(s, [1, 2]);
+    expect(s.players[0].pos).toBe(T.start);
+    expect(s.players[0].cash).toBe(220 * MAN);
+  });
+});
+
+describe('땅 사기·짓기·통행료', () => {
+  it('빈 땅: 땅만 또는 땅+주택을 한 번에', () => {
+    let s = roll(game(), [2, 3]); // 우강면(8만)
+    expect(s.pending).toMatchObject({ kind: 'buy', tile: T.ugang });
+    s = go(s, 0, { type: 'buy', option: 'house' });
+    expect(s.owners[T.ugang]).toEqual({ owner: 0, level: 1 });
+    expect(s.players[0].cash).toBe(200 * MAN - 12 * MAN); // 8 + 4
+  });
+
+  it('통행료 표: 땅 0.2 · 주택 0.6 · 아파트 1.5 · 호텔 3 · 랜드마크 5 배', () => {
+    const s = game();
+    const P = 60 * MAN; // 당진2동
+    const want = [0.2, 0.6, 1.5, 3, 5].map((r) => P * r);
+    for (let level = 0; level <= 4; level += 1) {
+      const c = edit(s, (x) => (x.owners[T.dj2] = { owner: 1, level: level as 0 }));
+      expect(toll(c, T.dj2)).toBe(want[level]);
+    }
+  });
+
+  it('남의 땅에 멈추면 통행료를 낸다', () => {
+    let s = edit(game(), (c) => (c.owners[T.ugang] = { owner: 1, level: 2 }));
+    s = roll(s, [2, 3]);
+    expect(s.players[0].cash).toBe(200 * MAN - 12 * MAN); // 8 × 1.5
+    expect(s.players[1].cash).toBe(212 * MAN);
+  });
+
+  it('같은 색 2칸을 다 가지면 통행료 2배', () => {
+    const s = edit(game(), (c) => {
+      c.owners[T.ugang] = { owner: 1, level: 0 };
+      c.owners[T.sunseong] = { owner: 1, level: 0 };
+    });
+    expect(toll(s, T.ugang)).toBe(8 * MAN * 0.2 * 2);
+    const one = edit(s, (c) => (c.owners[T.sunseong] = { owner: 0, level: 0 }));
+    expect(toll(one, T.ugang)).toBe(8 * MAN * 0.2);
+  });
+
+  it('명소 통행료 = 가진 명소 수 × 5만 원, 건물은 못 짓는다', () => {
+    let s = edit(game(), (c) => {
+      c.owners[T.anguk] = { owner: 1, level: 0 };
+      c.owners[T.solmoe] = { owner: 1, level: 0 };
+      c.owners[T.waemok] = { owner: 1, level: 0 };
+    });
+    expect(toll(s, T.anguk)).toBe(15 * MAN);
+    s = roll(game(), [1, 1]); // 안국사지 빈 명소
+    expect(() => go(s, 0, { type: 'buy', option: 'house' })).toThrow();
+  });
+
+  it('내 땅에 다시 멈추면 한 단계 더, 첫 바퀴에는 랜드마크 불가', () => {
+    let s = edit(game(), (c) => (c.owners[T.ugang] = { owner: 0, level: 3 }));
+    s = roll(s, [2, 3]);
+    expect(s.pending?.kind).not.toBe('build');
+    s = edit(game(), (c) => {
+      c.owners[T.ugang] = { owner: 0, level: 3 };
+      c.players[0].laps = 1;
+    });
+    s = roll(s, [2, 3]);
+    expect(s.pending).toMatchObject({ kind: 'build', tile: T.ugang });
+    s = go(s, 0, { type: 'build', yes: true });
+    expect(s.owners[T.ugang]?.level).toBe(4);
+    expect(s.players[0].cash).toBe(200 * MAN - 16 * MAN); // 8 × 2
+  });
+});
+
+describe('더블과 무인도', () => {
+  it('더블이면 한 번 더 굴린다', () => {
+    const s = roll(stackDeck(game(), 2), [2, 2]); // 4번 찬스칸, 카드 2번(10만 원)
+    expect(s.turn).toBe(0);
+    expect(s.pending).toMatchObject({ kind: 'roll', actor: 0 });
+  });
+
+  it('더블 3번 연속이면 바로 무인도', () => {
+    let s = roll(game(), [3, 3]); // 0 → 6 솔뫼성지
+    s = go(s, 0, { type: 'buy', option: 'skip' });
+    s = roll(s, [2, 2]); // 6 → 10 면천읍성
+    s = go(s, 0, { type: 'buy', option: 'skip' });
+    s = roll(s, [4, 4]); // 3번째 더블 → 움직이지 않고 무인도
+    expect(s.players[0].pos).toBe(T.island);
+    expect(s.players[0].island).toBe(3);
+    expect(s.turn).toBe(1);
+  });
+
+  it('무인도: 최대 3차례, 더블이나 뱃삯 10만 원이면 바로 나간다, 갇혀도 통행료는 받는다', () => {
+    let s = edit(game(), (c) => {
+      c.players[0].pos = T.island;
+      c.players[0].island = 3;
+      c.pending = { kind: 'island', actor: 0 };
+      c.owners[T.daehoji] = { owner: 0, level: 0 };
+    });
+    // 쉬는 차례 3번
+    for (let k = 3; k >= 1; k -= 1) {
+      expect(s.pending?.kind).toBe('island');
+      s = roll(s, [1, 2]);
+      expect(s.players[0].island).toBe(k - 1);
+      // 상대가 내 땅(대호지면)에 멈춘다
+      s = edit(s, (c) => (c.players[1].pos = T.start));
+      const before = s.players[0].cash;
+      s = roll(s, [0, 1]); // 한 칸만 (시험용 주사위)
+      expect(s.players[0].cash).toBe(before + 5 * MAN * 0.2);
+      s = go(s, 1, { type: 'noTrade' });
+    }
+    expect(s.pending?.kind).toBe('roll'); // 3차례 쉬고 나면 그냥 굴린다
+
+    const jailed = (c: GameState) => {
+      c.players[0].pos = T.island;
+      c.players[0].island = 3;
+      c.pending = { kind: 'island', actor: 0 };
+    };
+    s = edit(game(), jailed);
+    s = go(s, 0, { type: 'payIsland' });
+    expect(s.players[0].cash).toBe(190 * MAN);
+    expect(s.pending).toMatchObject({ kind: 'roll', actor: 0 });
+
+    s = edit(game(), jailed);
+    s = roll(s, [2, 2]);
+    expect(s.players[0].island).toBe(0);
+    expect(s.players[0].pos).toBe(12);
+  });
+});
+
+describe('파산·반값 매각', () => {
+  it('돈이 모자라면 내 땅을 반값에 팔아서 낸다', () => {
+    let s = edit(game(), (c) => {
+      c.players[0].cash = 5 * MAN;
+      c.owners[T.ugang] = { owner: 1, level: 3 }; // 통행료 24만
+      c.owners[T.dj2] = { owner: 0, level: 1 }; // 값 90만 → 반값 45만
+    });
+    s = roll(s, [2, 3]);
+    expect(s.pending).toMatchObject({ kind: 'raise', amount: 24 * MAN });
+    s = go(s, 0, { type: 'sell', tile: T.dj2 });
+    expect(s.owners[T.dj2]).toBeNull();
+    expect(s.players[0].cash).toBe(5 * MAN + 45 * MAN - 24 * MAN);
+    expect(s.players[1].cash).toBe(224 * MAN);
+  });
+
+  it('팔아도 모자라면 파산, 땅은 빈 땅으로', () => {
+    let s = edit(game(3), (c) => {
+      c.players[0].cash = 1 * MAN;
+      c.owners[T.ugang] = { owner: 1, level: 4 }; // 통행료 40만
+      c.owners[T.daehoji] = { owner: 0, level: 0 };
+      c.festival = T.daehoji;
+    });
+    s = roll(s, [2, 3]);
+    expect(s.players[0].alive).toBe(false);
+    expect(s.owners[T.daehoji]).toBeNull();
+    expect(s.festival).toBeNull();
+    expect(s.turn).toBe(1);
+    expect(s.events.some((e) => e.type === 'bankrupt')).toBe(true);
+  });
+});
+
+describe('흥정', () => {
+  function atToll(): GameState {
+    let s = edit(game(), (c) => (c.owners[T.ugang] = { owner: 1, level: 1 }));
+    s = roll(s, [2, 3]); // 통행료 4.8만 낸 뒤
+    expect(s.pending).toMatchObject({ kind: 'tradeOffer', tile: T.ugang });
+    return s;
+  }
+
+  it('최소 금액은 땅+건물 값', () => {
+    const s = atToll();
+    expect(act(s, 0, { type: 'trade', price: 11 * MAN }).ok).toBe(false); // 8 + 4 = 12만
+    expect(act(s, 0, { type: 'trade', price: 12 * MAN }).ok).toBe(true);
+  });
+
+  it('주인 수락이면 땅이 넘어간다', () => {
+    let s = go(atToll(), 0, { type: 'trade', price: 15 * MAN });
+    expect(s.pending).toMatchObject({ kind: 'tradeOwner', actor: 1, price: 15 * MAN });
+    s = go(s, 1, { type: 'answer', reply: 'accept' });
+    expect(s.owners[T.ugang]).toEqual({ owner: 0, level: 1 });
+    expect(s.players[1].cash).toBe(200 * MAN + 4.8 * MAN + 15 * MAN);
+  });
+
+  it('주인이 한 번 되받아 제시하면 사는 사람은 수락·거절만 (최대 2번)', () => {
+    let s = go(atToll(), 0, { type: 'trade', price: 12 * MAN });
+    s = go(s, 1, { type: 'answer', reply: 'counter', price: 20 * MAN });
+    expect(s.pending).toMatchObject({ kind: 'tradeBuyer', actor: 0, price: 20 * MAN });
+    expect(act(s, 0, { type: 'answer', reply: 'counter', price: 15 * MAN }).ok).toBe(false);
+    const yes = go(s, 0, { type: 'answer', reply: 'accept' });
+    expect(yes.owners[T.ugang]?.owner).toBe(0);
+    const no = go(s, 0, { type: 'answer', reply: 'reject' });
+    expect(no.owners[T.ugang]?.owner).toBe(1);
+    expect(no.turn).toBe(1);
+  });
+
+  it('답을 안 고르면 거절, 랜드마크는 흥정 불가, 한 차례에 한 번', () => {
+    let s = go(atToll(), 0, { type: 'trade', price: 12 * MAN });
+    expect(timeoutAction(s)).toEqual({ type: 'answer', reply: 'reject' });
+    s = edit(game(), (c) => {
+      c.owners[T.ugang] = { owner: 1, level: 4 };
+      c.players[0].laps = 1;
+    });
+    s = roll(s, [2, 3]);
+    expect(s.pending?.kind).not.toBe('tradeOffer');
+    // 더블로 두 번 남의 땅에 멈춰도 흥정은 한 번
+    s = edit(game(), (c) => {
+      c.owners[T.daehoji] = { owner: 1, level: 0 };
+      c.owners[T.godae] = { owner: 1, level: 0 };
+      c.players[0].pos = T.dj2;
+    });
+    s = roll(s, [1, 1]); // 31 → 1 대호지면 (더블)
+    s = go(s, 0, { type: 'trade', price: 5 * MAN });
+    s = go(s, 1, { type: 'answer', reply: 'reject' });
+    expect(s.pending).toMatchObject({ kind: 'roll', actor: 0 });
+    s = roll(s, [5, 5]); // 1 → 11 고대면 (남의 땅)
+    expect(s.pending?.kind).not.toBe('tradeOffer');
+  });
+});
+
+describe('축제·세금·여행', () => {
+  it('축제는 판 위에 항상 하나, 통행료 2배', () => {
+    let s = edit(game(), (c) => {
+      c.owners[T.daehoji] = { owner: 0, level: 0 };
+      c.owners[T.ugang] = { owner: 0, level: 0 };
+      c.festival = T.daehoji;
+      c.players[0].pos = T.waemok;
+    });
+    s = roll(s, [0, 1]); // 15 → 16 축제칸
+    expect(s.pending?.kind).toBe('festival');
+    s = go(s, 0, { type: 'festival', tile: T.ugang });
+    expect(s.festival).toBe(T.ugang);
+    expect(toll(s, T.ugang)).toBe(8 * MAN * 0.2 * 2);
+    expect(toll(s, T.daehoji)).toBe(5 * MAN * 0.2);
+  });
+
+  it('세금: 가진 건물 값의 10%를 모아 두었다가 축제칸에 멈춘 사람이 모두 가져간다', () => {
+    let s = edit(game(), (c) => {
+      c.owners[T.dj2] = { owner: 0, level: 2 }; // 건물 값 30 + 60 = 90만
+      c.players[0].pos = T.dj1;
+    });
+    s = roll(s, [0, 1]); // 28 → 29 세금
+    expect(s.taxPool).toBe(9 * MAN);
+    expect(s.players[0].cash).toBe(191 * MAN);
+    s = edit(s, (c) => (c.players[1].pos = T.waemok));
+    s = roll(s, [0, 1]);
+    expect(s.players[1].cash).toBe(209 * MAN);
+    expect(s.taxPool).toBe(0);
+  });
+
+  it('여행: 다음 차례에 원하는 칸으로 (5만 원), 출발칸을 지나면 월급', () => {
+    let s = edit(game(), (c) => (c.players[0].pos = T.songak));
+    s = roll(s, [0, 1]); // 23 → 24 여행
+    expect(s.players[0].travel).toBe(true);
+    expect(s.turn).toBe(1);
+    s = roll(s, [1, 2]); // 상대 차례
+    s = go(s, 1, { type: 'buy', option: 'skip' });
+    expect(s.pending?.kind).toBe('travel');
+    s = go(s, 0, { type: 'pick', tile: T.ugang });
+    expect(s.players[0].pos).toBe(T.ugang);
+    expect(s.players[0].cash).toBe(200 * MAN - 5 * MAN + 20 * MAN);
+  });
+});
+
+describe('찬스 카드 16장', () => {
+  function draw(card: number, setup?: (c: GameState) => void): GameState {
+    let s = stackDeck(game(3), card);
+    s = edit(s, (c) => {
+      c.players[0].pos = T.start;
+      setup?.(c);
+    });
+    return roll(s, [1, 3]); // 0 → 4 찬스칸
+  }
+  const p0 = (s: GameState) => s.players[0];
+
+  it('1 출발칸으로 (월급)', () => {
+    const s = draw(1);
+    expect(p0(s).pos).toBe(0);
+    expect(p0(s).cash).toBe(220 * MAN);
+  });
+  it('2 은행에서 10만 원', () => expect(p0(draw(2)).cash).toBe(210 * MAN));
+  it('3 다른 사람에게 3만 원씩', () => {
+    const s = draw(3);
+    expect(p0(s).cash).toBe(206 * MAN);
+    expect(s.players[1].cash).toBe(197 * MAN);
+  });
+  it('4 원하는 명소로', () => {
+    let s = draw(4);
+    expect(s.pending?.kind).toBe('pickSpot');
+    s = go(s, 0, { type: 'pick', tile: T.pilgyeong });
+    expect(p0(s).pos).toBe(T.pilgyeong);
+    expect(s.pending?.kind).toBe('buy');
+  });
+  it('5 내 땅 하나에 축제', () => {
+    let s = draw(5, (c) => (c.owners[T.daehoji] = { owner: 0, level: 0 }));
+    s = go(s, 0, { type: 'festival', tile: T.daehoji });
+    expect(s.festival).toBe(T.daehoji);
+  });
+  it('6 무인도 탈출권을 갖고 있다가 쓴다', () => {
+    let s = draw(6);
+    expect(p0(s).ticket).toBe(true);
+    s = edit(s, (c) => {
+      c.turn = 0;
+      c.players[0].island = 3;
+      c.pending = { kind: 'island', actor: 0 };
+    });
+    s = go(s, 0, { type: 'ticket' });
+    expect(p0(s).island).toBe(0);
+    expect(p0(s).ticket).toBe(false);
+  });
+  it('7 통행료 반값 쿠폰 한 번', () => {
+    let s = draw(7);
+    expect(p0(s).coupon).toBe(true);
+    s = edit(s, (c) => {
+      c.turn = 0;
+      c.pending = { kind: 'roll', actor: 0 };
+      c.owners[T.sunseong] = { owner: 1, level: 1 }; // 통행료 6만
+    });
+    s = roll(s, [1, 2]); // 4 → 7
+    expect(p0(s).cash).toBe(200 * MAN - 3 * MAN);
+    expect(p0(s).coupon).toBe(false);
+  });
+  it('8 삽교호로', () => expect(p0(draw(8)).pos).toBe(T.sapgyo));
+  it('9 한 차례 쉬기', () => {
+    let s = draw(9);
+    expect(p0(s).skip).toBe(1);
+    s = roll(s, [1, 2]);
+    s = go(s, 1, { type: 'buy', option: 'skip' });
+    s = roll(s, [1, 2]);
+    s = go(s, 2, { type: 'buy', option: 'skip' });
+    expect(s.turn).toBe(1); // 0번은 건너뜀
+  });
+  it('10 뒤로 3칸', () => expect(p0(draw(10)).pos).toBe(T.daehoji));
+  it('11 태풍: 건물 하나 한 단계 낮아짐, 랜드마크는 안전', () => {
+    const s = draw(11, (c) => {
+      c.owners[T.dj2] = { owner: 0, level: 4 };
+      c.owners[T.ugang] = { owner: 0, level: 2 };
+    });
+    expect(s.owners[T.dj2]?.level).toBe(4);
+    expect(s.owners[T.ugang]?.level).toBe(1);
+  });
+  it('12 과속 벌금 5만 원', () => expect(p0(draw(12)).cash).toBe(195 * MAN));
+  it('13 무인도로', () => {
+    const s = draw(13);
+    expect(p0(s).pos).toBe(T.island);
+    expect(p0(s).island).toBe(3);
+  });
+  it('14 건물 수리비: 주택 5만, 아파트 10만, 호텔 15만', () => {
+    const s = draw(14, (c) => {
+      c.owners[T.daehoji] = { owner: 0, level: 1 };
+      c.owners[T.ugang] = { owner: 0, level: 2 };
+      c.owners[T.dj2] = { owner: 0, level: 3 };
+      c.owners[T.dj1] = { owner: 0, level: 4 };
+    });
+    expect(p0(s).cash).toBe(170 * MAN);
+  });
+  it('15 다음 차례 주사위 1개만', () => {
+    let s = draw(15);
+    expect(p0(s).oneDie).toBe(true);
+    s = edit(s, (c) => {
+      c.turn = 0;
+      c.pending = { kind: 'roll', actor: 0 };
+    });
+    s = go(s, 0, { type: 'roll' });
+    expect(s.dice).toHaveLength(1);
+  });
+  it('16 축제칸으로, 월급·축제·세금 모은 돈 없음', () => {
+    const s = draw(16, (c) => {
+      c.taxPool = 9 * MAN;
+      c.owners[T.daehoji] = { owner: 0, level: 0 };
+    });
+    expect(p0(s).pos).toBe(T.festival);
+    expect(p0(s).cash).toBe(200 * MAN);
+    expect(s.taxPool).toBe(9 * MAN);
+    expect(s.pending?.kind).not.toBe('festival');
+  });
+});
+
+describe('승리 4가지', () => {
+  it('① 나머지 모두 파산', () => {
+    let s = edit(game(2), (c) => {
+      c.players[0].cash = 0;
+      c.owners[T.ugang] = { owner: 1, level: 4 };
+    });
+    s = roll(s, [2, 3]);
+    expect(s.winner).toEqual({ seats: [1], reason: 'bankrupt' });
+  });
+
+  it('② 같은 색 땅 3묶음 독점', () => {
+    let s = edit(game(2), (c) => {
+      for (const t of [T.daehoji, T.jeongmi, T.ugang, T.sunseong, T.myeoncheon]) c.owners[t] = { owner: 0, level: 0 };
+      c.players[0].pos = T.eupseong;
+    });
+    s = roll(s, [0, 1]); // 10 → 11 고대면 사기
+    s = go(s, 0, { type: 'buy', option: 'land' });
+    expect(s.winner).toEqual({ seats: [0], reason: 'monopoly' });
+  });
+
+  it('③ 명소 9곳 중 6곳', () => {
+    let s = edit(game(2), (c) => {
+      for (const t of [T.anguk, T.solmoe, T.eupseong, T.janggo, T.waemok]) c.owners[t] = { owner: 0, level: 0 };
+      c.players[0].pos = T.hapdeok;
+    });
+    s = roll(s, [0, 1]); // 17 → 18 신리성지
+    s = go(s, 0, { type: 'buy', option: 'land' });
+    expect(s.winner).toEqual({ seats: [0], reason: 'spots' });
+  });
+
+  it('④ 정한 턴 수가 끝나면 총재산(현금 + 땅값 + 건물값) 1등', () => {
+    let s = edit(game(2, 15), (c) => {
+      c.round = 15;
+      c.turn = 1;
+      c.pending = { kind: 'roll', actor: 1 };
+      c.owners[T.dj2] = { owner: 0, level: 1 }; // 60 + 30
+    });
+    s = roll(s, [0, 2], 1); // 1번이 2칸 → 안국사지
+    s = go(s, 1, { type: 'buy', option: 'skip' });
+    expect(s.winner).toEqual({ seats: [0], reason: 'turns' });
+    expect(assets(s, 0)).toBe(290 * MAN);
+  });
+});
+
+describe('주사위 힘 게이지 (운 70%, 조절 30%)', () => {
+  it('홀수 쪽에서 떼면 홀수가 더 잘 나온다', () => {
+    const s = game(1);
+    let odd = 0;
+    const N = 3000;
+    for (let i = 0; i < N; i += 1) {
+      const r = act(edit(s, (c) => (c.rng = (i * 2654435761) >>> 0)), 0, { type: 'roll', gauge: 0.1 });
+      if (!r.ok) throw new Error(r.error);
+      if ((r.state.dice as number[]).reduce((a, b) => a + b) % 2 === 1) odd += 1;
+    }
+    // 기대값: 0.7 × 0.5 + 0.3 = 0.65
+    expect(odd / N).toBeGreaterThan(0.6);
+    expect(odd / N).toBeLessThan(0.7);
+  });
+});
+
+describe('시간 제한', () => {
+  it('넘으면 자동으로 굴리거나 안 사기', () => {
+    let s = game();
+    expect(timeoutAction(s)).toEqual({ type: 'roll' });
+    s = roll(s, [2, 3]);
+    expect(timeoutAction(s)).toEqual({ type: 'buy', option: 'skip' });
+  });
+});

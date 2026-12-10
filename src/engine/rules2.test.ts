@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardInfo } from '../ui/fx';
 import { getPack } from '../packs';
-import { act, baseToll, buildCost, createGame, houseCost, salaryOffer, sellValue, tileValue, timeoutAction, toll, tradeWorthPopup, won } from './engine';
+import { act, baseToll, buildCost, createGame, houseCost, isFinale, lastPlace, salaryOffer, sellValue, tileValue, timeoutAction, toll, tradeWorthPopup, won, winProgress } from './engine';
 import { botAction } from './ai';
 import { isWholeMan, roundMan } from './money';
 import { Rng } from './rng';
@@ -50,20 +50,54 @@ describe('뒤 순서 보너스', () => {
   });
 });
 
-describe('당진1·2동 통행료 2.5배', () => {
-  it('모든 단계에서 2.5배, 만 원 단위', () => {
+describe('당진1·2동 통행료 2배', () => {
+  it('모든 단계에서 2배, 만 원 단위', () => {
     const s = game(2);
     for (const [tile, price] of [[T.dj1, 45], [T.dj2, 60]] as const) {
       [0.2, 0.6, 1.5, 4].forEach((r, level) => {
         const c = edit(s, (x) => (x.owners[tile] = { owner: 1, level: level as Level }));
-        expect(toll(c, tile)).toBe(roundMan(price * MAN * r * 2.5));
-        expect(baseToll(c, tile, level as Level)).toBe(roundMan(price * MAN * r * 2.5));
+        expect(toll(c, tile)).toBe(roundMan(price * MAN * r * 2));
+        expect(baseToll(c, tile, level as Level)).toBe(roundMan(price * MAN * r * 2));
       });
     }
   });
   it('다른 동네는 그대로 1배', () => {
     const c = edit(game(2), (x) => (x.owners[T.dj3] = { owner: 1, level: 2 }));
     expect(toll(c, T.dj3)).toBe(roundMan(32 * MAN * 1.5)); // 48만
+  });
+});
+
+describe('월급날 증축은 도심을 빼고 싼 땅부터', () => {
+  it('당진1동만 있으면 증축하지 않는다', () => {
+    const c = edit(game(2), (x) => (x.owners[T.dj1] = { owner: 0, level: 0 }));
+    expect(salaryOffer(c, 0)).toBeNull();
+  });
+});
+
+describe('막판 대축제 (마지막 3턴)', () => {
+  it('정한 턴의 마지막 3턴에는 통행료 1.5배, 그 전과 끝까지 모드는 그대로', () => {
+    const base = edit(game(2), (x) => (x.owners[T.dj3] = { owner: 1, level: 2 }));
+    expect(toll(edit(base, (x) => { x.turnLimit = 20; x.round = 17; }), T.dj3)).toBe(48 * MAN);
+    expect(isFinale(edit(base, (x) => { x.turnLimit = 20; x.round = 18; }))).toBe(true);
+    expect(toll(edit(base, (x) => { x.turnLimit = 20; x.round = 18; }), T.dj3)).toBe(72 * MAN);
+    expect(toll(edit(base, (x) => { x.turnLimit = 0; x.round = 40; }), T.dj3)).toBe(48 * MAN);
+  });
+  it('막판에 들어설 때 한 번 알리고 꼴찌를 짚는다', () => {
+    let s = edit(game(2), (x) => { x.turnLimit = 20; x.round = 17; x.players[1].cash = 10 * MAN; });
+    let seen = 0;
+    for (let k = 0; k < 12 && !seen; k += 1) {
+      const r = act(s, s.pending!.actor, botAction(s, s.pending!.actor));
+      if (!r.ok) throw new Error(r.error);
+      s = r.state;
+      const ev = s.events.find((e) => e.type === 'finale');
+      if (ev && ev.type === 'finale') { seen += 1; expect(s.round).toBe(18); }
+    }
+    expect(seen).toBe(1);
+    expect(lastPlace(s)).toContain(1);
+  });
+  it('바로 승리 진행도', () => {
+    const c = edit(game(2), (x) => { x.owners[T.anguk] = { owner: 0, level: 0 }; x.owners[T.ugang] = { owner: 0, level: 0 }; x.owners[T.sunseong] = { owner: 0, level: 3 }; });
+    expect(winProgress(c, 0)).toEqual({ spots: 1, spotsNeed: 8, groups: 1, groupsNeed: 3, top: true });
   });
 });
 
@@ -92,14 +126,14 @@ describe('월급날 증축', () => {
     expect(s.owners[T.ugang]?.level).toBe(0);
     expect(s.pending).toMatchObject({ kind: 'buy' });
   });
-  it('AI는 자동으로 올린다 (같은 단계면 땅값이 큰 곳)', () => {
+  it('AI는 자동으로 올린다 (같은 단계면 땅값이 싼 곳, 도심은 빼고)', () => {
     const base = edit(game(2, false), (c) => {
       c.owners[T.ugang] = { owner: 0, level: 0 };
       c.owners[T.songak] = { owner: 0, level: 0 };
     });
     const s = lap(base);
-    expect(s.owners[T.songak]?.level).toBe(1); // 송악읍 30만 > 우강면 8만
-    expect(s.owners[T.ugang]?.level).toBe(0);
+    expect(s.owners[T.ugang]?.level).toBe(1); // 우강면 8만 < 송악읍 30만
+    expect(s.owners[T.songak]?.level).toBe(0);
     expect(s.pending?.kind).toBe('buy');
     expect(botAction(edit(s, (c) => (c.pending = { kind: 'salaryBuild', actor: 0, tile: T.ugang, cost: 2 * MAN, next: 'end' })), 0)).toEqual({ type: 'salaryBuild', yes: true });
   });

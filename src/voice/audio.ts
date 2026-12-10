@@ -31,6 +31,12 @@ export function arriveLine(tile: number): { key: string; text: string } | null {
   return l ? { key: `arrive-${tile}`, text: l.text } : null;
 }
 
+/** 안내원의 그 밖의 멘트 (막판 대축제·승리 경고) */
+export function guideLine(key: string): { key: string; text: string } | null {
+  const l = GUIDE[key];
+  return l ? { key, text: l.text } : null;
+}
+
 /** 내 캐릭터의 구매 대사 */
 export function buyLine(char: string | undefined, grade: Grade): { key: string; text: string } | null {
   const l = char ? CHARS[char]?.[grade] : undefined;

@@ -271,3 +271,12 @@ img.corner.art{position:absolute;max-width:none;border-radius:0;pointer-events:n
 /* 산 칸 금빛 테두리는 바닥 층에서 (말·건물보다 아래) */
 #tfxl .fx-layer{z-index:auto}
 #tfxl .fx-layer.ring-only::before{display:none}
+/* ---------- 바로 승리 진행도 · 승리 경고 · 막판 대축제 ---------- */
+.pc .wp{display:block;font-style:normal;font-size:11px;line-height:1.35;color:var(--dim);letter-spacing:.02em}
+.pc .wp.near{color:#f0a493;font-weight:700}
+.pc .wp .low{color:var(--gold-hi);font-weight:700}
+#cap .warn{display:inline-block;margin-right:8px;padding:0 8px;background:#a8322b;color:#fff3e6;font-family:var(--serif);letter-spacing:.12em}
+#turn .fin{color:#f0a493;font-weight:700;letter-spacing:.06em}
+#act .fastai{display:inline-block;margin-left:6px;font-size:11px;color:var(--gold);border:1px solid var(--hair);padding:0 6px}
+body.finale #stage{box-shadow:inset 0 0 0 2px rgb(224 122 110 / .55)}
+body.finale #stage::before{content:'막판 대축제';position:absolute;right:16px;top:12px;z-index:71;font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.3em;color:#fff1de;background:rgb(168 50 43 / .9);border:1px solid #e9b39d;padding:3px 12px 4px 16px;pointer-events:none}

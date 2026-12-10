@@ -357,6 +357,31 @@ function baseCut(x0, y0, w, h, clip) {
   return el;
 }
 function mapHighlight(reg) {
+  if (!reg.img || !reg.box) return mapHighlightRing(reg);
+  const [bx, by, bw, bh] = reg.box;
+  const g = document.createElement('div');
+  g.className = 'mapfx';
+  g.innerHTML = '<div class="mdimall"></div>';
+  const shadow = document.createElement('div');
+  shadow.className = 'mshadow';
+  shadow.style.cssText = `left:${(bx + bw * 0.1).toFixed(1)}px;top:${(by + bh * 0.55).toFixed(1)}px;width:${(bw * 0.8).toFixed(1)}px;height:${(bh * 0.5).toFixed(1)}px`;
+  // 판 바탕에서 그대로 오린 그 장소 그림 (투명 배경). 금빛 빛은 그림 모양(알파)을 따라 번진다
+  const cut = document.createElement('img');
+  cut.className = 'mobj mpop'; cut.src = reg.img; cut.alt = '';
+  cut.style.cssText = `left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px`;
+  cut.style.transformOrigin = '50% 90%';
+  const lab = document.createElement('div');
+  lab.className = 'mlabel';
+  lab.style.cssText = `left:${(bx + bw / 2).toFixed(1)}px;top:${(by - 6).toFixed(1)}px`;
+  lab.textContent = (reg.name || '').replace(/\(.*\)/, '');
+  g.append(shadow, cut, lab);
+  fxl.appendChild(g);
+  return { g, cut, shadow, lab, R: Math.max(bw, bh) / 2, glow: true };
+}
+// 오린 그림의 외곽선을 따라 번지는 금빛 (그림 알파 모양 그대로)
+const GLOW = 'drop-shadow(0 0 1.2px #fff3c4) drop-shadow(0 0 4px rgba(236,211,152,.95)) drop-shadow(0 0 11px rgba(201,165,92,.85))';
+/** 오린 그림이 없는 구역(넓은 들판 등): 둥근 빛 */
+function mapHighlightRing(reg) {
   const [x, y] = reg.c, r = reg.r;
   const g = document.createElement('div');
   g.className = 'mapfx';
@@ -390,19 +415,20 @@ async function arriveFx(s, tile) {
     hl = mapHighlight(reg);
     hl.g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D(reduce ? 120 : 200), fill: 'backwards' });
     if (!reduce) {
-      const up = -hl.R * 0.22;
+      const up = -Math.min(hl.R * 0.22, 16);
+      const G = hl.glow ? GLOW + ' ' : '';
       hl.cut.animate([
-        { transform: 'translateY(0) scale(1)', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
-        { transform: `translateY(${(up * 1.5).toFixed(1)}px) scale(1.2)`, filter: 'drop-shadow(0 22px 14px rgba(0,0,0,.55))', offset: 0.5 },
-        { transform: `translateY(${(up * 0.8).toFixed(1)}px) scale(1.1)`, offset: 0.75 },
-        { transform: `translateY(${up.toFixed(1)}px) scale(1.13)`, filter: 'drop-shadow(0 16px 10px rgba(0,0,0,.5))' },
+        { transform: 'translateY(0) scale(1)', filter: G + 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
+        { transform: `translateY(${(up * 1.5).toFixed(1)}px) scale(${hl.glow ? 1.1 : 1.2})`, filter: G + 'drop-shadow(0 22px 14px rgba(0,0,0,.55))', offset: 0.5 },
+        { transform: `translateY(${(up * 0.8).toFixed(1)}px) scale(${hl.glow ? 1.04 : 1.1})`, offset: 0.75 },
+        { transform: `translateY(${up.toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})`, filter: G + 'drop-shadow(0 16px 10px rgba(0,0,0,.5))' },
       ], { duration: D(560), easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
       hl.shadow.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: D(460), fill: 'forwards' });
       hl.lab.animate([{ opacity: 0, transform: 'translate(-50%,-60%)' }, { opacity: 1, transform: 'translate(-50%,-100%)' }], { duration: D(380), delay: D(200), fill: 'both' });
     }
     await sleep(D(reduce ? 260 : 640));
     if (!reduce && speed < 4) {
-      hl.cut.animate([{ transform: `translateY(${(-hl.R * 0.22).toFixed(1)}px) scale(1.13)` }, { transform: 'none' }], { duration: D(260), fill: 'forwards', easing: 'ease-in' });
+      hl.cut.animate([{ transform: `translateY(${(-Math.min(hl.R * 0.22, 16)).toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})` }, { transform: 'none' }], { duration: D(260), fill: 'forwards', easing: 'ease-in' });
     }
   }
   if (!reduce) await zoomTo(tile);
@@ -416,7 +442,7 @@ async function tilePop(i, reduce) {
   const glow = document.createElement('div');
   glow.className = 'tfx';
   glow.innerHTML = `<svg viewBox="0 0 2048 2048" aria-hidden="true"><polygon class="tring" points="${quadPts(i, 10)}"/></svg>`;
-  fxl.appendChild(glow);
+  $('tfxl').appendChild(glow); // 판 바닥 바로 위 층: 건물·말·귀퉁이 그림을 가리지 않는다
   glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], { duration: dur * 1.6, fill: 'forwards' }).finished.then(() => glow.remove());
   if (reduce) { await sleep(dur); return; }
   const cur = pieces.get(i);
@@ -449,6 +475,109 @@ async function tilePop(i, reduce) {
   if (corner) corner.style.visibility = '';
 }
 
+
+// ---------------------------------------------------------------- 산 땅의 지도 구역이 살아 움직인다 (배 왕복, 굴뚝 연기, 빛 스침). 그림은 지도에서 오린 것만 쓴다
+const ambEls = new Map();
+const AMB_TINT = { sway: 'rgb(236 255 200 / .30)', ripple: 'rgb(220 245 255 / .40)', glow: 'rgb(255 238 190 / .34)' };
+const rnd = (a, b) => a + Math.random() * (b - a);
+function ambBoat(el, a) {
+  const img = document.createElement('img');
+  img.className = 'boat'; img.src = 'img/s/boat.webp'; img.alt = '';
+  el.appendChild(img);
+  const [ax, ay] = a.a, [bx, by] = a.b, L = Math.hypot(bx - ax, by - ay);
+  const dur = Math.max(14000, L * 140); // 아주 천천히 (초당 7px 정도)
+  img.animate([
+    { transform: `translate(${ax}px,${ay}px) scaleX(1)` },
+    { transform: `translate(${bx}px,${by}px) scaleX(1)`, offset: 0.47 },
+    { transform: `translate(${bx}px,${by}px) scaleX(-1)`, offset: 0.5 },
+    { transform: `translate(${ax}px,${ay}px) scaleX(-1)`, offset: 0.97 },
+    { transform: `translate(${ax}px,${ay}px) scaleX(1)` },
+  ], { duration: dur, iterations: Infinity, easing: 'linear', delay: -Math.random() * dur });
+}
+/** 바닷가: 물고기가 가끔(10~14초에 한 번) 톡 튀어 올랐다가 물보라와 함께 들어간다 */
+function ambFish(el, [x, y]) {
+  const w = document.createElement('div');
+  w.className = 'fishw'; w.style.cssText = `left:${x}px;top:${y}px`;
+  w.innerHTML = '<img class="splash" src="img/s/splash.webp" alt=""><img class="fish" src="img/s/fish.webp" alt="">';
+  el.appendChild(w);
+  const dur = rnd(10000, 14000), delay = -rnd(0, dur), dir = Math.random() < 0.5 ? 1 : -1;
+  const [sp, fi] = w.children;
+  fi.animate([
+    { opacity: 0, transform: `translate(${-7 * dir}px,2px) scaleX(${dir}) rotate(-35deg)` },
+    { opacity: 0, transform: `translate(${-7 * dir}px,2px) scaleX(${dir}) rotate(-35deg)`, offset: 0.80 },
+    { opacity: 1, transform: `translate(${-3 * dir}px,-12px) scaleX(${dir}) rotate(-10deg)`, offset: 0.84 },
+    { opacity: 1, transform: `translate(${2 * dir}px,-15px) scaleX(${dir}) rotate(15deg)`, offset: 0.87 },
+    { opacity: 0, transform: `translate(${7 * dir}px,1px) scaleX(${dir}) rotate(45deg)`, offset: 0.91 },
+    { opacity: 0, transform: `translate(${7 * dir}px,1px) scaleX(${dir}) rotate(45deg)` },
+  ], { duration: dur, delay, iterations: Infinity, easing: 'ease-in-out' });
+  sp.animate([
+    { opacity: 0, transform: 'scale(.5)' }, { opacity: 0, transform: 'scale(.5)', offset: 0.79 },
+    { opacity: 0.85, transform: 'scale(1)', offset: 0.82 }, { opacity: 0, transform: 'scale(1.1)', offset: 0.85 },
+    { opacity: 0, transform: 'scale(.5)', offset: 0.89 }, { opacity: 0.85, transform: 'scale(1)', offset: 0.915 },
+    { opacity: 0, transform: 'scale(1.15)', offset: 0.96 }, { opacity: 0, transform: 'scale(.5)' },
+  ], { duration: dur, delay, iterations: Infinity });
+}
+/** 도로: 차 한 대가 길을 따라 한쪽으로 지나가고, 끝에서 사라졌다가 다시 온다. 방향은 좌우 반전만 쓴다 */
+function ambCar(el, a) {
+  const img = document.createElement('img');
+  img.className = 'car'; img.src = `img/s/${a.car}.webp`; img.alt = '';
+  el.appendChild(img);
+  const [ax, ay] = a.a, [bx, by] = a.b, L = Math.hypot(bx - ax, by - ay), f = a.flip ? -1 : 1;
+  const run = Math.max(7000, L * 110), dur = run + rnd(3000, 7000), e = run / dur;
+  img.animate([
+    { opacity: 0, transform: `translate(${ax}px,${ay}px) scaleX(${f})` },
+    { opacity: 1, transform: `translate(${ax + (bx - ax) * 0.08}px,${ay + (by - ay) * 0.08}px) scaleX(${f})`, offset: e * 0.08 },
+    { opacity: 1, transform: `translate(${ax + (bx - ax) * 0.92}px,${ay + (by - ay) * 0.92}px) scaleX(${f})`, offset: e * 0.92 },
+    { opacity: 0, transform: `translate(${bx}px,${by}px) scaleX(${f})`, offset: e },
+    { opacity: 0, transform: `translate(${bx}px,${by}px) scaleX(${f})` },
+  ], { duration: dur, iterations: Infinity, easing: 'linear', delay: -Math.random() * dur });
+}
+function ambSmoke(el, a) {
+  a.pts.forEach(([x, y], n) => {
+    for (let j = 0; j < 3; j += 1) {
+      const p = document.createElement('i');
+      p.className = 'puff';
+      p.style.cssText = `left:${x}px;top:${y}px;animation-delay:${(-(j * 1.4 + n * 0.7)).toFixed(1)}s`;
+      el.appendChild(p);
+    }
+  });
+}
+function ambShine(el, reg, t) {
+  if (!reg.img || !reg.box) return;
+  const [x, y, w, h] = reg.box;
+  const d = document.createElement('div');
+  d.className = 'shine';
+  d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;-webkit-mask-image:url(${reg.img});mask-image:url(${reg.img});--k:${AMB_TINT[t] || AMB_TINT.glow};--d:${(7 + Math.random() * 4).toFixed(1)}s;--t:${(-Math.random() * 8).toFixed(1)}s`;
+  d.appendChild(document.createElement('i'));
+  el.appendChild(d);
+}
+function ambMake(k, reg) {
+  const a = reg.amb, el = document.createElement('div');
+  el.className = 'ambk'; el.dataset.tile = k;
+  const kinds = [a.t, a.base].filter(Boolean);
+  for (const t of kinds) {
+    if (t === 'boat') { ambBoat(el, a); if (a.fish) ambFish(el, a.fish); }
+    else if (t === 'car') ambCar(el, a);
+    else if (t === 'smoke') ambSmoke(el, a.pts ? a : (REGIONS[k].amb.pts ? REGIONS[k].amb : { pts: [[1231, 648], [1243, 655]] }));
+    else ambShine(el, reg, t);
+  }
+  return el.childElementCount ? el : null;
+}
+function syncAmbient(s) {
+  const want = new Set();
+  if (s && !reduceMotion()) {
+    for (const [k, reg] of Object.entries(REGIONS)) if (reg.amb && s.owners[Number(k)]) want.add(k);
+  }
+  for (const [k, el] of ambEls) if (!want.has(k)) { el.remove(); ambEls.delete(k); }
+  for (const k of want) {
+    if (ambEls.has(k)) continue;
+    const el = ambMake(k, REGIONS[k]);
+    if (!el) continue;
+    $('amb').appendChild(el); ambEls.set(k, el);
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900 });
+  }
+}
+
 // ---------------------------------------------------------------- 네 귀퉁이 칸 (그림이 들어오기 전까지 금선 문양)
 const CORNERS = { 0: ['출발', '월급 받는 곳'], 8: ['무인도', '난지도'], 16: ['축제', '기지시줄다리기'], 24: ['여행', '서해대교'] };
 const cornerEls = new Map();
@@ -456,6 +585,15 @@ function makeCorners() {
   for (const [k, [name, sub]] of Object.entries(CORNERS)) {
     const i = Number(k), t = TILES[i];
     const img = ART.corners && ART.corners[k];
+    if (img) {
+      // 판과 같은 구도로 그린 귀퉁이 그림을 그 자리에 그대로 얹는다 (corner-<칸>.webp, 상자 [x,y,w,h])
+      const el = document.createElement('img');
+      el.className = 'corner art'; el.dataset.tile = k; el.alt = name; el.src = `img/t/corner-${k}.webp`;
+      el.style.cssText = `left:${img[0]}px;top:${img[1]}px;width:${img[2]}px;height:${img[3]}px;z-index:${Math.round(backY(i))}`;
+      $('corners').appendChild(el);
+      cornerEls.set(i, el);
+      continue;
+    }
     const el = document.createElement('div');
     el.className = 'corner' + (img ? ' art' : '');
     el.dataset.tile = k;
@@ -477,25 +615,36 @@ async function deedFx(s, plan, prev) {
   d.innerHTML = `<div class="paper"><small class="hd">토 지 문 서</small><h3>${esc(t.name)}</h3>
     <dl><div><dt>값</dt><dd>${won(paid || t.price || 0)}</dd></div><div><dt>산 사람</dt><dd>${esc(p.name)} · ${esc(charById(CHARS[plan.seat])?.name ?? '')}</dd></div><div><dt>때</dt><dd>${s.round}번째 턴</dd></div></dl>
     <p class="foot">위 땅을 사고팔기로 서로 약속함</p>
-    <span class="bleed"></span><span class="seal"><em>계약</em><em>완료</em></span></div>`;
+    <img class="seal" src="img/stamp.webp" alt="계약 완료"></div>`;
   stage.appendChild(d);
-  const paper = d.querySelector('.paper'), seal = d.querySelector('.seal'), bleed = d.querySelector('.bleed');
+  const paper = d.querySelector('.paper'), seal = d.querySelector('.seal');
   const f = (ms) => D(reduce ? Math.min(ms, 160) : ms);
-  paper.animate([{ opacity: 0, transform: 'translateY(18px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: f(260), fill: 'backwards', easing: 'ease-out' });
-  await sleep(f(300));
-  if (reduce) { seal.style.opacity = '1'; bleed.style.opacity = '.32'; }
+  // ① 판 가운데에 문서가 크게 펼쳐진다
+  d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: f(220), fill: 'backwards' });
+  paper.animate([{ opacity: 0, transform: 'translateY(30px) scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: f(320), fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
+  await sleep(f(380));
+  // ② 도장 쾅
+  if (reduce) seal.style.opacity = '.92';
   else {
     await seal.animate([
-      { opacity: 0, transform: 'rotate(-12deg) translateY(-90px) scale(2.4)' },
-      { opacity: 1, transform: 'rotate(-8deg) scale(.9)', offset: 0.82 },
-      { opacity: 1, transform: 'rotate(-8deg) scale(1)' },
+      { opacity: 0, transform: 'rotate(-14deg) translateY(-120px) scale(2.2)' },
+      { opacity: 0.95, transform: 'rotate(-8deg) scale(.92)', offset: 0.82 },
+      { opacity: 0.92, transform: 'rotate(-8deg) scale(1)' },
     ], { duration: f(240), easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }).finished;
-    paper.animate([{ transform: 'none' }, { transform: 'translate(-4px,3px) rotate(-.4deg)' }, { transform: 'translate(3px,-2px) rotate(.3deg)' }, { transform: 'translate(-1px,1px)' }, { transform: 'none' }], { duration: f(260) });
-    stage.animate([{ transform: 'none' }, { transform: 'translate(-2px,2px)' }, { transform: 'none' }], { duration: f(160) });
-    bleed.animate([{ opacity: 0, transform: 'rotate(-8deg) scale(.7)' }, { opacity: 0.34, transform: 'rotate(-8deg) scale(1.12)' }], { duration: f(520), fill: 'forwards', easing: 'ease-out' });
+    paper.animate([{ transform: 'none' }, { transform: 'translate(-5px,4px) rotate(-.5deg)' }, { transform: 'translate(4px,-3px) rotate(.4deg)' }, { transform: 'translate(-1px,1px)' }, { transform: 'none' }], { duration: f(280) });
+    stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(2px,-1px)' }, { transform: 'none' }], { duration: f(200) });
   }
-  await sleep(f(720));
-  await d.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(40px) scale(.6)' }], { duration: f(320), fill: 'forwards', easing: 'ease-in' }).finished;
+  await sleep(f(760));
+  // ③ 반으로 접혀 사라진다 (위쪽 절반이 아래로 접히고, 접힌 문서가 작아지며 흐려진다)
+  if (reduce) await d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: f(160), fill: 'forwards' }).finished;
+  else {
+    d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: f(260), delay: f(380), fill: 'forwards' });
+    await paper.animate([
+      { transform: 'perspective(900px) rotateX(0deg)', opacity: 1 },
+      { transform: 'perspective(900px) rotateX(70deg) scaleY(.6)', opacity: 1, offset: 0.55 },
+      { transform: 'perspective(900px) rotateX(88deg) scale(.5) translateY(80px)', opacity: 0 },
+    ], { duration: f(620), fill: 'forwards', easing: 'cubic-bezier(.5,0,.7,.4)' }).finished;
+  }
   d.remove();
 }
 
@@ -668,6 +817,7 @@ async function playEvents(prev, next, myGen) {
   }
   drawMarks(next, pulseTile);
   renderSide(next);
+  syncAmbient(next);
 }
 
 // ---------------------------------------------------------------- 사람 차례 단추
@@ -772,7 +922,7 @@ function reset(seed) {
   const seats = NAMES.map((name, k) => ({ id: `p${k}`, name, bot: !(mode === 'direct' && k === 0), char: CHARS[k] }));
   S = E.createGame(seats, { seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: 20 });
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = [null, null, null, null];
-  makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S);
+  makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S);
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.actions = 0;
 }
 function newGame(seed) { reset(seed); loop(); }
@@ -860,8 +1010,13 @@ $('scene').addEventListener('change', (e) => {
 
 window.__dn = { errors, runScene, newGame, setSpeed: (v) => { speed = v; }, zoomTo, zoomOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
-  ownAll: async (lvl = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if (t.kind === 'land' || t.kind === 'spot') S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); } };
+  ownAll: async (lvl = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if (t.kind === 'land' || t.kind === 'spot') S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); syncAmbient(S); } };
 makeCorners();
+{ // 판 바탕 그림이 다 받아진 뒤에 판을 보인다 (작은 조각 그림만 먼저 떠 보이지 않게)
+  const bimg = document.querySelector('#world>img.base');
+  const ready = () => world.classList.add('ready');
+  if (bimg.complete) ready(); else { bimg.addEventListener('load', ready, { once: true }); bimg.addEventListener('error', ready, { once: true }); }
+}
 segOn($('modeSeg'), 'mode', mode); segOn($('speedSeg'), 'speed', [1, 2, 4].includes(speed) ? speed : -1);
 const scene = qs.get('scene');
 if (scene) runScene(scene); else newGame(qs.has('seed') ? Number(qs.get('seed')) : undefined);

@@ -7,6 +7,7 @@ import './geo.js';
 import './art.js';
 import './regions.js';
 import './app.js';
+import './home';
 import { pwa } from '../pwa';
 
 pwa.start(import.meta.env.BASE_URL);

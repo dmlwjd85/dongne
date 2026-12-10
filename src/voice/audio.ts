@@ -65,6 +65,9 @@ export class AudioMix {
   private bufs = new Map<string, Promise<AudioBuffer | null>>();
   private cur: AudioBufferSourceNode | null = null;
   private bgmSrc: AudioBufferSourceNode | null = null;
+  private bgmName = '';
+  /** 지금 틀어야 할 곡 (홈 화면은 home, 게임 중은 main. home이 없으면 main) */
+  private want = 'main';
   private have: Set<string>;
 
   constructor(
@@ -168,18 +171,32 @@ export class AudioMix {
     g.linearRampToValueAtTime(this.bgmOn ? (on ? BGM_DUCK : BGM_VOL) : 0, t + (on ? 0.15 : 0.6));
   }
 
+  /** 틀 곡을 바꾼다 (홈 ↔ 게임). 소리가 아직 막혀 있으면 첫 터치 때 이 곡으로 시작한다 */
+  setTrack(name: string): void {
+    this.want = this.has(`bgm/${name}.mp3`) ? name : 'main';
+    if (this.bgmSrc && this.bgmName !== this.want) {
+      this.stopBgm();
+      void this.startBgm();
+    }
+  }
+
   /** 배경음악을 이음매 없이 반복 */
-  async startBgm(name = 'main'): Promise<void> {
+  async startBgm(): Promise<void> {
+    const name = this.want;
     if (!this.bgmOn || this.bgmSrc) return;
     const ctx = this.ensure();
+    if (!ctx || ctx.state !== 'running') return;
     const buf = await this.load(`bgm/${name}.mp3`);
-    if (!ctx || !buf || !this.bgmGain || this.bgmSrc || !this.bgmOn) return;
+    // 불러오는 사이 곡이 바뀌었으면 바뀐 곡으로 다시 시작
+    if (this.want !== name) return void this.startBgm();
+    if (!buf || !this.bgmGain || this.bgmSrc || !this.bgmOn) return;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
     src.connect(this.bgmGain);
     src.start();
     this.bgmSrc = src;
+    this.bgmName = name;
   }
 
   stopBgm(): void {

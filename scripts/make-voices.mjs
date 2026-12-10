@@ -8,10 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const KEY = process.env.ELEVENLABS_API_KEY;
-if (!KEY) {
-  console.error('ELEVENLABS_API_KEY 가 없어요. 예) ELEVENLABS_API_KEY=xxxx node scripts/make-voices.mjs');
-  process.exit(1);
-}
+if (!KEY) console.warn('ELEVENLABS_API_KEY 가 없어요. 클라우드 환경의 네트워크 비밀값이 키를 붙여 준다고 보고 그대로 보냅니다.');
 const L = JSON.parse(readFileSync(new URL('../src/voice/lines.json', import.meta.url), 'utf8'));
 const args = process.argv.slice(2);
 const force = args.includes('--force');
@@ -37,7 +34,7 @@ for (const j of jobs) {
   const text = useTags && j.tag ? `${j.tag} ${j.text}` : j.text;
   const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_128`, {
     method: 'POST',
-    headers: { 'xi-api-key': KEY, 'content-type': 'application/json', accept: 'audio/mpeg' },
+    headers: { ...(KEY ? { 'xi-api-key': KEY } : {}), 'content-type': 'application/json', accept: 'audio/mpeg' },
     body: JSON.stringify({ text, model_id: model }),
   });
   if (!res.ok) {

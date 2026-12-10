@@ -1,0 +1,42 @@
+/* ---------- 홈 화면 (시안 D · 밤의 판) ----------
+   왼쪽에 제목과 두 단추, 오른쪽에 판 그림을 크게. 거상 톤(옻칠·금박 가는 선)을 그대로 쓴다. */
+#home{position:fixed;inset:0;z-index:300;overflow:hidden;color:var(--text);
+  background:linear-gradient(90deg,rgb(17 16 19 / .96) 0%,rgb(17 16 19 / .82) 34%,rgb(17 16 19 / .35) 70%,rgb(17 16 19 / .6) 100%),
+    url(/img/bg-night.webp) center/cover no-repeat,var(--lacquer)}
+#home[hidden]{display:none!important}
+#home .hglow{position:absolute;left:44%;top:17%;width:48%;height:72%;background:radial-gradient(ellipse at center,rgb(236 211 152 / .22),rgb(236 211 152 / 0) 65%);pointer-events:none}
+#home .hboard{position:absolute;left:38%;top:50%;width:min(60vw,98vh);height:auto;transform:translateY(-50%);filter:drop-shadow(0 40px 50px rgb(0 0 0 / .7));pointer-events:none;user-select:none;-webkit-user-drag:none;animation:hfloat 9s ease-in-out infinite}
+@keyframes hfloat{50%{transform:translateY(-51.2%)}}
+#home .hcol{position:absolute;left:7.5vw;top:50%;transform:translateY(-52%);width:min(440px,40vw);display:flex;flex-direction:column;gap:20px}
+#home .hkick{font-family:var(--serif);font-size:15px;letter-spacing:.55em;color:var(--gold)}
+#home h1{margin:0;font-family:var(--serif);font-weight:700;font-size:clamp(56px,7.2vw,104px);line-height:1;letter-spacing:.14em;white-space:nowrap;color:var(--gold-hi);text-shadow:0 2px 0 #5a4520,0 18px 40px rgb(0 0 0 / .6)}
+#home .hrule{width:220px;height:1px;background:linear-gradient(90deg,var(--gold),rgb(201 165 92 / 0))}
+#home .htag{margin:0;font-family:var(--serif);font-size:18px;line-height:1.7;color:#d8ccb2}
+#home .hgo{display:flex;flex-direction:column;gap:12px;margin-top:14px;width:320px;max-width:100%}
+#home .go{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 22px;font-size:18px;letter-spacing:.06em;font-weight:500;color:var(--text);border-color:rgb(201 165 92 / .45)}
+#home .go.primary{font-weight:800;color:#201608}
+#home .go small{font-size:13px;font-weight:500;color:var(--dim)}
+#home .go.primary small{color:#3a2a10}
+#home .hfoot{position:absolute;left:7.5vw;bottom:32px;display:flex;align-items:center;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--dim)}
+#home .hfoot button{min-height:44px;font-size:13px;font-weight:500;padding:0 14px;color:var(--gold-hi)}
+#home .hfoot .ghost{color:var(--dim);padding:0 8px}
+#home .hsnd{display:inline-flex;gap:2px}
+#home #hVer{color:#6f6655}
+#homeBtn{min-height:34px;padding:4px 10px;font-size:14px}
+@media (max-width:820px),(orientation:portrait) and (max-width:1000px){
+  #home{overflow:auto;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(180deg,rgb(17 16 19 / .55),rgb(17 16 19 / .92) 55%),url(/img/bg-night.webp) center/cover no-repeat,var(--lacquer)}
+  #home .hglow{left:0;top:2%;width:100%;height:50%}
+  #home .hboard{position:relative;display:block;left:auto;top:auto;flex:none;width:min(96vw,50vh);margin:0 auto 1vh;transform:none;animation:none}
+  #home .hcol{position:relative;left:auto;top:auto;transform:none;width:auto;padding:0 24px;gap:12px;align-items:center;text-align:center}
+  #home .hkick{font-size:13px}
+  #home h1{font-size:clamp(46px,14vw,64px)}
+  #home .hrule{width:160px;background:linear-gradient(90deg,rgb(201 165 92 / 0),var(--gold),rgb(201 165 92 / 0))}
+  #home .htag{font-size:15px}
+  #home .hgo{margin-top:6px;width:100%;max-width:340px}
+  #home .hfoot{position:relative;left:auto;bottom:auto;justify-content:center;padding:18px 16px 28px;gap:8px}
+}
+@media (max-height:560px) and (orientation:landscape){
+  #home .hcol{gap:10px}#home h1{font-size:56px}#home .htag{font-size:15px}#home .go{height:46px}
+  #home .hfoot{bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){#home .hboard{animation:none}}

@@ -19,6 +19,7 @@
 <header id="top">
   <h1><span class="t">동네방네</span><span class="sub">당진편 · 살아 있는 판</span></h1>
   <div class="ctrl">
+    <button id="homeBtn" class="ghost" aria-label="처음 화면으로">처음 화면</button>
     <div class="seg" id="modeSeg" role="group" aria-label="진행 방식">
       <button data-mode="auto" class="on">자동 진행</button>
       <button data-mode="direct">직접 하기</button>
@@ -65,6 +66,27 @@
   </aside>
 </main>
 <div id="win" hidden></div>
+<div id="home" hidden>
+  <div class="hglow" aria-hidden="true"></div>
+  <img class="hboard" src="/img/base.webp" alt="" width="2048" height="2048" decoding="async">
+  <div class="hcol">
+    <span class="hkick">당 진 편</span>
+    <h1>동네방네</h1>
+    <div class="hrule" aria-hidden="true"></div>
+    <p class="htag">주사위 한 번에 한 동네씩,<br>우리 고장을 사고 짓는 이야기</p>
+    <div class="hgo">
+      <button class="go primary" data-go="direct">직접 하기 <small>나와 AI 셋</small></button>
+      <button class="go" data-go="auto">자동 진행 구경 <small>넷이 두는 판</small></button>
+    </div>
+  </div>
+  <div class="hfoot">
+    <button id="hInstall" hidden>앱으로 설치</button>
+    <span id="hIos" hidden>공유 → 홈 화면에 추가</span>
+    <button id="hUpdate">업데이트 확인</button>
+    <span class="hsnd"><button id="hVoice" class="ghost">음성 켬</button><button id="hBgm" class="ghost">음악 켬</button></span>
+    <span id="hVer"></span>
+  </div>
+</div>
 <script type="module" src="/src/living/main.ts"></script>
 </body>
 </html>

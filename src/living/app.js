@@ -885,11 +885,15 @@ $('scene').addEventListener('change', (e) => {
   if (v === 'new') newGame(); else if (v) runScene(v);
 });
 
-window.__dn = { errors, runScene, newGame, setSpeed: (v) => { speed = v; }, zoomTo, zoomOut, view, TILES,
+window.__dn = { errors, runScene, newGame,
+  // 홈 화면에서 고른 방식으로 새 판 시작 / 홈으로 돌아갈 때 지금 판 멈추기
+  start: (m) => { mode = m === 'direct' ? 'direct' : 'auto'; segOn($('modeSeg'), 'mode', mode); audio.setTrack('main'); newGame(); },
+  stop: () => { gen += 1; running = false; humanResolve = null; hideDock(); audio.stopVoice(); }, setSpeed: (v) => { speed = v; }, zoomTo, zoomOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
   ownAll: async (lvl = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if (t.kind === 'land' || t.kind === 'spot') S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); } };
 makeCorners();
 segOn($('modeSeg'), 'mode', mode); segOn($('speedSeg'), 'speed', [1, 2, 4].includes(speed) ? speed : -1);
 const scene = qs.get('scene');
-if (scene) runScene(scene); else newGame(qs.has('seed') ? Number(qs.get('seed')) : undefined);
+// 주소에 장면·방식·시드가 없으면 홈 화면(home.ts)에서 고를 때까지 기다린다
+if (scene) runScene(scene); else if (qs.has('mode') || qs.has('seed') || qs.has('play')) newGame(qs.has('seed') ? Number(qs.get('seed')) : undefined); else window.__dn.atHome = true;
 })();

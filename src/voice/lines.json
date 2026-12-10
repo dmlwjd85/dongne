@@ -175,6 +175,22 @@
     "threat-top": {
       "tag": "[surprised]",
       "text": "신도시 하나면 승리예요! 조심하세요!"
+    },
+    "season-spring": {
+      "tag": "[cheerful]",
+      "text": "봄이 왔어요! 벚꽃 흩날리는 당진으로 출발!"
+    },
+    "season-summer": {
+      "tag": "[cheerful]",
+      "text": "여름이에요! 시원한 장맛비가 내려요!"
+    },
+    "season-autumn": {
+      "tag": "[cheerful]",
+      "text": "가을이 왔어요! 들판이 황금빛으로 물들었어요!"
+    },
+    "season-winter": {
+      "tag": "[cheerful]",
+      "text": "겨울이에요! 하얀 눈 위로 힘차게 달려요!"
     }
   },
   "chars": {

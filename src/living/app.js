@@ -3,7 +3,7 @@
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
 (() => {
 'use strict';
-const { E, R, botAction, pack, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf } = window.DN;
+const { E, R, botAction, pack, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
 const GEO = window.GEO;
 const $ = (id) => document.getElementById(id);
 const won = E.won;
@@ -723,7 +723,7 @@ function turnHtml(s, rolling = null) {
   const d = rolling ?? lastDice;
   const dice = d ? d.map((v) => dieHtml(v, !!rolling)).join('') : dieHtml(0) + dieHtml(0);
   const sum = d && !rolling ? `${d.reduce((a, b) => a + b, 0)}칸` : '';
-  return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit ? `${s.turnLimit}턴` : "끝까지"} · 이번 차례${E.isFinale(s) ? ' · <b class="fin">막판 대축제</b>' : ''}</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}</div><div class="dice">${dice}</div><b>${sum}</b>`;
+  return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit ? `${s.turnLimit}턴` : "끝까지"} · <b class="sea">${SEASONS[seasonOf(s.round)].name}</b> · 이번 차례${E.isFinale(s) ? ' · <b class="fin">막판 대축제</b>' : ''}</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}</div><div class="dice">${dice}</div><b>${sum}</b>`;
 }
 function renderSide(s) {
   $('players').innerHTML = playersHtml(s);
@@ -907,7 +907,36 @@ async function playEvents(prev, next, myGen) {
   drawMarks(next, pulseTile);
   renderSide(next);
   syncAmbient(next);
+  if (myGen === gen && !next.winner) await seasonCheck(next);
   if (myGen === gen && !next.winner) await warnThreats(next);
+}
+
+// ---------------------------------------------------------------- 사계절: 5턴마다 한 계절 (화면만 바뀐다)
+const weather = new Weather($('stage'));
+let seasonNow = -1;
+let seasonIntro = false; // 새 판 첫 차례 전에 봄 카드를 한 번 보여 준다
+function applySeason(i) {
+  seasonNow = i;
+  document.body.dataset.season = SEASONS[i].key;
+  weather.set(SEASONS[i].key);
+}
+async function showSeason(round, i) {
+  const se = SEASONS[i], [a, b] = seasonSpan(round), el = $('seasonCard');
+  el.dataset.k = se.key;
+  el.innerHTML = `<b>${se.han}</b><h3>${se.name}</h3><p>${esc(se.note)}</p><small>${a}~${b}턴</small>`;
+  el.hidden = false;
+  const fast = speed >= 4;
+  el.animate([{ opacity: 0, transform: 'translate(-50%,-46%) scale(.92)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: fast ? 160 : 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+  await holdWith(D(fast ? 900 : 2200), talk(guideLine(`season-${se.key}`)));
+  await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 160 : 500, fill: 'both' }).finished;
+  el.hidden = true;
+}
+async function seasonCheck(s) {
+  const i = seasonOf(s.round);
+  if (i === seasonNow) return;
+  applySeason(i);
+  renderSide(s);
+  await showSeason(s.round, i);
 }
 
 // ---------------------------------------------------------------- 바로 승리 경고: 한 걸음 남은 사람이 생기면 한 번씩 알린다
@@ -994,6 +1023,7 @@ async function loop() {
   running = true;
   try {
     let n = 0;
+    if (seasonIntro && S && S.round === 1) { seasonIntro = false; await showSeason(S.round, seasonNow); }
     while (my === gen && S && !S.winner && S.pending) {
       const actor = S.pending.actor;
       pace(aiFast());
@@ -1045,6 +1075,7 @@ function reset(seed) {
   });
   S = E.createGame(seats, { seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: mode === 'direct' ? cfg.turnLimit : 20 });
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
+  applySeason(seasonOf(S.round)); seasonIntro = true;
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S);
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.actions = 0;
 }
@@ -1072,6 +1103,7 @@ function startRoom(r) {
   const me = r.mySeat();
   if (me !== null && me !== undefined) humans.add(me);
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
+  applySeason(seasonOf(S.round));
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S); void syncPieces(S);
   window.__dn.state = () => S; window.__dn.finished = false;
   roomUnwatch = r.watch(() => {
@@ -1212,7 +1244,7 @@ $('scene').addEventListener('change', (e) => {
   if (v === 'new') newGame(); else if (v) runScene(v);
 });
 
-window.__dn = { rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
+window.__dn = { season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
   // 홈 화면에서 고른 방식으로 새 판 시작 / 홈으로 돌아갈 때 지금 판 멈추기
   // conf: { seats, names, turnLimit, aiLevel, speed } (홈 화면 설정)
   start: (m, conf) => {
@@ -1233,4 +1265,5 @@ segOn($('modeSeg'), 'mode', mode); segOn($('speedSeg'), 'speed', [1, 2, 4].inclu
 const scene = qs.get('scene');
 // 주소에 장면·방식·시드가 없으면 홈 화면(home.ts)에서 고를 때까지 기다린다
 if (scene) runScene(scene); else if (qs.has('mode') || qs.has('seed') || qs.has('play')) newGame(qs.has('seed') ? Number(qs.get('seed')) : undefined); else window.__dn.atHome = true;
+if (qs.has('season')) applySeason(Number(qs.get('season')) % 4); // 검수용: 계절 바로 보기
 })();

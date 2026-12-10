@@ -1,0 +1,887 @@
+import { getPack } from '../packs';
+import type { PackTile, RegionPack } from '../packs/types';
+import { Rng } from './rng';
+import * as R from './rules';
+import type { Action, ActionResult, After, GameEvent, GameState, Level, Owned, Pending, Player, Seat, WinReason } from './types';
+
+// ======================= 계산 도우미 =======================
+
+export function packOf(state: GameState): RegionPack {
+  return getPack(state.pack);
+}
+
+export function tileOf(state: GameState, i: number): PackTile {
+  return packOf(state).tiles[i];
+}
+
+export function tileCount(state: GameState): number {
+  return packOf(state).tiles.length;
+}
+
+function indexOfKind(pack: RegionPack, kind: PackTile['kind']): number {
+  return pack.tiles.findIndex((t) => t.kind === kind);
+}
+
+/** 단계(level)까지 지은 값: 땅값 + 건물 값 */
+export function tileValue(state: GameState, i: number): number {
+  const own = state.owners[i];
+  const t = tileOf(state, i);
+  if (!own || !t.price) return 0;
+  let v = 0;
+  for (let l = 0; l <= own.level; l += 1) v += t.price * R.BUILD_RATE[l];
+  return v;
+}
+
+/** 건물 값만 (세금 계산) */
+export function buildingValue(state: GameState, i: number): number {
+  const own = state.owners[i];
+  const t = tileOf(state, i);
+  if (!own || !t.price) return 0;
+  return tileValue(state, i) - t.price;
+}
+
+/** 다음 단계 짓는 값 */
+export function buildCost(state: GameState, i: number, level: Level): number {
+  const t = tileOf(state, i);
+  return (t.price ?? 0) * R.BUILD_RATE[level];
+}
+
+export function ownedBy(state: GameState, seat: number): number[] {
+  const out: number[] = [];
+  state.owners.forEach((o, i) => {
+    if (o && o.owner === seat) out.push(i);
+  });
+  return out;
+}
+
+export function spotCount(state: GameState, seat: number): number {
+  return ownedBy(state, seat).filter((i) => tileOf(state, i).kind === 'spot').length;
+}
+
+/** 같은 색 2칸을 다 가졌나 */
+export function hasGroup(state: GameState, seat: number, group: number): boolean {
+  const tiles = packOf(state).tiles;
+  const members = tiles.map((t, i) => (t.kind === 'land' && t.group === group ? i : -1)).filter((i) => i >= 0);
+  return members.length > 0 && members.every((i) => state.owners[i]?.owner === seat);
+}
+
+export function groupCount(state: GameState, seat: number): number {
+  return packOf(state).groups.filter((_, g) => hasGroup(state, seat, g)).length;
+}
+
+/** 통행료 (쿠폰 빼고) */
+export function toll(state: GameState, i: number): number {
+  const own = state.owners[i];
+  const t = tileOf(state, i);
+  if (!own || !t.price) return 0;
+  let v: number;
+  if (t.kind === 'spot') v = spotCount(state, own.owner) * R.SPOT_TOLL;
+  else {
+    v = t.price * R.TOLL_RATE[own.level];
+    if (t.group !== undefined && hasGroup(state, own.owner, t.group)) v *= 2;
+  }
+  if (state.festival === i) v *= 2;
+  return Math.round(v);
+}
+
+/** 반값에 팔면 받는 돈 */
+export function sellValue(state: GameState, i: number): number {
+  return Math.floor(tileValue(state, i) / 2);
+}
+
+export function totalSell(state: GameState, seat: number): number {
+  return ownedBy(state, seat).reduce((s, i) => s + sellValue(state, i), 0);
+}
+
+/** 총재산: 현금 + 땅값 + 건물값 */
+export function assets(state: GameState, seat: number): number {
+  return state.players[seat].cash + ownedBy(state, seat).reduce((s, i) => s + tileValue(state, i), 0);
+}
+
+export function canLandmark(state: GameState, seat: number): boolean {
+  return state.players[seat].laps >= 1;
+}
+
+export function alive(state: GameState): number[] {
+  return state.players.map((p, i) => (p.alive ? i : -1)).filter((i) => i >= 0);
+}
+
+// ======================= 판 만들기 =======================
+
+export interface CreateOptions {
+  pack?: string;
+  seed: number;
+  turnLimit?: number;
+}
+
+export function createGame(seats: Seat[], opts: CreateOptions): GameState {
+  if (seats.length < R.MIN_PLAYERS || seats.length > R.MAX_PLAYERS) throw new Error('1~4명만 할 수 있어요.');
+  const pack = getPack(opts.pack ?? 'dangjin');
+  const rng = new Rng(opts.seed >>> 0);
+  const limit = (R.TURN_LIMITS as readonly number[]).includes(opts.turnLimit ?? 0) ? (opts.turnLimit as number) : 20;
+  const players: Player[] = seats.map((s) => ({
+    id: s.id,
+    name: s.name,
+    bot: s.bot,
+    cash: R.START_CASH,
+    pos: 0,
+    alive: true,
+    laps: 0,
+    island: 0,
+    skip: 0,
+    oneDie: false,
+    ticket: false,
+    coupon: false,
+    travel: false,
+    doubles: 0,
+  }));
+  const deck = rng.shuffle(pack.chance.map((c) => c.id));
+  const state: GameState = {
+    pack: pack.id,
+    rng: rng.seed,
+    players,
+    owners: pack.tiles.map(() => null),
+    festival: null,
+    taxPool: 0,
+    turn: 0,
+    round: 1,
+    turnLimit: limit,
+    pending: null,
+    deck,
+    discard: [],
+    dice: null,
+    again: false,
+    traded: false,
+    lastCard: null,
+    log: [],
+    seq: 0,
+    events: [],
+    winner: null,
+  };
+  beginTurn(state);
+  return state;
+}
+
+// ======================= 진행 =======================
+
+class Ctx {
+  rng: Rng;
+  constructor(public s: GameState) {
+    this.rng = new Rng(s.rng);
+  }
+  ev(e: GameEvent) {
+    this.s.events.push(e);
+  }
+  log(text: string) {
+    this.s.log.push(text);
+    if (this.s.log.length > 60) this.s.log.splice(0, this.s.log.length - 60);
+  }
+}
+
+function name(state: GameState, seat: number) {
+  return state.players[seat].name;
+}
+
+export function won(n: number): string {
+  const man = n / R.MAN;
+  return `${Number.isInteger(man) ? man : man.toFixed(1).replace(/\.0$/, '')}만 원`;
+}
+
+function setPending(s: GameState, p: Pending | null) {
+  s.pending = p;
+}
+
+function beginTurn(s: GameState, c?: Ctx) {
+  const ctx = c ?? new Ctx(s);
+  if (s.winner) return;
+  const p = s.players[s.turn];
+  s.again = false;
+  s.traded = false;
+  p.doubles = 0;
+  if (p.skip > 0) {
+    p.skip -= 1;
+    ctx.log(`${p.name}님은 안개 때문에 한 차례 쉬어요.`);
+    nextTurn(s, ctx);
+    return;
+  }
+  if (p.island > 0) setPending(s, { kind: 'island', actor: s.turn });
+  else if (p.travel) setPending(s, { kind: 'travel', actor: s.turn });
+  else setPending(s, { kind: 'roll', actor: s.turn });
+}
+
+function nextTurn(s: GameState, ctx: Ctx) {
+  if (s.winner) return;
+  const n = s.players.length;
+  const cur = s.turn;
+  s.players[cur].doubles = 0;
+  let next = cur;
+  for (let k = 1; k <= n; k += 1) {
+    const i = (cur + k) % n;
+    if (s.players[i].alive) {
+      next = i;
+      break;
+    }
+  }
+  if (next <= cur) s.round += 1;
+  s.turn = next;
+  if (s.round > s.turnLimit) {
+    finishByAssets(s, ctx);
+    return;
+  }
+  beginTurn(s, ctx);
+}
+
+/** 이동 끝: 더블이면 한 번 더, 아니면 다음 사람 */
+function endMove(s: GameState, ctx: Ctx) {
+  if (s.winner) return;
+  if (checkWin(s, ctx)) return;
+  const p = s.players[s.turn];
+  if (p.alive && s.again && p.island === 0) {
+    s.again = false;
+    setPending(s, { kind: 'roll', actor: s.turn });
+    ctx.log(`더블! ${p.name}님이 한 번 더 굴려요.`);
+    return;
+  }
+  setPending(s, null);
+  nextTurn(s, ctx);
+}
+
+function rollDice(ctx: Ctx, gauge: number | undefined, one: boolean): number[] {
+  const forced = ctx.s.forced?.shift();
+  if (forced) return one ? [forced[0]] : forced;
+  if (one) return [ctx.rng.int(6) + 1];
+  if (gauge !== undefined && Number.isFinite(gauge) && ctx.rng.float() < R.GAUGE_CONTROL) {
+    const wantOdd = gauge < 0.5;
+    const pairs: number[][] = [];
+    for (let a = 1; a <= 6; a += 1) for (let b = 1; b <= 6; b += 1) if (((a + b) % 2 === 1) === wantOdd) pairs.push([a, b]);
+    return pairs[ctx.rng.int(pairs.length)];
+  }
+  return [ctx.rng.int(6) + 1, ctx.rng.int(6) + 1];
+}
+
+function sendToIsland(s: GameState, ctx: Ctx, seat: number) {
+  const pack = packOf(s);
+  const p = s.players[seat];
+  const from = p.pos;
+  p.pos = indexOfKind(pack, 'island');
+  p.island = R.ISLAND_TURNS;
+  p.doubles = 0;
+  s.again = false;
+  ctx.ev({ type: 'move', seat, from, to: p.pos, jump: true });
+  ctx.ev({ type: 'island', seat });
+  ctx.log(`${p.name}님이 무인도에 갇혔어요.`);
+}
+
+function paySalary(s: GameState, ctx: Ctx, seat: number) {
+  const p = s.players[seat];
+  p.cash += R.SALARY;
+  p.laps += 1;
+  ctx.ev({ type: 'salary', seat, amount: R.SALARY });
+  ctx.log(`${p.name}님 월급 ${won(R.SALARY)}!`);
+}
+
+/** 앞으로 steps칸. 출발칸을 지나거나 멈추면 월급 */
+function moveBy(s: GameState, ctx: Ctx, seat: number, steps: number) {
+  const n = tileCount(s);
+  const p = s.players[seat];
+  const from = p.pos;
+  const passed = from + steps >= n;
+  p.pos = (from + steps) % n;
+  ctx.ev({ type: 'move', seat, from, to: p.pos });
+  if (passed) paySalary(s, ctx, seat);
+}
+
+/** 앞으로 target칸까지 (salary=false면 월급 없음) */
+function moveForwardTo(s: GameState, ctx: Ctx, seat: number, target: number, salary: boolean) {
+  const n = tileCount(s);
+  const p = s.players[seat];
+  const from = p.pos;
+  const steps = (target - from + n) % n;
+  const passed = steps > 0 && from + steps >= n;
+  p.pos = target;
+  ctx.ev({ type: 'move', seat, from, to: target, jump: true });
+  if (passed && salary) paySalary(s, ctx, seat);
+}
+
+/** 멈춘 칸의 일 */
+function land(s: GameState, ctx: Ctx, seat: number) {
+  const p = s.players[seat];
+  const i = p.pos;
+  const t = tileOf(s, i);
+  const own = s.owners[i];
+  switch (t.kind) {
+    case 'start':
+      return endMove(s, ctx);
+    case 'land':
+    case 'spot': {
+      if (!own) {
+        if (p.cash >= (t.price ?? 0)) return setPending(s, { kind: 'buy', actor: seat, tile: i });
+        ctx.log(`${p.name}님은 돈이 모자라 ${t.name}을(를) 못 사요.`);
+        return endMove(s, ctx);
+      }
+      if (own.owner === seat) {
+        if (t.kind === 'land' && own.level < 4) {
+          const next = (own.level + 1) as Level;
+          if (next === 4 && !canLandmark(s, seat)) {
+            ctx.log('첫 바퀴에는 랜드마크를 지을 수 없어요.');
+            return endMove(s, ctx);
+          }
+          if (p.cash >= buildCost(s, i, next)) return setPending(s, { kind: 'build', actor: seat, tile: i });
+        }
+        return endMove(s, ctx);
+      }
+      let amount = toll(s, i);
+      if (p.coupon && amount > 0) {
+        amount = Math.round(amount / 2);
+        p.coupon = false;
+        s.discard.push(7);
+        ctx.log(`${p.name}님이 통행료 반값 쿠폰을 썼어요.`);
+      }
+      return charge(s, ctx, seat, amount, own.owner, { kind: 'toll', tile: i });
+    }
+    case 'chance':
+      return drawChance(s, ctx, seat);
+    case 'island':
+      sendToIsland(s, ctx, seat);
+      setPending(s, null);
+      return nextTurn(s, ctx);
+    case 'festival': {
+      if (s.taxPool > 0) {
+        const amount = s.taxPool;
+        p.cash += amount;
+        s.taxPool = 0;
+        ctx.ev({ type: 'taxPool', seat, amount });
+        ctx.log(`${p.name}님이 세금 모은 돈 ${won(amount)}을 가져가요!`);
+      }
+      if (ownedBy(s, seat).length > 0) return setPending(s, { kind: 'festival', actor: seat });
+      return endMove(s, ctx);
+    }
+    case 'travel':
+      p.travel = true;
+      s.again = false;
+      ctx.log(`${p.name}님은 다음 차례에 원하는 곳으로 여행해요.`);
+      setPending(s, null);
+      return nextTurn(s, ctx);
+    case 'tax': {
+      const amount = Math.round(ownedBy(s, seat).reduce((sum, k) => sum + buildingValue(s, k), 0) * R.TAX_RATE);
+      if (amount <= 0) {
+        ctx.log(`${p.name}님은 건물이 없어 세금이 없어요.`);
+        return endMove(s, ctx);
+      }
+      return charge(s, ctx, seat, amount, 'pool', { kind: 'move' });
+    }
+  }
+}
+
+/** 돈 내기. 모자라면 팔기, 그래도 모자라면 파산 */
+function charge(s: GameState, ctx: Ctx, seat: number, amount: number, to: number | 'bank' | 'pool', after: After) {
+  const p = s.players[seat];
+  if (amount <= 0) return afterPay(s, ctx, after);
+  if (p.cash >= amount) {
+    transfer(s, ctx, seat, amount, to, after);
+    return afterPay(s, ctx, after);
+  }
+  if (p.cash + totalSell(s, seat) >= amount) {
+    ctx.log(`${p.name}님 돈이 모자라요. 땅을 반값에 팔아 ${won(amount)}을 내야 해요.`);
+    return setPending(s, { kind: 'raise', actor: seat, amount, to, after });
+  }
+  return bankrupt(s, ctx, seat, to);
+}
+
+function transfer(s: GameState, ctx: Ctx, seat: number, amount: number, to: number | 'bank' | 'pool', after: After) {
+  const p = s.players[seat];
+  p.cash -= amount;
+  if (typeof to === 'number') {
+    s.players[to].cash += amount;
+    const tile = after.kind === 'toll' ? after.tile : p.pos;
+    ctx.ev({ type: 'toll', seat, owner: to, tile, amount });
+    ctx.log(`${p.name}님이 ${name(s, to)}님에게 통행료 ${won(amount)}을 냈어요.`);
+  } else {
+    if (to === 'pool') s.taxPool += amount;
+    ctx.ev({ type: 'pay', seat, amount, to });
+    ctx.log(`${p.name}님이 ${to === 'pool' ? '세금' : '은행에'} ${won(amount)}을 냈어요.`);
+  }
+}
+
+function afterPay(s: GameState, ctx: Ctx, after: After) {
+  if (s.winner) return;
+  if (after.kind === 'toll') {
+    const seat = s.turn;
+    const i = after.tile;
+    const own = s.owners[i];
+    const p = s.players[seat];
+    if (!s.traded && own && own.owner !== seat && own.level < 4 && s.players[own.owner].alive && p.cash >= tileValue(s, i)) {
+      return setPending(s, { kind: 'tradeOffer', actor: seat, tile: i });
+    }
+  }
+  return endMove(s, ctx);
+}
+
+function releaseTile(s: GameState, i: number) {
+  s.owners[i] = null;
+  if (s.festival === i) s.festival = null;
+}
+
+function bankrupt(s: GameState, ctx: Ctx, seat: number, to: number | 'bank' | 'pool') {
+  const p = s.players[seat];
+  let cash = p.cash;
+  for (const i of ownedBy(s, seat)) {
+    cash += sellValue(s, i);
+    releaseTile(s, i);
+  }
+  if (typeof to === 'number') s.players[to].cash += cash;
+  else if (to === 'pool') s.taxPool += cash;
+  p.cash = 0;
+  p.alive = false;
+  p.island = 0;
+  p.travel = false;
+  if (p.ticket) s.discard.push(6);
+  if (p.coupon) s.discard.push(7);
+  p.ticket = false;
+  p.coupon = false;
+  ctx.ev({ type: 'bankrupt', seat });
+  ctx.log(`${p.name}님 파산! 땅은 모두 빈 땅이 돼요.`);
+  setPending(s, null);
+  if (checkWin(s, ctx)) return;
+  if (s.turn === seat) nextTurn(s, ctx);
+}
+
+// ======================= 찬스 =======================
+
+function drawChance(s: GameState, ctx: Ctx, seat: number) {
+  if (s.deck.length === 0) {
+    s.deck = ctx.rng.shuffle(s.discard);
+    s.discard = [];
+  }
+  const card = s.deck.shift() as number;
+  s.lastCard = card;
+  ctx.ev({ type: 'chance', seat, card });
+  const info = packOf(s).chance.find((c) => c.id === card);
+  ctx.log(`찬스! ${info?.title ?? ''} ${info?.effect ?? ''}`.trim());
+  if (card !== 6 && card !== 7) s.discard.push(card);
+  applyChance(s, ctx, seat, card);
+}
+
+/** 찬스 카드 효과 (번호는 기획안 8장 순서) */
+function applyChance(s: GameState, ctx: Ctx, seat: number, card: number) {
+  const pack = packOf(s);
+  const p = s.players[seat];
+  switch (card) {
+    case 1:
+      moveForwardTo(s, ctx, seat, indexOfKind(pack, 'start'), true);
+      return endMove(s, ctx);
+    case 2:
+      p.cash += R.CARD_BONUS;
+      return endMove(s, ctx);
+    case 3:
+      for (const o of alive(s)) {
+        if (o === seat) continue;
+        const pay = Math.min(s.players[o].cash, R.CARD_HARVEST);
+        s.players[o].cash -= pay;
+        p.cash += pay;
+      }
+      return endMove(s, ctx);
+    case 4:
+      return setPending(s, { kind: 'pickSpot', actor: seat });
+    case 5:
+      if (ownedBy(s, seat).length > 0) return setPending(s, { kind: 'festival', actor: seat });
+      ctx.log('가진 땅이 없어 축제를 열 수 없어요.');
+      return endMove(s, ctx);
+    case 6:
+      p.ticket = true;
+      return endMove(s, ctx);
+    case 7:
+      p.coupon = true;
+      return endMove(s, ctx);
+    case 8: {
+      const target = pack.chanceMoveTo[8];
+      moveForwardTo(s, ctx, seat, target, true);
+      return land(s, ctx, seat);
+    }
+    case 9:
+      p.skip += 1;
+      return endMove(s, ctx);
+    case 10: {
+      const n = tileCount(s);
+      const from = p.pos;
+      p.pos = (p.pos - R.CARD_BACK + n) % n;
+      ctx.ev({ type: 'move', seat, from, to: p.pos, back: true });
+      return land(s, ctx, seat);
+    }
+    case 11: {
+      const mine = ownedBy(s, seat).filter((i) => {
+        const o = s.owners[i] as Owned;
+        return o.level >= 1 && o.level <= 3;
+      });
+      if (mine.length > 0) {
+        mine.sort((a, b) => buildCost(s, b, (s.owners[b] as Owned).level) - buildCost(s, a, (s.owners[a] as Owned).level));
+        const o = s.owners[mine[0]] as Owned;
+        o.level = (o.level - 1) as Level;
+        ctx.log(`태풍으로 ${tileOf(s, mine[0]).name}의 건물이 ${R.LEVEL_NAMES[o.level]}(으)로 낮아졌어요.`);
+      } else ctx.log('낮아질 건물이 없어요.');
+      return endMove(s, ctx);
+    }
+    case 12:
+      return charge(s, ctx, seat, R.CARD_FINE, 'bank', { kind: 'move' });
+    case 13:
+      sendToIsland(s, ctx, seat);
+      setPending(s, null);
+      return nextTurn(s, ctx);
+    case 14: {
+      const amount = ownedBy(s, seat).reduce((sum, i) => sum + R.CARD_REPAIR[(s.owners[i] as Owned).level], 0);
+      return charge(s, ctx, seat, amount, 'bank', { kind: 'move' });
+    }
+    case 15:
+      p.oneDie = true;
+      return endMove(s, ctx);
+    case 16:
+      moveForwardTo(s, ctx, seat, indexOfKind(pack, 'festival'), false);
+      return endMove(s, ctx);
+    default:
+      return endMove(s, ctx);
+  }
+}
+
+// ======================= 승리 =======================
+
+function finish(s: GameState, ctx: Ctx, seats: number[], reason: WinReason) {
+  s.winner = { seats, reason };
+  s.pending = null;
+  ctx.ev({ type: 'win', seats, reason });
+  const names = seats.map((i) => name(s, i)).join(', ');
+  const why = { bankrupt: '나머지 모두 파산', monopoly: '같은 색 땅 3묶음 독점', spots: '명소 6곳 보유', turns: '총재산 1등' }[reason];
+  ctx.log(`${names}님 승리! (${why})`);
+}
+
+function checkWin(s: GameState, ctx: Ctx): boolean {
+  if (s.winner) return true;
+  const live = alive(s);
+  if (live.length === 1 && s.players.length > 1) {
+    finish(s, ctx, live, 'bankrupt');
+    return true;
+  }
+  if (live.length === 0) {
+    finish(s, ctx, [], 'bankrupt');
+    return true;
+  }
+  for (const i of live) {
+    if (groupCount(s, i) >= R.WIN_GROUPS) {
+      finish(s, ctx, [i], 'monopoly');
+      return true;
+    }
+    if (spotCount(s, i) >= R.WIN_SPOTS) {
+      finish(s, ctx, [i], 'spots');
+      return true;
+    }
+  }
+  return false;
+}
+
+function finishByAssets(s: GameState, ctx: Ctx) {
+  s.round = s.turnLimit;
+  const live = alive(s);
+  let best: number[] = [];
+  let top = -1;
+  let topCash = -1;
+  for (const i of live) {
+    const a = assets(s, i);
+    const c = s.players[i].cash;
+    if (a > top || (a === top && c > topCash)) {
+      best = [i];
+      top = a;
+      topCash = c;
+    } else if (a === top && c === topCash) best.push(i);
+  }
+  finish(s, ctx, best, 'turns');
+}
+
+// ======================= 행동 =======================
+
+function fail(error: string): ActionResult {
+  return { ok: false, error };
+}
+
+/** 시험용: 다음 찬스 카드를 정해 둔다 */
+export function stackDeck(state: GameState, card: number): GameState {
+  const s = structuredClone(state);
+  s.deck = [card, ...s.deck.filter((c) => c !== card)];
+  s.discard = s.discard.filter((c) => c !== card);
+  return s;
+}
+
+export function act(state: GameState, seat: number, action: Action): ActionResult {
+  if (state.winner) return fail('판이 끝났어요.');
+  const pend = state.pending;
+  if (!pend) return fail('지금은 할 일이 없어요.');
+  if (pend.actor !== seat) return fail('지금은 내 차례가 아니에요.');
+  const s = structuredClone(state);
+  s.events = [];
+  const ctx = new Ctx(s);
+  const p = s.players[seat];
+  const err = handle(s, ctx, p, pend, action);
+  if (err) return fail(err);
+  s.rng = ctx.rng.seed;
+  s.seq += 1;
+  return { ok: true, state: s };
+}
+
+function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): string | null {
+  const seat = pend.actor;
+  switch (pend.kind) {
+    case 'roll': {
+      if (a.type !== 'roll') return '주사위를 굴려 주세요.';
+      const dice = rollDice(ctx, a.gauge, p.oneDie);
+      p.oneDie = false;
+      s.dice = dice;
+      const double = dice.length === 2 && dice[0] === dice[1];
+      ctx.ev({ type: 'dice', seat, dice, double });
+      if (double) {
+        p.doubles += 1;
+        if (p.doubles >= 3) {
+          ctx.log(`${p.name}님 더블 3번! 바로 무인도로 가요.`);
+          sendToIsland(s, ctx, seat);
+          setPending(s, null);
+          nextTurn(s, ctx);
+          return null;
+        }
+      }
+      s.again = double;
+      moveBy(s, ctx, seat, dice.reduce((x, y) => x + y, 0));
+      land(s, ctx, seat);
+      return null;
+    }
+    case 'island': {
+      if (a.type === 'payIsland') {
+        if (p.cash < R.ISLAND_FARE) return '뱃삯이 모자라요.';
+        p.cash -= R.ISLAND_FARE;
+        p.island = 0;
+        ctx.ev({ type: 'pay', seat, amount: R.ISLAND_FARE, to: 'bank' });
+        ctx.ev({ type: 'leaveIsland', seat });
+        ctx.log(`${p.name}님이 뱃삯 ${won(R.ISLAND_FARE)}을 내고 무인도를 나왔어요.`);
+        setPending(s, { kind: 'roll', actor: seat });
+        return null;
+      }
+      if (a.type === 'ticket') {
+        if (!p.ticket) return '탈출권이 없어요.';
+        p.ticket = false;
+        p.island = 0;
+        s.discard.push(6);
+        ctx.ev({ type: 'leaveIsland', seat });
+        ctx.log(`${p.name}님이 탈출권으로 무인도를 나왔어요.`);
+        setPending(s, { kind: 'roll', actor: seat });
+        return null;
+      }
+      if (a.type !== 'roll') return '뱃삯을 내거나 주사위를 굴려 주세요.';
+      const dice = rollDice(ctx, a.gauge, p.oneDie);
+      p.oneDie = false;
+      s.dice = dice;
+      const double = dice.length === 2 && dice[0] === dice[1];
+      ctx.ev({ type: 'dice', seat, dice, double });
+      if (double) {
+        p.island = 0;
+        s.again = false;
+        ctx.ev({ type: 'leaveIsland', seat });
+        ctx.log(`더블! ${p.name}님이 무인도를 나왔어요.`);
+        moveBy(s, ctx, seat, dice[0] + dice[1]);
+        land(s, ctx, seat);
+        return null;
+      }
+      p.island -= 1;
+      ctx.log(p.island > 0 ? `${p.name}님은 무인도에서 쉬어요. (남은 차례 ${p.island})` : `${p.name}님은 다음 차례에 무인도를 나가요.`);
+      setPending(s, null);
+      nextTurn(s, ctx);
+      return null;
+    }
+    case 'travel': {
+      if (a.type === 'roll') {
+        p.travel = false;
+        setPending(s, { kind: 'roll', actor: seat });
+        return handle(s, ctx, p, { kind: 'roll', actor: seat }, a);
+      }
+      if (a.type !== 'pick') return '갈 칸을 고르거나 주사위를 굴려 주세요.';
+      const t = tileOf(s, a.tile);
+      if (!t || t.kind === 'travel') return '그 칸으로는 갈 수 없어요.';
+      if (p.cash < R.TRAVEL_FEE) return '여행비가 모자라요.';
+      p.cash -= R.TRAVEL_FEE;
+      p.travel = false;
+      ctx.ev({ type: 'pay', seat, amount: R.TRAVEL_FEE, to: 'bank' });
+      ctx.log(`${p.name}님이 ${t.name}(으)로 여행해요.`);
+      s.again = false;
+      moveForwardTo(s, ctx, seat, a.tile, true);
+      land(s, ctx, seat);
+      return null;
+    }
+    case 'buy': {
+      if (a.type !== 'buy') return '살지 골라 주세요.';
+      const t = tileOf(s, pend.tile);
+      if (a.option === 'skip') {
+        ctx.log(`${p.name}님은 ${t.name}을(를) 사지 않았어요.`);
+        endMove(s, ctx);
+        return null;
+      }
+      const level: Level = a.option === 'house' ? 1 : 0;
+      if (level === 1 && t.kind !== 'land') return '명소에는 건물을 지을 수 없어요.';
+      const cost = (t.price ?? 0) * (level === 1 ? R.BUILD_RATE[0] + R.BUILD_RATE[1] : R.BUILD_RATE[0]);
+      if (p.cash < cost) return '돈이 모자라요.';
+      p.cash -= cost;
+      s.owners[pend.tile] = { owner: seat, level };
+      ctx.ev({ type: 'buy', seat, tile: pend.tile, level });
+      ctx.log(`${p.name}님이 ${t.name}${level ? '에 땅과 주택을' : '을(를)'} 샀어요. (${won(cost)})`);
+      endMove(s, ctx);
+      return null;
+    }
+    case 'build': {
+      if (a.type !== 'build') return '지을지 골라 주세요.';
+      if (!a.yes) {
+        endMove(s, ctx);
+        return null;
+      }
+      const own = s.owners[pend.tile] as Owned;
+      const next = (own.level + 1) as Level;
+      const cost = buildCost(s, pend.tile, next);
+      if (p.cash < cost) return '돈이 모자라요.';
+      p.cash -= cost;
+      own.level = next;
+      ctx.ev({ type: 'build', seat, tile: pend.tile, level: next });
+      ctx.log(`${p.name}님이 ${tileOf(s, pend.tile).name}에 ${R.LEVEL_NAMES[next]}을(를) 지었어요. (${won(cost)})`);
+      endMove(s, ctx);
+      return null;
+    }
+    case 'tradeOffer': {
+      if (a.type === 'noTrade') {
+        endMove(s, ctx);
+        return null;
+      }
+      if (a.type !== 'trade') return '흥정할지 골라 주세요.';
+      const min = tileValue(s, pend.tile);
+      const price = Math.round(a.price);
+      if (!(price >= min)) return `최소 ${won(min)} 이상 불러야 해요.`;
+      if (price > p.cash) return '가진 돈보다 많이 부를 수 없어요.';
+      const owner = (s.owners[pend.tile] as Owned).owner;
+      s.traded = true;
+      ctx.ev({ type: 'tradeAsk', seat, owner, tile: pend.tile, price });
+      ctx.log(`${p.name}님이 ${tileOf(s, pend.tile).name} 흥정 중! ${won(price)}`);
+      setPending(s, { kind: 'tradeOwner', actor: owner, tile: pend.tile, buyer: seat, price });
+      return null;
+    }
+    case 'tradeOwner': {
+      if (a.type !== 'answer') return '수락·거절·되받아 제시 중에 골라 주세요.';
+      if (a.reply === 'accept') return doTrade(s, ctx, pend.tile, pend.buyer, seat, pend.price);
+      if (a.reply === 'reject') {
+        ctx.ev({ type: 'tradeNo', seat, tile: pend.tile });
+        ctx.log(`${p.name}님이 흥정을 거절했어요.`);
+        endMove(s, ctx);
+        return null;
+      }
+      const price = Math.round(a.price ?? NaN);
+      if (!(price > pend.price)) return '처음 값보다 높게 불러야 해요.';
+      ctx.ev({ type: 'tradeCounter', seat, buyer: pend.buyer, tile: pend.tile, price });
+      ctx.log(`${p.name}님이 ${won(price)}을 되받아 불렀어요.`);
+      setPending(s, { kind: 'tradeBuyer', actor: pend.buyer, tile: pend.tile, owner: seat, price });
+      return null;
+    }
+    case 'tradeBuyer': {
+      if (a.type !== 'answer' || a.reply === 'counter') return '수락 또는 거절만 할 수 있어요.';
+      if (a.reply === 'accept' && p.cash >= pend.price) return doTrade(s, ctx, pend.tile, seat, pend.owner, pend.price);
+      ctx.ev({ type: 'tradeNo', seat, tile: pend.tile });
+      ctx.log(a.reply === 'accept' ? '돈이 모자라 흥정이 깨졌어요.' : `${p.name}님이 흥정을 거절했어요.`);
+      endMove(s, ctx);
+      return null;
+    }
+    case 'festival': {
+      if (a.type !== 'festival') return '축제를 열 땅을 골라 주세요.';
+      if (a.tile === null) {
+        endMove(s, ctx);
+        return null;
+      }
+      if (s.owners[a.tile]?.owner !== seat) return '내 땅에만 축제를 열 수 있어요.';
+      s.festival = a.tile;
+      ctx.ev({ type: 'festival', seat, tile: a.tile });
+      ctx.log(`${tileOf(s, a.tile).name}에서 기지시줄다리기 축제! 통행료 2배`);
+      endMove(s, ctx);
+      return null;
+    }
+    case 'pickSpot': {
+      if (a.type !== 'pick') return '갈 명소를 골라 주세요.';
+      if (tileOf(s, a.tile)?.kind !== 'spot') return '명소만 고를 수 있어요.';
+      moveForwardTo(s, ctx, seat, a.tile, true);
+      land(s, ctx, seat);
+      return null;
+    }
+    case 'raise': {
+      if (a.type !== 'sell') return '팔 땅을 골라 주세요.';
+      if (s.owners[a.tile]?.owner !== seat) return '내 땅만 팔 수 있어요.';
+      const amount = sellValue(s, a.tile);
+      p.cash += amount;
+      ctx.ev({ type: 'sell', seat, tile: a.tile, amount });
+      ctx.log(`${p.name}님이 ${tileOf(s, a.tile).name}을(를) 반값 ${won(amount)}에 팔았어요.`);
+      releaseTile(s, a.tile);
+      if (p.cash >= pend.amount) {
+        transfer(s, ctx, seat, pend.amount, pend.to, pend.after);
+        afterPay(s, ctx, pend.after);
+      } else if (ownedBy(s, seat).length === 0) bankrupt(s, ctx, seat, pend.to);
+      return null;
+    }
+  }
+}
+
+function doTrade(s: GameState, ctx: Ctx, tile: number, buyer: number, owner: number, price: number): null {
+  const b = s.players[buyer];
+  if (b.cash < price) {
+    ctx.log('돈이 모자라 흥정이 깨졌어요.');
+    endMove(s, ctx);
+    return null;
+  }
+  b.cash -= price;
+  s.players[owner].cash += price;
+  (s.owners[tile] as Owned).owner = buyer;
+  ctx.ev({ type: 'tradeDone', seat: buyer, owner, tile, price });
+  ctx.log(`흥정 성사! ${b.name}님이 ${tileOf(s, tile).name}을(를) ${won(price)}에 샀어요.`);
+  endMove(s, ctx);
+  return null;
+}
+
+// ======================= 시간 제한 =======================
+
+export function timeLimit(p: Pending | null): number {
+  if (!p) return 0;
+  if (p.kind === 'roll' || p.kind === 'island' || p.kind === 'travel') return R.DICE_MS;
+  if (p.kind === 'tradeOwner' || p.kind === 'tradeBuyer' || p.kind === 'tradeOffer') return R.TRADE_MS;
+  return R.CHOICE_MS;
+}
+
+/** 시간이 지나면 하는 행동: 자동으로 굴리기, 안 사기, 거절 */
+export function timeoutAction(state: GameState): Action | null {
+  const p = state.pending;
+  if (!p) return null;
+  switch (p.kind) {
+    case 'roll':
+    case 'island':
+    case 'travel':
+      return { type: 'roll' };
+    case 'buy':
+      return { type: 'buy', option: 'skip' };
+    case 'build':
+      return { type: 'build', yes: false };
+    case 'tradeOffer':
+      return { type: 'noTrade' };
+    case 'tradeOwner':
+    case 'tradeBuyer':
+      return { type: 'answer', reply: 'reject' };
+    case 'festival':
+      return { type: 'festival', tile: null };
+    case 'pickSpot': {
+      const n = tileCount(state);
+      const from = state.players[p.actor].pos;
+      for (let k = 1; k <= n; k += 1) {
+        const i = (from + k) % n;
+        if (tileOf(state, i).kind === 'spot') return { type: 'pick', tile: i };
+      }
+      return null;
+    }
+    case 'raise': {
+      const mine = ownedBy(state, p.actor).sort((a, b) => sellValue(state, a) - sellValue(state, b));
+      return mine.length ? { type: 'sell', tile: mine[0] } : null;
+    }
+  }
+}

@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { dangjin } from '.';
+
+const MAN = 10_000;
+
+describe('당진 지역팩', () => {
+  it('32칸: 모서리 4 + 땅 14 + 명소 9 + 찬스 4 + 세금 1', () => {
+    const count = (k: string) => dangjin.tiles.filter((t) => t.kind === k).length;
+    expect(dangjin.tiles).toHaveLength(32);
+    expect(count('start') + count('island') + count('festival') + count('travel')).toBe(4);
+    expect(count('land')).toBe(14);
+    expect(count('spot')).toBe(9);
+    expect(count('chance')).toBe(4);
+    expect(count('tax')).toBe(1);
+  });
+
+  it('모서리는 0·8·16·24번 칸', () => {
+    expect([0, 8, 16, 24].map((i) => dangjin.tiles[i].kind)).toEqual(['start', 'island', 'festival', 'travel']);
+  });
+
+  it('기획안 칸 순서와 땅값 그대로', () => {
+    const line = dangjin.tiles.map((t) => (t.kind === 'land' ? `${t.name}(${(t.price ?? 0) / MAN})` : t.name)).join(' · ');
+    expect(line).toBe(
+      [
+        '출발 · 대호지면(5) · 안국사지 · 정미면(6) · 찬스 · 우강면(8) · 솔뫼성지 · 순성면(10)',
+        '무인도(난지도) · 면천면(12) · 면천읍성 · 고대면(14) · 송산면(16) · 장고항 · 석문면(18) · 왜목마을',
+        '축제(기지시줄다리기) · 합덕읍(22) · 신리성지 · 합덕제 · 찬스 · 신평면(24) · 삽교호 · 송악읍(30)',
+        '여행 · 필경사 · 당진3동(32) · 찬스 · 당진1동(45) · 세금 · 찬스 · 당진2동(60)',
+      ].join(' · '),
+    );
+  });
+
+  it('색 묶음 7색 × 2칸', () => {
+    const groups = dangjin.groups.map((_, g) => dangjin.tiles.filter((t) => t.group === g).map((t) => t.name.replace(/[면읍]$/, '')));
+    expect(groups).toEqual([
+      ['대호지', '정미'],
+      ['우강', '순성'],
+      ['면천', '고대'],
+      ['송산', '석문'],
+      ['합덕', '신평'],
+      ['송악', '당진3동'],
+      ['당진1동', '당진2동'],
+    ]);
+  });
+
+  it('명소 9곳은 모두 20만 원', () => {
+    const spots = dangjin.tiles.filter((t) => t.kind === 'spot');
+    expect(spots.map((t) => t.name).sort()).toEqual(['왜목마을', '장고항', '솔뫼성지', '합덕제', '면천읍성', '삽교호', '필경사', '신리성지', '안국사지'].sort());
+    expect(spots.every((t) => t.price === 20 * MAN)).toBe(true);
+  });
+
+  it('장고항 · 석문면 · 왜목마을은 나란히', () => {
+    const i = dangjin.tiles.findIndex((t) => t.name === '장고항');
+    expect(dangjin.tiles.slice(i, i + 3).map((t) => t.name)).toEqual(['장고항', '석문면', '왜목마을']);
+  });
+
+  it('찬스 16장: 좋은 일 8, 나쁜 일 8, 삽교호 견학은 삽교호로', () => {
+    expect(dangjin.chance).toHaveLength(16);
+    expect(dangjin.chance.filter((c) => c.good)).toHaveLength(8);
+    expect(dangjin.tiles[dangjin.chanceMoveTo[8]].name).toBe('삽교호');
+  });
+
+  it('땅과 명소에는 모두 소개글이 있다', () => {
+    for (const t of dangjin.tiles) if (t.kind === 'land' || t.kind === 'spot') expect(t.intro, t.name).toBeTruthy();
+  });
+});

@@ -1,0 +1,46 @@
+/**
+ * 지역팩 모양. 게임 규칙(엔진)은 이 모양만 보고 움직인다.
+ * 새 시·도는 이 모양대로 데이터만 하나 더 만들면 된다.
+ */
+export type TileKind = 'start' | 'land' | 'spot' | 'chance' | 'island' | 'festival' | 'travel' | 'tax';
+
+export interface PackTile {
+  kind: TileKind;
+  /** 칸 이름 (예: 대호지면, 왜목마을, 출발) */
+  name: string;
+  /** 땅값(원). 땅과 명소만 */
+  price?: number;
+  /** 색 묶음 번호 (땅만, 0부터) */
+  group?: number;
+  /** 소개 카드 한 줄 */
+  intro?: string;
+  /** 역사 명소면 옛 그림 테두리 */
+  historic?: boolean;
+}
+
+export interface PackGroup {
+  name: string;
+  color: string;
+}
+
+export interface ChanceCard {
+  id: number;
+  good: boolean;
+  title: string;
+  effect: string;
+}
+
+export interface RegionPack {
+  id: string;
+  /** 판 이름 (예: 당진편) */
+  name: string;
+  /** 별명 */
+  nickname?: string;
+  /** 32칸, 출발에서 시계 반대 방향 순서 */
+  tiles: PackTile[];
+  groups: PackGroup[];
+  /** 찬스 카드 16장 문구 (효과 번호는 엔진의 1~16번과 같다) */
+  chance: ChanceCard[];
+  /** 정해진 칸으로 가는 찬스 카드의 도착 칸 번호 (예: 8번 삽교호 견학 → 22) */
+  chanceMoveTo: Record<number, number>;
+}

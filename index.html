@@ -24,6 +24,7 @@
       <button data-mode="auto" class="on">자동 진행</button>
       <button data-mode="direct">직접 하기</button>
     </div>
+    <button id="pauseBtn" aria-pressed="false" title="잠시 멈춤 (스페이스바)">잠시 멈춤</button>
     <div class="seg" id="speedSeg" role="group" aria-label="속도">
       <button data-speed="1" class="on">1×</button>
       <button data-speed="2">2×</button>
@@ -47,7 +48,8 @@
   <section id="stage" aria-label="게임 판">
     <div id="world">
       <img class="base" src="/img/base.webp" alt="동네방네 당진편 판" width="2048" height="2048" decoding="async">
-      <div id="seasonTint" aria-hidden="true"></div>
+      <svg id="grayl" viewBox="0 0 2048 2048" aria-hidden="true"><defs><clipPath id="ungray"></clipPath></defs><image href="img/base.webp" x="0" y="0" width="2048" height="2048" clip-path="url(#ungray)"/></svg>
+      <svg id="decorl" viewBox="0 0 2048 2048" aria-hidden="true"></svg>
       <div id="amb" aria-hidden="true"></div>
       <div id="tfxl" aria-hidden="true"></div>
       <div id="corners"></div>
@@ -57,6 +59,7 @@
       <div id="fxl"></div>
     </div>
     <div id="cap" hidden></div>
+    <button id="pauseVeil" hidden><b>잠시 멈춤</b><small>누르면 이어서 해요</small></button>
     <div id="seasonCard" hidden></div>
     <div id="dock"></div>
     <div id="dicefx" aria-hidden="true"></div>

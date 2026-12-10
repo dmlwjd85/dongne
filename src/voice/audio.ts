@@ -215,6 +215,12 @@ export class AudioMix {
     this.bgmSrc = null;
   }
 
+  /** 잠시 멈춤: 음성·음악을 그 자리에서 멈췄다가 이어서 */
+  hold(on: boolean): void {
+    if (!this.ctx) return;
+    void (on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+  }
+
   toggleVoice(): boolean {
     this.voiceOn = !this.voiceOn;
     write(VOICE_KEY, this.voiceOn ? 'on' : 'off');

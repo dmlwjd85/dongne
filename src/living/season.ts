@@ -54,6 +54,7 @@ export class Weather {
   private last = 0;
   private w = 0;
   private h = 0;
+  private held = false;
 
   constructor(host: HTMLElement) {
     this.cv = document.createElement('canvas');
@@ -76,6 +77,13 @@ export class Weather {
     this.g?.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  /** 잠시 멈춤 동안 날씨도 멈춘다 */
+  hold(on: boolean): void {
+    this.held = on;
+    if (on) this.stop();
+    else this.go();
+  }
+
   set(kind: Season['key']): void {
     if (kind === this.kind) return;
     this.kind = kind;
@@ -96,7 +104,7 @@ export class Weather {
   }
 
   private go(): void {
-    if (this.raf || !this.kind || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (this.raf || this.held || !this.kind || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     this.last = performance.now();
     const tick = (t: number) => {
       this.raf = requestAnimationFrame(tick);

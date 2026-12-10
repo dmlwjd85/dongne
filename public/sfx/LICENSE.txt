@@ -1,0 +1,10 @@
+효과음 출처 (모두 CC0, 저작권 표시 없이 자유롭게 써도 되는 공개 소리)
+
+Kenney (www.kenney.nl) 무료 소리 묶음에서 골라 mp3로 바꿨어요.
+- Casino Audio: dice(dice-throw-1), step(chip-lay-1), pay(chips-handle-1), buy(chips-stack-2), card(card-slide-1)
+- RPG Audio: coin(handleCoins), island(doorClose_1)
+- Impact Sounds: build(impactWood_heavy_000), landmark(impactBell_heavy_000), drum(impactPunch_heavy_000)
+- Interface Sounds: bankrupt(error_006), ask(question_001), deal(confirmation_002), click(click_001), tick(tick_001)
+- Music Jingles: win(jingles-pizzicato_00)
+
+License: Creative Commons Zero, CC0 — http://creativecommons.org/publicdomain/zero/1.0/

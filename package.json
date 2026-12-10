@@ -7,9 +7,12 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "play": "node scripts/play-solo.mjs"
   },
-  "dependencies": {},
+  "dependencies": {
+    "firebase": "^11.10.0"
+  },
   "devDependencies": {
     "playwright": "^1.56.1",
     "typescript": "^5.9.3",

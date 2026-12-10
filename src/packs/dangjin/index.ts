@@ -4,7 +4,7 @@ const MAN = 10_000;
 
 /**
  * 당진 지역팩. 칸 배치·땅값·색 묶음·찬스 문구는 「동네방네 기획안 (당진편)」 그대로.
- * 소개글(intro)은 첫 버전 임시 문구라 선생님 확인이 필요하다.
+ * 소개글(intro)은 선생님 확인을 받았고, 당진1·2·3동·고대면·송산면·송악읍은 당진시청 누리집(읍면동 안내·행정구역·산업단지 현황)으로 사실을 확인했다(2026-12-10).
  */
 export const dangjin: RegionPack = {
   id: 'dangjin',
@@ -33,8 +33,8 @@ export const dangjin: RegionPack = {
     { kind: 'island', name: '무인도(난지도)' },
     { kind: 'land', name: '면천면', price: 12 * MAN, group: 2, intro: '진달래꽃으로 빚는 전통술 면천두견주로 이름난 마을이에요.' },
     { kind: 'spot', name: '면천읍성', price: 20 * MAN, historic: true, intro: '조선 시대에 돌로 쌓은 성으로, 성문과 성벽을 걸어 볼 수 있어요.' },
-    { kind: 'land', name: '고대면', price: 14 * MAN, group: 2, intro: '큰 배가 드나드는 당진항 부두가 있는 바닷가 마을이에요.' },
-    { kind: 'land', name: '송산면', price: 16 * MAN, group: 3, intro: '바다와 공장이 함께 있는, 일터가 많은 마을이에요.' },
+    { kind: 'land', name: '고대면', price: 14 * MAN, group: 2, intro: '다양한 체험과 여행, 낭만을 즐길 수 있는 마을이에요.' },
+    { kind: 'land', name: '송산면', price: 16 * MAN, group: 3, intro: '아름다운 바닷가가 있고, 철을 만드는 큰 제철소 단지가 있는 마을이에요.' },
     { kind: 'spot', name: '장고항', price: 20 * MAN, intro: '봄마다 실치 축제가 열리고, 바닷가에 촛대처럼 솟은 바위가 있어요.' },
     { kind: 'land', name: '석문면', price: 18 * MAN, group: 3, intro: '왜목마을과 장고항이 있는 바닷가 마을이고, 큰 산업단지도 있어요.' },
     { kind: 'spot', name: '왜목마을', price: 20 * MAN, intro: '바다에서 해가 뜨고 바다로 해가 지는 모습을 함께 볼 수 있어요.' },
@@ -46,16 +46,16 @@ export const dangjin: RegionPack = {
     { kind: 'chance', name: '찬스' },
     { kind: 'land', name: '신평면', price: 24 * MAN, group: 4, intro: '서해대교와 삽교호 관광지가 가까운 마을이에요.' },
     { kind: 'spot', name: '삽교호', price: 20 * MAN, intro: '바다를 막아 만든 호수로, 진짜 군함을 둘러보는 함상공원이 있어요.' },
-    { kind: 'land', name: '송악읍', price: 30 * MAN, group: 5, intro: '기지시줄다리기가 열리는 곳이고, 큰 제철소가 있어요.' },
+    { kind: 'land', name: '송악읍', price: 30 * MAN, group: 5, intro: '기지시줄다리기가 열리고, 밤 풍경이 아름다운 서해대교가 있는 곳이에요.' },
     // 4변
     { kind: 'travel', name: '여행' },
     { kind: 'spot', name: '필경사', price: 20 * MAN, historic: true, intro: '소설 「상록수」를 쓴 심훈 선생님이 살며 글을 쓴 집이에요.' },
-    { kind: 'land', name: '당진3동', price: 32 * MAN, group: 5, intro: '아파트와 학교가 많이 들어선 시내 동네예요.' },
+    { kind: 'land', name: '당진3동', price: 32 * MAN, group: 5, intro: '우두동·원당동·시곡동, 세 동네가 모인 시내 동이에요.' },
     { kind: 'chance', name: '찬스' },
-    { kind: 'land', name: '당진1동', price: 45 * MAN, group: 6, intro: '오래된 시장과 가게가 모여 있는 당진 시내 한가운데예요.' },
+    { kind: 'land', name: '당진1동', price: 45 * MAN, group: 6, intro: '당진시청이 있는 수청동과 옛 읍내인 읍내동이 모인 시내 한가운데예요.' },
     { kind: 'tax', name: '세금' },
     { kind: 'chance', name: '찬스' },
-    { kind: 'land', name: '당진2동', price: 60 * MAN, group: 6, intro: '수청동 새 도시가 있어 당진에서 땅값이 가장 비싼 동네예요.' },
+    { kind: 'land', name: '당진2동', price: 60 * MAN, group: 6, intro: '채운동·대덕동·행정동 등 여섯 동네가 모인, 세 동 가운데 가장 넓은 동이에요.' },
   ],
   chanceMoveTo: { 8: 22 },
   chance: [

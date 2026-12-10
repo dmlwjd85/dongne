@@ -1,0 +1,674 @@
+import { Sfx } from '../audio/sfx';
+import { assets, buildCost, hasGroup, ownedBy, sellValue, tileValue, toll, totalSell, won } from '../engine/engine';
+import * as R from '../engine/rules';
+import type { Action, GameEvent, GameState, Level, Owned, Pending } from '../engine/types';
+import { getPack } from '../packs';
+import type { RegionPack } from '../packs/types';
+import { getNet } from '../sync/net';
+import { GuestRoom, HostRoom, isRoomCode, NAME_MAX, savedGuest, savedHost, SoloRoom, type Room, type RoomMode } from '../sync/room';
+import { renderBoard, shortName } from './board';
+import { esc, PLAYER_COLORS } from './text';
+
+type Screen = 'home' | 'solo' | 'create' | 'join' | 'room';
+
+const REASON: Record<string, string> = {
+  bankrupt: '나머지 모두 파산',
+  monopoly: '같은 색 땅 3묶음 독점',
+  spots: '명소 6곳 보유',
+  turns: '턴 끝 총재산 1등',
+};
+
+const PENDING_TEXT: Record<Pending['kind'], string> = {
+  roll: '주사위를 굴려요',
+  island: '무인도에서 고민 중이에요',
+  travel: '여행 갈 곳을 골라요',
+  buy: '땅을 살지 고민 중이에요',
+  build: '건물을 지을지 고민 중이에요',
+  tradeOffer: '흥정할지 고민 중이에요',
+  tradeOwner: '흥정에 답하는 중이에요',
+  tradeBuyer: '되받은 값에 답하는 중이에요',
+  festival: '축제를 열 땅을 골라요',
+  pickSpot: '갈 명소를 골라요',
+  raise: '땅을 팔아 돈을 마련해요',
+};
+
+function man(n: number): number {
+  return Math.round((n / R.MAN) * 10) / 10;
+}
+
+export class App {
+  private screen: Screen = 'home';
+  private room: Room | null = null;
+  private unwatch: (() => void) | null = null;
+  private tab: 'board' | 'me' = 'board';
+  private err = '';
+  private errTimer: ReturnType<typeof setTimeout> | null = null;
+  private busy = false;
+  private holding = false;
+  private dirty = false;
+  private gaugeStart = 0;
+  private overlay: string | null = null;
+  /** 연출은 처음 그릴 때만 (다시 그릴 때마다 처음부터 깜빡이지 않게) */
+  private overlayFresh = false;
+  private overlayTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastSeq = -1;
+  private lastMine = '';
+  private sfx = new Sfx(import.meta.env.BASE_URL);
+  private pack: RegionPack = getPack('dangjin');
+  private prefillCode = '';
+
+  constructor(private root: HTMLElement) {
+    const q = new URLSearchParams(location.search);
+    const code = q.get('room') ?? '';
+    if (isRoomCode(code)) {
+      this.prefillCode = code;
+      this.screen = 'join';
+    }
+    root.addEventListener('click', (e) => this.onClick(e));
+    root.addEventListener('pointerdown', (e) => this.onDown(e));
+    window.addEventListener('pointerup', () => this.onUp());
+    window.addEventListener('pointercancel', () => this.onUp());
+    setInterval(() => this.tick(), 250);
+    this.render();
+  }
+
+  // ======================= 그리기 =======================
+
+  private render() {
+    if (this.holding) {
+      this.dirty = true;
+      return;
+    }
+    this.dirty = false;
+    const keep = this.keepInputs();
+    let html = '';
+    if (this.screen === 'home') html = this.homeView();
+    else if (this.screen === 'solo') html = this.soloView();
+    else if (this.screen === 'create') html = this.createView();
+    else if (this.screen === 'join') html = this.joinView();
+    else if (this.room) html = this.room.status() === 'play' && this.room.state() ? this.gameView(this.room) : this.lobbyView(this.room);
+    const toast = this.err ? `<div class="toast" role="alert">${esc(this.err)}</div>` : '';
+    this.root.innerHTML = html + toast;
+    if (this.overlayFresh) this.overlayFresh = false;
+    else this.root.querySelectorAll('.overlay').forEach((el) => el.classList.add('still'));
+    this.restoreInputs(keep);
+  }
+
+  /** 다시 그려도 입력 중인 값이 지워지지 않게 */
+  private keepInputs(): Record<string, string> {
+    const out: Record<string, string> = {};
+    this.root.querySelectorAll<HTMLInputElement>('input[id]').forEach((el) => {
+      out[el.id] = el.type === 'radio' ? (el.checked ? '1' : '') : el.value;
+    });
+    return out;
+  }
+  private restoreInputs(v: Record<string, string>) {
+    for (const [id, val] of Object.entries(v)) {
+      const el = this.root.querySelector<HTMLInputElement>(`#${id}`);
+      if (!el || el.dataset.fresh) continue;
+      if (el.type === 'radio') el.checked = val === '1';
+      else el.value = val;
+    }
+  }
+
+  private soundBtn() {
+    return `<button class="ghost sound" data-act="sound" aria-label="효과음">${this.sfx.on ? '🔊 소리 켬' : '🔇 소리 끔'}</button>`;
+  }
+
+  private homeView(): string {
+    const host = savedHost();
+    const guest = savedGuest();
+    const resume = [
+      host ? `<button class="wide" data-act="resumeHost" data-code="${esc(host)}">방 ${esc(host)} 다시 열기 (방장)</button>` : '',
+      guest ? `<button class="wide" data-act="resumeGuest">방 ${esc(guest.code)} 이어 하기</button>` : '',
+    ].join('');
+    return `<main class="screen home">
+      <header class="hero"><h1>동네방네</h1><p class="sub">${esc(this.pack.name)} · 우리 고장 주사위 땅따먹기</p></header>
+      <div class="menu">
+        <button class="wide primary" data-act="goSolo">혼자 하기 <small>AI와 함께</small></button>
+        <button class="wide" data-act="goCreate">방 만들기 <small>교실 모드 · 집 모드</small></button>
+        <button class="wide" data-act="goJoin">방 들어가기 <small>방 번호 4자리</small></button>
+        ${resume}
+      </div>
+      <footer>${this.soundBtn()}</footer>
+    </main>`;
+  }
+
+  private limitPicker(cur: number, act = 'limitPick'): string {
+    return `<div class="seg" role="radiogroup" aria-label="턴 수">${R.TURN_LIMITS.map(
+      (n) => `<button class="${n === cur ? 'on' : ''}" data-act="${act}" data-n="${n}" aria-pressed="${n === cur}">${n}턴</button>`,
+    ).join('')}</div>`;
+  }
+
+  private formLimit = 20;
+  private formBots = 3;
+  private formMode: RoomMode = 'tv';
+
+  private soloView(): string {
+    return `<main class="screen form">
+      <h2>혼자 하기</h2>
+      <label>내 이름 <input id="soloName" maxlength="${NAME_MAX}" placeholder="이름" autocomplete="off" /></label>
+      <div class="field"><span>AI 수</span><div class="seg">${[1, 2, 3]
+        .map((n) => `<button class="${n === this.formBots ? 'on' : ''}" data-act="botsPick" data-n="${n}">${n}명</button>`)
+        .join('')}</div></div>
+      <div class="field"><span>몇 턴 할까요?</span>${this.limitPicker(this.formLimit)}</div>
+      <div class="row"><button data-act="back" class="ghost">뒤로</button><button class="primary" data-act="soloGo">대기실로</button></div>
+    </main>`;
+  }
+
+  private createView(): string {
+    return `<main class="screen form">
+      <h2>방 만들기</h2>
+      <div class="field"><span>어떻게 할까요?</span><div class="seg big">
+        <button class="${this.formMode === 'tv' ? 'on' : ''}" data-act="modePick" data-mode="tv"><b>교실 모드</b><small>이 화면은 큰 화면(판 전체), 학생은 각자 기기로</small></button>
+        <button class="${this.formMode === 'home' ? 'on' : ''}" data-act="modePick" data-mode="home"><b>집 모드</b><small>모두 각자 기기에서 판 화면·내 화면을 바꿔 가며</small></button>
+      </div></div>
+      ${this.formMode === 'home' ? `<label>내 이름 <input id="hostName" maxlength="${NAME_MAX}" placeholder="이름" autocomplete="off" /></label>` : ''}
+      <div class="field"><span>몇 턴 할까요?</span>${this.limitPicker(this.formLimit)}</div>
+      <div class="row"><button data-act="back" class="ghost">뒤로</button><button class="primary" data-act="create" ${this.busy ? 'disabled' : ''}>${this.busy ? '만드는 중…' : '방 만들기'}</button></div>
+    </main>`;
+  }
+
+  private joinView(): string {
+    return `<main class="screen form">
+      <h2>방 들어가기</h2>
+      <label>방 번호 <input id="joinCode" inputmode="numeric" maxlength="4" placeholder="1234" value="${esc(this.prefillCode)}" autocomplete="off" /></label>
+      <label>내 이름 <input id="joinName" maxlength="${NAME_MAX}" placeholder="이름" value="${esc(savedGuest()?.name ?? '')}" autocomplete="off" /></label>
+      <div class="row"><button data-act="back" class="ghost">뒤로</button><button class="primary" data-act="join" ${this.busy ? 'disabled' : ''}>${this.busy ? '들어가는 중…' : '들어가기'}</button></div>
+    </main>`;
+  }
+
+  private lobbyView(room: Room): string {
+    const seats = room.seats();
+    const isTv = room.mode === 'tv';
+    const url = room.code ? `${location.origin}${location.pathname}?room=${room.code}${location.search.includes('local=1') ? '&local=1' : ''}` : '';
+    const list = seats
+      .map(
+        (s, i) => `<li><i class="dot" style="--c:${PLAYER_COLORS[i]}"></i><span>${esc(s.name)}${s.bot ? ' <em>AI</em>' : ''}${s.uid === room.myUid ? ' <em>나</em>' : ''}</span>${
+          room.canEdit && s.uid !== room.myUid ? `<button class="ghost small" data-act="remove" data-uid="${esc(s.uid)}">빼기</button>` : ''
+        }</li>`,
+      )
+      .join('');
+    const empty = Array.from({ length: Math.max(0, 4 - seats.length) }, () => `<li class="empty"><i class="dot"></i><span>빈자리 (시작하면 AI가 채워요)</span></li>`).join('');
+    return `<main class="screen lobby">
+      <h2>대기실 <small>${isTv ? '교실 모드' : room.kind === 'solo' ? '혼자 하기' : '집 모드'}</small></h2>
+      ${room.code ? `<div class="code"><span>방 번호</span><strong>${esc(room.code)}</strong><small>${esc(url)}</small></div>` : ''}
+      ${isTv && room.kind === 'host' ? '<p class="hint">이 화면은 큰 화면이 돼요. 학생들은 각자 기기에서 「방 들어가기」로 방 번호를 넣어요.</p>' : ''}
+      <ul class="seats">${list}${empty}</ul>
+      <div class="field"><span>턴 수</span>${room.canEdit ? this.limitPicker(room.turnLimit(), 'roomLimit') : `<b>${room.turnLimit()}턴</b>`}</div>
+      <div class="row">
+        <button class="ghost" data-act="leave">나가기</button>
+        ${room.canEdit ? `<button data-act="addBot" ${seats.length >= 4 ? 'disabled' : ''}>AI 넣기</button><button class="primary" data-act="start" data-auto="1" ${seats.length < 1 ? 'disabled' : ''}>시작하기</button>` : '<p class="hint">방장이 시작하기를 기다려요…</p>'}
+      </div>
+    </main>`;
+  }
+
+  private gameView(room: Room): string {
+    const s = room.state() as GameState;
+    const me = room.mySeat();
+    const isTvHost = room.mode === 'tv' && room.kind === 'host';
+    const isTvGuest = room.mode === 'tv' && room.kind === 'guest';
+    const highlight = s.players[s.turn]?.pos ?? null;
+    const board = `<section class="view-board">${this.banner(s)}${renderBoard(this.pack, s, { highlight, away: room.away() })}${this.overlay ?? ''}</section>`;
+    const corner = `<div class="corner">${this.soundBtn()}<button class="ghost small" data-act="leave">${room.kind === 'host' && room.mode === 'tv' ? '방 닫기' : '나가기'}</button></div>`;
+    const info = `<aside class="info">${corner}${this.playersView(s, room)}${this.logView(s)}</aside>`;
+    const result = s.winner ? this.resultView(s) : '';
+    if (isTvHost) {
+      return `<main class="game tv">${board}${info}${result}</main>`;
+    }
+    const mine = me !== null ? this.meView(s, me, room) : '';
+    if (isTvGuest) {
+      return `<main class="game student"><section class="view-me">${mine}${this.overlay ?? ''}</section>${info}${result}</main>`;
+    }
+    return `<main class="game home tab-${this.tab}">
+      <nav class="tabs"><button class="${this.tab === 'board' ? 'on' : ''}" data-act="tab" data-tab="board">판 화면</button><button class="${this.tab === 'me' ? 'on' : ''}" data-act="tab" data-tab="me">내 화면${me !== null && s.pending?.actor === me ? ' <b class="badge">!</b>' : ''}</button></nav>
+      ${board}<section class="view-me">${mine}</section>${info}${result}
+    </main>`;
+  }
+
+  private banner(s: GameState): string {
+    const p = s.pending;
+    const turn = s.players[s.turn];
+    let text = s.winner ? '판이 끝났어요!' : `${esc(turn.name)}님 차례 · ${p ? PENDING_TEXT[p.kind] : ''}`;
+    if (p && (p.kind === 'tradeOwner' || p.kind === 'tradeBuyer')) {
+      const buyer = p.kind === 'tradeOwner' ? p.buyer : p.actor;
+      text = `<b class="trade">${esc(s.players[buyer].name)}님이 ${esc(this.pack.tiles[p.tile].name)} 흥정 중! ${won(p.price)}</b>`;
+    }
+    const dice = s.dice ? `<span class="dice">${s.dice.map((d) => `<i>${d}</i>`).join('')}</span>` : '';
+    const dl = this.room?.deadline() ?? 0;
+    const cd = dl && !s.winner ? `<span class="cd" data-deadline="${dl}"></span>` : '';
+    return `<div class="banner"><span class="round">${Math.min(s.round, s.turnLimit)} / ${s.turnLimit}턴</span><span class="what">${text}</span>${dice}${cd}${
+      s.taxPool ? `<span class="pool">세금 모은 돈 ${won(s.taxPool)}</span>` : ''
+    }</div>`;
+  }
+
+  private playersView(s: GameState, room: Room): string {
+    const away = room.away();
+    return `<ol class="players">${s.players
+      .map((p, i) => {
+        const tags = [
+          !p.alive ? '파산' : '',
+          p.island ? `무인도 ${p.island}` : '',
+          p.travel ? '여행 예약' : '',
+          p.skip ? '쉬기' : '',
+          p.oneDie ? '주사위 1개' : '',
+          p.ticket ? '탈출권' : '',
+          p.coupon ? '반값 쿠폰' : '',
+          away.includes(i) ? '끊김(AI가 대신)' : '',
+        ].filter(Boolean);
+        return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${PLAYER_COLORS[i]}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}</small>${
+          tags.length ? `<span class="tags">${tags.map((t) => `<i>${t}</i>`).join('')}</span>` : ''
+        }</li>`;
+      })
+      .join('')}</ol>`;
+  }
+
+  private logView(s: GameState): string {
+    return `<ul class="log">${s.log
+      .slice(-6)
+      .reverse()
+      .map((l) => `<li>${esc(l)}</li>`)
+      .join('')}</ul>`;
+  }
+
+  private meView(s: GameState, me: number, room: Room): string {
+    const p = s.players[me];
+    const mine = ownedBy(s, me);
+    const lands = mine.length
+      ? `<ul class="mylands">${mine
+          .map((i) => {
+            const t = this.pack.tiles[i];
+            const o = s.owners[i] as Owned;
+            const mono = t.group !== undefined && hasGroup(s, me, t.group) ? ' <em>독점</em>' : '';
+            return `<li><i class="sw" style="--c:${t.group !== undefined ? this.pack.groups[t.group].color : '#efe6d6'}"></i>${esc(t.name)} <small>${t.kind === 'spot' ? '명소' : R.LEVEL_NAMES[o.level]}${mono}${s.festival === i ? ' · 축제' : ''}</small><b>통행료 ${won(toll(s, i))}</b></li>`;
+          })
+          .join('')}</ul>`
+      : '<p class="hint">아직 가진 땅이 없어요.</p>';
+    const pend = s.pending;
+    const myTurn = pend && pend.actor === me && !s.winner;
+    const act = myTurn ? this.actionView(s, me, pend) : `<div class="wait">${s.winner ? '판이 끝났어요.' : `${esc(s.players[pend?.actor ?? s.turn].name)}님이 ${pend ? PENDING_TEXT[pend.kind] : ''}`}</div>`;
+    const dl = room.deadline();
+    return `<div class="me" style="--c:${PLAYER_COLORS[me]}">
+      <header><i class="dot"></i><strong>${esc(p.name)}</strong><span class="cash">${won(p.cash)}</span></header>
+      <div class="chips">${[
+        p.island ? `무인도 (남은 ${p.island}차례)` : '',
+        p.travel ? '다음 차례 여행' : '',
+        p.ticket ? '무인도 탈출권' : '',
+        p.coupon ? '통행료 반값 쿠폰' : '',
+        p.oneDie ? '다음엔 주사위 1개' : '',
+        !p.alive ? '파산' : '',
+      ]
+        .filter(Boolean)
+        .map((c) => `<i>${c}</i>`)
+        .join('')}</div>
+      <div class="act ${myTurn ? 'mine' : ''}">${myTurn && dl ? `<span class="cd" data-deadline="${dl}"></span>` : ''}${act}</div>
+      <h3>내 땅</h3>${lands}
+    </div>`;
+  }
+
+  private introCard(i: number, extra = ''): string {
+    const t = this.pack.tiles[i];
+    const color = t.group !== undefined ? this.pack.groups[t.group].color : '#efe6d6';
+    return `<div class="card intro${t.historic ? ' old' : ''}" style="--c:${color}"><div class="pic">${esc(shortName(t.name))}<small>사진 자리 (임시)</small></div><h4>${esc(t.name)}</h4><p>${esc(t.intro ?? '')}</p>${extra}</div>`;
+  }
+
+  private actionView(s: GameState, me: number, pend: Pending): string {
+    const p = s.players[me];
+    const tiles = this.pack.tiles;
+    switch (pend.kind) {
+      case 'roll':
+        return this.rollButton(p.oneDie);
+      case 'island':
+        return `<p>무인도에 갇혔어요. 더블이 나오면 바로 나가요.</p><div class="btns">
+          ${p.ticket ? '<button data-act="ticket">탈출권 쓰기</button>' : ''}
+          <button data-act="payIsland" ${p.cash < R.ISLAND_FARE ? 'disabled' : ''}>뱃삯 ${won(R.ISLAND_FARE)} 내고 나가기</button></div>${this.rollButton(p.oneDie, '굴리기 (더블이면 탈출)')}`;
+      case 'travel': {
+        const opts = tiles
+          .map((t, i) => (t.kind === 'travel' ? '' : `<button class="tilebtn" data-act="pick" data-tile="${i}" ${p.cash < R.TRAVEL_FEE ? 'disabled' : ''}>${esc(shortName(t.name))}</button>`))
+          .join('');
+        return `<p>여행비 ${won(R.TRAVEL_FEE)}로 원하는 칸에 가요. 출발칸을 지나면 월급도 받아요.</p><div class="tilegrid">${opts}</div><div class="btns"><button data-act="rollPlain" data-auto="1">여행 안 가고 굴리기</button></div>`;
+      }
+      case 'buy': {
+        const t = tiles[pend.tile];
+        const price = t.price ?? 0;
+        const house = price * 1.5;
+        return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(price * R.TOLL_RATE[0])}${t.kind === 'spot' ? ' (명소 수 × 5만 원)' : ''}</p>`)}
+          <div class="btns">
+            <button class="primary" data-act="buy" data-opt="land" data-auto="1">${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}</button>
+            ${t.kind === 'land' ? `<button data-act="buy" data-opt="house" ${p.cash < house ? 'disabled' : ''}>땅+주택 ${won(house)}</button>` : ''}
+            <button class="ghost" data-act="buy" data-opt="skip">안 사기</button>
+          </div>`;
+      }
+      case 'build': {
+        const o = s.owners[pend.tile] as Owned;
+        const next = (o.level + 1) as Level;
+        const story = next === 4 ? `<p class="story">랜드마크를 지으면: ${esc(tiles[pend.tile].intro ?? '')}</p>` : '';
+        return `${this.introCard(pend.tile)}${story}<div class="btns"><button class="primary" data-act="build" data-yes="1" data-auto="1">${R.LEVEL_NAMES[next]} 짓기 ${won(buildCost(s, pend.tile, next))}</button><button class="ghost" data-act="build" data-yes="0">안 짓기</button></div>`;
+      }
+      case 'tradeOffer': {
+        const min = tileValue(s, pend.tile);
+        const owner = (s.owners[pend.tile] as Owned).owner;
+        return `<p><b>${esc(tiles[pend.tile].name)}</b>을(를) ${esc(s.players[owner].name)}님에게 사고 싶나요? 최소 ${won(min)}부터 불러요.</p>
+          <label class="money">부를 값 <input id="tradePrice" data-fresh="1" type="number" min="${man(min)}" max="${man(p.cash)}" step="1" value="${Math.ceil(man(min))}" />만 원</label>
+          <div class="btns"><button class="primary" data-act="trade">흥정하기</button><button class="ghost" data-act="noTrade" data-auto="1">안 할래요</button></div>`;
+      }
+      case 'tradeOwner':
+        return `<p><b>${esc(s.players[pend.buyer].name)}</b>님이 내 땅 <b>${esc(tiles[pend.tile].name)}</b>을(를) <b>${won(pend.price)}</b>에 사고 싶대요. (값어치 ${won(tileValue(s, pend.tile))})</p>
+          <div class="btns"><button class="primary" data-act="answer" data-reply="accept">팔기</button><button class="ghost" data-act="answer" data-reply="reject" data-auto="1">거절</button></div>
+          <label class="money">되받아 부르기 <input id="counterPrice" data-fresh="1" type="number" min="${man(pend.price) + 1}" step="1" value="${Math.ceil(man(pend.price * 1.3))}" />만 원</label>
+          <div class="btns"><button data-act="counter">이 값으로 되받기 (한 번만)</button></div>`;
+      case 'tradeBuyer':
+        return `<p><b>${esc(s.players[pend.owner].name)}</b>님이 <b>${esc(tiles[pend.tile].name)}</b> 값으로 <b>${won(pend.price)}</b>을 되받아 불렀어요.</p>
+          <div class="btns"><button class="primary" data-act="answer" data-reply="accept" ${p.cash < pend.price ? 'disabled' : ''}>사기</button><button class="ghost" data-act="answer" data-reply="reject" data-auto="1">안 살래요</button></div>`;
+      case 'festival': {
+        const mine = ownedBy(s, me);
+        return `<p>내 땅 하나에 축제를 열면 통행료가 2배! 축제는 판 위에 하나만 열려요.</p><div class="tilegrid">${mine
+          .map((i, k) => `<button class="tilebtn" data-act="festival" data-tile="${i}" ${k === 0 ? 'data-auto="1"' : ''}>${esc(tiles[i].name)}</button>`)
+          .join('')}</div><div class="btns"><button class="ghost" data-act="festival" data-tile="none">안 열기</button></div>`;
+      }
+      case 'pickSpot':
+        return `<p>원하는 명소로 가요.</p><div class="tilegrid">${tiles
+          .map((t, i) => (t.kind === 'spot' ? `<button class="tilebtn" data-act="pick" data-tile="${i}" data-auto="1">${esc(t.name)}</button>` : ''))
+          .join('')}</div>`;
+      case 'raise': {
+        const mine = ownedBy(s, me);
+        return `<p>${won(pend.amount)}을 내야 하는데 ${won(p.cash)}뿐이에요. 땅을 반값에 팔아요. (모두 팔면 ${won(p.cash + totalSell(s, me))})</p><div class="tilegrid">${mine
+          .map((i) => `<button class="tilebtn" data-act="sell" data-tile="${i}" data-auto="1">${esc(tiles[i].name)} <small>${won(sellValue(s, i))}</small></button>`)
+          .join('')}</div>`;
+      }
+    }
+  }
+
+  private rollButton(one: boolean, label = '길게 눌러 굴리기'): string {
+    return `<div class="roll">
+      <div class="gauge"><span class="odd">홀수 쪽</span><span class="even">짝수 쪽</span><i id="gaugeFill"></i></div>
+      <button id="roll" class="primary big" data-auto="1">${label}${one ? ' (주사위 1개)' : ''}</button>
+      <small>누르고 있으면 힘 게이지가 움직여요. 뗀 자리에 따라 홀수·짝수가 조금 더 잘 나와요.</small>
+    </div>`;
+  }
+
+  private resultView(s: GameState): string {
+    const w = s.winner!;
+    const win = (i: number) => (w.seats.includes(i) ? 1 : 0);
+    const rank = s.players.map((p, i) => ({ p, i, a: assets(s, i) })).sort((a, b) => win(b.i) - win(a.i) || Number(b.p.alive) - Number(a.p.alive) || b.a - a.a);
+    return `<div class="result" role="dialog" aria-label="결과"><div class="panel">
+      <h2>🎉 ${w.seats.map((i) => esc(s.players[i].name)).join(', ')}님 승리!</h2>
+      <p class="why">${REASON[w.reason]}</p>
+      <ol>${rank
+        .map(
+          (r, k) =>
+            `<li><span class="rk">${k + 1}</span><i class="dot" style="--c:${PLAYER_COLORS[r.i]}"></i><span>${esc(r.p.name)}</span><b>${r.p.alive ? won(r.a) : '파산'}</b><small>현금 ${won(r.p.cash)} · 땅 ${ownedBy(s, r.i).length} · 명소 ${
+              ownedBy(s, r.i).filter((t) => this.pack.tiles[t].kind === 'spot').length
+            }</small></li>`,
+        )
+        .join('')}</ol>
+      <div class="row"><button class="primary" data-act="leave" data-auto="1">첫 화면으로</button></div>
+    </div></div>`;
+  }
+
+  // ======================= 사건 연출 =======================
+
+  private onRoomChange() {
+    const s = this.room?.state();
+    if (s && s.seq !== this.lastSeq) {
+      const first = this.lastSeq < 0;
+      this.lastSeq = s.seq;
+      this.sfx.events(s.seq, s.events);
+      if (!first) this.showOverlay(s, s.events);
+      // 집 모드: 내가 고를 차례면 내 화면으로, 끝나면 판 화면으로
+      const me = this.room?.mySeat() ?? null;
+      const mineKey = me !== null && s.pending?.actor === me ? `${s.pending.kind}` : '';
+      if (mineKey && !this.lastMine) this.tab = 'me';
+      if (!mineKey && this.lastMine) this.tab = 'board';
+      this.lastMine = mineKey;
+    }
+    this.render();
+  }
+
+  private showOverlay(s: GameState, events: GameEvent[]) {
+    let html: string | null = null;
+    for (const e of events) {
+      if (e.type === 'chance') {
+        const c = this.pack.chance.find((x) => x.id === e.card);
+        if (c) html = `<div class="card chance ${c.good ? 'good' : 'bad'}"><span class="tag">찬스</span><h4>${esc(c.title)}</h4><p>${esc(c.effect)}</p></div>`;
+      } else if (e.type === 'buy') {
+        html = this.introCard(e.tile, `<p class="who">${esc(s.players[e.seat].name)}님이 샀어요!</p>`);
+      } else if (e.type === 'build' && e.level === 4) {
+        html = this.introCard(e.tile, `<p class="who">🏛️ 랜드마크 완성! ${esc(s.players[e.seat].name)}님</p>`);
+      } else if (e.type === 'tradeDone') {
+        html = `<div class="card flash"><h4>흥정 성사!</h4><p>${esc(s.players[e.seat].name)}님이 ${esc(this.pack.tiles[e.tile].name)}을(를) ${won(e.price)}에 샀어요.</p></div>`;
+      } else if (e.type === 'festival') {
+        html = `<div class="card flash fest"><h4>기지시줄다리기 축제!</h4><p>${esc(this.pack.tiles[e.tile].name)} 통행료 2배</p></div>`;
+      } else if (e.type === 'bankrupt') {
+        html = `<div class="card flash bad"><h4>파산!</h4><p>${esc(s.players[e.seat].name)}님의 땅이 모두 빈 땅이 됐어요.</p></div>`;
+      }
+    }
+    if (!html) return;
+    this.overlay = `<div class="overlay" data-act="closeOverlay">${html}</div>`;
+    this.overlayFresh = true;
+    if (this.overlayTimer) clearTimeout(this.overlayTimer);
+    this.overlayTimer = setTimeout(() => {
+      this.overlay = null;
+      this.render();
+    }, 2600);
+  }
+
+  private tick() {
+    this.root.querySelectorAll<HTMLElement>('[data-deadline]').forEach((el) => {
+      const left = Math.max(0, Math.ceil((Number(el.dataset.deadline) - Date.now()) / 1000));
+      el.textContent = `${left}초`;
+      el.classList.toggle('low', left <= 5);
+    });
+    if (this.holding) {
+      const fill = this.root.querySelector<HTMLElement>('#gaugeFill');
+      if (fill) fill.style.width = `${(this.gauge() * 100).toFixed(1)}%`;
+    }
+  }
+
+  private gauge(): number {
+    // 0 → 1 → 0 을 1.2초마다
+    const t = ((Date.now() - this.gaugeStart) / 1200) % 2;
+    return t < 1 ? t : 2 - t;
+  }
+
+  private gaugeLoop = () => {
+    if (!this.holding) return;
+    const fill = this.root.querySelector<HTMLElement>('#gaugeFill');
+    if (fill) fill.style.width = `${(this.gauge() * 100).toFixed(1)}%`;
+    requestAnimationFrame(this.gaugeLoop);
+  };
+
+  // ======================= 입력 =======================
+
+  private onDown(e: PointerEvent) {
+    const btn = (e.target as HTMLElement).closest('#roll');
+    if (!btn) return;
+    e.preventDefault();
+    this.holding = true;
+    this.gaugeStart = Date.now();
+    btn.classList.add('pressing');
+    requestAnimationFrame(this.gaugeLoop);
+  }
+
+  private onUp() {
+    if (!this.holding) return;
+    const g = this.gauge();
+    this.holding = false;
+    this.sfx.play('click');
+    this.send({ type: 'roll', gauge: g });
+    if (this.dirty) this.render();
+  }
+
+  private showError(msg: string) {
+    this.err = msg;
+    if (this.errTimer) clearTimeout(this.errTimer);
+    this.errTimer = setTimeout(() => {
+      this.err = '';
+      this.render();
+    }, 3000);
+    this.render();
+  }
+
+  private send(a: Action) {
+    if (!this.room) return;
+    const err = this.room.send(a);
+    if (err) this.showError(err);
+  }
+
+  private val(id: string): string {
+    return this.root.querySelector<HTMLInputElement>(`#${id}`)?.value ?? '';
+  }
+
+  private enter(room: Room) {
+    this.unwatch?.();
+    this.room = room;
+    this.screen = 'room';
+    this.lastSeq = -1;
+    this.lastMine = '';
+    this.tab = 'board';
+    this.unwatch = room.watch(() => this.onRoomChange());
+    this.onRoomChange();
+  }
+
+  private leave() {
+    this.unwatch?.();
+    this.unwatch = null;
+    this.room?.leave();
+    this.room = null;
+    this.overlay = null;
+    this.screen = 'home';
+    this.render();
+  }
+
+  private async withNet<T>(work: () => Promise<T>): Promise<T | null> {
+    this.busy = true;
+    this.render();
+    try {
+      return await work();
+    } catch (err) {
+      const msg = (err as Error)?.message ?? '';
+      this.showError(/PERMISSION|permission/i.test(msg) ? '온라인 방은 아직 준비 중이에요. (서버 허락 필요)' : msg === 'timeout' ? '인터넷 연결을 확인해 주세요.' : msg || '연결이 안 돼요.');
+      return null;
+    } finally {
+      this.busy = false;
+      this.render();
+    }
+  }
+
+  private async onClick(e: MouseEvent) {
+    // 키보드(엔터·스페이스)로 누른 주사위 버튼
+    if ((e.target as HTMLElement).closest('#roll') && e.detail === 0) return this.send({ type: 'roll', gauge: Math.random() });
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+    if (!el || (el as HTMLButtonElement).disabled) return;
+    const act = el.dataset.act as string;
+    const room = this.room;
+    if (act !== 'closeOverlay' && act !== 'sound') this.sfx.play('click');
+    switch (act) {
+      case 'sound':
+        this.sfx.toggle();
+        return this.render();
+      case 'closeOverlay':
+        this.overlay = null;
+        return this.render();
+      case 'goSolo':
+        this.screen = 'solo';
+        return this.render();
+      case 'goCreate':
+        this.screen = 'create';
+        return this.render();
+      case 'goJoin':
+        this.screen = 'join';
+        return this.render();
+      case 'back':
+        this.screen = 'home';
+        return this.render();
+      case 'limitPick':
+        this.formLimit = Number(el.dataset.n);
+        return this.render();
+      case 'botsPick':
+        this.formBots = Number(el.dataset.n);
+        return this.render();
+      case 'modePick':
+        this.formMode = el.dataset.mode as RoomMode;
+        return this.render();
+      case 'soloGo': {
+        const r = new SoloRoom(this.val('soloName') || '나', this.formBots);
+        r.setTurnLimit(this.formLimit);
+        return this.enter(r);
+      }
+      case 'create': {
+        const name = this.val('hostName');
+        if (this.formMode === 'home' && !name.trim()) return this.showError('이름을 넣어 주세요.');
+        const r = await this.withNet(async () => HostRoom.create(await getNet(), this.formMode, name, this.formLimit));
+        if (r) this.enter(r);
+        return;
+      }
+      case 'join': {
+        const code = this.val('joinCode').trim();
+        const name = this.val('joinName');
+        if (!isRoomCode(code)) return this.showError('방 번호는 숫자 4자리예요.');
+        if (!name.trim()) return this.showError('이름을 넣어 주세요.');
+        const r = await this.withNet(async () => GuestRoom.join(await getNet(), code, name));
+        if (r) this.enter(r);
+        return;
+      }
+      case 'resumeHost': {
+        const code = el.dataset.code as string;
+        const r = await this.withNet(async () => HostRoom.resume(await getNet(), code));
+        if (r) this.enter(r);
+        else if (!this.err) this.showError('그 방은 이미 닫혔어요.');
+        return;
+      }
+      case 'resumeGuest': {
+        const g = savedGuest();
+        if (!g) return;
+        const r = await this.withNet(async () => GuestRoom.join(await getNet(), g.code, g.name));
+        if (r) this.enter(r);
+        return;
+      }
+      case 'tab':
+        this.tab = el.dataset.tab as 'board' | 'me';
+        return this.render();
+      case 'leave':
+        return this.leave();
+    }
+    if (!room) return;
+    switch (act) {
+      case 'addBot':
+        return room.addBot();
+      case 'remove':
+        return room.removeSeat(el.dataset.uid as string);
+      case 'roomLimit':
+        return room.setTurnLimit(Number(el.dataset.n));
+      case 'start': {
+        const err = room.start();
+        if (err) this.showError(err);
+        return;
+      }
+      case 'rollPlain':
+        return this.send({ type: 'roll', gauge: Math.random() });
+      case 'payIsland':
+        return this.send({ type: 'payIsland' });
+      case 'ticket':
+        return this.send({ type: 'ticket' });
+      case 'buy':
+        return this.send({ type: 'buy', option: el.dataset.opt as 'land' | 'house' | 'skip' });
+      case 'build':
+        return this.send({ type: 'build', yes: el.dataset.yes === '1' });
+      case 'trade':
+        return this.send({ type: 'trade', price: Math.round(Number(this.val('tradePrice')) * R.MAN) });
+      case 'noTrade':
+        return this.send({ type: 'noTrade' });
+      case 'answer':
+        return this.send({ type: 'answer', reply: el.dataset.reply as 'accept' | 'reject' });
+      case 'counter':
+        return this.send({ type: 'answer', reply: 'counter', price: Math.round(Number(this.val('counterPrice')) * R.MAN) });
+      case 'festival':
+        return this.send({ type: 'festival', tile: el.dataset.tile === 'none' ? null : Number(el.dataset.tile) });
+      case 'pick':
+        return this.send({ type: 'pick', tile: Number(el.dataset.tile) });
+      case 'sell':
+        return this.send({ type: 'sell', tile: Number(el.dataset.tile) });
+    }
+  }
+}

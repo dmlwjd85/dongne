@@ -1,0 +1,498 @@
+import { createGame } from '../engine/engine';
+import { newSeed } from '../engine/rng';
+import { MAX_PLAYERS, TURN_LIMITS } from '../engine/rules';
+import type { Action, GameState } from '../engine/types';
+import type { Net } from './net';
+import { Referee, type RefereeOptions } from './referee';
+
+/**
+ * 방 데이터: dongneRooms/{4자리 코드} (조선의 거상 rooms/ 와 따로)
+ *  hostUid             방장 기기
+ *  public              { status, mode, seats, turnLimit, view(JSON), deadline, at } 모두가 읽는다
+ *  secret              판 전체(JSON) — 방장만, 새로고침 이어하기용
+ *  joinRequests/{uid}  { name, at } — 참가 신청 겸 접속 신호(8초마다 at 갱신). 지우면 나감
+ *  actions/{uid}       { n, a(JSON), at } — 내 차례 행동
+ */
+export const ROOT = 'dongneRooms';
+export type RoomMode = 'tv' | 'home';
+export type RoomStatus = 'lobby' | 'play' | 'closed';
+
+export interface RoomSeat {
+  uid: string;
+  name: string;
+  bot: boolean;
+}
+
+export interface RoomPublic {
+  status: RoomStatus;
+  mode: RoomMode;
+  seats: RoomSeat[];
+  turnLimit: number;
+  view: string | null;
+  deadline: number;
+  at: number;
+}
+
+export interface Room {
+  readonly kind: 'solo' | 'host' | 'guest';
+  readonly mode: RoomMode;
+  readonly code: string | null;
+  readonly myUid: string;
+  status(): RoomStatus;
+  seats(): RoomSeat[];
+  turnLimit(): number;
+  mySeat(): number | null;
+  state(): GameState | null;
+  deadline(): number;
+  /** 끊겨서 AI가 대신 두는 자리 */
+  away(): number[];
+  send(a: Action): string | null;
+  watch(cb: () => void): () => void;
+  canEdit: boolean;
+  addBot(): void;
+  removeSeat(uid: string): void;
+  setTurnLimit(n: number): void;
+  start(): string | null;
+  leave(): void;
+}
+
+export const BOT_NAMES = ['토리', '모모', '루루', '바바'];
+export const NAME_MAX = 6;
+const HEARTBEAT_MS = 8_000;
+const AWAY_MS = 25_000;
+
+export function cleanName(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').slice(0, NAME_MAX) || '손님';
+}
+
+export function isRoomCode(code: string): boolean {
+  return /^\d{4}$/.test(code);
+}
+
+function cleanLimit(n: number): number {
+  return (TURN_LIMITS as readonly number[]).includes(n) ? n : 20;
+}
+
+function botSeat(seats: RoomSeat[]): RoomSeat {
+  const used = new Set(seats.map((s) => s.name));
+  const name = BOT_NAMES.find((n) => !used.has(n)) ?? 'AI';
+  return { uid: `bot-${Math.random().toString(36).slice(2, 8)}`, name, bot: true };
+}
+
+function parse<T>(raw: unknown): T | null {
+  if (typeof raw !== 'string') return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+export function refereeOptions(): RefereeOptions {
+  const fast = typeof location !== 'undefined' && new URLSearchParams(location.search).get('fast') === '1';
+  return { botDelay: fast ? 40 : 1100, timers: !fast };
+}
+
+class Watchers {
+  private set = new Set<() => void>();
+  add(cb: () => void) {
+    this.set.add(cb);
+    return () => {
+      this.set.delete(cb);
+    };
+  }
+  fire() {
+    for (const cb of this.set) cb();
+  }
+}
+
+// ======================= 혼자 하기 (인터넷 없이) =======================
+export class SoloRoom implements Room {
+  readonly kind = 'solo';
+  readonly mode: RoomMode = 'home';
+  readonly code = null;
+  readonly myUid = 'me';
+  readonly canEdit = true;
+  private _seats: RoomSeat[];
+  private _limit = 20;
+  private ref: Referee | null = null;
+  private w = new Watchers();
+
+  constructor(name: string, bots = 3) {
+    this._seats = [{ uid: 'me', name: cleanName(name), bot: false }];
+    for (let i = 0; i < bots; i += 1) this._seats.push(botSeat(this._seats));
+  }
+  status(): RoomStatus {
+    return this.ref ? 'play' : 'lobby';
+  }
+  seats() {
+    return this._seats;
+  }
+  turnLimit() {
+    return this._limit;
+  }
+  mySeat() {
+    return 0;
+  }
+  state() {
+    return this.ref?.state ?? null;
+  }
+  deadline() {
+    return this.ref?.deadline ?? 0;
+  }
+  away() {
+    return [];
+  }
+  send(a: Action) {
+    if (!this.ref) return '아직 시작하지 않았어요.';
+    const r = this.ref.apply(0, a);
+    return r.ok ? null : r.error;
+  }
+  watch(cb: () => void) {
+    return this.w.add(cb);
+  }
+  addBot() {
+    if (this.ref || this._seats.length >= MAX_PLAYERS) return;
+    this._seats = [...this._seats, botSeat(this._seats)];
+    this.w.fire();
+  }
+  removeSeat(uid: string) {
+    if (this.ref || uid === 'me') return;
+    this._seats = this._seats.filter((s) => s.uid !== uid);
+    this.w.fire();
+  }
+  setTurnLimit(n: number) {
+    this._limit = cleanLimit(n);
+    this.w.fire();
+  }
+  start() {
+    const state = createGame(
+      this._seats.map((s) => ({ id: s.uid, name: s.name, bot: s.bot })),
+      { seed: newSeed(), turnLimit: this._limit },
+    );
+    this.ref = new Referee(state, () => this.w.fire(), () => false, refereeOptions());
+    this.w.fire();
+    return null;
+  }
+  leave() {
+    this.ref?.stop();
+  }
+}
+
+// ======================= 방장 =======================
+const HOST_KEY = 'dongne-host';
+const GUEST_KEY = 'dongne-guest';
+
+export function savedHost(): string | null {
+  try {
+    return localStorage.getItem(HOST_KEY);
+  } catch {
+    return null;
+  }
+}
+export function savedGuest(): { code: string; name: string } | null {
+  try {
+    return parse<{ code: string; name: string }>(localStorage.getItem(GUEST_KEY));
+  } catch {
+    return null;
+  }
+}
+function save(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* 사생활 보호 모드 */
+  }
+}
+
+export class HostRoom implements Room {
+  readonly kind = 'host';
+  readonly canEdit = true;
+  private pub: RoomPublic;
+  private ref: Referee | null = null;
+  private w = new Watchers();
+  private stops: (() => void)[] = [];
+  private requests: Record<string, { name: string; at: number }> = {};
+  private seen = new Map<string, number>();
+  private beat: ReturnType<typeof setInterval>;
+
+  private constructor(
+    private net: Net,
+    readonly code: string,
+    pub: RoomPublic,
+    state: GameState | null,
+  ) {
+    this.pub = pub;
+    if (state) this.ref = new Referee(state, () => this.onGame(), (seat) => this.isAway(seat), refereeOptions());
+    this.stops.push(net.on(`${this.path}/joinRequests`, (v) => this.onRequests(v)));
+    this.stops.push(net.on(`${this.path}/actions`, (v) => this.onActions(v)));
+    // 끊긴 사람을 살펴 AI가 대신 두게 한다
+    this.beat = setInterval(() => this.ref?.refresh(), HEARTBEAT_MS);
+  }
+
+  get mode() {
+    return this.pub.mode;
+  }
+  get myUid() {
+    return this.net.uid;
+  }
+  private get path() {
+    return `${ROOT}/${this.code}`;
+  }
+
+  static async create(net: Net, mode: RoomMode, hostName: string, turnLimit: number): Promise<HostRoom> {
+    let code = '';
+    for (let i = 0; i < 10 && !code; i += 1) {
+      const tryCode = String(Math.floor(1000 + Math.random() * 9000));
+      const owner = await net.get(`${ROOT}/${tryCode}/hostUid`).catch(() => 'x');
+      if (owner && owner !== net.uid) continue;
+      try {
+        await net.set(`${ROOT}/${tryCode}/hostUid`, net.uid);
+        code = tryCode;
+      } catch {
+        /* 남의 방이면 규칙이 막는다 → 다른 번호 */
+      }
+    }
+    if (!code) throw new Error('방 번호를 못 정했어요. 다시 해 주세요.');
+    const seats: RoomSeat[] = mode === 'home' ? [{ uid: net.uid, name: cleanName(hostName), bot: false }] : [];
+    const pub: RoomPublic = { status: 'lobby', mode, seats, turnLimit: cleanLimit(turnLimit), view: null, deadline: 0, at: Date.now() };
+    const room = new HostRoom(net, code, pub, null);
+    await room.publish();
+    save(HOST_KEY, code);
+    return room;
+  }
+
+  /** 방장 기기가 새로고침했을 때 판을 되살린다 */
+  static async resume(net: Net, code: string): Promise<HostRoom | null> {
+    const owner = await net.get(`${ROOT}/${code}/hostUid`).catch(() => null);
+    if (owner !== net.uid) return null;
+    const pub = (await net.get(`${ROOT}/${code}/public`).catch(() => null)) as RoomPublic | null;
+    if (!pub || pub.status === 'closed') return null;
+    const state = parse<GameState>(await net.get(`${ROOT}/${code}/secret`).catch(() => null));
+    const fixed: RoomPublic = { ...pub, seats: Array.isArray(pub.seats) ? pub.seats : [] };
+    const room = new HostRoom(net, code, fixed, pub.status === 'play' ? state : null);
+    const acts = (await net.get(`${ROOT}/${code}/actions`).catch(() => null)) as Record<string, { n: number }> | null;
+    for (const [uid, a] of Object.entries(acts ?? {})) room.seen.set(uid, Number(a?.n) || 0);
+    return room;
+  }
+
+  status() {
+    return this.pub.status;
+  }
+  seats() {
+    return this.pub.seats;
+  }
+  turnLimit() {
+    return this.pub.turnLimit;
+  }
+  mySeat() {
+    const i = this.pub.seats.findIndex((s) => s.uid === this.net.uid);
+    return i >= 0 ? i : null;
+  }
+  state() {
+    return this.ref?.state ?? null;
+  }
+  deadline() {
+    return this.ref?.deadline ?? 0;
+  }
+  away() {
+    return this.pub.seats.map((_, i) => i).filter((i) => this.isAway(i));
+  }
+  private isAway(seat: number): boolean {
+    const s = this.pub.seats[seat];
+    if (!s || s.bot || s.uid === this.net.uid) return false;
+    const r = this.requests[s.uid];
+    return !r || Date.now() - (Number(r.at) || 0) > AWAY_MS;
+  }
+  watch(cb: () => void) {
+    return this.w.add(cb);
+  }
+  send(a: Action) {
+    const me = this.mySeat();
+    if (!this.ref || me === null) return '참가자가 아니에요.';
+    const r = this.ref.apply(me, a);
+    return r.ok ? null : r.error;
+  }
+  addBot() {
+    if (this.pub.status !== 'lobby' || this.pub.seats.length >= MAX_PLAYERS) return;
+    this.pub.seats = [...this.pub.seats, botSeat(this.pub.seats)];
+    void this.publish();
+  }
+  removeSeat(uid: string) {
+    if (this.pub.status !== 'lobby' || uid === this.net.uid) return;
+    this.pub.seats = this.pub.seats.filter((s) => s.uid !== uid);
+    if (!uid.startsWith('bot-')) void this.net.remove(`${this.path}/joinRequests/${uid}`);
+    void this.publish();
+  }
+  setTurnLimit(n: number) {
+    if (this.pub.status !== 'lobby') return;
+    this.pub.turnLimit = cleanLimit(n);
+    void this.publish();
+  }
+  start() {
+    if (this.pub.seats.length < 1) return '한 명 이상 있어야 시작해요.';
+    // 빈자리는 AI가 채운다 (교실 모드에서 학생이 1명뿐이어도 판이 돌게 최소 2자리)
+    while (this.pub.seats.length < 2) this.pub.seats = [...this.pub.seats, botSeat(this.pub.seats)];
+    const state = createGame(
+      this.pub.seats.map((s) => ({ id: s.uid, name: s.name, bot: s.bot })),
+      { seed: newSeed(), turnLimit: this.pub.turnLimit },
+    );
+    this.pub.status = 'play';
+    if (this.ref) this.ref.reset(state);
+    else this.ref = new Referee(state, () => this.onGame(), (seat) => this.isAway(seat), refereeOptions());
+    this.onGame();
+    return null;
+  }
+  leave() {
+    this.ref?.stop();
+    clearInterval(this.beat);
+    for (const s of this.stops) s();
+    this.pub.status = 'closed';
+    void this.publish();
+    save(HOST_KEY, null);
+  }
+
+  private onGame() {
+    const s = this.ref?.state;
+    if (s) void this.net.set(`${this.path}/secret`, JSON.stringify(s));
+    void this.publish();
+  }
+
+  private async publish() {
+    this.pub.at = Date.now();
+    this.pub.view = this.ref ? JSON.stringify(this.ref.state) : null;
+    this.pub.deadline = this.ref?.deadline ?? 0;
+    await this.net.set(`${this.path}/public`, this.pub);
+    this.w.fire();
+  }
+
+  private onRequests(v: unknown) {
+    this.requests = (v && typeof v === 'object' ? v : {}) as Record<string, { name: string; at: number }>;
+    if (this.pub.status === 'lobby') {
+      let changed = false;
+      for (const [uid, r] of Object.entries(this.requests)) {
+        if (uid === this.net.uid || this.pub.seats.some((s) => s.uid === uid)) continue;
+        if (this.pub.seats.length >= MAX_PLAYERS) break;
+        this.pub.seats = [...this.pub.seats, { uid, name: cleanName(String(r?.name ?? '')), bot: false }];
+        changed = true;
+      }
+      const left = this.pub.seats.filter((s) => !s.bot && s.uid !== this.net.uid && !this.requests[s.uid]);
+      if (left.length) {
+        this.pub.seats = this.pub.seats.filter((s) => !left.includes(s));
+        changed = true;
+      }
+      if (changed) void this.publish();
+    } else this.ref?.refresh();
+    this.w.fire();
+  }
+
+  private onActions(v: unknown) {
+    if (!this.ref || !v || typeof v !== 'object') return;
+    for (const [uid, raw] of Object.entries(v as Record<string, { n: number; a: string }>)) {
+      const n = Number(raw?.n) || 0;
+      if ((this.seen.get(uid) ?? 0) >= n) continue;
+      this.seen.set(uid, n);
+      const seat = this.pub.seats.findIndex((s) => s.uid === uid);
+      const a = parse<Action>(raw?.a);
+      if (seat < 0 || !a) continue;
+      this.ref.apply(seat, a);
+    }
+  }
+}
+
+// ======================= 참가자 =======================
+export class GuestRoom implements Room {
+  readonly kind = 'guest';
+  readonly canEdit = false;
+  private pub: RoomPublic | null = null;
+  private view: GameState | null = null;
+  private w = new Watchers();
+  private stops: (() => void)[] = [];
+  private n = 0;
+  private beat: ReturnType<typeof setInterval>;
+
+  private constructor(
+    private net: Net,
+    readonly code: string,
+    private name: string,
+  ) {
+    this.stops.push(
+      net.on(`${ROOT}/${code}/public`, (v) => {
+        this.pub = (v as RoomPublic) ?? null;
+        this.view = parse<GameState>(this.pub?.view);
+        this.w.fire();
+      }),
+    );
+    this.beat = setInterval(() => void this.ping(), HEARTBEAT_MS);
+  }
+
+  static async join(net: Net, code: string, name: string): Promise<GuestRoom> {
+    if (!isRoomCode(code)) throw new Error('방 번호는 숫자 4자리예요.');
+    const pub = (await net.get(`${ROOT}/${code}/public`).catch(() => null)) as RoomPublic | null;
+    if (!pub || pub.status === 'closed') throw new Error('그런 방이 없어요. 번호를 다시 확인해 주세요.');
+    const seated = (pub.seats ?? []).some((s) => s.uid === net.uid);
+    if (pub.status === 'play' && !seated) throw new Error('이미 시작한 방이에요.');
+    if (pub.status === 'lobby' && !seated && (pub.seats ?? []).length >= MAX_PLAYERS) throw new Error('방이 꽉 찼어요.');
+    const room = new GuestRoom(net, code, cleanName(name));
+    const last = (await net.get(`${ROOT}/${code}/actions/${net.uid}`).catch(() => null)) as { n: number } | null;
+    room.n = Number(last?.n) || 0;
+    await room.ping();
+    save(GUEST_KEY, JSON.stringify({ code, name: cleanName(name) }));
+    return room;
+  }
+
+  private async ping() {
+    await this.net.set(`${ROOT}/${this.code}/joinRequests/${this.net.uid}`, { name: this.name, at: Date.now() });
+  }
+
+  get mode(): RoomMode {
+    return this.pub?.mode ?? 'home';
+  }
+  get myUid() {
+    return this.net.uid;
+  }
+  status(): RoomStatus {
+    return this.pub?.status ?? 'lobby';
+  }
+  seats() {
+    return this.pub?.seats ?? [];
+  }
+  turnLimit() {
+    return this.pub?.turnLimit ?? 20;
+  }
+  mySeat() {
+    const i = this.seats().findIndex((s) => s.uid === this.net.uid);
+    return i >= 0 ? i : null;
+  }
+  state() {
+    return this.view;
+  }
+  deadline() {
+    return this.pub?.deadline ?? 0;
+  }
+  away() {
+    return [];
+  }
+  send(a: Action) {
+    if (this.mySeat() === null) return '참가자가 아니에요.';
+    this.n += 1;
+    void this.net.set(`${ROOT}/${this.code}/actions/${this.net.uid}`, { n: this.n, a: JSON.stringify(a), at: Date.now() });
+    return null;
+  }
+  watch(cb: () => void) {
+    return this.w.add(cb);
+  }
+  addBot() {}
+  removeSeat() {}
+  setTurnLimit() {}
+  start() {
+    return '방장만 시작할 수 있어요.';
+  }
+  leave() {
+    clearInterval(this.beat);
+    for (const s of this.stops) s();
+    void this.net.remove(`${ROOT}/${this.code}/joinRequests/${this.net.uid}`);
+    save(GUEST_KEY, null);
+  }
+}

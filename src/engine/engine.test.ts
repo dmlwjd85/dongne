@@ -62,11 +62,11 @@ describe('땅 사기·짓기·통행료', () => {
 
   it('통행료 표: 땅 0.2 · 주택 0.6 · 아파트 1.5 · 호텔 3 · 랜드마크 5 배', () => {
     const s = game();
-    const P = 60 * MAN; // 당진2동
+    const P = 60 * MAN; // 당진1동
     const want = [0.2, 0.6, 1.5, 3, 5].map((r) => P * r);
     for (let level = 0; level <= 4; level += 1) {
-      const c = edit(s, (x) => (x.owners[T.dj2] = { owner: 1, level: level as 0 }));
-      expect(toll(c, T.dj2)).toBe(want[level]);
+      const c = edit(s, (x) => (x.owners[T.dj1] = { owner: 1, level: level as 0 }));
+      expect(toll(c, T.dj1)).toBe(want[level]);
     }
   });
 
@@ -175,12 +175,12 @@ describe('파산·반값 매각', () => {
     let s = edit(game(), (c) => {
       c.players[0].cash = 5 * MAN;
       c.owners[T.ugang] = { owner: 1, level: 3 }; // 통행료 24만
-      c.owners[T.dj2] = { owner: 0, level: 1 }; // 값 90만 → 반값 45만
+      c.owners[T.dj1] = { owner: 0, level: 1 }; // 당진1동 값 90만 → 반값 45만
     });
     s = roll(s, [2, 3]);
     expect(s.pending).toMatchObject({ kind: 'raise', amount: 24 * MAN });
-    s = go(s, 0, { type: 'sell', tile: T.dj2 });
-    expect(s.owners[T.dj2]).toBeNull();
+    s = go(s, 0, { type: 'sell', tile: T.dj1 });
+    expect(s.owners[T.dj1]).toBeNull();
     expect(s.players[0].cash).toBe(5 * MAN + 45 * MAN - 24 * MAN);
     expect(s.players[1].cash).toBe(224 * MAN);
   });
@@ -277,7 +277,7 @@ describe('축제·세금·여행', () => {
 
   it('세금: 가진 건물 값의 10%를 모아 두었다가 축제칸에 멈춘 사람이 모두 가져간다', () => {
     let s = edit(game(), (c) => {
-      c.owners[T.dj2] = { owner: 0, level: 2 }; // 건물 값 30 + 60 = 90만
+      c.owners[T.dj1] = { owner: 0, level: 2 }; // 당진1동 건물 값 30 + 60 = 90만
       c.players[0].pos = T.dj1;
     });
     s = roll(s, [0, 1]); // 28 → 29 세금
@@ -452,7 +452,7 @@ describe('승리 4가지', () => {
       c.round = 15;
       c.turn = 1;
       c.pending = { kind: 'roll', actor: 1 };
-      c.owners[T.dj2] = { owner: 0, level: 1 }; // 60 + 30
+      c.owners[T.dj1] = { owner: 0, level: 1 }; // 당진1동 60 + 30
     });
     s = roll(s, [0, 2], 1); // 1번이 2칸 → 안국사지
     s = go(s, 1, { type: 'buy', option: 'skip' });

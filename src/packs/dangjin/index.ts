@@ -52,10 +52,10 @@ export const dangjin: RegionPack = {
     { kind: 'spot', name: '필경사', price: 20 * MAN, historic: true, intro: '소설 「상록수」를 쓴 심훈 선생님이 살며 글을 쓴 집이에요.' },
     { kind: 'land', name: '당진3동', price: 32 * MAN, group: 5, intro: '우두동·원당동·시곡동, 세 동네가 모인 시내 동이에요.' },
     { kind: 'chance', name: '찬스' },
-    { kind: 'land', name: '당진1동', price: 45 * MAN, group: 6, intro: '당진시청이 있는 수청동과 옛 읍내인 읍내동이 모인 시내 한가운데예요.' },
+    { kind: 'land', name: '당진1동', price: 60 * MAN, group: 6, intro: '당진시청이 있는 수청동과 옛 읍내인 읍내동이 모인 시내 한가운데예요.' },
     { kind: 'tax', name: '세금' },
     { kind: 'chance', name: '찬스' },
-    { kind: 'land', name: '당진2동', price: 60 * MAN, group: 6, intro: '채운동·대덕동·행정동 등 여섯 동네가 모인, 세 동 가운데 가장 넓은 동이에요.' },
+    { kind: 'land', name: '당진2동', price: 45 * MAN, group: 6, intro: '채운동·대덕동·행정동 등 여섯 동네가 모인, 세 동 가운데 가장 넓은 동이에요.' },
   ],
   chanceMoveTo: { 8: 22 },
   chance: [

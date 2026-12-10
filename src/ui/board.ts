@@ -5,51 +5,73 @@ import { charById } from '../characters';
 import { esc, seatColor } from './text';
 
 /**
- * 입체 나무 판. 32칸(모서리 4 + 변마다 7)을 코드로 그려서 칸 수가 늘 정확하다.
- * 판 평면(2048×2048, 판 그림 픽셀과 같은 단위) 위에 나무 판·단청 띠·가운데 지도·칸을 놓고,
- * 옆으로 TILT_Z만큼 돌리고 앞으로 눕혀(세로를 FLAT배) 화면에 그린다.
- * 각도는 선생님이 고른 8번 입체 판 그림에 맞췄다.
+ * 입체 나무 판. 32칸(모서리 4 + 변마다 7)을 코드로 자리 잡아 칸 수가 늘 정확하다.
+ * 판 평면(2048×2048, 판 그림 픽셀과 같은 단위)을 옆으로 TURN만큼 돌리고 앞으로 TILT만큼 눕힌 뒤
+ * 원근(앞은 크게, 뒤는 작게)을 넣어 화면에 그린다. 각도는 선생님이 고른 8번 입체 판 그림에 맞췄다.
+ * 판 그림(나무 판·단청 띠·지도·도톰한 칸)은 같은 계산으로 미리 그려 둔 그림(art.board)을 깔고,
+ * 그 위에 소유·강조·말을 같은 계산으로 겹친다. 그림은 scripts/render-board.mjs로 다시 만든다.
  */
-const S = 2048; // 판 평면 한 변
-const RING0 = 200; // 판 가장자리에서 칸 줄이 시작하는 자리 (단청 띠 안쪽)
-const U = (S - 2 * RING0) / 10; // 보통 칸 너비 (모서리 칸은 1.5배)
-const TILT_Z = (14 * Math.PI) / 180; // 옆으로 돌린 각도
-const FLAT = 0.77; // 앞으로 눕힌 정도 (세로 줄임)
+export const S = 2048; // 판 평면 한 변
+export const RING0 = 200; // 판 가장자리에서 칸 줄이 시작하는 자리 (단청 띠 안쪽)
+export const U = (S - 2 * RING0) / 10; // 보통 칸 너비 (모서리 칸은 1.5배)
+export const TURN_DEG = 14; // 옆으로 돌린 각도
+const TILT = (40 * Math.PI) / 180; // 위에서 내려다보다 앞으로 눕힌 각도
+const DIST = 2.6 * S; // 눈과 판 사이 거리 (작을수록 원근이 세다)
 const SC = 0.36; // 판 평면 → 화면 크기
-const THICK = 26; // 나무 판 두께 (화면 단위)
-const WOOD = 44; // 단청 띠 바깥 나무 테두리
-const COS = Math.cos(TILT_Z);
-const SIN = Math.sin(TILT_Z);
+export const TILE_H = 34; // 칸 두께 (판 평면 단위)
+export const SLAB = 90; // 나무 판 두께 (판 평면 단위)
+export const WOOD = 44; // 단청 띠 바깥 나무 테두리
+export const TILE_PAD = 9; // 칸 사이 틈 절반
+const COS = Math.cos((TURN_DEG * Math.PI) / 180);
+const SIN = Math.sin((TURN_DEG * Math.PI) / 180);
+const CT = Math.cos(TILT);
+const ST = Math.sin(TILT);
 
-/** 판 평면 좌표 → 화면 좌표 */
-export function toScreen(px: number, py: number): [number, number] {
-  const dx = px - S / 2;
-  const dy = py - S / 2;
-  return [(COS * dx - SIN * dy) * SC, (SIN * dx + COS * dy) * FLAT * SC];
+/** 판 평면 좌표(+높이 z) → 화면 좌표 */
+export function toScreen(px: number, py: number, z = 0): [number, number] {
+  const x = px - S / 2;
+  const y = py - S / 2;
+  const x1 = COS * x - SIN * y;
+  const y1 = SIN * x + COS * y;
+  const w = 1 - (y1 * ST + z * CT) / DIST;
+  return [(SC * x1) / w, (SC * (y1 * CT - z * ST)) / w];
 }
 
-const MATRIX = (() => {
-  const a = COS * SC;
-  const c = -SIN * SC;
-  const b = SIN * FLAT * SC;
-  const d = COS * FLAT * SC;
-  return `matrix(${a} ${b} ${c} ${d} ${-(a + c) * (S / 2)} ${-(b + d) * (S / 2)})`;
-})();
-
-function boardCorners(m: number): [number, number][] {
-  return [toScreen(-m, -m), toScreen(S + m, -m), toScreen(S + m, S + m), toScreen(-m, S + m)];
+function boardCorners(m: number, z = 0): [number, number][] {
+  return [toScreen(-m, -m, z), toScreen(S + m, -m, z), toScreen(S + m, S + m, z), toScreen(-m, S + m, z)];
 }
 
 export const VIEW = (() => {
-  const pts = boardCorners(WOOD);
+  const pts = [...boardCorners(WOOD), ...boardCorners(WOOD, -SLAB)];
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
-  const x = Math.floor(Math.min(...xs)) - 8;
-  const y = Math.floor(Math.min(...ys)) - 70; // 위쪽 칸의 말이 서 있을 자리
-  return { x, y, w: Math.ceil(Math.max(...xs)) + 8 - x, h: Math.ceil(Math.max(...ys)) + THICK + 12 - y };
+  const x = Math.floor(Math.min(...xs)) - 14;
+  const y = Math.floor(Math.min(...ys)) - 40; // 위쪽 칸의 말이 서 있을 자리
+  return { x, y, w: Math.ceil(Math.max(...xs)) + 14 - x, h: Math.ceil(Math.max(...ys)) + 22 - y };
 })();
 /** 판과 같은 좌표계로 연출을 겹칠 때 쓰는 viewBox */
 export const VIEW_BOX = `${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`;
+
+/**
+ * 판 평면(px, py, z) → VIEW 왼쪽 위를 0으로 한 화면 좌표. toScreen과 똑같은 계산을 CSS matrix3d로.
+ * 판 그림을 미리 그릴 때 쓴다. Z 줄은 앞뒤 순서(가까울수록 큼)만 정한다.
+ */
+export function boardMatrix3d(): string {
+  const cx0 = -COS * (S / 2) + SIN * (S / 2);
+  const cy0 = -SIN * (S / 2) - COS * (S / 2);
+  const x1 = [COS, -SIN, 0, cx0];
+  const y1 = [SIN, COS, 0, cy0];
+  const z = [0, 0, 1, 0];
+  const one = [0, 0, 0, 1];
+  const d = y1.map((v, j) => v * ST + z[j] * CT);
+  const W = one.map((v, j) => v - d[j] / DIST);
+  const X = x1.map((v, j) => SC * v - VIEW.x * W[j]);
+  const Y = y1.map((v, j) => SC * (v * CT - z[j] * ST) - VIEW.y * W[j]);
+  const Z = d.map((v) => SC * v);
+  const cols: number[] = [];
+  for (let j = 0; j < 4; j++) cols.push(X[j], Y[j], Z[j], W[j]);
+  return `matrix3d(${cols.map((v) => +v.toFixed(9)).join(',')})`;
+}
 
 /** 칸 번호 → 9×9 둘레 격자 (출발이 화면 가장 앞 모서리, 화면 기준 시계 반대 방향) */
 export function gridOf(i: number): [number, number] {
@@ -84,9 +106,9 @@ function plane(g: number): number {
   return knots[3][1];
 }
 
-/** 격자 좌표 → 화면 좌표 */
+/** 격자 좌표 → 화면 좌표 (칸 윗면 높이) */
 export function project(x: number, y: number): [number, number] {
-  return toScreen(plane(x), plane(y));
+  return toScreen(plane(x), plane(y), TILE_H);
 }
 
 export function tileCenter(i: number): [number, number] {
@@ -100,8 +122,25 @@ export function tilePct(i: number): [number, number] {
   return [((cx - VIEW.x) / VIEW.w) * 100, ((cy - VIEW.y) / VIEW.h) * 100];
 }
 
-/** 칸 사각형(판 평면) */
-function tileRect(i: number): [number, number, number, number] {
+/** 칸 안쪽(색 띠 쪽) 가장자리 가운데. 판 그림에 인쇄된 이름을 가리지 않게 소유 표시를 놓는 자리 */
+export function tileEdge(i: number): [number, number] {
+  const [gx, gy] = gridOf(i);
+  const [x0, y0, x1, y1] = tileRect(i);
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  const k = 0.42 * U;
+  const [px, py] = gx === 8 ? [cx - k, cy] : gx === 0 ? [cx + k, cy] : gy === 0 ? [cx, cy + k] : [cx, cy - k];
+  return toScreen(px, py, TILE_H);
+}
+
+/** 판 가운데(지도)가 칸의 어느 쪽에 있나: 화면 기준 l·r·t·b */
+export function innerSide(i: number): 'l' | 'r' | 't' | 'b' {
+  const [gx, gy] = gridOf(i);
+  return gx === 8 ? 'l' : gx === 0 ? 'r' : gy === 0 ? 'b' : 't';
+}
+
+/** 칸 사각형(판 평면, 틈 포함) */
+export function tileRect(i: number): [number, number, number, number] {
   const [gx, gy] = gridOf(i);
   const [x0, x1] = span(gx);
   const [y0, y1] = span(gy);
@@ -110,9 +149,14 @@ function tileRect(i: number): [number, number, number, number] {
 
 /** 칸 윗면 네 꼭짓점을 판 좌표계(VIEW)로. grow는 화면 단위로 바깥으로 넓히는 양 */
 export function tileDiamond(i: number, grow = 0): string {
-  const g = grow / SC;
+  const g = grow / SC - TILE_PAD;
   const [x0, y0, x1, y1] = tileRect(i);
-  return [toScreen(x0 - g, y0 - g), toScreen(x1 + g, y0 - g), toScreen(x1 + g, y1 + g), toScreen(x0 - g, y1 + g)]
+  return [
+    toScreen(x0 - g, y0 - g, TILE_H),
+    toScreen(x1 + g, y0 - g, TILE_H),
+    toScreen(x1 + g, y1 + g, TILE_H),
+    toScreen(x0 - g, y1 + g, TILE_H),
+  ]
     .map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)
     .join(' ');
 }
@@ -150,63 +194,37 @@ export interface BoardOptions {
 export function renderBoard(pack: RegionPack, s: GameState | null, opts: BoardOptions = {}): string {
   const base = import.meta.env.BASE_URL ?? '/';
   const art = pack.art;
-  const pts = (list: [number, number][]) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const outer = boardCorners(WOOD);
-  const side = outer.map(([x, y]) => [x, y + THICK] as [number, number]);
-  const inner0 = RING0 + 1.5 * U;
-  const inner = 7 * U;
+  const baked = !!art?.board;
   const tiles: string[] = [];
   pack.tiles.forEach((t, i) => {
-    const [x0, y0, x1, y1] = tileRect(i);
-    const pad = 7;
-    const w = x1 - x0 - pad * 2;
-    const h = y1 - y0 - pad * 2;
     const hot = opts.highlight === i ? ' hot' : '';
     const fest = s?.festival === i ? ' fest' : '';
-    const fill = t.kind === 'land' ? '#fbf6ea' : tileColor(pack, i);
-    let strip = '';
-    if (t.kind === 'land' && t.group !== undefined) {
-      const c = pack.groups[t.group].color;
-      const [gx, gy] = gridOf(i);
-      const sw = 0.3 * U;
-      const r =
-        gx === 8 ? [x0 + pad, y0 + pad, sw, h] : gx === 0 ? [x1 - pad - sw, y0 + pad, sw, h] : gy === 0 ? [x0 + pad, y1 - pad - sw, w, sw] : [x0 + pad, y0 + pad, w, sw];
-      strip = `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="10" fill="${c}"/>`;
-    }
+    const own = s?.owners[i];
+    const c = own ? seatColor(s?.players[own.owner]?.char, own.owner) : '';
+    const fill = baked ? '' : ` fill="${t.kind === 'land' ? '#fbf6ea' : tileColor(pack, i)}"`;
     tiles.push(
-      `<g class="tile${hot}${fest}" data-tile="${i}"><rect x="${x0 + pad}" y="${y0 + pad + 12}" width="${w}" height="${h}" rx="22" fill="#a9773f"/><rect class="top" x="${x0 + pad}" y="${y0 + pad}" width="${w}" height="${h}" rx="22" fill="${fill}"/>${strip}</g>`,
+      `<g class="tile${hot}${fest}${own ? ' owned' : ''}" data-tile="${i}"${own ? ` style="--c:${c}"` : ''}><polygon class="top" points="${tileDiamond(i)}"${fill}/></g>`,
     );
   });
-  const frame = art
-    ? `<image href="${base}${art.frame}" x="0" y="0" width="${S}" height="${S}" preserveAspectRatio="none"/>`
-    : `<rect x="0" y="0" width="${S}" height="${S}" fill="#f6efdf"/>`;
-  const map = art
-    ? `<image href="${base}${art.map}" x="${inner0 + 10}" y="${inner0 + 10}" width="${inner - 20}" height="${inner - 20}" preserveAspectRatio="xMidYMid slice"/>`
-    : `<rect class="plaza" x="${inner0 + 10}" y="${inner0 + 10}" width="${inner - 20}" height="${inner - 20}"/>`;
-  const svg = `<svg viewBox="${VIEW_BOX}" aria-hidden="true">
-    <ellipse cx="${(outer[0][0] + outer[2][0]) / 2 + 10}" cy="${outer[2][1] + THICK - 40}" rx="${VIEW.w * 0.42}" ry="26" fill="rgba(60,40,20,.10)"/>
-    <polygon points="${pts(side)}" fill="#7a4e24"/>
-    <polygon points="${pts([outer[2], outer[3], side[3], side[2]])}" fill="#8a5a2b"/>
-    <polygon points="${pts([outer[1], outer[2], side[2], side[1]])}" fill="#6b431e"/>
-    <g transform="${MATRIX}">
-      <rect x="${-WOOD}" y="${-WOOD}" width="${S + WOOD * 2}" height="${S + WOOD * 2}" rx="26" fill="#b07a42" stroke="#7a4e24" stroke-width="6"/>
-      ${frame}
-      <rect x="${inner0 + 4}" y="${inner0 + 4}" width="${inner - 8}" height="${inner - 8}" fill="#2f4a5c"/>
-      ${map}
-      ${tiles.join('')}
-    </g>
-  </svg>`;
+  const pts = (list: [number, number][]) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const plain = baked
+    ? ''
+    : `<polygon points="${pts(boardCorners(WOOD, -SLAB))}" fill="#6b431e"/><polygon points="${pts(boardCorners(WOOD))}" fill="#f3e9d2" stroke="#8a5a2b" stroke-width="6"/>`;
+  const img = baked ? `<img class="board-art" src="${base}${art!.board}" alt="" draggable="false"/>` : '';
+  const svg = `<svg viewBox="${VIEW_BOX}" aria-hidden="true">${plain}${tiles.join('')}</svg>`;
   const labels: string[] = [];
   pack.tiles.forEach((t, i) => {
-    const [cx, cy] = tileCenter(i);
+    const [cx, cy] = baked ? tileEdge(i) : tileCenter(i);
     const own = s?.owners[i];
     const price = t.price ? `<small>${t.price / 10_000}만</small>` : '';
     const ownTag = own
       ? `<b class="own" style="--c:${seatColor(s?.players[own.owner]?.char, own.owner)}">${t.kind === 'land' ? LEVEL_NAMES[own.level] : '명소'}</b>`
       : '';
     const fest = s?.festival === i ? '<b class="festtag">축제 ×2</b>' : '';
+    const name = baked ? '' : `<span>${esc(shortName(t.name))}</span>${price}`;
+    if (baked && !ownTag && !fest) return;
     labels.push(
-      `<div class="tl k-${t.kind}${own ? ' owned' : ''}${own && own.level === 4 ? ' lm' : ''}" style="${pct(cx, cy)}" data-tile="${i}"><span>${esc(shortName(t.name))}</span>${price}${ownTag}${fest}</div>`,
+      `<div class="tl k-${t.kind}${own ? ' owned' : ''}${own && own.level === 4 ? ' lm' : ''}"${baked ? ` data-in="${innerSide(i)}"` : ''} style="${pct(cx, cy)}" data-tile="${i}">${name}${ownTag}${fest}</div>`,
     );
   });
   const tokens: string[] = [];
@@ -214,17 +232,18 @@ export function renderBoard(pack: RegionPack, s: GameState | null, opts: BoardOp
     s.players.forEach((p, k) => {
       if (!p.alive) return;
       const [cx, cy] = tileCenter(p.pos);
-      const dx = (k - (s.players.length - 1) / 2) * 11;
+      const dx = (k - (s.players.length - 1) / 2) * 13;
       const away = opts.away?.includes(k) ? ' away' : '';
       const cur = s.turn === k && !s.winner ? ' cur' : '';
       const ch = charById(p.char);
       const hop = opts.hop?.includes(k) ? ' hop' : '';
       tokens.push(
-        `<div class="token${cur}${away}${hop}" data-dir="${tokenDir(p.pos)}" data-char="${esc(p.char ?? '')}" style="${pct(cx + dx, cy - 12)};--c:${seatColor(p.char, k)}" title="${esc(ch ? `${p.name} · ${ch.name}` : p.name)}">${esc(ch ? ch.short : p.name.slice(0, 1))}</div>`,
+        `<div class="token${cur}${away}${hop}" data-dir="${tokenDir(p.pos)}" data-char="${esc(p.char ?? '')}" style="${pct(cx + dx, cy - 4)};--c:${seatColor(p.char, k)}" title="${esc(ch ? `${p.name} · ${ch.name}` : p.name)}">${esc(ch ? ch.short : p.name.slice(0, 1))}</div>`,
       );
     });
   }
-  return `<div class="board" style="aspect-ratio:${VIEW.w} / ${VIEW.h};width:min(100%, calc((100dvh - var(--board-top, 120px)) * ${(VIEW.w / VIEW.h).toFixed(4)}));margin-inline:auto">
+  return `<div class="board${baked ? ' baked' : ''}" style="aspect-ratio:${VIEW.w} / ${VIEW.h};width:min(100%, calc((100dvh - var(--board-top, 120px)) * ${(VIEW.w / VIEW.h).toFixed(4)}));margin-inline:auto">
+    ${img}
     ${svg}
     ${labels.join('')}
     ${tokens.join('')}

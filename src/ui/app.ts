@@ -279,7 +279,9 @@ export class App {
     const me = room.mySeat();
     const isTvHost = room.mode === 'tv' && room.kind === 'host';
     const isTvGuest = room.mode === 'tv' && room.kind === 'guest';
-    const highlight = s.players[s.turn]?.pos ?? null;
+    // 연출(도착·구매)이 보이는 동안에는 차례 표시(주황 테두리)를 끈다. 연출 칸(금빛·도착 테두리)과 다른 칸에 있으면 헷갈리기 때문
+    const fxOn = !!this.focus && this.focus.live;
+    const highlight = fxOn ? null : (s.players[s.turn]?.pos ?? null);
     const fx = this.fxView(s, room);
     const dedupe = this.focus && this.focus.live && this.focus.plan.kind === 'arrive' && typeof matchMedia === 'function' && matchMedia('(min-width: 1001px)').matches;
     const board = `<section class="view-board">${this.banner(s)}<div class="board-stage">${renderBoard(this.pack, s, { highlight, away: room.away(), hop: this.hops(s), extra: fx.layer })}</div>${fx.dock}${this.overlay ?? ''}</section>`;

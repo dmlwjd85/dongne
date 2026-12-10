@@ -254,11 +254,12 @@ em { font-style: normal; font-size: 0.75em; background: #eef1f6; border-radius: 
   80% { opacity: 1; }
   100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)); }
 }
-.fx-stamp { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) rotate(-10deg); font-weight: 900; font-size: calc(2.1cqw * var(--z, 1)); line-height: 1; color: var(--c); background: rgba(255, 255, 255, 0.92); border: 0.4cqw solid var(--c); border-radius: 1cqw; padding: 0.3cqw 1cqw; white-space: nowrap; box-shadow: 0 0 0 0.2cqw #fff, 0 0.6cqw 1.2cqw rgba(0, 0, 0, 0.35); animation: fxslam 0.55s cubic-bezier(.2,1.4,.4,1) both; animation-delay: calc(-1 * var(--el, 0s)); }
+/* 도장은 칸 하나에만 올라가게 작게, 칸 위쪽(말 뒤쪽)에 둔다. 크면 옆 칸(출발 등)까지 덮어 어느 칸인지 헷갈린다 */
+.fx-stamp { position: absolute; left: 0; top: 0; transform: translate(-50%, -95%) rotate(0deg); font-weight: 900; font-size: calc(1.35cqw * var(--z, 1)); line-height: 1; color: var(--c); background: rgba(255, 255, 255, 0.92); border: 0.28cqw solid var(--c); border-radius: 0.7cqw; padding: 0.2cqw 0.65cqw; white-space: nowrap; box-shadow: 0 0 0 0.2cqw #fff, 0 0.6cqw 1.2cqw rgba(0, 0, 0, 0.35); animation: fxslam 0.55s cubic-bezier(.2,1.4,.4,1) both; animation-delay: calc(-1 * var(--el, 0s)); }
 @keyframes fxslam {
-  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(3.4); }
-  55% { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(0.9); }
-  100% { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
+  0% { opacity: 0; transform: translate(-50%, -95%) rotate(0deg) scale(3.4); }
+  55% { opacity: 1; transform: translate(-50%, -95%) rotate(0deg) scale(0.9); }
+  100% { opacity: 1; transform: translate(-50%, -95%) rotate(0deg) scale(1); }
 }
 .fx-layer.lv4::before, .fx-layer.lv3::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #fff 0, rgba(255, 233, 150, 0.7) 30%, transparent 65%); opacity: 0; animation: fxflash 0.7s ease-out; animation-delay: calc(0.05s - var(--el, 0s)); }
 .fx-layer.lv3::before { background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.7) 0, rgba(255, 233, 150, 0.4) 30%, transparent 60%); }
@@ -301,7 +302,8 @@ em { font-style: normal; font-size: 0.75em; background: #eef1f6; border-radius: 
 .fx-dock.calm *, .fx-dock.calm { animation: none !important; }
 
 @media (max-width: 600px) {
-  .fx-dock { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 120; max-height: 66vh; overflow-y: auto; padding-bottom: 14px; gap: 14px; }
+  /* 휴대폰에서도 판 바로 아래 흐름에 둔다. 화면에 띄우면(fixed) 말풍선·카드가 플레이어 목록을 덮었다 */
+  .fx-dock { position: static; margin-top: 8px; padding-bottom: 4px; gap: 10px; }
   .fx-card { grid-template-columns: 1fr; padding: 10px 12px; }
   .fx-card h4 { font-size: 1.2rem; }
   .fx-bubble { padding: 6px 12px 6px 6px; }

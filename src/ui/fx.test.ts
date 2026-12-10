@@ -316,3 +316,39 @@ describe('고친 뒤: 확대 자리와 주인 표시', () => {
     expect(cardInfo(dangjin, s, T.ugang).owner).toMatchObject({ seat: 0, levelName: '랜드마크' });
   });
 });
+
+describe('연출 칸과 소개 카드 칸이 같은가', () => {
+  const attr = (html: string, sel: string) => {
+    const m = html.match(new RegExp(`class="${sel}[^"]*"[^>]*data-tile="(\\d+)"|data-tile="(\\d+)"[^>]*class="${sel}`));
+    return m ? Number(m[1] ?? m[2]) : null;
+  };
+  it('32칸 모두: 도장·금빛 테두리·도착 테두리의 칸 번호 = 소개 카드의 칸 번호, 카드 이름 = 그 칸 이름', () => {
+    const s = game();
+    for (let tile = 0; tile < 32; tile += 1) {
+      const card = cardHtml(cardInfo(dangjin, s, tile));
+      const cardTile = Number(card.match(/data-tile="(\d+)"/)![1]);
+      expect(cardTile).toBe(tile);
+      expect(card).toContain(`>${dangjin.tiles[tile].name}<`);
+      for (const level of [0, 1, 2, 3, 4] as const) {
+        const buy = layerHtml({ kind: 'purchase', tile, seat: 0, level, seq: 1 }, '#f00', false);
+        expect(attr(buy, 'fx-stamp')).toBe(tile);
+        expect(attr(buy, 'fx-gold')).toBe(tile);
+        const still = layerHtml({ kind: 'purchase', tile, seat: 0, level, seq: 1 }, '#f00', true);
+        expect(attr(still, 'fx-gold')).toBe(tile);
+      }
+      const arrive = layerHtml({ kind: 'arrive', tile, seat: 0, level: 0, seq: 1 }, '#f00', false);
+      expect(attr(arrive, 'fx-pulse')).toBe(tile);
+    }
+  });
+  it('도장을 얹는 자리(.fx-at)는 그 칸 한가운데', () => {
+    const s = game();
+    void s;
+    for (let tile = 0; tile < 32; tile += 1) {
+      const buy = layerHtml({ kind: 'purchase', tile, seat: 0, level: 4, seq: 1 }, '#f00', false);
+      const m = buy.match(/class="fx-at" style="left:([\d.]+)%;top:([\d.]+)%"/)!;
+      const [px, py] = tilePct(tile);
+      expect(Number(m[1])).toBeCloseTo(px, 2);
+      expect(Number(m[2])).toBeCloseTo(py, 2);
+    }
+  });
+});

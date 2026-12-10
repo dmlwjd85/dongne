@@ -218,6 +218,8 @@ export function cheerOf(s: GameState, plan: FxPlan): { char: string | undefined;
 
 // ---------------------------------------------------------------- 소개 카드 내용
 export interface CardInfo {
+  /** 칸 번호 (연출 칸과 카드 칸이 같은지 확인할 때 쓴다) */
+  tile: number;
   name: string;
   kindLabel: string;
   intro: string;
@@ -258,6 +260,7 @@ export function cardInfo(pack: RegionPack, s: GameState, tile: number): CardInfo
     };
   }
   return {
+    tile,
     name: t.name,
     kindLabel: t.kind === 'spot' ? '명소' : `땅 · ${t.group !== undefined ? pack.groups[t.group].name : ''}`,
     intro: t.intro ?? '',
@@ -289,7 +292,7 @@ export function cardHtml(info: CardInfo, o: CardOpts = {}): string {
   const ownerLine = info.owner
     ? `<span class="fx-owner" style="--c:${info.owner.color}"><i></i>${esc(info.owner.name)}${info.owner.charName ? ` · ${esc(info.owner.charName)}` : ''} <em>${esc(info.owner.levelName)}</em></span>`
     : '<span class="fx-owner none">아직 주인이 없어요</span>';
-  return `<div class="fx-card${info.historic ? ' old' : ''}${o.gold ? ' gold' : ''}" style="--c:${info.color}" role="dialog" aria-label="${esc(info.name)} 소개" data-act="fxClose">
+  return `<div class="fx-card${info.historic ? ' old' : ''}${o.gold ? ' gold' : ''}" style="--c:${info.color}" role="dialog" aria-label="${esc(info.name)} 소개" data-act="fxClose" data-tile="${info.tile}">
     ${o.closable === false ? '' : '<button class="fx-x" data-act="fxClose" aria-label="소개 닫기">✕</button>'}
     ${o.arrivedName ? `<p class="fx-who">${esc(o.arrivedName)}님이 도착!</p>` : ''}
     ${o.banner ? `<p class="fx-banner">${o.banner}</p>` : ''}
@@ -319,18 +322,18 @@ export function layerHtml(plan: FxPlan, color: string, reduced: boolean, elapsed
   const [l, t] = tilePct(plan.tile);
   const at = `left:${l.toFixed(3)}%;top:${t.toFixed(3)}%`;
   if (plan.kind === 'arrive') {
-    return `<div class="fx-layer arrive" style="${el}" aria-hidden="true"><svg viewBox="-470 -70 940 520"><polygon class="fx-pulse" points="${tileDiamond(plan.tile, 5)}"/></svg></div>`;
+    return `<div class="fx-layer arrive" style="${el}" data-tile="${plan.tile}" aria-hidden="true"><svg viewBox="-470 -70 940 520"><polygon class="fx-pulse" points="${tileDiamond(plan.tile, 5)}" data-tile="${plan.tile}"/></svg></div>`;
   }
   const it = intensity(plan.level);
-  const gold = `<svg viewBox="-470 -70 940 520"><polygon class="fx-ring" points="${tileDiamond(plan.tile, 4)}"/><polygon class="fx-gold" points="${tileDiamond(plan.tile, 4)}"/><polygon class="fx-gold2" points="${tileDiamond(plan.tile, 9)}"/></svg>`;
-  if (reduced) return `<div class="fx-layer buy still" style="${el}" aria-hidden="true">${gold}</div>`;
+  const gold = `<svg viewBox="-470 -70 940 520"><polygon class="fx-ring" points="${tileDiamond(plan.tile, 4)}"/><polygon class="fx-gold" points="${tileDiamond(plan.tile, 4)}" data-tile="${plan.tile}"/><polygon class="fx-gold2" points="${tileDiamond(plan.tile, 9)}"/></svg>`;
+  if (reduced) return `<div class="fx-layer buy still" style="${el}" data-tile="${plan.tile}" aria-hidden="true">${gold}</div>`;
   const sparks = sparkSpecs(plan.seq + plan.tile, plan.level, color)
     .map(
       (p) =>
         `<i class="fx-spark ${p.shape}" style="--dx:${p.dx.toFixed(2)}cqw;--dy:${p.dy.toFixed(2)}cqw;--sz:${p.size.toFixed(2)}cqw;--r:${p.rot}deg;--t:${p.delay.toFixed(2)}s;--k:${p.color}"></i>`,
     )
     .join('');
-  return `<div class="fx-layer buy lv${plan.level}" style="${el}" aria-hidden="true">${gold}<div class="fx-at" style="${at}">${sparks}<span class="fx-stamp" style="--c:${color};--z:${it.stampSize}">${esc(it.stamp)}</span></div></div>`;
+  return `<div class="fx-layer buy lv${plan.level}" style="${el}" data-tile="${plan.tile}" aria-hidden="true">${gold}<div class="fx-at" style="${at}">${sparks}<span class="fx-stamp" style="--c:${color};--z:${it.stampSize}" data-tile="${plan.tile}">${esc(it.stamp)}</span></div></div>`;
 }
 
 /** 받침에 따라 을/를 (건물 이름 뒤에 붙인다) */

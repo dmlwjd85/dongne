@@ -54,7 +54,7 @@ describe('당진1·2동 통행료 2.5배', () => {
   it('모든 단계에서 2.5배, 만 원 단위', () => {
     const s = game(2);
     for (const [tile, price] of [[T.dj1, 45], [T.dj2, 60]] as const) {
-      [0.2, 0.6, 1.5, 3, 5].forEach((r, level) => {
+      [0.2, 0.6, 1.5, 4].forEach((r, level) => {
         const c = edit(s, (x) => (x.owners[tile] = { owner: 1, level: level as Level }));
         expect(toll(c, tile)).toBe(roundMan(price * MAN * r * 2.5));
         expect(baseToll(c, tile, level as Level)).toBe(roundMan(price * MAN * r * 2.5));
@@ -154,7 +154,7 @@ describe('소수 없애기', () => {
     s.owners.forEach((_, i) => {
       const t = s.pack ? getPack(s.pack).tiles[i] : null;
       if (!t || !t.price) return;
-      for (let level = 0; level <= (t.kind === 'spot' ? 0 : 4); level += 1) {
+      for (let level = 0; level <= (t.kind === 'spot' ? 0 : 3); level += 1) {
         for (const festival of [false, true]) {
           const c = edit(s, (x) => {
             x.owners[i] = { owner: 1, level: level as Level };
@@ -206,15 +206,15 @@ describe('소수 없애기', () => {
   });
 });
 
-describe('명소 7곳', () => {
-  it('승리 이유 글에 7곳이 들어간다', () => {
+describe('명소 8곳', () => {
+  it('승리 이유 글에 8곳이 들어간다', () => {
     let s = edit(game(2), (c) => {
-      for (const k of [T.anguk, T.solmoe, T.eupseong, T.janggo, T.waemok, T.hapdeokje]) c.owners[k] = { owner: 0, level: 0 };
+      for (const k of [T.anguk, T.solmoe, T.eupseong, T.janggo, T.waemok, T.hapdeokje, T.pilgyeong]) c.owners[k] = { owner: 0, level: 0 };
       c.players[0].pos = T.hapdeok;
     });
     s = roll(s, [0, 1]);
     s = go(s, 0, { type: 'buy', option: 'land' });
-    expect(s.log.join(' ')).toContain('명소 7곳 보유');
-    expect(R.WIN_SPOTS).toBe(7);
+    expect(s.log.join(' ')).toContain('명소 8곳 보유');
+    expect(R.WIN_SPOTS).toBe(8);
   });
 });

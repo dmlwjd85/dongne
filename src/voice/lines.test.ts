@@ -20,9 +20,9 @@ describe('더빙 대본', () => {
       expect(arriveLine(i)!.text).toContain(t.name);
     });
   });
-  it('캐릭터 6명 모두 등급별 구매 대사 7개가 있다', () => {
+  it('캐릭터 6명 모두 등급별 구매 대사 6개가 있다', () => {
     for (const c of CHARACTERS) {
-      for (const g of ['land', 'spot', 'house', 'apt', 'hotel', 'landmark', 'trade'] as const) {
+      for (const g of ['land', 'spot', 'hanok', 'apt', 'newtown', 'trade'] as const) {
         const l = buyLine(c.id, g);
         expect(l, `${c.id}-${g}`).not.toBeNull();
         expect(syllables(l!.text)).toBeLessThanOrEqual(24);
@@ -32,8 +32,8 @@ describe('더빙 대본', () => {
   });
   it('구매 연출을 대사 등급으로 바꾼다', () => {
     expect(gradeOf('buy', 'land', 0)).toBe('land');
-    expect(gradeOf('buy', 'land', 1)).toBe('house');
-    expect(gradeOf('build', 'land', 4)).toBe('landmark');
+    expect(gradeOf('buy', 'land', 1)).toBe('hanok');
+    expect(gradeOf('build', 'land', 3)).toBe('newtown');
     expect(gradeOf('buy', 'spot', 0)).toBe('spot');
     expect(gradeOf('trade', 'land', 2)).toBe('trade');
   });

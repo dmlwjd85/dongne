@@ -34,3 +34,30 @@ describe('막힘 없이 끝까지', () => {
     }
   });
 });
+
+describe("'끝까지' (턴 제한 없음)", () => {
+  it('AI 넷이 두면 바로 승리나 한 명만 남을 때까지 가서 끝난다', async () => {
+    const { botAction } = await import('./ai');
+    const reasons: Record<string, number> = {};
+    let maxRound = 0;
+    for (let g = 0; g < 60; g += 1) {
+      let s = createGame(
+        [0, 1, 2, 3].map((i) => ({ id: `p${i}`, name: `p${i}`, bot: true })),
+        { seed: g * 104729 + 11, turnLimit: 0 },
+      );
+      let steps = 0;
+      while (!s.winner) {
+        const seat = s.pending!.actor;
+        const r = act(s, seat, botAction(s, seat, ([1, 2, 3] as const)[g % 3]));
+        if (!r.ok) throw new Error(r.error);
+        s = r.state;
+        steps += 1;
+        if (steps > 40000) throw new Error(`판 ${g}가 끝나지 않아요 (${s.round}턴)`);
+      }
+      expect(s.winner.reason).not.toBe('turns');
+      reasons[s.winner.reason] = (reasons[s.winner.reason] ?? 0) + 1;
+      maxRound = Math.max(maxRound, s.round);
+    }
+    console.log('끝까지 모드 결과', reasons, '가장 긴 판', maxRound, '턴');
+  });
+});

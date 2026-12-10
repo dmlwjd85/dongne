@@ -110,17 +110,17 @@ describe('어떤 연출을 할까 (planFx)', () => {
     expect(holdsFor(skipped, T.ugang)).toBe(false);
   });
 
-  it('건물을 지으면 구매 연출, 랜드마크는 단계 4', () => {
+  it('건물을 지으면 구매 연출, 신도시는 단계 3', () => {
     const base = edit(game(), (c) => {
-      c.owners[T.ugang] = { owner: 0, level: 3 };
+      c.owners[T.ugang] = { owner: 0, level: 2 };
       c.players[0].pos = 2;
       c.players[0].cash = 900 * MAN;
-      c.players[0].laps = 1; // 한 바퀴를 돌아야 랜드마크를 지을 수 있다
+      c.players[0].laps = 1; // 한 바퀴를 돌아야 신도시를 지을 수 있다
     });
     const s = roll(base, [1, 2]); // 우강면(5)에 내 땅으로 도착 → 짓기 고르기
     expect(s.pending).toMatchObject({ kind: 'build', tile: T.ugang });
     const built = go(s, 0, { type: 'build', yes: true });
-    expect(planFx(dangjin, built, built.events)).toMatchObject({ kind: 'purchase', how: 'build', level: 4 });
+    expect(planFx(dangjin, built, built.events)).toMatchObject({ kind: 'purchase', how: 'build', level: 3 });
   });
 
   it('구매와 도착이 같이 오면 구매가 먼저', () => {
@@ -147,7 +147,7 @@ describe('시간과 크기', () => {
   });
 
   it('건물 단계가 오를수록 연출이 커지고 길어진다', () => {
-    const lv: Level[] = [0, 1, 2, 3, 4];
+    const lv: Level[] = [0, 1, 2, 3];
     for (let i = 1; i < lv.length; i += 1) {
       const a = intensity(lv[i - 1]);
       const b = intensity(lv[i]);
@@ -158,7 +158,7 @@ describe('시간과 크기', () => {
       expect(b.confetti).toBeGreaterThanOrEqual(a.confetti);
       expect(purchaseMs(lv[i])).toBeGreaterThan(purchaseMs(lv[i - 1]));
     }
-    expect(intensity(4).stamp).toBe('랜드마크!');
+    expect(intensity(3).stamp).toBe('신도시!');
     expect(intensity(0).stamp).toBe('내 땅!');
   });
 
@@ -167,8 +167,8 @@ describe('시간과 크기', () => {
     expect(sparkSpecs(100, 0, '#c8322b')).toEqual(a);
     expect(sparkSpecs(101, 0, '#c8322b')).not.toEqual(a);
     expect(a).toHaveLength(intensity(0).sparks);
-    expect(sparkSpecs(100, 4, '#c8322b').length).toBeGreaterThan(a.length);
-    expect(sparkSpecs(100, 3, '#c8322b').length).toBe(intensity(3).sparks + intensity(3).confetti);
+    expect(sparkSpecs(100, 3, '#c8322b').length).toBeGreaterThan(a.length);
+    expect(sparkSpecs(100, 2, '#c8322b').length).toBe(intensity(2).sparks + intensity(2).confetti);
   });
 
   it('연출 줄이기를 켜면 빛 조각과 도장 움직임이 없다', () => {
@@ -272,13 +272,12 @@ describe('구매 연출 글', () => {
   it('을/를이 받침에 맞게 붙는다', () => {
     expect(['땅', '주택', '아파트', '호텔', '랜드마크'].map(eulReul)).toEqual(['땅을', '주택을', '아파트를', '호텔을', '랜드마크를']);
   });
-  it('샀을 때·지었을 때·랜드마크·흥정 문구', () => {
+  it('샀을 때·지었을 때·신도시·흥정 문구', () => {
     const base = { kind: 'purchase' as const, tile: 5, seat: 0, seq: 1 };
     expect(purchaseBanner({ ...base, level: 0, how: 'buy' }, '시하')).toBe('🎉 시하님이 샀어요!');
-    expect(purchaseBanner({ ...base, level: 1, how: 'buy' }, '시하')).toBe('🎉 시하님이 땅과 주택을 샀어요!');
+    expect(purchaseBanner({ ...base, level: 1, how: 'buy' }, '시하')).toBe('🎉 시하님이 땅과 한옥을 샀어요!');
     expect(purchaseBanner({ ...base, level: 2, how: 'build' }, '시하')).toBe('🎉 시하님이 아파트를 지었어요!');
-    expect(purchaseBanner({ ...base, level: 3, how: 'build' }, '시하')).toBe('🎉 시하님이 호텔을 지었어요!');
-    expect(purchaseBanner({ ...base, level: 4, how: 'build' }, '시하')).toBe('🏛️ 시하님이 랜드마크를 완성했어요!');
+    expect(purchaseBanner({ ...base, level: 3, how: 'build' }, '시하')).toBe('🏙️ 시하님이 현대 신도시를 세웠어요!');
     expect(purchaseBanner({ ...base, level: 0, how: 'trade' }, '시하')).toContain('흥정');
   });
 });
@@ -303,17 +302,17 @@ describe('고친 뒤: 확대 자리와 주인 표시', () => {
     expect(cardInfo(dangjin, s, plan.tile).owner).toMatchObject({ seat: 0, name: '사람1' });
   });
 
-  it('실제 게임: 랜드마크를 지으면 주인은 그대로 그 사람이고 단계는 랜드마크', () => {
+  it('실제 게임: 신도시를 세우면 주인은 그대로 그 사람이고 단계는 신도시', () => {
     const base = edit(game(), (c) => {
-      c.owners[T.ugang] = { owner: 0, level: 3 };
+      c.owners[T.ugang] = { owner: 0, level: 2 };
       c.players[0].pos = 2;
       c.players[0].cash = 900 * MAN;
       c.players[0].laps = 1;
     });
     const s = go(roll(base, [1, 2]), 0, { type: 'build', yes: true });
     const plan = planFx(dangjin, s, s.events)!;
-    expect(plan).toMatchObject({ kind: 'purchase', level: 4 });
-    expect(cardInfo(dangjin, s, T.ugang).owner).toMatchObject({ seat: 0, levelName: '랜드마크' });
+    expect(plan).toMatchObject({ kind: 'purchase', level: 3 });
+    expect(cardInfo(dangjin, s, T.ugang).owner).toMatchObject({ seat: 0, levelName: '신도시' });
   });
 });
 
@@ -329,7 +328,7 @@ describe('연출 칸과 소개 카드 칸이 같은가', () => {
       const cardTile = Number(card.match(/data-tile="(\d+)"/)![1]);
       expect(cardTile).toBe(tile);
       expect(card).toContain(`>${dangjin.tiles[tile].name}<`);
-      for (const level of [0, 1, 2, 3, 4] as const) {
+      for (const level of [0, 1, 2, 3] as const) {
         const buy = layerHtml({ kind: 'purchase', tile, seat: 0, level, seq: 1 }, '#f00', false);
         expect(attr(buy, 'fx-stamp')).toBe(tile);
         expect(attr(buy, 'fx-gold')).toBe(tile);
@@ -344,7 +343,7 @@ describe('연출 칸과 소개 카드 칸이 같은가', () => {
     const s = game();
     void s;
     for (let tile = 0; tile < 32; tile += 1) {
-      const buy = layerHtml({ kind: 'purchase', tile, seat: 0, level: 4, seq: 1 }, '#f00', false);
+      const buy = layerHtml({ kind: 'purchase', tile, seat: 0, level: 3, seq: 1 }, '#f00', false);
       const m = buy.match(/class="fx-at" style="left:([\d.]+)%;top:([\d.]+)%"/)!;
       const [px, py] = tilePct(tile);
       expect(Number(m[1])).toBeCloseTo(px, 2);

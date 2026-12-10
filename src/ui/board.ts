@@ -224,7 +224,7 @@ export function renderBoard(pack: RegionPack, s: GameState | null, opts: BoardOp
     const name = baked ? '' : `<span>${esc(shortName(t.name))}</span>${price}`;
     if (baked && !ownTag && !fest) return;
     labels.push(
-      `<div class="tl k-${t.kind}${own ? ' owned' : ''}${own && own.level === 4 ? ' lm' : ''}"${baked ? ` data-in="${innerSide(i)}"` : ''} style="${pct(cx, cy)}" data-tile="${i}">${name}${ownTag}${fest}</div>`,
+      `<div class="tl k-${t.kind}${own ? ' owned' : ''}${own && own.level === 3 ? ' lm' : ''}"${baked ? ` data-in="${innerSide(i)}"` : ''} style="${pct(cx, cy)}" data-tile="${i}">${name}${ownTag}${fest}</div>`,
     );
   });
   const tokens: string[] = [];

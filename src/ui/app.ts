@@ -256,7 +256,7 @@ export class App {
 
   private limitPicker(cur: number, act = 'limitPick'): string {
     return `<div class="seg" role="radiogroup" aria-label="턴 수">${R.TURN_LIMITS.map(
-      (n) => `<button class="${n === cur ? 'on' : ''}" data-act="${act}" data-n="${n}" aria-pressed="${n === cur}">${n}턴</button>`,
+      (n) => `<button class="${n === cur ? 'on' : ''}" data-act="${act}" data-n="${n}" aria-pressed="${n === cur}">${n ? `${n}턴` : "끝까지"}</button>`,
     ).join('')}</div>`;
   }
 
@@ -329,7 +329,7 @@ export class App {
       ${isTv && room.kind === 'host' ? '<p class="hint">이 화면은 큰 화면이 돼요. 학생들은 각자 기기에서 「방 들어가기」로 방 번호를 넣어요.</p>' : ''}
       <ul class="seats">${list}${empty}</ul>
       ${this.charPicker(room)}
-      <div class="field"><span>턴 수</span>${room.canEdit ? this.limitPicker(room.turnLimit(), 'roomLimit') : `<b>${room.turnLimit()}턴</b>`}</div>
+      <div class="field"><span>턴 수</span>${room.canEdit ? this.limitPicker(room.turnLimit(), 'roomLimit') : `<b>${room.turnLimit() ? `${room.turnLimit()}턴` : "끝까지"}</b>`}</div>
       <div class="row">
         <button class="ghost" data-act="leave">나가기</button>
         ${room.canEdit ? `<button data-act="addBot" ${seats.length >= 4 ? 'disabled' : ''}>AI 넣기</button><button class="primary" data-act="start" data-auto="1" ${seats.length < 1 ? 'disabled' : ''}>시작하기</button>` : '<p class="hint">방장이 시작하기를 기다려요…</p>'}
@@ -380,7 +380,7 @@ export class App {
       s.round === 1 && !s.winner && s.players.length >= 2
         ? `<span class="bonusnote">🎁 뒤 순서 보너스: ${s.players.slice(1).map((_, k) => `${names[k]} +${man(R.SEAT_BONUS * (k + 1))}만`).join(' · ')} 원으로 시작해요</span>`
         : '';
-    return `<div class="banner"><span class="round">${Math.min(s.round, s.turnLimit)} / ${s.turnLimit}턴</span><span class="what">${text}</span>${dice}${cd}${
+    return `<div class="banner"><span class="round">${s.turnLimit ? `${Math.min(s.round, s.turnLimit)} / ${s.turnLimit}턴` : `${s.round}턴 · 끝까지`}</span><span class="what">${text}</span>${dice}${cd}${
       s.taxPool ? `<span class="pool">세금 모은 돈 ${won(s.taxPool)}</span>` : ''
     }${bonus}</div>`;
   }
@@ -478,14 +478,14 @@ export class App {
         return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(baseToll(s, pend.tile))}${t.kind === 'spot' ? ' (산 명소 수 × 5만 원)' : ''}</p>`)}
           <div class="btns">
             <button class="primary" data-act="buy" data-opt="land" data-auto="1">${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}</button>
-            ${t.kind === 'land' ? `<button data-act="buy" data-opt="house" ${p.cash < house ? 'disabled' : ''}>땅+주택 ${won(house)}</button>` : ''}
+            ${t.kind === 'land' ? `<button data-act="buy" data-opt="house" ${p.cash < house ? 'disabled' : ''}>땅+한옥 ${won(house)}</button>` : ''}
             <button class="ghost" data-act="buy" data-opt="skip">안 사기</button>
           </div>`;
       }
       case 'build': {
         const o = s.owners[pend.tile] as Owned;
         const next = (o.level + 1) as Level;
-        const story = next === 4 ? `<p class="story">랜드마크를 지으면: ${esc(tiles[pend.tile].intro ?? '')}</p>` : '';
+        const story = next === 3 ? `<p class="story">신도시를 세우면: ${esc(tiles[pend.tile].intro ?? '')}</p>` : '';
         return `${this.introCard(pend.tile)}${story}<div class="btns"><button class="primary" data-act="build" data-yes="1" data-auto="1">${R.LEVEL_NAMES[next]} 짓기 ${won(buildCost(s, pend.tile, next))}</button><button class="ghost" data-act="build" data-yes="0">안 짓기</button></div>`;
       }
       case 'salaryBuild': {
@@ -764,8 +764,8 @@ export class App {
         if (c) html = `<div class="card chance ${c.good ? 'good' : 'bad'}"><span class="tag">찬스</span><h4>${esc(c.title)}</h4><p>${esc(c.effect)}</p></div>`;
       } else if (e.type === 'buy' && !this.hasBoard()) {
         html = this.introCard(e.tile, `<p class="who">${esc(s.players[e.seat].name)}님이 샀어요!</p><p class="cheer">“${esc(cheerFor(s.players[e.seat].char, s.seq + e.tile))}”</p>`);
-      } else if (e.type === 'build' && e.level === 4 && !this.hasBoard()) {
-        html = this.introCard(e.tile, `<p class="who">🏛️ 랜드마크 완성! ${esc(s.players[e.seat].name)}님</p><p class="cheer">“${esc(cheerFor(s.players[e.seat].char, s.seq + e.tile, true))}”</p>`);
+      } else if (e.type === 'build' && e.level === 3 && !this.hasBoard()) {
+        html = this.introCard(e.tile, `<p class="who">🏙️ 신도시 완성! ${esc(s.players[e.seat].name)}님</p><p class="cheer">“${esc(cheerFor(s.players[e.seat].char, s.seq + e.tile, true))}”</p>`);
       } else if (e.type === 'tradeDone') {
         html = `<div class="card flash"><h4>흥정 성사!</h4><p>${esc(s.players[e.seat].name)}님이 ${esc(this.pack.tiles[e.tile].name)}을(를) ${won(e.price)}에 샀어요.</p></div>`;
       } else if (e.type === 'festival') {

@@ -7,8 +7,9 @@ import LINES from './lines.json';
  * 파일이 아직 없으면 조용히 넘어간다. 어떤 파일이 있는지는 빌드할 때 __AUDIO__ 로 받는다(없는 파일을 요청해 404가 나지 않게).
  */
 
-export type Grade = 'land' | 'spot' | 'house' | 'apt' | 'hotel' | 'landmark' | 'trade';
-const GRADE_BY_LEVEL: Grade[] = ['land', 'house', 'apt', 'hotel', 'landmark'];
+/** 대사 등급: 땅·명소·한옥(조선)·아파트(근대)·신도시(현대)·흥정 */
+export type Grade = 'land' | 'spot' | 'hanok' | 'apt' | 'newtown' | 'trade';
+const GRADE_BY_LEVEL: Grade[] = ['land', 'hanok', 'apt', 'newtown'];
 
 interface Line {
   tag?: string;
@@ -21,7 +22,7 @@ const CHARS = LINES.chars as Record<string, Record<Grade, Line>>;
 export function gradeOf(how: string, kind: string, level: number): Grade {
   if (how === 'trade') return 'trade';
   if (kind === 'spot') return 'spot';
-  return GRADE_BY_LEVEL[Math.max(0, Math.min(4, level))];
+  return GRADE_BY_LEVEL[Math.max(0, Math.min(3, level))];
 }
 
 /** 칸 도착 안내 (안내원) */

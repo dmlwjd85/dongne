@@ -153,9 +153,15 @@ function sound(): void {
   $('hBgm').textContent = audio.bgmOn ? '음악 켬' : '음악 끔';
 }
 
+let tip = '';
 function app(): void {
-  $('hInstall').hidden = !pwa.canInstall;
-  $('hIos').hidden = !pwa.iosHint;
+  // 설치 단추는 늘 보인다: 바로 설치할 수 있으면 설치 창, 아니면 기기별 방법을 알려 준다
+  const ib = $('hInstall') as HTMLButtonElement;
+  ib.textContent = pwa.installed ? '앱으로 설치됨' : '앱으로 설치';
+  ib.disabled = pwa.installed;
+  ib.classList.toggle('primary', pwa.canInstall);
+  $('hIos').hidden = !tip;
+  $('hIos').textContent = tip;
   const u = $('hUpdate') as HTMLButtonElement;
   u.textContent = { none: '업데이트 확인', checking: '확인하는 중…', latest: '최신 버전이에요', ready: '새 버전으로 바꾸기' }[pwa.update];
   u.disabled = pwa.update === 'checking';
@@ -297,7 +303,14 @@ $('homeBtn').addEventListener('click', () => {
 // 소리 단추는 위 띠 단추를 그대로 눌러서 두 곳 표시가 늘 같게 한다
 $('hVoice').addEventListener('click', () => { $('voiceBtn').click(); sound(); });
 $('hBgm').addEventListener('click', () => { $('bgmBtn').click(); sound(); });
-$('hInstall').addEventListener('click', () => void pwa.install());
+$('hInstall').addEventListener('click', () => {
+  if (pwa.canInstall) {
+    tip = '';
+    void pwa.install();
+  } else if (pwa.iosHint) tip = '아이폰·아이패드: 아래 공유 단추 → "홈 화면에 추가"를 눌러요.';
+  else tip = '브라우저 메뉴(⋮ 또는 공유)에서 "앱 설치" 또는 "홈 화면에 추가"를 눌러요.';
+  app();
+});
 $('hUpdate').addEventListener('click', () => void pwa.applyOrCheck());
 $('hVer').textContent = `버전 ${BUILD}`;
 pwa.onChange(app);

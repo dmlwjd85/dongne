@@ -361,6 +361,54 @@ em { font-style: normal; font-size: 0.75em; background: #eef1f6; border-radius: 
 @keyframes openBlink { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .opening-bg, .opening-title, .opening-go { animation: none; } }
 
+/* ===== 홈 화면 (A안: 입체 판이 주인공) ===== */
+.home-a { position: relative; min-height: 100dvh; overflow: hidden; display: grid; grid-template-columns: minmax(340px, 480px) minmax(0, 1fr); align-items: center; gap: 24px; padding: clamp(20px, 4vw, 64px);
+  background: radial-gradient(ellipse at 72% 55%, #fff8e8 0%, #f6ead0 55%, #ead9b6 100%); color: #2f2a22; }
+.home-left { grid-area: 1 / 1; position: relative; z-index: 2; display: flex; flex-direction: column; gap: 16px; }
+.home-art { grid-area: 1 / 2; position: relative; align-self: stretch; display: grid; place-items: center; min-height: 0; margin-right: calc(-1 * clamp(20px, 4vw, 64px)); }
+.home-board { width: 100%; max-height: 92dvh; object-fit: contain; filter: drop-shadow(0 14px 18px rgba(80,50,10,.12)); animation: homeIn 0.9s cubic-bezier(.2,.9,.3,1) both; }
+.home-char { position: absolute; bottom: 0; height: 30%; max-height: 260px; filter: drop-shadow(0 8px 10px rgba(60,40,10,.25)); animation: homeIn 0.9s 0.3s both; }
+.home-char.c1 { left: 2%; }
+.home-char.c2 { right: calc(clamp(20px, 4vw, 64px) + 1%); height: 26%; }
+.home-pack { align-self: flex-start; background: #2f7a6e; color: #fff; font-weight: 700; font-size: 1.05rem; padding: 6px 16px; border-radius: 999px; }
+.home-title { margin: 0; font-family: 'Jua', 'Pretendard', sans-serif; font-weight: 400; font-size: clamp(4rem, 9vw, 7.4rem); line-height: 1; color: #1f5a50; letter-spacing: -0.02em; text-shadow: 0 5px 0 #f3c969, 0 10px 18px rgba(80,50,10,.18); }
+.home-sub { margin: 0 0 6px; font-size: 1.25rem; font-weight: 700; color: #6b5636; }
+.home-a button b { font-family: 'Jua', 'Pretendard', sans-serif; font-weight: 400; display: block; line-height: 1.15; }
+.home-solo { min-height: 92px; border: 0; border-radius: 22px; background: linear-gradient(180deg, #ff8a4c, #f0642a); color: #fff; box-shadow: 0 8px 0 #b8461b, 0 14px 22px rgba(160,70,20,.3); }
+.home-solo b { font-size: 2.3rem; }
+.home-solo small { font-size: 1rem; opacity: .95; }
+.home-solo:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 3px 0 #b8461b; }
+.home-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 4px; }
+.home-room { min-height: 80px; border: 0; border-radius: 20px; background: #fffdf7; box-shadow: 0 6px 0 #d8c196, 0 10px 18px rgba(120,90,40,.16); }
+.home-room b { font-size: 1.75rem; }
+.home-room small { font-size: 0.9rem; color: #7a6a4e; opacity: 1; }
+.home-room:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #d8c196; }
+.home-left .wide { background: #fffdf7; border-color: #d8c196; box-shadow: 0 4px 0 #d8c196; }
+.home-foot { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.home-toggles { display: flex; gap: 6px; }
+.home-toggles button { min-height: 40px; padding: 6px 12px; font-size: 0.9rem; color: #5a4a30; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid #cdb68a; background: #fffdf7; color: #4a3d28; box-shadow: none; font-size: 0.95rem; }
+.chip.install { border-color: #2f7a6e; background: #2f7a6e; color: #fff; }
+.home-a .app-row { justify-content: flex-start; align-items: center; }
+.home-a .ver { font-size: 0.82rem; font-weight: 700; color: #6b5a3e; }
+.home-a .ios-hint { text-align: left; }
+@keyframes homeIn { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .home-board, .home-char { animation: none; } }
+@media (max-width: 899px) {
+  .home-a { grid-template-columns: 1fr; align-items: start; gap: 0; padding: 16px 18px 28px; }
+  .home-art { grid-area: 1 / 1; margin: -6px -18px 0; height: min(86vw, 44dvh); }
+  .home-board { max-height: 100%; }
+  .home-char { height: 34%; }
+  .home-char.c1 { left: 0; }
+  .home-char.c2 { right: 0; height: 30%; }
+  .home-left { grid-area: 2 / 1; margin-top: -4px; gap: 12px; }
+  .home-title { font-size: clamp(3.4rem, 17vw, 5rem); }
+  .home-sub { font-size: 1.05rem; }
+  .home-solo { min-height: 80px; }
+  .home-solo b { font-size: 2rem; }
+  .home-room b { font-size: 1.45rem; }
+}
+
 /* ===== 앱 설치·업데이트 ===== */
 .app-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .app-row button { min-height: 44px; }

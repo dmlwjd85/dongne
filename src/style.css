@@ -74,6 +74,7 @@ em { font-style: normal; font-size: 0.75em; background: #eef1f6; border-radius: 
 .banner .what { flex: 1; min-width: 160px; }
 .banner .trade { color: #c2410c; }
 .banner .pool { font-size: 0.85rem; color: var(--soft); }
+.banner .bonusnote { flex-basis: 100%; font-size: 0.82rem; color: #9a5b00; background: #fff4d6; border-radius: 10px; padding: 3px 10px; }
 .dice { display: inline-flex; gap: 4px; }
 .dice i { font-style: normal; width: 30px; height: 30px; border-radius: 8px; background: #fff; border: 2px solid var(--ink); display: grid; place-items: center; font-weight: 800; }
 .cd { font-variant-numeric: tabular-nums; background: #eef1f6; border-radius: 999px; padding: 2px 10px; font-weight: 800; }

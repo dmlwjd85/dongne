@@ -76,11 +76,13 @@ export function botAction(s: GameState, seat: number): Action {
       const cost = nextBuildCost(s, pend.tile);
       return { type: 'build', yes: cash - cost >= keep };
     }
+    case 'salaryBuild':
+      return { type: 'salaryBuild', yes: true };
     case 'tradeOffer': {
       const value = tileValue(s, pend.tile);
       const t = tileOf(s, pend.tile);
       const score = wantScore(s, seat, pend.tile);
-      // 같은 색을 채우거나 명소 6곳에 가까워질 때만
+      // 같은 색을 채우거나 명소 7곳에 가까워질 때만
       const useful = (t.kind === 'land' && score >= 2.5) || (t.kind === 'spot' && spotCount(s, seat) >= 3);
       const offer = Math.round((value * 1.2) / 10_000) * 10_000;
       if (useful && cash - offer >= keep) return { type: 'trade', price: Math.max(offer, value) };

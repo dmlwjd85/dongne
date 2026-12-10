@@ -1,6 +1,6 @@
 import { cheerFor } from '../cheers';
 import { charById } from '../characters';
-import { toll, won } from '../engine/engine';
+import { baseToll, groupTollRate, toll, won } from '../engine/engine';
 import * as R from '../engine/rules';
 import type { GameEvent, GameState, Level } from '../engine/types';
 import type { RegionPack } from '../packs/types';
@@ -242,10 +242,10 @@ export function cardInfo(pack: RegionPack, s: GameState, tile: number): CardInfo
   if (price !== null) {
     if (own) {
       tollNow = toll(s, tile);
-      tollNote = s.festival === tile ? '축제 중이라 2배' : t.kind === 'spot' ? '내 명소 수 × 5만 원' : '';
+      tollNote = s.festival === tile ? '축제 중이라 2배' : t.kind === 'spot' ? '내 명소 수 × 5만 원' : groupTollRate(s, tile) !== 1 ? `도심 ${groupTollRate(s, tile)}배` : '';
     } else {
-      tollNow = t.kind === 'spot' ? R.SPOT_TOLL : Math.round(price * R.TOLL_RATE[0]);
-      tollNote = t.kind === 'spot' ? '산 사람의 명소 수 × 5만 원' : '땅만 샀을 때';
+      tollNow = baseToll(s, tile);
+      tollNote = t.kind === 'spot' ? '산 사람의 명소 수 × 5만 원' : groupTollRate(s, tile) !== 1 ? `땅만 샀을 때 · 도심 ${groupTollRate(s, tile)}배` : '땅만 샀을 때';
     }
   }
   let owner: CardInfo['owner'] = null;

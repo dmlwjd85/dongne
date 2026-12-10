@@ -29,11 +29,13 @@ const quadPts = (i, grow = 0) => {
 // 4분면: 0 뒤왼쪽 · 1 뒤오른쪽 · 2 앞왼쪽 · 3 앞오른쪽 (자리마다 자기 분면이 정해져 있어 서로 겹치지 않는다)
 // 건물이 선 칸에서는 그 칸 그림의 건물 모양을 피해 미리 계산한 자리(ART slots)에 선다.
 const QS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+// 산 칸은 버튼처럼 이만큼 튀어나와 있다 (말도 그 위에 선다)
+const POP = 11;
 const quadPos = (i, q, built = false) => {
   const t = TILES[i], [sx, sy] = QS[q];
   const a = window.ART.tiles[String(i)];
   const [ka, kb] = built && a && a.slots ? a.slots[q] : [0.3, 0.27];
-  return [t.c[0] + sx * ka * t.u[0] + sy * kb * t.v[0], t.c[1] + sx * ka * t.u[1] + sy * kb * t.v[1]];
+  return [t.c[0] + sx * ka * t.u[0] + sy * kb * t.v[0], t.c[1] + sx * ka * t.u[1] + sy * kb * t.v[1] - (built ? POP : 0)];
 };
 const HOME = [2, 3, 0, 1]; // 자리마다 늘 쓰는 분면
 
@@ -41,6 +43,17 @@ const HOME = [2, 3, 0, 1]; // 자리마다 늘 쓰는 분면
 const CHARS = ['sejong', 'sunsin', 'yeongsil', 'heojun'];
 const NAMES = ['하준', '서윤', '도윤', '지아'];
 const colorOf = (seat) => seatColor(CHARS[seat], seat);
+
+// ---------------------------------------------------------------- 게임 설정 (홈 화면에서 고른다)
+// seats: 자리 4개 각각 'human'(이 기기 사람) · 'ai' · 'off'(빈자리). 첫 자리는 늘 사람 또는 AI
+const cfg = { seats: ['human', 'ai', 'ai', 'ai'], names: ['하준', '서윤', '도윤', '지아'], turnLimit: 20, aiLevel: 2 };
+const humans = new Set(); // 이 기기에서 버튼을 누를 자리
+let room = null; // 온라인 방(src/sync/room.ts). 있으면 판은 방에서 받는다
+let roomQueue = [];
+let roomWake = null;
+let roomUnwatch = null;
+const NP = () => (S ? S.players.length : 4);
+const isMine = (k) => humans.has(k);
 
 // ---------------------------------------------------------------- 상태
 const qs = new URLSearchParams(location.search);
@@ -105,7 +118,7 @@ window.addEventListener('resize', () => camApply(0));
 // 판 그림과 같은 구도로 그린 단계 그림(ART.stages)이 있으면 단계마다 그 그림으로 바뀐다.
 const ART = window.ART;
 const artOf = (i) => ART.tiles[String(i)] || null;
-/** 칸 그림 단계: 동네 0 땅·1 주택·2 아파트·3 호텔·4 랜드마크, 명소는 주인이 가진 명소 수(1~3) */
+/** 칸 그림 단계: 동네 0 땅·1 한옥(조선시대)·2 아파트(근대)·3 신도시(현대), 명소는 주인이 가진 명소 수(1~3) */
 function look(s, i) {
   const o = s.owners[i];
   if (!o) return null;
@@ -114,7 +127,7 @@ function look(s, i) {
     const st = Math.min(3, E.spotCount(s, o.owner));
     return { owner: o.owner, rank: st - 1, lm: false, stage: `spot${st}`, pips: st, key: `s${st}-${o.owner}` };
   }
-  return { owner: o.owner, rank: o.level, lm: o.level === 4, stage: `lv${Math.min(4, o.level)}`, pips: o.level, key: `t${o.level}-${o.owner}` };
+  return { owner: o.owner, rank: o.level, lm: o.level === R.TOP_LEVEL, stage: `lv${Math.min(R.TOP_LEVEL, o.level)}`, pips: o.level, key: `t${o.level}-${o.owner}` };
 }
 /** 단계 그림: 같은 구도 단계 그림이 있으면 그 그림과 자리(box), 없으면 그 칸의 원래 그림 */
 function stageOf(i, lk) {
@@ -138,7 +151,7 @@ function pieceHtml(i, lk) {
 }
 function flagHtml(i, owner) {
   const t = TILES[i], [x, y] = t.q[1];
-  return `<div class="flag" style="left:${(x - 10).toFixed(1)}px;top:${(y + 6).toFixed(1)}px;--c:${colorOf(owner)};z-index:${Math.round(frontY(i)) + 3}"><i></i><b></b></div>`;
+  return `<div class="flag" style="left:${(x - 10).toFixed(1)}px;top:${(y + 6 - POP).toFixed(1)}px;--c:${colorOf(owner)};z-index:${Math.round(frontY(i)) + 3}"><i></i><b></b></div>`;
 }
 const ents = $('ents');
 /** 화면의 건물을 판 상태에 맞춘다. how: 칸별 연출 이름 */
@@ -189,6 +202,16 @@ function animatePiece(i, el, kind, old, lk) {
   const dur = D(kind === 'rise' ? 950 : 750);
   const done = [];
   if (old) done.push(old.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), delay: D(180), fill: 'forwards' }).finished.then(() => { old.el.remove(); old.flag.remove(); }));
+  if (kind === 'rise' || kind === 'up') {
+    // 눌려 있던 버튼이 톡 튀어나온다
+    el.animate([
+      { transform: 'translateY(0)', filter: 'drop-shadow(0 0 0 rgb(0 0 0 / 0))' },
+      { transform: `translateY(${-POP * 2.2}px)`, filter: 'drop-shadow(0 22px 10px rgb(0 0 0 / .5))', offset: 0.45 },
+      { transform: `translateY(${-POP * 0.7}px)`, offset: 0.7 },
+      { transform: `translateY(${-POP * 1.15}px)`, offset: 0.85 },
+      { transform: `translateY(${-POP}px)` },
+    ], { duration: D(kind === 'rise' ? 700 : 520), easing: 'cubic-bezier(.3,.7,.3,1)' });
+  }
   if (kind === 'rise') {
     const c = cleanUnder(i, el);
     c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D(140), fill: 'backwards' });
@@ -242,8 +265,14 @@ function dust(i, n, dur) {
   });
   setTimeout(() => d.remove(), dur + 60);
 }
+const CORNER_TILES = new Set([0, 8, 16, 24]);
 function drawMarks(s, pulse = null) {
-  let h = '';
+  // 안 산 칸은 눌려 들어간 버튼처럼: 어둡게 + 안쪽 그림자 테두리
+  let h = '<defs><filter id="pressIn" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter></defs>';
+  for (let i = 0; i < N; i += 1) {
+    if (CORNER_TILES.has(i) || s.owners[i]) continue;
+    h += `<clipPath id="pc${i}"><polygon points="${quadPts(i, -2)}"/></clipPath><g class="press" clip-path="url(#pc${i})"><polygon class="pfill" points="${quadPts(i, -2)}"/><polygon class="prim" points="${quadPts(i, 2)}" filter="url(#pressIn)"/></g>`;
+  }
   for (let i = 0; i < N; i += 1) {
     const o = s.owners[i];
     if (!o) continue;
@@ -260,7 +289,7 @@ const pawnEls = [];
 function makePawns() {
   ents.querySelectorAll('.pawn').forEach((e) => e.remove());
   pawnEls.length = 0;
-  for (let k = 0; k < 4; k += 1) {
+  for (let k = 0; k < NP(); k += 1) {
     const el = document.createElement('div');
     el.className = 'pawn';
     el.dataset.seat = String(k);
@@ -288,7 +317,7 @@ function slotsFor(s, tile, seats) {
 }
 function layoutPawns(s, animate = true) {
   const by = new Map();
-  for (let k = 0; k < 4; k += 1) {
+  for (let k = 0; k < NP(); k += 1) {
     if (view.moving.has(k)) continue;
     const t = view.pos[k];
     if (!by.has(t)) by.set(t, []);
@@ -306,7 +335,7 @@ function layoutPawns(s, animate = true) {
       setPawn(k, x, y);
     }
   }
-  for (let k = 0; k < 4; k += 1) {
+  for (let k = 0; k < NP(); k += 1) {
     pawnEls[k].classList.toggle('out', !!s && !s.players[k].alive);
     pawnEls[k].classList.toggle('turn', !!s && s.turn === k && !s.winner);
   }
@@ -675,7 +704,7 @@ function playersHtml(s) {
     const st = !p.alive ? '파산' : p.island ? `무인도 ${p.island}` : `${pack.tiles[p.pos].name}`;
     return `<div class="pc${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}">
       <div class="ph"><img src="img/${CHARS[k]}-front.webp" alt=""></div>
-      <div class="tx"><b>${esc(p.name)}${mode === 'direct' && k === 0 ? ' (나)' : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · 땅 ${n}곳 · ${esc(st)}</small><span class="cash">${won(p.cash)}</span></div></div>`;
+      <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ' <i class="ai">AI</i>' : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · 땅 ${n}곳 · ${esc(st)}</small><span class="cash">${won(p.cash)}</span></div></div>`;
   }).join('');
 }
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -687,7 +716,7 @@ function turnHtml(s, rolling = null) {
   const d = rolling ?? lastDice;
   const dice = d ? d.map((v) => dieHtml(v, !!rolling)).join('') : dieHtml(0) + dieHtml(0);
   const sum = d && !rolling ? `${d.reduce((a, b) => a + b, 0)}칸` : '';
-  return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit}턴 · 이번 차례</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}</div><div class="dice">${dice}</div><b>${sum}</b>`;
+  return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit ? `${s.turnLimit}턴` : "끝까지"} · 이번 차례</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}</div><div class="dice">${dice}</div><b>${sum}</b>`;
 }
 function renderSide(s) {
   $('players').innerHTML = playersHtml(s);
@@ -829,7 +858,7 @@ async function playEvents(prev, next, myGen) {
     renderSide(next);
     const said = talk(arriveLine(plan.tile));
     if (!FX.holdsFor(next, plan.tile)) {
-      await holdWith(D(FX.arriveMs(!(mode === 'direct' && plan.seat === 0))), said);
+      await holdWith(D(FX.arriveMs(!isMine(plan.seat))), said);
       hideDock(); pulseTile = null; drawMarks(next);
       await zoomOut();
     }
@@ -870,11 +899,11 @@ function humanButtons(s) {
   const t = pend.tile !== undefined ? pack.tiles[pend.tile] : null;
   const B = (label, act, cls = '', dis = false) => `<button class="${cls}" data-a='${JSON.stringify(act)}' ${dis ? 'disabled' : ''}>${label}</button>`;
   switch (pend.kind) {
-    case 'roll': return `<p>내 차례예요.</p><div class="btns">${B(`주사위 굴리기${p.oneDie ? ' (1개)' : ''}`, { type: 'roll' }, 'primary')}</div>`;
+    case 'roll': return `<p>${humans.size > 1 ? '주사위를 굴려요.' : '내 차례예요.'}</p><div class="btns">${B(`주사위 굴리기${p.oneDie ? ' (1개)' : ''}`, { type: 'roll' }, 'primary')}</div>`;
     case 'island': return `<p>무인도에 갇혔어요. 더블이 나오면 바로 나가요.</p><div class="btns">${p.ticket ? B('탈출권 쓰기', { type: 'ticket' }) : ''}${B(`뱃삯 ${won(R.ISLAND_FARE)} 내기`, { type: 'payIsland' }, '', p.cash < R.ISLAND_FARE)}${B('굴리기', { type: 'roll' }, 'primary')}</div>`;
     case 'buy': {
       const price = t.price ?? 0;
-      return `<p><b>${esc(t.name)}</b>을(를) 살까요? <small>통행료 ${won(E.baseToll(s, pend.tile))}부터</small></p><div class="btns">${B(`${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}`, { type: 'buy', option: 'land' }, 'primary', p.cash < price)}${t.kind === 'land' ? B(`땅+주택 ${won(E.houseCost(s, pend.tile))}`, { type: 'buy', option: 'house' }, '', p.cash < E.houseCost(s, pend.tile)) : ''}${B('안 사기', { type: 'buy', option: 'skip' }, 'ghost')}</div>`;
+      return `<p><b>${esc(t.name)}</b>을(를) 살까요? <small>통행료 ${won(E.baseToll(s, pend.tile))}부터</small></p><div class="btns">${B(`${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}`, { type: 'buy', option: 'land' }, 'primary', p.cash < price)}${t.kind === 'land' ? B(`땅+한옥 ${won(E.houseCost(s, pend.tile))}`, { type: 'buy', option: 'house' }, '', p.cash < E.houseCost(s, pend.tile)) : ''}${B('안 사기', { type: 'buy', option: 'skip' }, 'ghost')}</div>`;
     }
     case 'build': {
       const o = s.owners[pend.tile], next = o.level + 1;
@@ -900,7 +929,8 @@ function humanButtons(s) {
 }
 function askHuman() {
   return new Promise((res) => {
-    $('act').innerHTML = humanButtons(S);
+    const who = humans.size > 1 ? `<p class="whose" style="--c:${colorOf(S.pending.actor)}"><b>${esc(S.players[S.pending.actor].name)}</b>님 차례예요</p>` : '';
+    $('act').innerHTML = who + humanButtons(S);
     humanResolve = res;
   });
 }
@@ -929,14 +959,14 @@ async function loop() {
     while (my === gen && S && !S.winner && S.pending) {
       const actor = S.pending.actor;
       let action;
-      if (mode === 'direct' && actor === 0) {
+      if (isMine(actor)) {
         action = await askHuman();
         if (my !== gen) break;
       } else {
         $('act').innerHTML = `<p class="muted">${esc(S.players[actor].name)}님(AI)이 생각 중…</p>`;
         await sleep(D(S.pending.kind === 'roll' ? 350 : 500));
         if (my !== gen) break;
-        action = botAction(S, actor);
+        action = botAction(S, actor, cfg.aiLevel);
       }
       const ok = await apply(actor, action, my);
       if (!ok) break;
@@ -949,11 +979,12 @@ async function loop() {
   }
 }
 function showWin(s) {
-  const reason = { bankrupt: '다른 사람이 모두 파산', monopoly: '같은 색 땅 3묶음', spots: `명소 ${R.WIN_SPOTS}곳`, turns: '정해진 턴이 끝나 재산이 가장 많음' }[s.winner.reason];
+  const reason = { bankrupt: '다른 사람이 모두 파산', monopoly: '같은 색 땅 3묶음 독점 + 현대 신도시', spots: `명소 ${R.WIN_SPOTS}곳`, turns: '정해진 턴이 끝나 재산이 가장 많음' }[s.winner.reason];
   const names = s.winner.seats.map((k) => s.players[k].name).join(', ');
   $('win').innerHTML = `<div class="box"><small>대 국 종 료</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p><button class="primary" id="again">새 게임</button></div>`;
   $('win').hidden = false;
-  $('again').onclick = () => { $('win').hidden = true; newGame(); };
+  if (room) { $('again').textContent = '처음 화면'; $('again').onclick = () => { $('win').hidden = true; $('homeBtn').click(); }; }
+  else $('again').onclick = () => { $('win').hidden = true; newGame(); };
   $('act').innerHTML = '<p class="muted">판이 끝났어요.</p>';
   window.__dn.finished = true;
 }
@@ -963,13 +994,86 @@ function reset(seed) {
   $('win').hidden = true;
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
   camZ = null; camApply(0); pulseTile = null; lastDice = null;
-  const seats = NAMES.map((name, k) => ({ id: `p${k}`, name, bot: !(mode === 'direct' && k === 0), char: CHARS[k] }));
-  S = E.createGame(seats, { seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: 20 });
-  view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = [null, null, null, null];
+  // 자동 진행 구경은 AI 넷, 직접 하기는 홈 화면 설정대로 (빈자리는 빼고 앞으로 당긴다)
+  const kinds = mode === 'direct' ? cfg.seats.filter((k) => k !== 'off') : ['ai', 'ai', 'ai', 'ai'];
+  if (kinds.length < 2) kinds.push('ai');
+  humans.clear();
+  const seats = kinds.map((kind, k) => {
+    if (kind === 'human') humans.add(k);
+    return { id: `p${k}`, name: kind === 'human' ? (cfg.names[k] || NAMES[k]) : NAMES[k], bot: kind !== 'human', char: CHARS[k], ...(kind !== 'human' ? { botLevel: cfg.aiLevel } : {}) };
+  });
+  S = E.createGame(seats, { seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: mode === 'direct' ? cfg.turnLimit : 20 });
+  view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S);
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.actions = 0;
 }
-function newGame(seed) { reset(seed); loop(); }
+function newGame(seed) { leaveRoom(); reset(seed); loop(); }
+
+// ---------------------------------------------------------------- 온라인 방: 판은 방장 기기의 심판이 굴리고, 이 화면은 받은 판을 차례로 연출한다
+function leaveRoom() {
+  if (roomUnwatch) roomUnwatch();
+  roomUnwatch = null;
+  if (room) { try { room.leave(); } catch (e) { errors.push(String(e)); } }
+  room = null; roomQueue = []; roomWake = null;
+}
+function wakeRoom() { if (roomWake) { const w = roomWake; roomWake = null; w(); } }
+function startRoom(r) {
+  if (roomUnwatch) roomUnwatch();
+  gen += 1; running = false; humanResolve = null;
+  const my = gen;
+  room = r; roomQueue = [];
+  $('win').hidden = true;
+  ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
+  camZ = null; camApply(0); pulseTile = null; lastDice = null;
+  S = r.state();
+  humans.clear();
+  const me = r.mySeat();
+  if (me !== null && me !== undefined) humans.add(me);
+  view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
+  makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S); void syncPieces(S);
+  window.__dn.state = () => S; window.__dn.finished = false;
+  roomUnwatch = r.watch(() => {
+    const st = r.state();
+    if (!st) return;
+    const last = roomQueue.length ? roomQueue[roomQueue.length - 1] : S;
+    if (st.seq <= last.seq) return;
+    roomQueue.push(st);
+    if (humanResolve) { const res = humanResolve; humanResolve = null; res(null); } // 시간이 다 돼 자동으로 넘어간 경우
+    wakeRoom();
+  });
+  void roomLoop(my);
+}
+async function roomLoop(my) {
+  while (my === gen && room) {
+    if (roomQueue.length) {
+      const next = roomQueue.shift();
+      const prev = S; S = next;
+      const keep = speed;
+      if (roomQueue.length > 1) speed = 4; // 판이 밀리면 연출을 빨리 넘긴다
+      await playEvents(prev, next, my);
+      speed = keep;
+      if (my !== gen) return;
+      // 건너뛴 판이 있어도 말 자리·소유를 받은 판과 맞춘다
+      view.pos = S.players.map((p) => p.pos); layoutPawns(S, true); drawMarks(S, pulseTile); renderSide(S); syncAmbient(S); void syncPieces(S);
+      continue;
+    }
+    if (S.winner) { showWin(S); return; }
+    if (S.pending && isMine(S.pending.actor)) {
+      const a = await askHuman();
+      if (my !== gen) return;
+      if (a) {
+        const err = room.send(a);
+        if (err) { errors.push(err); continue; }
+        $('act').innerHTML = '<p class="muted">…</p>';
+      }
+      if (!roomQueue.length) await new Promise((res) => { roomWake = res; });
+      continue;
+    }
+    const who = S.pending ? S.players[S.pending.actor] : null;
+    $('act').innerHTML = who ? `<p class="muted">${esc(who.name)}님 차례예요…</p>` : '';
+    await new Promise((res) => { roomWake = res; });
+  }
+}
 
 // ---------------------------------------------------------------- 장면 바로 보기 (발표용 지름길: 기다리는 바퀴만 건너뛰고 사고·짓는 건 규칙 엔진으로)
 async function runScene(name) {
@@ -990,8 +1094,8 @@ async function runScene(name) {
     caption('<em>②</em> 땅을 사면 그 그림이 칸 앞쪽 바닥선을 축으로 일어서요');
     await rollTo(0, 8, [1, 2]); if (my !== gen) return;
     await go(0, { kind: 'buy', tile: 11 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
-    const steps = ['<em>③</em> 투자 1단계: 주택', '<em>④</em> 투자 2단계: 아파트', '<em>⑤</em> 투자 3단계: 5성급 호텔', '<em>⑥</em> 마지막 단계: 랜드마크'];
-    for (let k = 0; k < 4; k += 1) {
+    const steps = ['<em>③</em> 조선시대: 한옥', '<em>④</em> 근대: 아파트', '<em>⑤</em> 현대: 신도시'];
+    for (let k = 0; k < 3; k += 1) {
       caption(steps[k]); await pause(500);
       S.players[0].laps = Math.max(1, S.players[0].laps);
       await go(0, { kind: 'build', tile: 11 }, { type: 'build', yes: true }); if (my !== gen) return;
@@ -1022,7 +1126,7 @@ async function runScene(name) {
     if (name === 'ring9') await rollTo(0, 5, [2, 2]); else await rollTo(0, 13, [2, 2]);
     if (my !== gen) return;
   } else if (name === 'four') {
-    // 고대면에 주택을 미리 지어 두고 네 명이 차례로 들어온다
+    // 고대면에 한옥을 미리 지어 두고 네 명이 차례로 들어온다
     S.owners[11] = { owner: 0, level: 1 };
     await syncPieces(S, { 11: 'rise' });
     caption('<em>①</em> 네 명이 한 칸에 서도 칸을 4분면으로 나눠 겹치지 않아요');
@@ -1068,10 +1172,15 @@ $('scene').addEventListener('change', (e) => {
 
 window.__dn = { rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
   // 홈 화면에서 고른 방식으로 새 판 시작 / 홈으로 돌아갈 때 지금 판 멈추기
-  start: (m) => { mode = m === 'direct' ? 'direct' : 'auto'; segOn($('modeSeg'), 'mode', mode); audio.setTrack('main'); newGame(); },
-  stop: () => { gen += 1; running = false; humanResolve = null; hideDock(); audio.stopVoice(); }, setSpeed: (v) => { speed = v; }, zoomTo, zoomOut, view, TILES,
+  // conf: { seats, names, turnLimit, aiLevel, speed } (홈 화면 설정)
+  start: (m, conf) => {
+    if (conf) { Object.assign(cfg, conf); if (conf.speed) { speed = conf.speed; segOn($('speedSeg'), 'speed', speed); } }
+    mode = m === 'direct' ? 'direct' : 'auto'; segOn($('modeSeg'), 'mode', mode); audio.setTrack('main'); newGame();
+  },
+  startRoom: (r, conf) => { if (conf && conf.speed) { speed = conf.speed; segOn($('speedSeg'), 'speed', speed); } mode = 'direct'; audio.setTrack('main'); startRoom(r); },
+  stop: () => { gen += 1; running = false; humanResolve = null; hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed: (v) => { speed = v; }, zoomTo, zoomOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
-  ownAll: async (lvl = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if (t.kind === 'land' || t.kind === 'spot') S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); syncAmbient(S); } };
+  ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); syncAmbient(S); } };
 makeCorners();
 { // 판 바탕 그림이 다 받아진 뒤에 판을 보인다 (작은 조각 그림만 먼저 떠 보이지 않게)
   const bimg = document.querySelector('#world>img.base');

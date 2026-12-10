@@ -35,18 +35,32 @@ function nextBuildCost(s: GameState, i: number): number {
   return buildCost(s, i, (o.level + 1) as Level);
 }
 
-export function botAction(s: GameState, seat: number): Action {
+/** AI 수준: 1 쉬움(가끔 망설이고 흥정을 안 함) · 2 보통 · 3 어려움(비상금을 덜 남기고 독점·신도시를 노림) */
+export type BotLevel = 1 | 2 | 3;
+
+export function botAction(s: GameState, seat: number, level: BotLevel = 2): Action {
+  const a = baseAction(s, seat, level);
+  if (level !== 1) return a;
+  // 쉬움: 사고 짓는 걸 가끔 망설이고, 먼저 흥정을 걸지 않는다
+  if (a.type === 'buy' && a.option !== 'skip' && Math.random() < 0.3) return { type: 'buy', option: 'skip' };
+  if (a.type === 'buy' && a.option === 'house' && Math.random() < 0.5) return { type: 'buy', option: 'land' };
+  if (a.type === 'build' && a.yes && Math.random() < 0.4) return { type: 'build', yes: false };
+  if (a.type === 'trade') return { type: 'noTrade' };
+  return a;
+}
+
+function baseAction(s: GameState, seat: number, level: BotLevel): Action {
   const pend = s.pending;
   if (!pend) return { type: 'roll' };
   const me = s.players[seat];
   const cash = me.cash;
-  const keep = reserve(s, seat);
+  const keep = reserve(s, seat) * (level === 3 ? 0.7 : 1);
   switch (pend.kind) {
     case 'roll':
       return { type: 'roll', gauge: Math.random() };
     case 'island':
       if (me.ticket) return { type: 'ticket' };
-      if (cash - R.ISLAND_FARE >= keep * 1.5 && s.round <= s.turnLimit - 2) return { type: 'payIsland' };
+      if (cash - R.ISLAND_FARE >= keep * 1.5 && (s.turnLimit === 0 || s.round <= s.turnLimit - 2)) return { type: 'payIsland' };
       return { type: 'roll', gauge: 0.9 };
     case 'travel': {
       if (cash < R.TRAVEL_FEE + keep) return { type: 'roll', gauge: Math.random() };
@@ -74,7 +88,10 @@ export function botAction(s: GameState, seat: number): Action {
     }
     case 'build': {
       const cost = nextBuildCost(s, pend.tile);
-      return { type: 'build', yes: cash - cost >= keep };
+      // 어려움: 독점한 색의 땅이면 비상금을 더 줄여서라도 신도시까지 올린다
+      const t = tileOf(s, pend.tile);
+      const mono = level === 3 && t.kind === 'land' && t.group !== undefined && hasGroup(s, seat, t.group);
+      return { type: 'build', yes: cash - cost >= keep * (mono ? 0.5 : 1) };
     }
     case 'salaryBuild':
       return { type: 'salaryBuild', yes: true };
@@ -82,8 +99,8 @@ export function botAction(s: GameState, seat: number): Action {
       const value = tileValue(s, pend.tile);
       const t = tileOf(s, pend.tile);
       const score = wantScore(s, seat, pend.tile);
-      // 같은 색을 채우거나 명소 7곳에 가까워질 때만
-      const useful = (t.kind === 'land' && score >= 2.5) || (t.kind === 'spot' && spotCount(s, seat) >= 3);
+      // 같은 색을 채우거나 명소 8곳에 가까워질 때만 (어려움은 더 적극적으로)
+      const useful = (t.kind === 'land' && score >= (level === 3 ? 2 : 2.5)) || (t.kind === 'spot' && spotCount(s, seat) >= (level === 3 ? 2 : 3));
       const offer = Math.round((value * 1.2) / 10_000) * 10_000;
       if (useful && cash - offer >= keep) return { type: 'trade', price: Math.max(offer, value) };
       return { type: 'noTrade' };

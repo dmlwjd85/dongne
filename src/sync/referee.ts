@@ -7,6 +7,8 @@ export interface RefereeOptions {
   botDelay: number;
   /** 사람 차례 시간 제한을 쓸지 */
   timers: boolean;
+  /** 사람 차례 시간 제한을 이만큼 늘린다 (살아 있는 판은 연출이 길어서) */
+  extraMs?: number;
 }
 
 /**
@@ -70,12 +72,12 @@ export class Referee {
       const extra = this.state.events.some((e) => e.type === 'dice' || e.type === 'chance' || e.type === 'move') ? 1.4 : 1;
       this.timer = setTimeout(() => {
         if (this.state.seq !== seq) return;
-        this.apply(seat, botAction(this.state, seat));
+        this.apply(seat, botAction(this.state, seat, p.botLevel ?? 2));
       }, this.opts.botDelay * extra);
       return;
     }
     if (!this.opts.timers) return;
-    const ms = timeLimit(pend);
+    const ms = timeLimit(pend) + (this.opts.extraMs ?? 0);
     this.deadline = Date.now() + ms;
     this.timer = setTimeout(() => {
       if (this.state.seq !== seq) return;

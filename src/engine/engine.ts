@@ -47,7 +47,7 @@ export function buildCost(state: GameState, i: number, level: Level): number {
   return roundMan((t.price ?? 0) * R.BUILD_RATE[level]);
 }
 
-/** 땅+주택을 한 번에 사는 값 */
+/** 땅+한옥을 한 번에 사는 값 */
 export function houseCost(state: GameState, i: number): number {
   return buildCost(state, i, 0) + buildCost(state, i, 1);
 }
@@ -73,6 +73,12 @@ export function hasGroup(state: GameState, seat: number, group: number): boolean
 
 export function groupCount(state: GameState, seat: number): number {
   return packOf(state).groups.filter((_, g) => hasGroup(state, seat, g)).length;
+}
+
+/** 독점한 색 묶음 안의 신도시 수 */
+export function topInGroups(state: GameState, seat: number): number {
+  const tiles = packOf(state).tiles;
+  return tiles.filter((t, i) => t.kind === 'land' && t.group !== undefined && hasGroup(state, seat, t.group) && state.owners[i]?.level === R.TOP_LEVEL).length;
 }
 
 /** 색 묶음 통행료 배수 (당진1·2동 2.5배 같은 지역팩 값). 없으면 1 */
@@ -118,7 +124,8 @@ export function assets(state: GameState, seat: number): number {
   return state.players[seat].cash + ownedBy(state, seat).reduce((s, i) => s + tileValue(state, i), 0);
 }
 
-export function canLandmark(state: GameState, seat: number): boolean {
+/** 신도시(마지막 단계)는 출발칸을 한 번 지난 뒤부터 */
+export function canTop(state: GameState, seat: number): boolean {
   return state.players[seat].laps >= 1;
 }
 
@@ -138,12 +145,13 @@ export function createGame(seats: Seat[], opts: CreateOptions): GameState {
   if (seats.length < R.MIN_PLAYERS || seats.length > R.MAX_PLAYERS) throw new Error('1~4명만 할 수 있어요.');
   const pack = getPack(opts.pack ?? 'dangjin');
   const rng = new Rng(opts.seed >>> 0);
-  const limit = (R.TURN_LIMITS as readonly number[]).includes(opts.turnLimit ?? 0) ? (opts.turnLimit as number) : 20;
+  const limit = opts.turnLimit !== undefined && (R.TURN_LIMITS as readonly number[]).includes(opts.turnLimit) ? opts.turnLimit : 20;
   const players: Player[] = seats.map((s, i) => ({
     id: s.id,
     name: s.name,
     bot: s.bot,
     ...(s.char ? { char: s.char } : {}),
+    ...(s.bot && s.botLevel ? { botLevel: s.botLevel } : {}),
     cash: R.START_CASH + R.SEAT_BONUS * i,
     pos: 0,
     alive: true,
@@ -250,7 +258,7 @@ function nextTurn(s: GameState, ctx: Ctx) {
   }
   if (next <= cur) s.round += 1;
   s.turn = next;
-  if (s.round > s.turnLimit) {
+  if (s.turnLimit > 0 && s.round > s.turnLimit) {
     finishByAssets(s, ctx);
     return;
   }
@@ -392,10 +400,10 @@ function land(s: GameState, ctx: Ctx, seat: number) {
         return endMove(s, ctx);
       }
       if (own.owner === seat) {
-        if (t.kind === 'land' && own.level < 4) {
+        if (t.kind === 'land' && own.level < R.TOP_LEVEL) {
           const next = (own.level + 1) as Level;
-          if (next === 4 && !canLandmark(s, seat)) {
-            ctx.log('첫 바퀴에는 랜드마크를 지을 수 없어요.');
+          if (next === R.TOP_LEVEL && !canTop(s, seat)) {
+            ctx.log('첫 바퀴에는 신도시를 지을 수 없어요.');
             return endMove(s, ctx);
           }
           if (p.cash >= buildCost(s, i, next)) return setPending(s, { kind: 'build', actor: seat, tile: i });
@@ -482,7 +490,7 @@ function afterPay(s: GameState, ctx: Ctx, after: After) {
     const i = after.tile;
     const own = s.owners[i];
     const p = s.players[seat];
-    if (!s.traded && own && own.owner !== seat && own.level < 4 && s.players[own.owner].alive && p.cash >= tileValue(s, i)) {
+    if (!s.traded && own && own.owner !== seat && own.level < R.TOP_LEVEL && s.players[own.owner].alive && p.cash >= tileValue(s, i)) {
       return setPending(s, { kind: 'tradeOffer', actor: seat, tile: i });
     }
   }
@@ -583,7 +591,7 @@ function applyChance(s: GameState, ctx: Ctx, seat: number, card: number) {
     case 11: {
       const mine = ownedBy(s, seat).filter((i) => {
         const o = s.owners[i] as Owned;
-        return o.level >= 1 && o.level <= 3;
+        return o.level >= 1 && o.level < R.TOP_LEVEL; // 신도시는 안전
       });
       if (mine.length > 0) {
         mine.sort((a, b) => buildCost(s, b, (s.owners[b] as Owned).level) - buildCost(s, a, (s.owners[a] as Owned).level));
@@ -621,7 +629,7 @@ function finish(s: GameState, ctx: Ctx, seats: number[], reason: WinReason) {
   s.pending = null;
   ctx.ev({ type: 'win', seats, reason });
   const names = seats.map((i) => name(s, i)).join(', ');
-  const why = { bankrupt: '나머지 모두 파산', monopoly: '같은 색 땅 3묶음 독점', spots: '명소 7곳 보유', turns: '총재산 1등' }[reason];
+  const why = { bankrupt: '나머지 모두 파산', monopoly: '같은 색 땅 3묶음 독점(신도시 포함)', spots: '명소 8곳 보유', turns: '총재산 1등' }[reason];
   ctx.log(`${names}님 승리! (${why})`);
 }
 
@@ -637,7 +645,7 @@ function checkWin(s: GameState, ctx: Ctx): boolean {
     return true;
   }
   for (const i of live) {
-    if (groupCount(s, i) >= R.WIN_GROUPS) {
+    if (groupCount(s, i) >= R.WIN_GROUPS && topInGroups(s, i) >= R.WIN_GROUPS_NEED_TOP) {
       finish(s, ctx, [i], 'monopoly');
       return true;
     }
@@ -650,7 +658,7 @@ function checkWin(s: GameState, ctx: Ctx): boolean {
 }
 
 function finishByAssets(s: GameState, ctx: Ctx) {
-  s.round = s.turnLimit;
+  if (s.turnLimit > 0) s.round = s.turnLimit;
   const live = alive(s);
   let best: number[] = [];
   let top = -1;
@@ -811,7 +819,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       p.cash -= cost;
       s.owners[pend.tile] = { owner: seat, level };
       ctx.ev({ type: 'buy', seat, tile: pend.tile, level });
-      ctx.log(`${p.name}님이 ${t.name}${level ? '에 땅과 주택을' : '을(를)'} 샀어요. (${won(cost)})`);
+      ctx.log(`${p.name}님이 ${t.name}${level ? '에 땅과 한옥을' : '을(를)'} 샀어요. (${won(cost)})`);
       endMove(s, ctx);
       return null;
     }

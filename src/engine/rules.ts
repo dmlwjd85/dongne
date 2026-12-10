@@ -7,19 +7,24 @@ export const ISLAND_TURNS = 3;
 export const TRAVEL_FEE = 5 * MAN;
 export const SPOT_TOLL = 5 * MAN;
 export const TAX_RATE = 0.1;
-export const TURN_LIMITS = [15, 20, 30] as const;
+/** 턴 수: 15·20·30턴, 0은 '끝까지'(한 명만 남거나 바로 승리할 때까지) */
+export const TURN_LIMITS = [15, 20, 30, 0] as const;
 export const MIN_PLAYERS = 1;
 export const MAX_PLAYERS = 4;
 
-/** 단계별 짓는 값 배수 (땅만·주택·아파트·호텔·랜드마크) */
-export const BUILD_RATE = [1, 0.5, 1, 1.5, 2] as const;
+/** 개발 3단계: 조선시대 한옥 → 근대 아파트 → 현대 신도시 */
+export const TOP_LEVEL = 3;
+/** 단계별 짓는 값 배수 (땅만·한옥·아파트·신도시) */
+export const BUILD_RATE = [1, 0.5, 1, 2] as const;
 /** 단계별 통행료 배수 */
-export const TOLL_RATE = [0.2, 0.6, 1.5, 3, 5] as const;
-export const LEVEL_NAMES = ['땅', '주택', '아파트', '호텔', '랜드마크'] as const;
+export const TOLL_RATE = [0.2, 0.6, 1.5, 4] as const;
+export const LEVEL_NAMES = ['땅', '한옥', '아파트', '신도시'] as const;
+export const ERA_NAMES = ['', '조선시대', '근대', '현대'] as const;
 
-/** 바로 승리 조건 */
+/** 바로 승리 조건: 같은 색 묶음 3개 독점(그 안에 신도시가 1곳 이상) 또는 명소 8곳 */
 export const WIN_GROUPS = 3;
-export const WIN_SPOTS = 7;
+export const WIN_GROUPS_NEED_TOP = 1;
+export const WIN_SPOTS = 8;
 
 /** 뒤 순서 보너스: 둘째 +15만, 셋째 +30만, 넷째 +45만 (자리 번호 × 15만 원) */
 export const SEAT_BONUS = 15 * MAN;
@@ -42,5 +47,5 @@ export const GAUGE_CONTROL = 0.3;
 export const CARD_BONUS = 10 * MAN; // 2번
 export const CARD_HARVEST = 3 * MAN; // 3번
 export const CARD_FINE = 5 * MAN; // 12번
-export const CARD_REPAIR = [0, 5 * MAN, 10 * MAN, 15 * MAN, 0] as const; // 14번 (랜드마크는 없음)
+export const CARD_REPAIR = [0, 5 * MAN, 10 * MAN, 15 * MAN] as const; // 14번 (한옥·아파트·신도시)
 export const CARD_BACK = 3; // 10번

@@ -1,7 +1,7 @@
 /**
  * 캐릭터별 구매 멘트(말풍선). 땅·건물을 샀을 때 말 캐릭터가 한마디 한다.
- * - buy: 땅·명소·주택·아파트·호텔을 샀을 때 (캐릭터마다 5개)
- * - landmark: 랜드마크를 완성했을 때 (캐릭터마다 2개)
+ * - buy: 땅·명소·한옥·아파트를 샀을 때 (캐릭터마다 5개)
+ * - landmark: 현대 신도시를 세웠을 때 (캐릭터마다 2개)
  * 초등학생이 읽기 쉽고 바른 말로, 위인의 실제 말씀은 뜻을 살려 가볍게 풀었다.
  */
 export interface Cheers {
@@ -28,7 +28,7 @@ export const CHEERS: Readonly<Record<string, Cheers>> = {
       '모든 것은 작전대로! 이 땅도 내 계획에 들어 있었소!',
       '죽을 각오로 모은 돈입니다. 이 땅은 내 것이오!',
     ],
-    landmark: ['한산도 앞바다처럼 시원한 대승리요! 랜드마크 완성!', '이 땅을 우리 동네의 든든한 기둥으로 세웠소!'],
+    landmark: ['한산도 앞바다처럼 시원한 대승리요! 신도시 완성!', '이 땅을 우리 동네의 든든한 기둥으로 세웠소!'],
   },
   yeongsil: {
     buy: [
@@ -38,7 +38,7 @@ export const CHEERS: Readonly<Record<string, Cheers>> = {
       '물시계처럼 꾸준히, 이 땅을 가꾸겠소!',
       '내 손으로 만든 기계처럼, 이 땅도 척척 굴려 보겠소!',
     ],
-    landmark: ['새 발명품이 완성된 기분이오! 랜드마크 완성!', '이 건물은 우리 동네의 큰 발명이오!'],
+    landmark: ['새 발명품이 완성된 기분이오! 신도시 완성!', '이 건물은 우리 동네의 큰 발명이오!'],
   },
   heojun: {
     buy: [
@@ -75,12 +75,12 @@ export const CHEERS: Readonly<Record<string, Cheers>> = {
 /** 기본 멘트 (캐릭터를 모를 때) */
 export const DEFAULT_CHEERS: Cheers = {
   buy: ['이 땅, 내가 샀어요!', '좋은 땅을 얻었어요!', '이제 이 땅은 내 땅이에요!', '멋진 땅이에요. 잘 가꿔 볼게요!'],
-  landmark: ['랜드마크 완성! 멋져요!', '우리 동네의 자랑이 생겼어요!'],
+  landmark: ['신도시 완성! 멋져요!', '우리 동네의 자랑이 생겼어요!'],
 };
 
 /**
  * 같은 사건이면 모든 화면에서 같은 멘트가 나오게 seed(행동 번호 등)로 고른다.
- * landmark=true 면 랜드마크 멘트.
+ * landmark=true 면 신도시 완성 멘트.
  */
 export function cheerFor(charId: string | undefined | null, seed: number, landmark = false): string {
   const set = (charId && CHEERS[charId]) || DEFAULT_CHEERS;

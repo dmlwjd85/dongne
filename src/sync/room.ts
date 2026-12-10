@@ -31,6 +31,8 @@ export interface RoomPublic {
   mode: RoomMode;
   seats: RoomSeat[];
   turnLimit: number;
+  /** AI 자리의 수준 1 쉬움 · 2 보통 · 3 어려움 */
+  aiLevel?: 1 | 2 | 3;
   view: string | null;
   deadline: number;
   at: number;
@@ -86,8 +88,14 @@ function botSeat(seats: RoomSeat[]): RoomSeat {
 
 const TAKEN = '다른 사람이 이미 고른 캐릭터예요.';
 
-function toSeats(seats: RoomSeat[]) {
-  return seats.map((s) => ({ id: s.uid, name: s.name, bot: s.bot, ...(s.char ? { char: s.char } : {}) }));
+function toSeats(seats: RoomSeat[], aiLevel: 1 | 2 | 3 = 2) {
+  return seats.map((s) => ({ id: s.uid, name: s.name, bot: s.bot, ...(s.char ? { char: s.char } : {}), ...(s.bot ? { botLevel: aiLevel } : {}) }));
+}
+
+/** 살아 있는 판처럼 연출이 긴 화면에서 AI·시간 제한을 느긋하게 (app.js가 켠다) */
+let slow = false;
+export function setSlowPace(on: boolean) {
+  slow = on;
 }
 
 function parse<T>(raw: unknown): T | null {
@@ -101,7 +109,7 @@ function parse<T>(raw: unknown): T | null {
 
 export function refereeOptions(): RefereeOptions {
   const fast = typeof location !== 'undefined' && new URLSearchParams(location.search).get('fast') === '1';
-  return { botDelay: fast ? 40 : 1100, timers: !fast };
+  return { botDelay: fast ? 40 : slow ? 2400 : 1100, timers: !fast, extraMs: slow ? 8000 : 0 };
 }
 
 class Watchers {
@@ -262,7 +270,7 @@ export class HostRoom implements Room {
     return `${ROOT}/${this.code}`;
   }
 
-  static async create(net: Net, mode: RoomMode, hostName: string, turnLimit: number): Promise<HostRoom> {
+  static async create(net: Net, mode: RoomMode, hostName: string, turnLimit: number, aiLevel: 1 | 2 | 3 = 2): Promise<HostRoom> {
     let code = '';
     for (let i = 0; i < 10 && !code; i += 1) {
       const tryCode = String(Math.floor(1000 + Math.random() * 9000));
@@ -277,7 +285,7 @@ export class HostRoom implements Room {
     }
     if (!code) throw new Error('방 번호를 못 정했어요. 다시 해 주세요.');
     const seats: RoomSeat[] = mode === 'home' ? assignChars([{ uid: net.uid, name: cleanName(hostName), bot: false }]) : [];
-    const pub: RoomPublic = { status: 'lobby', mode, seats, turnLimit: cleanLimit(turnLimit), view: null, deadline: 0, at: Date.now() };
+    const pub: RoomPublic = { status: 'lobby', mode, seats, turnLimit: cleanLimit(turnLimit), aiLevel, view: null, deadline: 0, at: Date.now() };
     const room = new HostRoom(net, code, pub, null);
     await room.publish();
     save(HOST_KEY, code);
@@ -361,13 +369,18 @@ export class HostRoom implements Room {
     this.pub.turnLimit = cleanLimit(n);
     void this.publish();
   }
+  setAiLevel(n: 1 | 2 | 3) {
+    if (this.pub.status !== 'lobby') return;
+    this.pub.aiLevel = n;
+    void this.publish();
+  }
   start() {
     if (this.pub.seats.length < 1) return '한 명 이상 있어야 시작해요.';
     // 빈자리는 AI가 채운다 (교실 모드에서 학생이 1명뿐이어도 판이 돌게 최소 2자리)
     while (this.pub.seats.length < 2) this.pub.seats = [...this.pub.seats, botSeat(this.pub.seats)];
     this.pub.seats = assignChars(this.pub.seats);
     const state = createGame(
-      toSeats(this.pub.seats),
+      toSeats(this.pub.seats, this.pub.aiLevel ?? 2),
       { seed: newSeed(), turnLimit: this.pub.turnLimit },
     );
     this.pub.status = 'play';

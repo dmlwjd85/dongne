@@ -120,7 +120,7 @@ export function arriveMs(bot: boolean): number {
 
 /** 구매 연출이 보이는 시간(ms): 건물 단계가 오를수록 길게 */
 export function purchaseMs(level: Level): number {
-  return [2300, 2500, 2800, 3200, 4200][level];
+  return [2300, 2600, 3000, 4200][level];
 }
 
 // ---------------------------------------------------------------- 구매 연출 크기
@@ -138,14 +138,13 @@ export interface Intensity {
   stampSize: number;
 }
 
-const STAMP = ['내 땅!', '주택!', '아파트!', '호텔!', '랜드마크!'] as const;
+const STAMP = ['내 땅!', '한옥!', '아파트!', '신도시!'] as const;
 
 export function intensity(level: Level): Intensity {
   return [
     { sparks: 14, bursts: 1, shake: 3, confetti: 0, stampSize: 1.0 },
     { sparks: 20, bursts: 1, shake: 4, confetti: 0, stampSize: 1.05 },
-    { sparks: 28, bursts: 2, shake: 6, confetti: 0, stampSize: 1.15 },
-    { sparks: 38, bursts: 2, shake: 8, confetti: 14, stampSize: 1.3 },
+    { sparks: 32, bursts: 2, shake: 7, confetti: 12, stampSize: 1.25 },
     { sparks: 54, bursts: 3, shake: 11, confetti: 28, stampSize: 1.55 },
   ].map((v, i) => ({ ...v, stamp: STAMP[i] }))[level];
 }
@@ -213,7 +212,7 @@ export function sparkSpecs(seed: number, level: Level, accent: string): Spark[] 
 export function cheerOf(s: GameState, plan: FxPlan): { char: string | undefined; name: string; text: string } {
   const p = s.players[plan.seat];
   const ch = charById(p?.char);
-  return { char: p?.char, name: ch?.name ?? p?.name ?? '', text: cheerFor(p?.char, plan.seq + plan.tile, plan.level === 4) };
+  return { char: p?.char, name: ch?.name ?? p?.name ?? '', text: cheerFor(p?.char, plan.seq + plan.tile, plan.level === R.TOP_LEVEL) };
 }
 
 // ---------------------------------------------------------------- 소개 카드 내용
@@ -348,9 +347,9 @@ export function purchaseBanner(plan: FxPlan, who: string): string {
   const lvName = R.LEVEL_NAMES[plan.level];
   let what: string;
   if (plan.how === 'trade') what = '흥정으로 땅을 샀어요';
-  else if (plan.how === 'build') what = plan.level === 4 ? '랜드마크를 완성했어요' : `${eulReul(lvName)} 지었어요`;
-  else what = plan.level > 0 ? '땅과 주택을 샀어요' : '샀어요';
-  return `${plan.level === 4 ? '🏛️' : '🎉'} ${who}님이 ${what}!`;
+  else if (plan.how === 'build') what = plan.level === R.TOP_LEVEL ? '현대 신도시를 세웠어요' : `${eulReul(lvName)} 지었어요`;
+  else what = plan.level > 0 ? '땅과 한옥을 샀어요' : '샀어요';
+  return `${plan.level === R.TOP_LEVEL ? '🏙️' : '🎉'} ${who}님이 ${what}!`;
 }
 
 // ---------------------------------------------------------------- 연출 줄이기 설정

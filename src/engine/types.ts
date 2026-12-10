@@ -1,5 +1,5 @@
-/** 0 땅만 · 1 주택 · 2 아파트 · 3 호텔 · 4 랜드마크 */
-export type Level = 0 | 1 | 2 | 3 | 4;
+/** 0 땅만 · 1 한옥(조선시대) · 2 아파트(근대) · 3 신도시(현대) */
+export type Level = 0 | 1 | 2 | 3;
 
 export interface Seat {
   id: string;
@@ -7,6 +7,8 @@ export interface Seat {
   bot: boolean;
   /** 말 캐릭터 id (src/characters.ts) */
   char?: string;
+  /** AI 수준 (AI 자리만): 1 쉬움 · 2 보통 · 3 어려움 */
+  botLevel?: 1 | 2 | 3;
 }
 
 export interface Player extends Seat {

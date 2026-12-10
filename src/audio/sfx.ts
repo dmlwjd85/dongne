@@ -16,7 +16,7 @@ export function soundsFor(events: GameEvent[]): SfxName[] {
       case 'move': out.push('step'); break;
       case 'salary': case 'taxPool': out.push('coin'); break;
       case 'buy': out.push('buy'); break;
-      case 'build': out.push(e.level === 4 ? 'landmark' : 'build'); break;
+      case 'build': out.push(e.level === 3 ? 'landmark' : 'build'); break; // 3 = 신도시(마지막 단계)
       case 'toll': case 'pay': case 'sell': out.push('pay'); break;
       case 'chance': out.push('card'); break;
       case 'festival': out.push('drum'); break;
@@ -82,7 +82,7 @@ export class Sfx {
   }
 
   /**
-   * 구매 연출(도장 쾅·폭죽) 효과음 자리. level 0 땅 · 1 주택 · 2 아파트 · 3 호텔 · 4 랜드마크.
+   * 구매 연출(도장 쾅·폭죽) 효과음 자리. level 0 땅 · 1 한옥 · 2 아파트 · 3 신도시.
    * 단계가 높을수록 더 큰 소리를 붙일 수 있게 level 을 받는다.
    */
   stamp(_level: number): void {

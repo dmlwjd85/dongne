@@ -836,6 +836,8 @@ function playersHtml(s) {
 }
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const pipsHtml = (v) => { let i = ''; for (let k = 0; k < 9; k += 1) i += `<i class="${v && PIPS[v].includes(k) ? 'on' : ''}${v === 1 ? ' red' : ''}"></i>`; return i; };
+const CUBE_FACES = [['front', 1], ['back', 6], ['right', 2], ['left', 5], ['top', 3], ['bottom', 4]];
+const cubeHtml = () => `<div class="cube3"><div class="cube">${CUBE_FACES.map(([f, v]) => `<div class="cf ${f}">${dieHtml(v, false, ' big')}</div>`).join('')}</div></div>`;
 const dieHtml = (v, roll = false, extra = '') => `<div class="die${roll ? ' roll' : ''}${extra}">${pipsHtml(v)}</div>`;
 let lastDice = null, lastDbl = '';
 function turnHtml(s, rolling = null) {
@@ -947,9 +949,14 @@ async function throwDice(next, e, evs) {
   const n = e.dice.length;
   const gap = ds * 0.72;
   const offs = n === 2 ? [-gap, gap] : [0];
-  layer.innerHTML = `<div class="dt" style="--ds:${ds}px"><div class="dglow"></div>${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(cx + o).toFixed(1)}px;top:${cy.toFixed(1)}px">${dieHtml(0, false, ' big')}</div>`).join('')}</div>`;
+  layer.innerHTML = `<div class="dt" style="--ds:${ds}px"><div class="dglow"></div>${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(cx + o).toFixed(1)}px;top:${cy.toFixed(1)}px">${cubeHtml()}</div>`).join('')}</div>`;
   const dt = layer.firstChild, dws = [...layer.querySelectorAll('.dw')];
-  const faces = (vals) => dws.forEach((d, k) => { d.querySelector('.die').innerHTML = pipsHtml(vals[k]); });
+  const cubes = dws.map((d) => d.querySelector('.cube'));
+  // 입체 주사위: 앞 1 · 뒤 6 · 오른쪽 2 · 왼쪽 5 · 위 3 · 아래 4. 결과 눈이 앞(보는 쪽)에 오도록 돌림
+  const SHOW = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] };
+  const TILT = 'rotateX(-16deg) rotateY(20deg)'; // 멈췄을 때 세 면이 보이게 살짝 기울임
+  const pose = (v, extra = '') => `${TILT} rotateX(${SHOW[v][0]}deg) rotateY(${SHOW[v][1]}deg)${extra}`;
+  const faces = (vals) => cubes.forEach((c, k) => { c.style.transform = pose(vals[k] || 1); });
   const rnd = () => e.dice.map(() => 1 + Math.floor(Math.random() * 6));
   $('turn').innerHTML = turnHtml(next, rnd());
   const T = fast ? 320 : reduce ? 380 : D(1250);
@@ -959,8 +966,6 @@ async function throwDice(next, e, evs) {
     dws.forEach((d) => d.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'scale(1)' }], { duration: T, fill: 'forwards' }));
     await sleep(T);
   } else {
-    faces(rnd());
-    tick = setInterval(() => faces(rnd()), Math.max(45, D(85)));
     dws.forEach((d, k) => {
       const o = offs[k], dir = k ? 1 : -1, sdx = sx - (cx + o), sdy = sy - cy;
       const spin = (a) => `rotate(${dir * a}deg)`;
@@ -972,14 +977,15 @@ async function throwDice(next, e, evs) {
         { transform: `translate(${dir * ds * 0.42}px,${-ds * 0.5}px) scale(1.15) ${spin(900)}`, offset: 0.72 },
         { transform: `translate(${dir * ds * 0.1}px,0) scale(1.06) ${spin(1010)}`, offset: 0.86 },
         { transform: `translate(0,${-ds * 0.1}px) scale(1.08) ${spin(1064)}`, offset: 0.93 },
-        { transform: `translate(0,0) scale(1) ${spin(1086 + 6)}`, offset: 1 },
+        { transform: `translate(0,0) scale(1) ${spin(1080)}`, offset: 1 },
       ], { duration: T, fill: 'forwards', easing: 'cubic-bezier(.3,.1,.6,1)' });
-      d.querySelector('.die').animate([
-        { transform: 'perspective(520px) rotateX(0) rotateY(0)' },
-        { transform: 'perspective(520px) rotateX(540deg) rotateY(300deg)', offset: 0.6 },
-        { transform: 'perspective(520px) rotateX(720deg) rotateY(420deg)', offset: 0.82 },
-        { transform: 'perspective(520px) rotateX(720deg) rotateY(360deg)' },
-      ], { duration: T, fill: 'forwards' });
+      const v = e.dice[k] || 1, [ex, ey] = SHOW[v], ez = k ? -12 : 9;
+      cubes[k].animate([
+        { transform: `${TILT} rotateX(0deg) rotateY(0deg) rotateZ(${-ez * 3}deg)` },
+        { transform: `${TILT} rotateX(${ex + 540}deg) rotateY(${ey + 360}deg) rotateZ(${-ez}deg)`, offset: 0.62 },
+        { transform: `${TILT} rotateX(${ex + 720 - 14}deg) rotateY(${ey + 720 + 10}deg) rotateZ(${ez * 0.4}deg)`, offset: 0.86 },
+        { transform: pose(v) },
+      ], { duration: T, fill: 'forwards', easing: 'cubic-bezier(.25,.4,.5,1)' });
     });
     await sleep(T * 0.64);
     clearInterval(tick); faces(e.dice);

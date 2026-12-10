@@ -353,3 +353,21 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   #seasonCard b{width:56px;height:56px;font-size:32px;margin-bottom:6px}#seasonCard h3{font-size:24px}#seasonCard p{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){#weather{display:none}}
+
+/* ---------- 입체 주사위(정육면체) ---------- */
+#dicefx .cube3{position:absolute;inset:0;perspective:calc(var(--ds) * 5)}
+#dicefx .cube{position:absolute;inset:0;transform-style:preserve-3d}
+#dicefx .cube .cf{position:absolute;inset:0;backface-visibility:hidden}
+#dicefx .cube .cf.front{transform:translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf.back{transform:rotateY(180deg) translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf.right{transform:rotateY(90deg) translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf.left{transform:rotateY(-90deg) translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf.top{transform:rotateX(90deg) translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf.bottom{transform:rotateX(-90deg) translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf .die.big{border-radius:calc(var(--ds) * .14)}
+#dicefx .cube .cf.back .die.big,#dicefx .cube .cf.bottom .die.big{filter:brightness(.9)}
+#dicefx .cube .cf.left .die.big,#dicefx .cube .cf.right .die.big{filter:brightness(.84)}
+#dicefx .cube .cf.top .die.big{filter:brightness(1.06)}
+#dicefx .dw{filter:none}
+#dicefx .cube .cf .die.big{box-shadow:inset 0 -.05em 0 rgb(0 0 0 / .12),inset 0 .04em 0 rgb(255 255 255 / .85);border-width:1.5px}
+#dicefx .dw::after{content:'';position:absolute;left:8%;right:8%;bottom:-14%;height:18%;border-radius:50%;background:radial-gradient(closest-side,rgb(0 0 0 / .5),rgb(0 0 0 / 0));z-index:-1}

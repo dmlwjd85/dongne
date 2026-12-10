@@ -31,7 +31,7 @@ describe('더빙 대본', () => {
     expect(Object.keys(L.chars).sort()).toEqual(CHARACTERS.map((c) => c.id).sort());
   });
   it('막판 대축제·승리 경고 멘트가 있다', () => {
-    for (const k of ['finale', 'threat-spots', 'threat-mono', 'threat-top']) {
+    for (const k of ['finale', 'threat-spots', 'threat-mono', 'threat-top', 'season-spring', 'season-summer', 'season-autumn', 'season-winter']) {
       const l = guideLine(k);
       expect(l, k).not.toBeNull();
       expect(syllables(l!.text)).toBeLessThanOrEqual(24);

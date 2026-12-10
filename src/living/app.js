@@ -328,8 +328,13 @@ function layoutNames() {
     const bx = (q[3][0] + q[2][0]) / 2, by = (q[3][1] + q[2][1]) / 2;
     const L = Math.hypot(q[2][0] - q[3][0], q[2][1] - q[3][1]);
     const ang = Math.atan2(q[2][1] - q[3][1], q[2][0] - q[3][0]);
-    const fs = f;
-    const lines = nameLen(label) * fs <= L * 0.96 ? [label] : splitName(label);
+    let fs = f;
+    let lines = [label];
+    if (nameLen(label) * fs > L * 0.96) {
+      // 좁은 칸: 먼저 글씨를 조금 줄여 한 줄로 넣고, 그래도 안 되면 두 줄로
+      const fit = (L * 0.96) / nameLen(label);
+      if (fit >= f * 0.72) fs = fit; else lines = splitName(label);
+    }
     const ux = (q[0][0] + q[1][0]) / 2 - bx, uy = (q[0][1] + q[1][1]) / 2 - by, ul = Math.hypot(ux, uy) || 1;
     const hh = fs * (1.12 * lines.length + 0.3);
     const lift = hh * 0.34 - 2; // 앞 가장자리(나무 테두리) 위에 걸쳐 건물 그림은 덜 가린다
@@ -1008,9 +1013,10 @@ async function throwDice(next, e, evs) {
     const t = dblText(evs);
     const ban = document.createElement('div');
     ban.className = 'dban';
-    ban.style.cssText = `left:${cx}px;top:${Math.max(ds * 1.15, cy - ds * 1.7)}px`;
     ban.innerHTML = `<b>${t.big}</b><span>${esc(t.sub)}</span>`;
     dt.appendChild(ban);
+    const bh = ban.offsetHeight || ds * 1.6;
+    ban.style.cssText = `left:${cx}px;top:${Math.max(bh / 2 + 8, ds * 1.15, cy - ds * 1.7)}px`;
     if (!fast) {
       burstDouble(dt, cx, cy, ds, reduce);
       if (!reduce) {

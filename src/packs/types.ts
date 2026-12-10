@@ -49,5 +49,7 @@ export interface RegionPack {
     map: string;
     /** 단청 띠 테두리 (정사각형, 판 한 변 전체) */
     frame: string;
+    /** 미리 그린 입체 판 전체 (scripts/render-board.mjs 로 만든다). 없으면 단순한 판 */
+    board?: string;
   };
 }

@@ -271,6 +271,49 @@ img.corner.art{position:absolute;max-width:none;border-radius:0;pointer-events:n
 /* 산 칸 금빛 테두리는 바닥 층에서 (말·건물보다 아래) */
 #tfxl .fx-layer{z-index:auto}
 #tfxl .fx-layer.ring-only::before{display:none}
+
+/* ---------- 칸: 안 산 칸은 회색 톤만 (튀어나온 모양은 그대로) ---------- */
+#marks .gray{fill:#8a8780;mix-blend-mode:saturation;opacity:.95}
+
+/* ---------- 지명: 칸 이름표(현판)와 가운데 지도 글씨 ---------- */
+#nms{position:absolute;inset:0;pointer-events:none}
+#nms .nm{position:absolute;box-sizing:border-box;padding:.08em .42em .1em;border-radius:.16em;text-align:center;white-space:nowrap;line-height:1.14;
+  font-family:var(--serif);font-weight:800;letter-spacing:.02em;color:#fbefc9;
+  background:linear-gradient(180deg,rgb(52 36 20 / .93),rgb(26 17 10 / .95));border:.07em solid #c9a55c;
+  box-shadow:0 .08em 0 rgb(0 0 0 / .55),inset 0 0 0 .05em rgb(236 211 152 / .22),0 .2em .4em rgb(0 0 0 / .45);
+  text-shadow:0 .06em .1em #000,0 0 .3em rgb(0 0 0 / .7)}
+#nms .nm.own{border-color:var(--o,#c9a55c);box-shadow:0 .08em 0 rgb(0 0 0 / .55),inset 0 0 0 .07em var(--o,#c9a55c),0 .2em .4em rgb(0 0 0 / .45)}
+#nms .mn{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--serif);font-weight:800;letter-spacing:.05em;color:#fff6d8;
+  -webkit-text-stroke:.2em rgb(34 22 10 / .94);paint-order:stroke fill;text-shadow:0 .08em .12em rgb(0 0 0 / .55)}
+
+/* ---------- 주사위 던지기와 더블 ---------- */
+#dicefx{position:absolute;inset:0;z-index:92;pointer-events:none;overflow:hidden}
+#dicefx .dt{position:absolute;inset:0;background:radial-gradient(closest-side at 50% 50%,rgb(0 0 0 / .2),rgb(0 0 0 / 0) 85%)}
+#dicefx .dw{position:absolute;width:var(--ds);height:var(--ds);margin:calc(var(--ds)/-2) 0 0 calc(var(--ds)/-2);will-change:transform;filter:drop-shadow(0 .34em .3em rgb(0 0 0 / .55))}
+#dicefx .dw.landed{filter:drop-shadow(0 .16em .16em rgb(0 0 0 / .6))}
+#dicefx .die.big{width:100%;height:100%;border-radius:calc(var(--ds)*.17);padding:calc(var(--ds)*.12);border:2px solid #cdb98f;
+  background:linear-gradient(145deg,#fffaf0,#efe4cb 60%,#dccfae);box-shadow:inset 0 -.07em 0 rgb(0 0 0 / .1),inset 0 .05em 0 rgb(255 255 255 / .85),0 .05em 0 #6e6250;font-size:var(--ds)}
+#dicefx .die.big i{width:.17em;height:.17em;box-shadow:inset 0 .02em .03em rgb(0 0 0 / .5)}
+#dicefx .die.big i.red{width:.25em;height:.25em;background:radial-gradient(circle at 35% 30%,#e0584a,var(--ju) 70%)}
+#dicefx .dsum{position:absolute;display:flex;align-items:baseline;gap:6px;padding:.05em .5em .12em;font-family:var(--serif);color:#fff1c0;border-radius:6px;transform:translate(-50%,0);
+  font-size:clamp(34px,8.5vw,64px);line-height:1.1;background:linear-gradient(180deg,rgb(52 36 20 / .92),rgb(24 15 8 / .95));border:2px solid #c9a55c;box-shadow:0 8px 26px rgb(0 0 0 / .6),inset 0 0 0 2px rgb(236 211 152 / .2);text-shadow:0 3px 0 #000,0 0 18px rgb(255 205 100 / .5)}
+#dicefx .dsum b{font-weight:800;letter-spacing:.02em}#dicefx .dsum small{font-size:.5em;font-weight:700;color:#e8d29a}
+#dicefx .dban{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:var(--serif);white-space:nowrap;line-height:1.05;z-index:3}
+#dicefx .dban b{display:block;font-size:clamp(46px,13vw,104px);font-weight:900;letter-spacing:.08em;color:#ffe9a6;-webkit-text-stroke:.07em #6b1710;paint-order:stroke fill;
+  text-shadow:0 .05em 0 #b8321f,0 .1em 0 #5d140d,0 .18em .3em rgb(0 0 0 / .65),0 0 .5em rgb(255 190 70 / .8)}
+#dicefx .dban span{display:inline-block;margin-top:.2em;padding:.16em .9em .22em;font-size:clamp(20px,5.6vw,38px);font-weight:800;letter-spacing:.18em;color:#fff6d8;
+  background:linear-gradient(180deg,#c43a27,#8e1f14);border:2px solid #f0cf86;border-radius:6px;box-shadow:0 6px 18px rgb(0 0 0 / .6),inset 0 0 0 2px rgb(60 10 5 / .5);text-shadow:0 2px 0 rgb(60 10 5 / .8)}
+#dicefx.dbl .die.big{box-shadow:0 0 0 3px #ffd77a,0 0 .5em .12em rgb(255 200 80 / .9),inset 0 -.07em 0 rgb(0 0 0 / .1);animation:dblglow .55s ease-in-out 3}
+@keyframes dblglow{50%{box-shadow:0 0 0 5px #fff1b8,0 0 .9em .3em rgb(255 215 110 / 1),inset 0 -.07em 0 rgb(0 0 0 / .1)}}
+#dicefx .dburst{position:absolute;width:0;height:0}
+#dicefx .dburst .rays{position:absolute;left:0;top:0;width:min(150vw,1100px);height:min(150vw,1100px);border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgb(255 214 120 / .62) 0 5deg,rgb(255 214 120 / 0) 5deg 15deg);-webkit-mask:radial-gradient(closest-side,#000 8%,transparent 75%);mask:radial-gradient(closest-side,#000 8%,transparent 75%)}
+#dicefx .dburst .ring{position:absolute;left:0;top:0;width:min(86vw,560px);height:min(86vw,560px);border-radius:50%;border:5px solid #ffe08a;box-shadow:0 0 28px 6px rgb(255 205 100 / .7),inset 0 0 22px rgb(255 205 100 / .6)}
+#dicefx .dburst i{position:absolute;left:0;top:0;width:var(--z);height:var(--z);transform:rotate(45deg);background:radial-gradient(circle,#fff6cf,#ffc94d 60%,#c4872a);box-shadow:0 0 12px 3px rgb(255 205 100 / .85)}
+#turn .who .dbltag{display:block;margin-top:2px;font-style:normal;font-family:var(--serif);font-size:13px;font-weight:800;color:#fff6d8;background:linear-gradient(180deg,#c43a27,#8e1f14);border:1px solid #f0cf86;border-radius:3px;padding:1px 8px;width:max-content}
+@media (prefers-reduced-motion:reduce){#dicefx.dbl .die.big{animation:none}}
+
+#nms{z-index:0}#ents{z-index:1}#corners{z-index:0}#marks{z-index:0}
 /* ---------- 바로 승리 진행도 · 승리 경고 · 막판 대축제 ---------- */
 .pc .wp{display:block;font-style:normal;font-size:11px;line-height:1.35;color:var(--dim);letter-spacing:.02em}
 .pc .wp.near{color:#f0a493;font-weight:700}
@@ -310,3 +353,21 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   #seasonCard b{width:56px;height:56px;font-size:32px;margin-bottom:6px}#seasonCard h3{font-size:24px}#seasonCard p{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){#weather{display:none}}
+
+/* ---------- 입체 주사위(정육면체) ---------- */
+#dicefx .cube3{position:absolute;inset:0;perspective:calc(var(--ds) * 5)}
+#dicefx .cube{position:absolute;inset:0;transform-style:preserve-3d}
+#dicefx .cube .cf{position:absolute;inset:0;backface-visibility:hidden}
+#dicefx .cube .cf.front{transform:translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf.back{transform:rotateY(180deg) translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf.right{transform:rotateY(90deg) translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf.left{transform:rotateY(-90deg) translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf.top{transform:rotateX(90deg) translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf.bottom{transform:rotateX(-90deg) translateZ(calc(var(--ds) / 2))}
+#dicefx .cube .cf .die.big{border-radius:calc(var(--ds) * .14)}
+#dicefx .cube .cf.back .die.big,#dicefx .cube .cf.bottom .die.big{filter:brightness(.9)}
+#dicefx .cube .cf.left .die.big,#dicefx .cube .cf.right .die.big{filter:brightness(.84)}
+#dicefx .cube .cf.top .die.big{filter:brightness(1.06)}
+#dicefx .dw{filter:none}
+#dicefx .cube .cf .die.big{box-shadow:inset 0 -.05em 0 rgb(0 0 0 / .12),inset 0 .04em 0 rgb(255 255 255 / .85);border-width:1.5px}
+#dicefx .dw::after{content:'';position:absolute;left:8%;right:8%;bottom:-14%;height:18%;border-radius:50%;background:radial-gradient(closest-side,rgb(0 0 0 / .5),rgb(0 0 0 / 0));z-index:-1}

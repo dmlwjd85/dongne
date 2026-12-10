@@ -16,6 +16,8 @@ type SeatKind = 'human' | 'ai' | 'off';
 interface Conf {
   seats: SeatKind[];
   names: string[];
+  /** 자리별 말 캐릭터 id (게임에는 겹치지 않게 정리된 값을 넘긴다) */
+  chars?: (string | null)[];
   turnLimit: number;
   aiLevel: 1 | 2 | 3;
   speed: number;
@@ -40,10 +42,11 @@ const audio = w.DN.audio;
 
 const COLORS = ['sejong', 'sunsin', 'yeongsil', 'heojun'].map((id) => CHARACTERS.find((c) => c.id === id)!);
 const KEY = 'dongne-home-conf';
+const BLURB: Record<string, string> = { sejong: '한글을 만든 임금', sunsin: '바다를 지킨 장군', yeongsil: '하늘을 재는 과학자', heojun: '백성을 살린 의원' };
 const esc = (t: string) => t.replace(/[&<>"']/g, (m) => `&#${m.charCodeAt(0)};`);
 
 function load(): Conf & { myName: string; roomMode: RoomMode } {
-  const d = { seats: ['human', 'ai', 'ai', 'ai'] as SeatKind[], names: ['하준', '서윤', '도윤', '지아'], turnLimit: 20, aiLevel: 2 as const, speed: 1, myName: '', roomMode: 'tv' as RoomMode };
+  const d = { seats: ['human', 'ai', 'ai', 'ai'] as SeatKind[], names: ['하준', '서윤', '도윤', '지아'], chars: [null, null, null, null] as (string | null)[], turnLimit: 20, aiLevel: 2 as const, speed: 1, myName: '', roomMode: 'tv' as RoomMode };
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     return v ? { ...d, ...v } : d;
@@ -66,6 +69,37 @@ let unwatch: (() => void) | null = null;
 let busy = false;
 let msg = '';
 let joinCode = '';
+let pickSeat = -1; // 이 기기로: 말을 고르는 중인 자리
+let localPick = ''; // 참가자: 방장 화면에 반영되기 전까지 내가 고른 말을 보여 준다
+
+/** 자리별 말 정하기: 사람이 고른 말을 먼저 지키고, 나머지(고르지 않은 사람·AI)는 남은 말을 차례로 받는다. 빈자리는 null */
+function resolveHere(): (string | null)[] {
+  const out: (string | null)[] = conf.seats.map(() => null);
+  const used = new Set<string>();
+  conf.seats.forEach((k, i) => {
+    const c = conf.chars?.[i];
+    if (k === 'human' && c && COLORS.some((x) => x.id === c) && !used.has(c)) {
+      out[i] = c;
+      used.add(c);
+    }
+  });
+  const free = COLORS.map((c) => c.id).filter((id) => !used.has(id));
+  conf.seats.forEach((k, i) => {
+    if (k !== 'off' && !out[i]) out[i] = free.shift() ?? COLORS[0].id;
+  });
+  return out;
+}
+
+/** 말 고르기 카드: 이미 다른 사람이 고른 말은 잠겨서 못 누른다 */
+function cardsHtml(cur: string | null | undefined, taken: Record<string, string>, who: string): string {
+  const cards = COLORS.map((c) => {
+    const t = taken[c.id];
+    const on = cur === c.id;
+    return `<button type="button" class="ccard${on ? ' on' : ''}${t ? ' lock' : ''}" data-pick="${c.id}" style="--cc:${c.color}" ${t ? 'disabled' : ''} aria-pressed="${on}" aria-label="${c.name}${t ? `, ${esc(t)}님이 골랐어요` : on ? ', 선택됨' : ''}">
+      <span class="cimg"><img src="img/${c.id}-front.webp" alt=""></span><b>${c.name}</b><small>${BLURB[c.id] ?? ''}</small>${t ? `<em class="ctag lk">${esc(t)} 선택</em>` : on ? '<em class="ctag">내 말</em>' : ''}</button>`;
+  }).join('');
+  return `<div class="cpick"><h4>${who}</h4><div class="cgrid">${cards}</div></div>`;
+}
 
 const seg = (name: string, cur: string | number, items: [string | number, string][]) =>
   `<div class="hseg" role="radiogroup" data-seg="${name}">${items
@@ -79,15 +113,27 @@ function common(): string {
 }
 
 function hereHtml(): string {
+  const res = resolveHere();
+  if (pickSeat < 0 || conf.seats[pickSeat] !== 'human') pickSeat = conf.seats.findIndex((k) => k === 'human');
   const rows = conf.seats
     .map((k, i) => {
-      const c = COLORS[i];
+      const c = COLORS.find((x) => x.id === res[i]) ?? COLORS[i];
       const name = k === 'human' ? `<input class="hname" data-i="${i}" value="${esc(conf.names[i] ?? '')}" maxlength="6" aria-label="${i + 1}번 자리 이름">` : `<em>${k === 'ai' ? `AI · ${c.name}` : '빈자리'}</em>`;
-      return `<div class="hseat${k === 'off' ? ' off' : ''}" style="--c:${c.color}"><img src="img/${c.id}-front.webp" alt="${c.name}">${name}${seg(`seat${i}`, k, i === 0 ? [['human', '사람'], ['ai', 'AI']] : [['human', '사람'], ['ai', 'AI'], ['off', '빈자리']])}</div>`;
+      const face = k === 'off' ? `<img src="img/${c.id}-front.webp" alt="">` : `<button type="button" class="hpv${pickSeat === i ? ' on' : ''}" data-pickseat="${i}" aria-label="${i + 1}번 자리 말 고르기, 지금 ${c.name}" ${k === 'human' ? '' : 'disabled'}><img src="img/${c.id}-front.webp" alt=""></button>`;
+      return `<div class="hseat${k === 'off' ? ' off' : ''}${pickSeat === i ? ' pk' : ''}" style="--c:${c.color}">${face}${name}${seg(`seat${i}`, k, i === 0 ? [['human', '사람'], ['ai', 'AI']] : [['human', '사람'], ['ai', 'AI'], ['off', '빈자리']])}</div>`;
     })
     .join('');
   const people = conf.seats.filter((k) => k === 'human').length;
-  return `<div class="hseats">${rows}</div>${common()}
+  let pick = '<p class="hhint">사람 자리가 없어요. AI는 남은 말을 알아서 골라요.</p>';
+  if (pickSeat >= 0) {
+    const taken: Record<string, string> = {};
+    conf.seats.forEach((k, j) => {
+      const id = conf.chars?.[j];
+      if (k === 'human' && j !== pickSeat && id && res[j] === id) taken[id] = conf.names[j] || `${j + 1}번`;
+    });
+    pick = cardsHtml(res[pickSeat], taken, `말 고르기 <small>${esc(conf.names[pickSeat] || `${pickSeat + 1}번 자리`)} · 사람 자리를 눌러 바꿔요</small>`);
+  }
+  return `<div class="hseats">${rows}</div>${pick}${common()}
     <button class="go primary" data-do="play">시작하기 <small>${people ? `사람 ${people} · AI ${conf.seats.filter((k) => k === 'ai').length}` : 'AI끼리'}</small></button>
     <button class="go" data-do="watch">자동 진행 구경 <small>AI 넷이 두는 판</small></button>`;
 }
@@ -104,10 +150,30 @@ function makeHtml(): string {
 function seatList(r: Room): string {
   const seats = r.seats();
   const rows = seats
-    .map((s, i) => `<li style="--c:${COLORS[i]?.color ?? '#888'}"><i></i><b>${esc(s.name)}</b>${s.bot ? '<small>AI</small>' : s.uid === r.myUid ? '<small>나</small>' : ''}${r.canEdit && s.uid !== r.myUid ? `<button class="ghost" data-do="kick" data-uid="${esc(s.uid)}" aria-label="${esc(s.name)} 빼기">빼기</button>` : ''}</li>`)
+    .map((s, i) => {
+      const c = CHARACTERS.find((x) => x.id === s.char) ?? COLORS[i];
+      return `<li style="--c:${c?.color ?? '#888'}"><img src="img/${c?.id ?? 'sejong'}-front.webp" alt=""><b>${esc(s.name)}</b><small class="who">${esc(c?.name ?? '')}</small>${s.bot ? '<small>AI</small>' : s.uid === r.myUid ? '<small>나</small>' : ''}${r.canEdit && s.uid !== r.myUid ? `<button class="ghost" data-do="kick" data-uid="${esc(s.uid)}" aria-label="${esc(s.name)} 빼기">빼기</button>` : ''}</li>`;
+    })
     .join('');
   const empty = Array.from({ length: Math.max(0, 4 - seats.length) }, () => '<li class="empty"><i></i>빈자리 (시작하면 AI)</li>').join('');
-  return `<ol class="hlist">${rows}${empty}</ol>`;
+  return `<ol class="hlist">${rows}${empty}</ol>${roomPick(r)}`;
+}
+
+/** 방 안에서 내 말 고르기 (방장·참가자 모두). 다른 사람이 고른 말은 잠긴다. 교실 방의 방장은 앉지 않으므로 없다 */
+function roomPick(r: Room): string {
+  const me = r.mySeat();
+  if (me === null) return r.mode === 'tv' ? '<p class="hhint">학생들이 각자 기기에서 자기 말을 골라요.</p>' : '';
+  const seats = r.seats();
+  const taken: Record<string, string> = {};
+  seats.forEach((s, j) => {
+    if (j !== me && !s.bot && s.char) taken[s.char] = s.name;
+  });
+  let cur = seats[me]?.char;
+  if (localPick && r.kind === 'guest') {
+    if (cur === localPick) localPick = '';
+    else if (!taken[localPick]) cur = localPick;
+  }
+  return cardsHtml(cur, taken, '내 말 고르기 <small>이미 고른 말은 잠겨요</small>');
 }
 
 function lobbyHtml(): string {
@@ -242,13 +308,32 @@ panel.addEventListener('click', async (e) => {
     save();
     return render();
   }
+  const ps = t.closest<HTMLElement>('[data-pickseat]');
+  if (ps && !(ps as HTMLButtonElement).disabled) {
+    pickSeat = Number(ps.dataset.pickseat);
+    return render();
+  }
+  const pk = t.closest<HTMLElement>('[data-pick]');
+  if (pk && !(pk as HTMLButtonElement).disabled) {
+    const id = pk.dataset.pick!;
+    if (room) {
+      const err = room.setChar(id);
+      msg = err ?? '';
+      if (!err) localPick = id;
+    } else if (pickSeat >= 0) {
+      if (!conf.chars) conf.chars = [null, null, null, null];
+      conf.chars[pickSeat] = id;
+      save();
+    }
+    return render();
+  }
   const b = t.closest<HTMLElement>('[data-do]');
   if (!b) return;
   const act = b.dataset.do;
   if (act === 'play' || act === 'watch') {
     home.hidden = true;
     setSlowPace(false);
-    w.__dn.start(act === 'play' ? 'direct' : 'auto', { seats: conf.seats, names: conf.names, turnLimit: conf.turnLimit, aiLevel: conf.aiLevel, speed: conf.speed });
+    w.__dn.start(act === 'play' ? 'direct' : 'auto', { seats: conf.seats, names: conf.names, chars: resolveHere(), turnLimit: conf.turnLimit, aiLevel: conf.aiLevel, speed: conf.speed });
     return;
   }
   if (act === 'make') {

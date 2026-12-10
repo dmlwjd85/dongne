@@ -7,7 +7,11 @@ const { E, R, botAction, pack, FX, seatColor, esc, charById, audio, arriveLine, 
 const GEO = window.GEO;
 const $ = (id) => document.getElementById(id);
 const won = E.won;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 잠시 멈춤: 멈춰 있는 동안 기다림(sleep)이 끝나도 다음 단계로 가지 않고, 연출(Web Animations)·말 걸음·소리도 그 자리에서 선다
+let paused = false;
+let resumeWaiters = [];
+const untilResumed = () => (paused ? new Promise((r) => resumeWaiters.push(r)) : Promise.resolve());
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)).then(untilResumed);
 const lerp = (a, b, u) => a + (b - a) * u;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -18,7 +22,9 @@ const TILES = GEO.tiles.map((t) => {
   const v = [(bl[0] - tl[0] + br[0] - tr[0]) / 2, (bl[1] - tl[1] + br[1] - tr[1]) / 2]; // 칸 세로(판 y축, 앞쪽 +)
   return { c: t.c, q: t.q, u, v, w: Math.hypot(u[0], u[1]), d: Math.hypot(v[0], v[1]), ang: Math.atan2(u[1], u[0]) };
 });
-const N = TILES.length; // 32
+const N = TILES.length; // 35
+const kindAt = (k) => pack.tiles.findIndex((t) => t.kind === k);
+const I_START = 0, I_ISLAND = kindAt('island'), I_FEST = kindAt('festival'), I_TRAVEL = kindAt('travel');
 const quadPts = (i, grow = 0) => {
   const t = TILES[i];
   return t.q.map(([x, y]) => {
@@ -85,7 +91,9 @@ const errors = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
 window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
 
-const D = (ms) => ms / speed; // 속도 반영
+// 속도 반영. 1×는 예전 2× 빠르기(2026-12-11 요청), 2×는 3배, 4×는 그대로 4배
+const TEMPO = { 1: 2, 2: 3, 4: 4 };
+const D = (ms) => ms / (TEMPO[speed] ?? speed);
 
 // ---------------------------------------------------------------- 카메라
 const stage = $('stage'), world = $('world');
@@ -280,14 +288,17 @@ function dust(i, n, dur) {
   });
   setTimeout(() => d.remove(), dur + 60);
 }
-const CORNER_TILES = new Set([0, 8, 16, 24]);
+const CORNER_TILES = new Set([I_START, I_ISLAND, I_FEST, I_TRAVEL]);
 function drawMarks(s, pulse = null) {
   // 아직 아무도 안 산 칸은 튀어나온 모양 그대로 두고 색만 회색 톤으로 (산 칸은 원래 색)
-  let h = '';
+  let g = '';
   for (let i = 0; i < N; i += 1) {
     if (CORNER_TILES.has(i) || s.owners[i]) continue;
-    h += `<polygon class="gray" points="${quadPts(i, -2)}"/>`;
+    g += `<polygon points="${quadPts(i, -2)}"/>`;
   }
+  const clip = $('ungray');
+  if (clip._h !== g) { clip.innerHTML = g; clip._h = g; }
+  let h = '';
   for (let i = 0; i < N; i += 1) {
     const o = s.owners[i];
     if (!o) continue;
@@ -295,14 +306,15 @@ function drawMarks(s, pulse = null) {
     h += `<polygon class="ownfill" points="${quadPts(i, 8)}" fill="${c}"/><polygon class="own" points="${quadPts(i, 8)}" stroke="${c}"/>`;
   }
   if (pulse !== null) h += `<polygon class="pulse" points="${quadPts(pulse, 6)}"/>`;
-  $('marks').innerHTML = h;
+  const mk = $('marks');
+  if (mk._h !== h) { mk.innerHTML = h; mk._h = h; } // 같은 표시면 다시 그리지 않는다 (깜빡임 방지)
   paintNames(s);
 }
 
 // ---------------------------------------------------------------- 지명: 칸 이름표(현판)와 가운데 당진 지도 지명
 // 이름표는 말·건물 그림 아래 층(#nms)에 있어 말이나 그림을 가리지 않는다. 글자 크기는 화면에서 늘 읽히는 크기(PC 12.5px·휴대폰 9.5px 이상)로 맞춘다.
-const TILE_NAME = { 16: '기지시줄다리기' };
-const MAP_NAME = { 0: '당진시청', 8: '난지도', 16: '기지시' };
+const TILE_NAME = { [I_FEST]: '기지시줄다리기' };
+const MAP_NAME = { [I_START]: '당진시청', [I_ISLAND]: '난지도', [I_FEST]: '기지시' };
 const nmEls = [];
 const nameLen = (t) => [...t].reduce((a, c) => a + (/[()·]/.test(c) ? 0.5 : c === ' ' ? 0.4 : 1), 0);
 function splitName(t) {
@@ -369,22 +381,22 @@ function layoutNames() {
     h += `<div class="mn" style="left:${(best.x + w / 2).toFixed(1)}px;top:${(best.y + hgt / 2).toFixed(1)}px;font-size:${mf.toFixed(1)}px">${esc(label)}</div>`;
   }
   // 모서리 칸 현판: 그림이 칸을 거의 다 채워서 칸 바깥 장식 테두리 쪽으로 비킨다(글자는 줄과 나란히).
-  // 8번(무인도)은 위·오른쪽 바깥이 화면 밖으로 잘리고 왼쪽은 옆 칸과 겹쳐서, 칸 아래 나무 테두리(물가 쪽) 위에 둔다.
+  // 무인도 칸은 위·오른쪽 바깥이 화면 밖으로 잘리고 왼쪽은 옆 칸과 겹쳐서, 칸 아래 나무 테두리(물가 쪽) 위에 둔다.
   for (const n of nameEls) {
     const i = n.i, t = TILES[i], q = t.q;
     const ul = Math.hypot(t.u[0], t.u[1]), vl = Math.hypot(t.v[0], t.v[1]);
     const U = [t.u[0] / ul, t.u[1] / ul], V = [t.v[0] / vl, t.v[1] / vl];
     let lines = n.lines, fs = n.fs;
     n.ang = Math.atan2(t.u[1], t.u[0]);
-    if (i === 0 || i === 24 || i === 16) {
-      const [dx, dy] = i === 16 ? [-U[0], -U[1]] : V;
+    if (i === I_START || i === I_TRAVEL || i === I_FEST) {
+      const [dx, dy] = i === I_FEST ? [-U[0], -U[1]] : V;
       const hh = fs * (1.12 * lines.length + 0.3), ww = nameLen(n.label) * fs + fs * 0.9;
       const cr = Math.cos(n.ang), sr = Math.sin(n.ang);
       const ext = (Math.abs(dx * cr + dy * sr) * ww + Math.abs(-dx * sr + dy * cr) * hh) / 2;
       const far = Math.max(...q.map((p) => (p[0] - t.c[0]) * dx + (p[1] - t.c[1]) * dy));
       n.cx = t.c[0] + dx * (far + ext + fs * 0.15);
       n.cy = t.c[1] + dy * (far + ext + fs * 0.15);
-    } else if (i === 8) {
+    } else if (i === I_ISLAND) {
       lines = ['무인도(난지도)'];
       fs = n.fs * 0.62;
       const far = Math.max(...q.map((p) => (p[0] - t.c[0]) * V[0] + (p[1] - t.c[1]) * V[1]));
@@ -392,7 +404,7 @@ function layoutNames() {
       n.cx = t.c[0] + V[0] * d + U[0] * fs * 0.35;
       n.cy = t.c[1] + V[1] * d + U[1] * fs * 0.35;
     }
-    h += `<div class="nm${CORNER_TILES.has(i) ? ' cor' : ''}" data-i="${i}" style="left:${n.cx.toFixed(1)}px;top:${n.cy.toFixed(1)}px;z-index:${i === 8 ? Math.round(backY(i)) + 1 : 5};font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${(n.ang * 180 / Math.PI).toFixed(2)}deg)">${lines.map(esc).join('<br>')}</div>`;
+    h += `<div class="nm${CORNER_TILES.has(i) ? ' cor' : ''}" data-i="${i}" style="left:${n.cx.toFixed(1)}px;top:${n.cy.toFixed(1)}px;z-index:${i === I_ISLAND ? Math.round(backY(i)) + 1 : 5};font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${(n.ang * 180 / Math.PI).toFixed(2)}deg)">${lines.map(esc).join('<br>')}</div>`;
   }
   nms.innerHTML = h;
   nms.querySelectorAll('.nm').forEach((el) => { nmEls[Number(el.dataset.i)] = el; });
@@ -471,8 +483,10 @@ function layoutPawns(s, animate = true) {
 }
 function animFrames(ms, fn) {
   return new Promise((res) => {
-    const t0 = performance.now();
+    let t0 = performance.now(), last = t0;
     const tick = (now) => {
+      if (paused) { t0 += now - last; last = now; requestAnimationFrame(tick); return; }
+      last = now;
       const u = clamp((now - t0) / ms);
       fn(u);
       if (u < 1) requestAnimationFrame(tick); else res();
@@ -757,7 +771,7 @@ function syncAmbient(s) {
 }
 
 // ---------------------------------------------------------------- 네 귀퉁이 칸 (그림이 들어오기 전까지 금선 문양)
-const CORNERS = { 0: ['출발', '월급 받는 곳'], 8: ['무인도', '난지도'], 16: ['축제', '기지시줄다리기'], 24: ['여행', '서해대교'] };
+const CORNERS = { [I_START]: ['출발', '월급 받는 곳'], [I_ISLAND]: ['무인도', '난지도'], [I_FEST]: ['축제', '기지시줄다리기'], [I_TRAVEL]: ['여행', '서해대교'] };
 const cornerEls = new Map();
 function makeCorners() {
   for (const [k, [name, sub]] of Object.entries(CORNERS)) {
@@ -854,9 +868,14 @@ function turnHtml(s, rolling = null) {
   return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit ? `${s.turnLimit}턴` : "끝까지"} · <b class="sea">${SEASONS[seasonOf(s.round)].name}</b> · 이번 차례${E.isFinale(s) ? ' · <b class="fin">막판 대축제</b>' : ''}</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}${lastDbl && !rolling ? `<em class="dbltag">${esc(lastDbl)}</em>` : ''}</div><div class="dice">${dice}</div><b>${sum}</b>`;
 }
 function renderSide(s) {
-  $('players').innerHTML = playersHtml(s);
+  setHtml($('players'), playersHtml(s));
   $('turn').innerHTML = turnHtml(s);
-  $('log').innerHTML = s.log.slice(-6).reverse().map((l) => `<li>${esc(l)}</li>`).join('');
+  setHtml($('log'), s.log.slice(-6).reverse().map((l) => `<li>${esc(l)}</li>`).join(''));
+}
+/** 내용이 같으면 다시 그리지 않는다: 얼굴 그림이 다시 그려지며 깜빡이는 것을 막는다 */
+function setHtml(el, html) {
+  if (el._h === html && el.childElementCount) return;
+  el.innerHTML = html; el._h = html;
 }
 function delta(seat, amount) {
   if (!amount) return;
@@ -956,6 +975,7 @@ async function throwDice(next, e, evs) {
   const offs = n === 2 ? [-gap, gap] : [0];
   layer.innerHTML = `<div class="dt" style="--ds:${ds}px"><div class="dglow"></div>${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(cx + o).toFixed(1)}px;top:${cy.toFixed(1)}px">${cubeHtml()}</div>`).join('')}</div>`;
   const dt = layer.firstChild, dws = [...layer.querySelectorAll('.dw')];
+  dt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fast ? 80 : 220, fill: 'backwards' }); // 어둠막이 한 번에 덮이면 화면이 깜빡여 보인다
   const cubes = dws.map((d) => d.querySelector('.cube'));
   // 입체 주사위: 앞 1 · 뒤 6 · 오른쪽 2 · 왼쪽 5 · 위 3 · 아래 4. 결과 눈이 앞(보는 쪽)에 오도록 돌림
   const SHOW = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] };
@@ -1249,7 +1269,7 @@ function askHuman() {
 $('act').addEventListener('click', (e) => {
   if (e.target.closest('button[data-open-trade]')) { tradeOpenSeq = S.seq; $('act').innerHTML = humanButtons(S); return; }
   const b = e.target.closest('button[data-a]');
-  if (!b || !humanResolve) return;
+  if (!b || !humanResolve || paused) return;
   const a = JSON.parse(b.dataset.a);
   if (a.type === 'trade') {
     const inp = $('tradePrice'), min = E.tileValue(S, S.pending.tile), cash = S.players[S.pending.actor].cash;
@@ -1308,7 +1328,7 @@ function reset(seed) {
   if (humanResolve) { humanResolve = null; }
   $('win').hidden = true;
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
-  threatSeen = new Set(); document.body.classList.remove('finale');
+  threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
   camZ = null; camApply(0); pulseTile = null; lastDice = null; lastDbl = '';
   // 자동 진행 구경은 AI 넷, 직접 하기는 홈 화면 설정대로 (빈자리는 빼고 앞으로 당긴다)
   const live = mode === 'direct' ? cfg.seats.map((kind, i) => ({ kind, i })).filter((x) => x.kind !== 'off') : [0, 1, 2, 3].map((i) => ({ kind: 'ai', i }));
@@ -1342,7 +1362,7 @@ function startRoom(r) {
   room = r; roomQueue = [];
   $('win').hidden = true;
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
-  threatSeen = new Set(); document.body.classList.remove('finale');
+  threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
   camZ = null; camApply(0); pulseTile = null; lastDice = null; lastDbl = '';
   S = r.state();
   CHARS = resolveChars(S.players.map((p) => p.char), S.players.map((p) => !p.bot));
@@ -1411,54 +1431,54 @@ async function runScene(name) {
   $('act').innerHTML = '<p class="muted">장면 보기 중… (메뉴에서 새 게임을 고르면 다시 시작해요)</p>';
   if (name === 'build') {
     caption('<em>①</em> 주인 없는 땅은 칸 바닥에 그림이 평면으로 찍혀 있어요');
-    await zoomTo(11); await pause(1600); await zoomOut();
+    await zoomTo(12); await pause(1600); await zoomOut();
     caption('<em>②</em> 땅을 사면 그 그림이 칸 앞쪽 바닥선을 축으로 일어서요');
-    await rollTo(0, 8, [1, 2]); if (my !== gen) return;
-    await go(0, { kind: 'buy', tile: 11 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
+    await rollTo(0, 9, [1, 2]); if (my !== gen) return;
+    await go(0, { kind: 'buy', tile: 12 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
     const steps = ['<em>③</em> 조선시대: 한옥', '<em>④</em> 근대: 아파트', '<em>⑤</em> 현대: 신도시'];
     for (let k = 0; k < 3; k += 1) {
       caption(steps[k]); await pause(500);
       S.players[0].laps = Math.max(1, S.players[0].laps);
-      await go(0, { kind: 'build', tile: 11 }, { type: 'build', yes: true }); if (my !== gen) return;
+      await go(0, { kind: 'build', tile: 12 }, { type: 'build', yes: true }); if (my !== gen) return;
       await pause(500);
     }
     caption('끝! 메뉴에서 다른 장면이나 새 게임을 골라요', 4000);
   } else if (name === 'spot') {
     caption('<em>①</em> 명소 장고항을 사면 칸의 등대 그림이 일어서요');
-    await rollTo(0, 8, [2, 3]); if (my !== gen) return;
-    await go(0, { kind: 'buy', tile: 13 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
+    await rollTo(0, 9, [2, 3]); if (my !== gen) return;
+    await go(0, { kind: 'buy', tile: 14 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
     caption('<em>②</em> 명소를 2곳 가지면 명소 표시가 한 칸 늘어요 (통행료 = 명소 수 × 5만 원)');
     await pause(400);
-    await rollTo(0, 13, [1, 1]); if (my !== gen) return;
+    await rollTo(0, 14, [1, 1]); if (my !== gen) return;
     S.again = false;
-    await go(0, { kind: 'buy', tile: 15 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
+    await go(0, { kind: 'buy', tile: 16 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
     caption('<em>③</em> 3곳이면 명소 표시가 세 칸까지 차요');
     await pause(400);
-    await rollTo(0, 7, [1, 2]); if (my !== gen) return;
-    await go(0, { kind: 'buy', tile: 10 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
-    await zoomTo(13);
+    await rollTo(0, 8, [1, 2]); if (my !== gen) return;
+    await go(0, { kind: 'buy', tile: 11 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
+    await zoomTo(14);
     caption('명소마다 그 칸에 그려져 있던 그림이 그대로 일어서요', 5000);
   } else if (name === 'corner') {
     caption('<em>①</em> 귀퉁이 칸 축제에 도착하면 지도의 기지시 줄다리기 자리가 먼저 빛나요');
-    await rollTo(0, 13, [1, 2]); if (my !== gen) return;
+    await rollTo(0, 14, [1, 2]); if (my !== gen) return;
     await pause(800);
   } else if (name === 'ring9' || name === 'ring17') {
-    // 검수용: 둥근 빛 하이라이트 구역(면천면 9, 합덕읍 17)에 도착
-    if (name === 'ring9') await rollTo(0, 5, [2, 2]); else await rollTo(0, 13, [2, 2]);
+    // 검수용: 둥근 빛 하이라이트 구역(면천면 10, 합덕읍 18)에 도착
+    if (name === 'ring9') await rollTo(0, 6, [2, 2]); else await rollTo(0, 14, [2, 2]);
     if (my !== gen) return;
   } else if (name === 'four') {
     // 고대면에 한옥을 미리 지어 두고 네 명이 차례로 들어온다
-    S.owners[11] = { owner: 0, level: 1 };
-    await syncPieces(S, { 11: 'rise' });
+    S.owners[12] = { owner: 0, level: 1 };
+    await syncPieces(S, { 12: 'rise' });
     caption('<em>①</em> 네 명이 한 칸에 서도 칸을 4분면으로 나눠 겹치지 않아요');
-    await zoomTo(11);
+    await zoomTo(12);
     for (const k of [0, 1, 2, 3]) {
-      await rollTo(k, 8, [1, 2]); if (my !== gen) return;
+      await rollTo(k, 9, [1, 2]); if (my !== gen) return;
       while (S.pending && S.pending.actor === k && S.pending.kind !== 'roll') {
         const a = S.pending.kind === 'tradeOffer' ? { type: 'noTrade' } : botAction(S, k);
         await apply(k, a, my); if (my !== gen) return;
       }
-      await zoomTo(11);
+      await zoomTo(12);
       await pause(300);
     }
     caption('<em>②</em> 건물이 선 칸에서도 네 명이 각자 자기 분면에서 건물을 비켜 서요', 6000);
@@ -1491,7 +1511,24 @@ $('scene').addEventListener('change', (e) => {
   if (v === 'new') newGame(); else if (v) runScene(v);
 });
 
-window.__dn = { season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
+// ---------------------------------------------------------------- 잠시 멈춤 (스페이스바·P로도)
+function setPaused(on) {
+  if (on === paused) return;
+  paused = on;
+  document.getAnimations().forEach((a) => { try { on ? a.pause() : a.play(); } catch (e) { /* 끝난 연출 */ } });
+  audio.hold(on); weather.hold(on);
+  $('pauseBtn').textContent = on ? '이어서 하기' : '잠시 멈춤';
+  $('pauseBtn').setAttribute('aria-pressed', String(on));
+  $('pauseVeil').hidden = !on;
+  if (!on) { const w = resumeWaiters; resumeWaiters = []; w.forEach((r) => r()); }
+}
+$('pauseBtn').addEventListener('click', () => setPaused(!paused));
+$('pauseVeil').addEventListener('click', () => setPaused(false));
+window.addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('input,textarea,select')) return;
+  if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (!$('home') || $('home').hidden) { e.preventDefault(); setPaused(!paused); } }
+});
+window.__dn = { pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
   // 홈 화면에서 고른 방식으로 새 판 시작 / 홈으로 돌아갈 때 지금 판 멈추기
   // conf: { seats, names, turnLimit, aiLevel, speed } (홈 화면 설정)
   start: (m, conf) => {
@@ -1499,7 +1536,7 @@ window.__dn = { season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.
     mode = m === 'direct' ? 'direct' : 'auto'; segOn($('modeSeg'), 'mode', mode); audio.setTrack('main'); newGame();
   },
   startRoom: (r, conf) => { if (conf && conf.speed) { setSpeed(conf.speed); segOn($('speedSeg'), 'speed', speed); } mode = 'direct'; audio.setTrack('main'); startRoom(r); },
-  stop: () => { gen += 1; running = false; humanResolve = null; hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, view, TILES,
+  stop: () => { setPaused(false); gen += 1; running = false; humanResolve = null; hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
   ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); syncAmbient(S); } };
 makeCorners();

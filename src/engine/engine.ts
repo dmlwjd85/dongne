@@ -662,7 +662,7 @@ function finish(s: GameState, ctx: Ctx, seats: number[], reason: WinReason) {
   s.pending = null;
   ctx.ev({ type: 'win', seats, reason });
   const names = seats.map((i) => name(s, i)).join(', ');
-  const why = { bankrupt: '나머지 모두 파산', monopoly: '같은 색 땅 3묶음 독점(신도시 포함)', spots: '명소 8곳 보유', turns: '총재산 1등' }[reason];
+  const why = { bankrupt: '나머지 모두 파산', monopoly: '같은 색 땅 3묶음 독점(신도시 포함)', spots: `명소 ${R.WIN_SPOTS}곳 보유`, turns: '총재산 1등' }[reason];
   ctx.log(`${names}님 승리! (${why})`);
 }
 

@@ -15,6 +15,8 @@ export const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
 
 class Pwa {
   update: UpdateState = 'none';
+  private userWantsUpdate = false;
+  private reloading = false;
   private deferred: InstallPromptEvent | null = null;
   private reg: ServiceWorkerRegistration | null = null;
   private listeners = new Set<() => void>();
@@ -50,10 +52,11 @@ class Pwa {
       this.emit();
     });
     if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return;
-    let reloading = false;
+    // 처음 들어온 기기도 첫 서비스 워커가 화면을 맡는 순간 controllerchange가 난다.
+    // 그래서 "업데이트 버튼"을 눌렀을 때만 새로고침한다. 그 밖에는 다음 방문 때 새 버전이 보인다.
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloading) return;
-      reloading = true;
+      if (!this.userWantsUpdate || this.reloading) return;
+      this.reloading = true;
       location.reload();
     });
     navigator.serviceWorker
@@ -95,6 +98,7 @@ class Pwa {
       return;
     }
     if (reg.waiting) {
+      this.userWantsUpdate = true;
       reg.waiting.postMessage('skipWaiting');
       return;
     }

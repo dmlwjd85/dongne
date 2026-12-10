@@ -212,7 +212,7 @@ button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
 .deed .paper{position:relative;width:min(460px,80%);box-sizing:border-box;padding:34px 46px 30px;color:var(--ink);transform-origin:50% 100%;
   border:40px solid transparent;border-image:url(/img/deed-frame.webp) 50 / 40px stretch;
   background-color:#f1e6cc;background-clip:border-box;background-origin:border-box;
-  background-image:radial-gradient(120% 90% at 30% 20%,rgb(255 250 235 / .55),transparent 60%),radial-gradient(90% 80% at 80% 90%,rgb(196 168 112 / .22),transparent 70%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9 .05' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .36  0 0 0 0 .22  0 0 0 .16 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-image:url(/img/hanji.webp);background-size:cover;background-position:center;
   filter:drop-shadow(0 26px 40px rgb(0 0 0 / .6))}
 .deed .hd{display:block;text-align:center;font-family:var(--serif);font-size:15px;letter-spacing:.7em;color:#7a5d2c;border-bottom:1px solid rgb(120 90 40 / .4);padding-bottom:10px}
 .deed h3{margin:18px 0 16px;text-align:center;font-family:var(--serif);font-size:44px;letter-spacing:.14em;font-weight:700}
@@ -248,3 +248,8 @@ img.corner.art{position:absolute;max-width:none;border-radius:0;pointer-events:n
 #amb .fishw{position:absolute;width:0;height:0}
 #amb .fishw .fish{position:absolute;left:-7px;top:-12px;width:14px;height:auto;opacity:0;will-change:transform,opacity}
 #amb .fishw .splash{position:absolute;left:-9px;top:-3px;width:18px;height:auto;opacity:0;will-change:transform,opacity}
+/* 둥근 빛 하이라이트(면천면·합덕읍)는 지도 바닥 층: 입체로 솟는 조각(.mpop, z-index 2)보다 아래 */
+.mapfx > svg{z-index:0}
+.mapfx .mshadow{z-index:1}
+.mbase{position:absolute;inset:0;pointer-events:none}
+.mbase svg{position:absolute;inset:0;width:2048px;height:2048px;overflow:visible}

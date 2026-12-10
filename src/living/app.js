@@ -394,6 +394,12 @@ function mapHighlightRing(reg) {
   const shadow = document.createElement('div');
   shadow.className = 'mshadow';
   shadow.style.cssText = `left:${(x - R).toFixed(1)}px;top:${(y - R * 0.95).toFixed(1)}px;width:${(2 * R).toFixed(1)}px;height:${(1.9 * R).toFixed(1)}px`;
+  // 둥근 빛(테두리 선)은 지도 바닥 층에 둔다: 입체로 솟는 조각(cut)보다 아래
+  const base = document.createElement('div');
+  base.className = 'mbase';
+  base.innerHTML = g.querySelector('svg').outerHTML;
+  g.querySelector('svg').remove();
+  $('tfxl').appendChild(base);
   const cut = baseCut(x - R, y - R, 2 * R, 2 * R, 'ellipse(50% 47% at 50% 50%)');
   cut.classList.add('mpop');
   cut.style.transformOrigin = '50% 100%';
@@ -403,7 +409,7 @@ function mapHighlightRing(reg) {
   lab.textContent = (reg.name || '').replace(/\(.*\)/, '');
   g.append(shadow, cut, lab);
   fxl.appendChild(g);
-  return { g, cut, shadow, lab, R };
+  return { g, cut, shadow, lab, R, base };
 }
 async function arriveFx(s, tile) {
   const reg = REGIONS[String(tile)];
@@ -432,7 +438,8 @@ async function arriveFx(s, tile) {
     }
   }
   if (!reduce) await zoomTo(tile);
-  if (hl) { const g = hl.g; g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), fill: 'forwards' }).finished.then(() => g.remove()); }
+  if (hl) { const g = hl.g; g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), fill: 'forwards' }).finished.then(() => g.remove());
+    if (hl.base) { const bs = hl.base; bs.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), fill: 'forwards' }).finished.then(() => bs.remove()); } }
   await tilePop(tile, reduce);
 }
 /** 도착한 칸이 톡 솟았다가 통통 자리 잡는다 */
@@ -566,7 +573,8 @@ function ambMake(k, reg) {
 function syncAmbient(s) {
   const want = new Set();
   if (s && !reduceMotion()) {
-    for (const [k, reg] of Object.entries(REGIONS)) if (reg.amb && s.owners[Number(k)]) want.add(k);
+    // 귀퉁이 칸(난지도·서해대교)은 살 수 없지만 배가 늘 다닌다: reg.amb.always
+    for (const [k, reg] of Object.entries(REGIONS)) if (reg.amb && (reg.amb.always || s.owners[Number(k)])) want.add(k);
   }
   for (const [k, el] of ambEls) if (!want.has(k)) { el.remove(); ambEls.delete(k); }
   for (const k of want) {
@@ -937,6 +945,7 @@ async function runScene(name) {
     return apply(seat, action, my);
   };
   const rollTo = async (seat, from, dice) => { S.players[seat].pos = from; view.pos[seat] = from; layoutPawns(S, false); S.forced = [dice]; return go(seat, { kind: 'roll' }, { type: 'roll' }); };
+  window.__dn.rollToFn = rollTo;
   const pause = (ms) => sleep(D(ms));
   $('act').innerHTML = '<p class="muted">장면 보기 중… (메뉴에서 새 게임을 고르면 다시 시작해요)</p>';
   if (name === 'build') {
@@ -972,6 +981,10 @@ async function runScene(name) {
     caption('<em>①</em> 귀퉁이 칸 축제에 도착하면 지도의 기지시 줄다리기 자리가 먼저 빛나요');
     await rollTo(0, 13, [1, 2]); if (my !== gen) return;
     await pause(800);
+  } else if (name === 'ring9' || name === 'ring17') {
+    // 검수용: 둥근 빛 하이라이트 구역(면천면 9, 합덕읍 17)에 도착
+    if (name === 'ring9') await rollTo(0, 5, [2, 2]); else await rollTo(0, 13, [2, 2]);
+    if (my !== gen) return;
   } else if (name === 'four') {
     // 고대면에 주택을 미리 지어 두고 네 명이 차례로 들어온다
     S.owners[11] = { owner: 0, level: 1 };
@@ -1008,7 +1021,7 @@ $('scene').addEventListener('change', (e) => {
   if (v === 'new') newGame(); else if (v) runScene(v);
 });
 
-window.__dn = { errors, runScene, newGame, setSpeed: (v) => { speed = v; }, zoomTo, zoomOut, view, TILES,
+window.__dn = { rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame, setSpeed: (v) => { speed = v; }, zoomTo, zoomOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
   ownAll: async (lvl = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if (t.kind === 'land' || t.kind === 'spot') S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); syncAmbient(S); } };
 makeCorners();

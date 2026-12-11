@@ -145,3 +145,7 @@
 /* 튜토리얼·시티투어: 시작하기 아래 두 칸 */
 #home .hgo2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #home .hgo2 .go{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;height:auto;min-height:56px;padding:8px 16px;font-size:17px}
+
+/* 화면 가볍게: 첫 화면의 큰 판 그림은 떠다니지 않고, 넓게 번지는 그림자도 뺀다 */
+html.lite #home .hboard{animation:none;filter:none}
+html.lite #home .ccard img{filter:none}

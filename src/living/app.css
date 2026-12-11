@@ -37,12 +37,15 @@ button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
 /* 판 무대: 따뜻한 카펫이 깔린 거실, 앉은뱅이 탁자 위에 판이 놓여 있다 (거실 그림은 판과 함께 움직인다) */
 #stage{position:relative;overflow:hidden;touch-action:manipulation;background:#5b3a22}
 #stage::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgb(30 14 4 / .5);z-index:70}
-#world>img.room{will-change:transform;position:absolute;left:-1342px;top:-313px;width:4720px;height:2655px;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#world>img.room{position:absolute;left:-1342px;top:-313px;width:4720px;height:2655px;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
 #bshadow{position:absolute;inset:0;width:2048px;height:2048px;overflow:visible;pointer-events:none;transform:translate(16px,30px);filter:blur(18px)}
 #bshadow polygon{fill:rgb(38 18 6 / .62)}
-#world{position:absolute;left:0;top:0;width:2048px;height:2048px;transform-origin:0 0;container-type:inline-size;will-change:transform}
-/* 큰 그림 두 장(거실·판)은 저마다 한 장짜리 층으로 둔다: 확대·축소할 때마다 다시 풀어 그리지 않게 */
-#world>img.base{position:absolute;inset:0;width:2048px;height:2048px;user-select:none;-webkit-user-drag:none;will-change:transform}
+#world{position:absolute;left:0;top:0;width:2048px;height:2048px;transform-origin:0 0;container-type:inline-size}
+/* 판 층에 will-change를 주지 않는다: 주면 브라우저가 화면 배율과 상관없이 원래 크기(거실 그림 4720px 폭 × 화소 배율)로 그려 두려 해서
+   태블릿 그림 메모리가 바닥나고, 첫 화면부터 그림이 조각조각 비어 보였다. */
+/* 처음 화면이 떠 있는 동안에는 그 밑의 판을 그리지 않는다 */
+body:has(#home:not([hidden])) #main{visibility:hidden}
+#world>img.base{position:absolute;inset:0;width:2048px;height:2048px;user-select:none;-webkit-user-drag:none}
 #marks{position:absolute;inset:0;width:2048px;height:2048px;overflow:visible;pointer-events:none}
 #marks .own{fill:none;stroke-width:4;stroke-linejoin:round;opacity:.9}
 #marks .ownfill{stroke:none;opacity:.10}
@@ -619,3 +622,18 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   #turnBanner .ph{width:60px;height:60px}#turnBanner .ph img{top:-33px;width:98px}
   #turnBanner .tx b{font-size:34px}#turnBanner .tx small{font-size:14px}
 }
+
+/* ---------------------------------------------------------------- 화면 가볍게(html.lite)
+   그림 힘이 약하거나 해상도만 높은 기기: 번짐·그림자·계절 색 보정·배·깃발 흔들림처럼 매 프레임 넓은 면을 다시 칠하는 것을 끈다 */
+html.lite body[data-season] #world :is(img.base,.piece img,.cut){filter:none}
+html.lite #bshadow{filter:none;opacity:.55}
+html.lite .piece{filter:none}
+html.lite .piece.lm img.st{filter:none}
+html.lite .pawn img{filter:none}
+html.lite .pawn .sh{filter:none}
+html.lite .mobj{filter:none}
+html.lite #amb,html.lite #weather{display:none}
+html.lite .flag b{animation:none}
+html.lite .dust{display:none}
+html.lite #dicefx .dw,html.lite .deed,html.lite .fx-gold{filter:none!important}
+html.lite #stage::after{box-shadow:none}

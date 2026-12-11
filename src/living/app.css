@@ -147,7 +147,10 @@ body:has(#home:not([hidden])) #main{visibility:hidden}
 @keyframes droll{50%{transform:translateY(-4px) rotate(10deg)}}
 #act{border:1px solid var(--hair);padding:10px 12px;background:rgb(0 0 0 / .25);min-height:58px}
 #act p{margin:0 0 8px;font-weight:600}
-#act.wait{opacity:.55;transition:opacity .2s}
+/* 누른 뒤 기다리는 동안: 흐림을 겹치지 않는다(패널 .55 × 단추 .35 로 금색 단추가 까맣게 죽어 글씨가 안 보였다) */
+#act.wait p{opacity:.6;transition:opacity .2s}
+#act.wait button:disabled{opacity:1;background:rgb(201 165 92 / .16);border-color:var(--hair);color:var(--text)}
+#act.wait button.ghost:disabled{background:transparent;color:var(--dim)}
 #act p b{font-family:var(--serif);color:var(--gold-hi)}
 #act .btns{display:flex;gap:8px;flex-wrap:wrap}
 #act .btns button{flex:1 1 auto;min-height:44px;font-size:15px}

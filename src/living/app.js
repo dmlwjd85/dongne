@@ -318,7 +318,10 @@ const TILE_NAME = { [I_FEST]: '기지시줄다리기' };
 const MAP_NAME = { [I_START]: '당진시청', [I_ISLAND]: '난지도', [I_FEST]: '기지시' };
 const nmEls = [];
 const nameLen = (t) => [...t].reduce((a, c) => a + (/[()·]/.test(c) ? 0.5 : c === ' ' ? 0.4 : 1), 0);
+// 두 줄로 나눌 때 단어 단위로 끊는다 (정해 둔 이름은 그 자리에서만)
+const SPLIT_AT = { '대호지면': 3, '아미미술관': 2, '삼선산수목원': 3, '기지시줄다리기': 3, '무인도(난지도)': 3 };
 function splitName(t) {
+  if (SPLIT_AT[t]) { const c = [...t], k = SPLIT_AT[t]; return [c.slice(0, k).join(''), c.slice(k).join('')]; }
   const m = t.match(/^(.*?)(\(.*\))$/);
   if (m && m[1]) return [m[1], m[2]];
   const c = [...t], h = Math.ceil(c.length / 2);
@@ -441,21 +444,31 @@ function layoutNames() {
     const U = [t.u[0] / ul, t.u[1] / ul], V = [t.v[0] / vl, t.v[1] / vl];
     let lines = n.lines, fs = n.fs;
     n.ang = Math.atan2(t.u[1], t.u[0]);
-    if (i === I_START || i === I_TRAVEL || i === I_FEST) {
-      const [dx, dy] = i === I_FEST ? [-U[0], -U[1]] : V;
-      const hh = fs * (1.12 * lines.length + 0.3), ww = nameLen(n.label) * fs + fs * 0.9;
-      const cr = Math.cos(n.ang), sr = Math.sin(n.ang);
-      const ext = (Math.abs(dx * cr + dy * sr) * ww + Math.abs(-dx * sr + dy * cr) * hh) / 2;
-      const far = Math.max(...q.map((p) => (p[0] - t.c[0]) * dx + (p[1] - t.c[1]) * dy));
-      n.cx = t.c[0] + dx * (far + ext + fs * 0.15);
-      n.cy = t.c[1] + dy * (far + ext + fs * 0.15);
-    } else if (i === I_ISLAND) {
-      lines = ['무인도(난지도)'];
-      fs = n.fs * 0.62;
-      const far = Math.max(...q.map((p) => (p[0] - t.c[0]) * V[0] + (p[1] - t.c[1]) * V[1]));
-      const d = far - fs * 0.75;
-      n.cx = t.c[0] + V[0] * d + U[0] * fs * 0.35;
-      n.cy = t.c[1] + V[1] * d + U[1] * fs * 0.35;
+    if (CORNER_TILES.has(i)) {
+      // 귀퉁이 이름: 크고 또렷하게. 긴 이름은 두 줄로 나눠 칸 앞 테두리 폭 안에 넣는다
+      const cw = Math.hypot(t.u[0], t.u[1]) * 1.14; // 귀퉁이 이름표는 칸보다 조금 넓어도 된다
+      const lab = i === I_ISLAND ? '무인도(난지도)' : (TILE_NAME[i] ?? pack.tiles[i].name);
+      fs = n.f0 * (small ? 1.3 : 1.3);
+      if ([...lab].length > 3 && nameLen(lab) * fs + fs * 0.9 > cw) { lines = splitName(lab); fs = Math.min(fs, (cw - fs * 0.7) / Math.max(...lines.map(nameLen))); }
+      else lines = [lab];
+    }
+    if (CORNER_TILES.has(i)) {
+      if (i === I_FEST || i === I_ISLAND) {
+        // 위 두 귀퉁이: 아래 귀퉁이 이름처럼 칸 아래쪽 나무 테두리에 걸치되, 바로 아래 칸을 덜 가리게 테두리 안쪽에 붙인다
+        const far = Math.max(...q.map((p) => (p[0] - t.c[0]) * V[0] + (p[1] - t.c[1]) * V[1]));
+        const hh = fs * (1.12 * lines.length + 0.3);
+        const d = far - hh * 0.36;
+        n.cx = t.c[0] + V[0] * d;
+        n.cy = t.c[1] + V[1] * d;
+      } else {
+        const [dx, dy] = V; // 아래 귀퉁이 둘과 무인도: 칸 앞쪽(아래) 나무 테두리 바깥에 같은 방식으로
+        const hh = fs * (1.12 * lines.length + 0.3), ww = Math.max(...lines.map(nameLen)) * fs + fs * 0.9;
+        const cr = Math.cos(n.ang), sr = Math.sin(n.ang);
+        const ext = (Math.abs(dx * cr + dy * sr) * ww + Math.abs(-dx * sr + dy * cr) * hh) / 2;
+        const far = Math.max(...q.map((p) => (p[0] - t.c[0]) * dx + (p[1] - t.c[1]) * dy));
+        n.cx = t.c[0] + dx * (far + ext + fs * 0.15);
+        n.cy = t.c[1] + dy * (far + ext + fs * 0.15);
+      }
     }
     // 산 칸의 현판 자리: 튀어나온 칸의 앞 가장자리 바로 아래에 세워 매단다
     const fx = (q[3][0] + q[2][0]) / 2, fy = (q[3][1] + q[2][1]) / 2;

@@ -77,9 +77,10 @@ const qs = new URLSearchParams(location.search);
 let S = null;
 let mode = qs.get('mode') === 'direct' ? 'direct' : 'auto';
 let speed = Number(qs.get('speed')) || 1;
-let baseSpeed = speed; // 고른 속도. 사람이 있는 판에서 AI 차례는 잠깐 2배속으로 올린다 (pace)
+let baseSpeed = speed; // 고른 속도
+let boost = 1; // 사람이 있는 판에서 AI 차례만 조금(1.3배) 빨리 (pace)
 function setSpeed(v) { baseSpeed = speed = v; }
-function pace(fast) { speed = fast ? Math.max(baseSpeed, 2) : baseSpeed; }
+function pace(fast) { boost = fast && baseSpeed < 4 ? 1.3 : 1; }
 const aiFast = () => humans.size > 0 && !!S && !!S.players[S.turn]?.bot && !isMine(S.turn);
 let gen = 0; // 새 게임·장면마다 올려서 이전 흐름을 멈춘다
 let running = false;
@@ -91,9 +92,9 @@ const errors = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
 window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
 
-// 속도 반영. 1×는 예전 2× 빠르기(2026-12-11 요청), 2×는 3배, 4×는 그대로 4배
-const TEMPO = { 1: 2, 2: 3, 4: 4 };
-const D = (ms) => ms / (TEMPO[speed] ?? speed);
+// 속도 반영. 1×는 처음 빠르기의 1.4배(2×로 올렸더니 설치판에서 "너무 빠르다" → 2026-12-11 낮춤), 2×는 2배, 4×는 4배
+const TEMPO = { 1: 1.4, 2: 2, 4: 4 };
+const D = (ms) => ms / ((TEMPO[speed] ?? speed) * boost);
 
 // ---------------------------------------------------------------- 카메라
 const stage = $('stage'), world = $('world');
@@ -984,11 +985,20 @@ async function throwDice(next, e, evs) {
   const faces = (vals) => cubes.forEach((c, k) => { c.style.transform = pose(vals[k] || 1); });
   const rnd = () => e.dice.map(() => 1 + Math.floor(Math.random() * 6));
   $('turn').innerHTML = turnHtml(next, rnd());
-  const T = fast ? 320 : reduce ? 380 : D(1250);
+  // 주사위가 구르는 모습은 빠르기와 상관없이 1초 가까이 꼭 보이게 (설치판에서 "주사위 도는 게 안 보인다")
+  const T = fast ? 520 : Math.max(950, D(1350));
   let tick = null;
   if (reduce) {
-    faces(e.dice);
-    dws.forEach((d) => d.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'scale(1)' }], { duration: T, fill: 'forwards' }));
+    // 컴퓨터에서 '애니메이션 효과'를 꺼 두어도 주사위는 제자리에서 굴러 보인다 (날아오는 움직임만 뺌)
+    dws.forEach((d, k) => {
+      const v = e.dice[k] || 1, [ex, ey] = SHOW[v];
+      d.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1 }], { duration: T, fill: 'forwards' });
+      cubes[k].animate([
+        { transform: `${TILT} rotateX(0deg) rotateY(0deg)` },
+        { transform: `${TILT} rotateX(${ex + 360}deg) rotateY(${ey + 360}deg)`, offset: 0.8 },
+        { transform: pose(v) },
+      ], { duration: T, fill: 'forwards', easing: 'cubic-bezier(.25,.4,.5,1)' });
+    });
     await sleep(T);
   } else {
     dws.forEach((d, k) => {
@@ -1028,7 +1038,7 @@ async function throwDice(next, e, evs) {
   dt.appendChild(res);
   if (!reduce) res.animate([{ transform: 'translate(-50%,0) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1.18)', opacity: 1, offset: 0.55 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], { duration: fast ? 140 : 340, fill: 'forwards' });
   dws.forEach((d) => d.classList.add('landed'));
-  let hold = fast ? 220 : D(780);
+  let hold = fast ? 300 : Math.max(650, D(780));
   if (e.double) {
     const t = dblText(evs);
     const ban = document.createElement('div');
@@ -1297,7 +1307,7 @@ async function loop() {
         action = await askHuman();
         if (my !== gen) break;
       } else {
-        $('act').innerHTML = `<p class="muted">${esc(S.players[actor].name)}님(AI)이 생각 중…${speed > baseSpeed ? ' <span class="fastai">AI 차례 빨리 넘기는 중</span>' : ''}</p>`;
+        $('act').innerHTML = `<p class="muted">${esc(S.players[actor].name)}님(AI)이 생각 중…${boost > 1 ? ' <span class="fastai">AI 차례 빨리 넘기는 중</span>' : ''}</p>`;
         await sleep(D(S.pending.kind === 'roll' ? 350 : 500));
         if (my !== gen) break;
         action = botAction(S, actor, cfg.aiLevel);

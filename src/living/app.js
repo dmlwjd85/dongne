@@ -125,11 +125,14 @@ function camApply(ms = 0) {
   world.style.transition = ms ? `transform ${ms}ms cubic-bezier(.45,.05,.25,1)` : 'none';
   world.style.transform = `translate(${(W / 2 - cx * sc).toFixed(1)}px,${(H * fy - cy * sc).toFixed(1)}px) scale(${sc.toFixed(4)})`;
 }
-async function zoomTo(tile) {
-  // 확대할 때마다 판 전체를 새 크기로 다시 그려야 해서, 가벼운 화면에서는 판 전체 보기 그대로 둔다
-  if (speed >= 4 || lite()) return;
+/**
+ * 칸으로 다가간다(클로즈업). 가벼운 화면에서는 땅을 사거나 건물을 올릴 때(buy)만, 조금 덜 당겨서 한다:
+ * 확대할 때마다 화면을 새 크기로 다시 그리므로, 도착할 때마다 하지 않고 볼거리가 있는 순간에만 쓴다.
+ */
+async function zoomTo(tile, buy = false) {
+  if (speed >= 4 || (lite() && !buy)) return;
   if (camZ && camZ.tile === tile) return;
-  camZ = { tile };
+  camZ = lite() ? { tile, k: stage.clientWidth < 700 ? 2.6 : 2.2 } : { tile };
   camApply(D(600));
   await sleep(D(600));
 }
@@ -696,12 +699,26 @@ async function arriveFx(s, tile) {
     if (!reduce) {
       const up = -Math.min(hl.R * 0.22, 16);
       const G = hl.glow ? GLOW + ' ' : '';
+      // 가벼운 화면: 번지는 빛(필터) 없이 그림만 솟고, 대신 금빛 도장이 '팡' 찍힌다
+      const F = (v) => (lite() ? {} : { filter: G + v });
       hl.cut.animate([
-        { transform: 'translateY(0) scale(1)', filter: G + 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
-        { transform: `translateY(${(up * 1.5).toFixed(1)}px) scale(${hl.glow ? 1.1 : 1.2})`, filter: G + 'drop-shadow(0 22px 14px rgba(0,0,0,.55))', offset: 0.5 },
+        { transform: 'translateY(0) scale(1)', ...F('drop-shadow(0 0 0 rgba(0,0,0,0))') },
+        { transform: `translateY(${(up * 1.5).toFixed(1)}px) scale(${hl.glow ? 1.1 : 1.2})`, ...F('drop-shadow(0 22px 14px rgba(0,0,0,.55))'), offset: 0.5 },
         { transform: `translateY(${(up * 0.8).toFixed(1)}px) scale(${hl.glow ? 1.04 : 1.1})`, offset: 0.75 },
-        { transform: `translateY(${up.toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})`, filter: G + 'drop-shadow(0 16px 10px rgba(0,0,0,.5))' },
+        { transform: `translateY(${up.toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})`, ...F('drop-shadow(0 16px 10px rgba(0,0,0,.5))') },
       ], { duration: D(560), easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
+      if (lite()) {
+        const [sx, sy] = reg.c ?? [reg.box[0] + reg.box[2] / 2, reg.box[1] + reg.box[3] / 2];
+        const st = document.createElement('i');
+        st.className = 'mstamp';
+        st.style.cssText = `left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;width:${Math.max(240, hl.R * 2.7).toFixed(1)}px;height:${Math.max(222, hl.R * 2.5).toFixed(1)}px`;
+        hl.g.appendChild(st);
+        st.animate([
+          { transform: 'translate(-50%,-50%) scale(2.4)', opacity: 0 },
+          { transform: 'translate(-50%,-50%) scale(.9)', opacity: 1, offset: 0.5 },
+          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+        ], { duration: D(420), easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+      }
       hl.shadow.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: D(460), fill: 'forwards' });
       hl.lab.animate([{ opacity: 0, transform: 'translate(-50%,-60%)' }, { opacity: 1, transform: 'translate(-50%,-100%)' }], { duration: D(380), delay: D(200), fill: 'both' });
     }
@@ -1429,7 +1446,7 @@ async function playEvents(prev, next, myGen) {
   // 구매·짓기: 땅 조각이 솟고 건물이 자란다
   if (plan && plan.kind === 'purchase') {
     pulseTile = null;
-    await zoomTo(plan.tile);
+    await zoomTo(plan.tile, true);
     const isDeal = plan.how === 'buy' || plan.how === 'trade';
     if (isDeal) await deedFx(next, plan, prev);
     if (myGen !== gen) return;
@@ -1971,7 +1988,7 @@ function gfxLabels() {
 }
 for (const id of ['gfxBtn', 'hGfx']) $(id)?.addEventListener('click', () => { GFX.cycleGfx(); gfxLabels(); });
 // 가볍게로 바뀌면(사람이 고르거나, 버벅임을 재서 자동으로) 확대해 둔 화면을 판 전체로 되돌린다
-GFX.onGfxChange((on) => { gfxLabels(); if (on && camZ) { camZ = null; camApply(0); } });
+GFX.onGfxChange(() => gfxLabels());
 gfxLabels();
 $('voiceBtn').addEventListener('click', () => { audio.toggleVoice(); soundLabels(); });
 $('bgmBtn').addEventListener('click', () => { audio.toggleBgm(); soundLabels(); });

@@ -537,17 +537,22 @@ function makePawns() {
     ents.appendChild(el);
     pawnEls.push(el);
   }
+  preloadPoses(); // 모습을 바꿀 때 새로 불러오느라 깜빡이지 않게
 }
-/** 말이 보는 쪽. 그림(-front)은 모두 화면 오른쪽 앞을 본다 → 왼쪽은 좌우 반전.
- *  뒷모습 그림(-back, 오른쪽 뒤를 보는 그림)이 있는 캐릭터만 멀어지는 길에서 뒷모습으로 바꾼다 */
-const BACK_ART = new Set([]);
+/** 말이 보는 쪽 (화면 기준, 그림은 모두 좌우 반전 없이 쓴다).
+ *  front = 오른쪽 앞, front34 = 왼쪽 앞, back = 오른쪽 뒤, back34 = 왼쪽 뒤 */
+const POSE = { F: { R: 'front', L: 'front34' }, B: { R: 'back', L: 'back34' } };
+const POSES = ['front', 'front34', 'back', 'back34'];
+const posePre = [];
+function preloadPoses() {
+  for (const c of new Set(CHARS)) for (const p of POSES) { const im = new Image(); im.src = `img/${c}-${p}.webp`; posePre.push(im); }
+}
 function facePawn(k, dx, dy) {
   const el = pawnEls[k];
   if (!el) return;
   const img = (el._img ??= el.querySelector('img'));
-  if (Math.abs(dx) > 0.5) el._flip = dx < 0;
-  const back = dy < -0.5 && BACK_ART.has(CHARS[k]);
-  const src = `img/${CHARS[k]}-${back ? 'back' : 'front'}.webp`;
+  if (Math.abs(dx) > 0.5) el._lr = dx < 0 ? 'L' : 'R';
+  const src = `img/${CHARS[k]}-${POSE[dy < -0.5 ? 'B' : 'F'][el._lr ?? 'R']}.webp`;
   if (el._src !== src) { el._src = src; img.src = src; }
 }
 function setPawn(k, x, y, lift = 0) {
@@ -557,7 +562,7 @@ function setPawn(k, x, y, lift = 0) {
   el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
   const z = String(Math.round(y) + 1);
   if (el.style.zIndex !== z) el.style.zIndex = z;
-  (el._img ??= el.querySelector('img')).style.transform = `translate(-50%,${(-lift).toFixed(1)}px)${el._flip ? ' scaleX(-1)' : ''}`;
+  (el._img ??= el.querySelector('img')).style.transform = `translate(-50%,${(-lift).toFixed(1)}px)`;
 }
 /** 칸에 서 있는 말 자리: 사람마다 자기 분면 */
 const isBuilt = (s, tile) => !!pieces.get(tile) || !!(s && s.owners[tile]);
@@ -630,7 +635,7 @@ async function movePawn(s, k, from, to, opt = {}) {
   }
   view.moving.delete(k);
   view.pos[k] = to;
-  facePawn(k, 0, 1); // 도착하면 다시 앞을 본다 (좌우는 걸어온 쪽 그대로)
+  facePawn(k, 0, 1); // 도착하면 다시 앞을 본다 (왼쪽 앞/오른쪽 앞은 걸어온 쪽 그대로)
   layoutPawns(s, true);
   await sleep(D(120));
 }

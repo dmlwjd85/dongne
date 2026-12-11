@@ -1967,7 +1967,7 @@ function soundLabels() {
   $('bgmBtn').classList.toggle('on', audio.bgmOn);
 }
 function gfxLabels() {
-  for (const id of ['gfxBtn', 'hGfx']) { const b = $(id); if (b) { b.textContent = GFX.gfxLabel(); b.classList.toggle('on', lite()); } }
+  for (const id of ['gfxBtn', 'hGfx']) { const b = $(id); if (b) { b.textContent = GFX.gfxLabel(); b.classList.toggle('on', !lite()); } }
 }
 for (const id of ['gfxBtn', 'hGfx']) $(id)?.addEventListener('click', () => { GFX.cycleGfx(); gfxLabels(); });
 // 가볍게로 바뀌면(사람이 고르거나, 버벅임을 재서 자동으로) 확대해 둔 화면을 판 전체로 되돌린다

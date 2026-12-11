@@ -41,6 +41,8 @@ export interface RegionPack {
   /** 판 칸 전체(당진편 35칸), 출발에서 시계 반대 방향 순서 */
   tiles: PackTile[];
   groups: PackGroup[];
+  /** 바로 이기는 데 필요한 같은 색 묶음 수 (없으면 규칙 기본값 3). 묶음이 3칸짜리인 판은 2로 낮춘다 */
+  winGroups?: number;
   /** 찬스 카드 16장 문구 (효과 번호는 엔진의 1~16번과 같다) */
   chance: ChanceCard[];
   /** 정해진 칸으로 가는 찬스 카드의 도착 칸 번호 (예: 8번 삽교호 견학 → 22) */

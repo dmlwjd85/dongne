@@ -71,6 +71,11 @@ export function hasGroup(state: GameState, seat: number, group: number): boolean
   return members.length > 0 && members.every((i) => state.owners[i]?.owner === seat);
 }
 
+/** 바로 이기는 데 필요한 같은 색 묶음 수: 지역팩이 정하지 않으면 규칙 기본값 */
+export function winGroups(state: GameState): number {
+  return packOf(state).winGroups ?? R.WIN_GROUPS;
+}
+
 export function groupCount(state: GameState, seat: number): number {
   return packOf(state).groups.filter((_, g) => hasGroup(state, seat, g)).length;
 }
@@ -131,7 +136,7 @@ export function winProgress(state: GameState, seat: number): { spots: number; sp
     spots: spotCount(state, seat),
     spotsNeed: R.WIN_SPOTS,
     groups: groupCount(state, seat),
-    groupsNeed: R.WIN_GROUPS,
+    groupsNeed: winGroups(state),
     top: topInGroups(state, seat) >= R.WIN_GROUPS_NEED_TOP,
   };
 }
@@ -678,7 +683,7 @@ function checkWin(s: GameState, ctx: Ctx): boolean {
     return true;
   }
   for (const i of live) {
-    if (groupCount(s, i) >= R.WIN_GROUPS && topInGroups(s, i) >= R.WIN_GROUPS_NEED_TOP) {
+    if (groupCount(s, i) >= winGroups(s) && topInGroups(s, i) >= R.WIN_GROUPS_NEED_TOP) {
       finish(s, ctx, [i], 'monopoly');
       return true;
     }

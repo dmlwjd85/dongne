@@ -69,6 +69,7 @@ export class AudioMix {
   private ctx: AudioContext | null = null;
   private bgmGain: GainNode | null = null;
   private voiceGain: GainNode | null = null;
+  private fxGain: GainNode | null = null;
   private bufs = new Map<string, Promise<AudioBuffer | null>>();
   private cur: AudioBufferSourceNode | null = null;
   private endCur: (() => void) | null = null;
@@ -109,6 +110,9 @@ export class AudioMix {
     this.voiceGain = ctx.createGain();
     this.voiceGain.gain.value = 1;
     this.voiceGain.connect(ctx.destination);
+    this.fxGain = ctx.createGain();
+    this.fxGain.gain.value = 0.7;
+    this.fxGain.connect(ctx.destination);
     return ctx;
   }
 
@@ -126,6 +130,31 @@ export class AudioMix {
       this.bufs.set(path, p);
     }
     return p;
+  }
+
+  /**
+   * 효과음 (public/sfx). 음성과 따로 겹쳐 나도 되는 짧은 소리. '음성' 단추를 끄면 같이 꺼진다.
+   * rate: 빠르기(음 높이도 같이), vol: 0~1
+   */
+  fx(name: string, rate = 1, vol = 1): void {
+    if (!this.voiceOn) return;
+    const ctx = this.ensure();
+    if (!ctx || ctx.state !== 'running') return;
+    void this.load(`sfx/${name}.mp3`).then((buf) => {
+      if (!buf || !this.fxGain || ctx.state !== 'running') return;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = rate;
+      const g = ctx.createGain();
+      g.gain.value = vol;
+      src.connect(g).connect(this.fxGain);
+      src.start();
+    });
+  }
+
+  /** 효과음을 미리 받아 둔다 (첫 소리가 늦지 않게) */
+  preloadFx(names: string[]): void {
+    for (const n of names) void this.load(`sfx/${n}.mp3`);
   }
 
   /** 다음에 쓸 음성을 미리 받아 둔다 */

@@ -71,6 +71,7 @@ export class AudioMix {
   private voiceGain: GainNode | null = null;
   private bufs = new Map<string, Promise<AudioBuffer | null>>();
   private cur: AudioBufferSourceNode | null = null;
+  private endCur: (() => void) | null = null;
   private bgmSrc: AudioBufferSourceNode | null = null;
   private bgmName = '';
   /** 지금 틀어야 할 곡 (홈 화면은 home, 게임 중은 main. home이 없으면 main) */
@@ -147,6 +148,8 @@ export class AudioMix {
     this.cur = src;
     this.duck(true);
     await new Promise<void>((done) => {
+      // 다른 음성이 끊고 들어와도(stopVoice) 기다리던 쪽이 멈춰 서지 않게 풀어 준다
+      this.endCur = done;
       src.onended = () => done();
       src.start();
     });
@@ -161,6 +164,8 @@ export class AudioMix {
       try {
         this.cur.onended = null;
         this.cur.stop();
+        this.endCur?.();
+        this.endCur = null;
       } catch {
         /* */
       }

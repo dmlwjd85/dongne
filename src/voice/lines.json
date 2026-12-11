@@ -36,6 +36,21 @@
       "id": "",
       "direction": "곧고 따뜻한 지도자. 진중하지만 힘 있게.",
       "name": "Min-joon - Neutral, Measured and Clear"
+    },
+    "seondeok": {
+      "id": "",
+      "direction": "지혜롭고 기품 있는 여왕. 차분하지만 자신만만하게.",
+      "name": "Eunha - Elegant Korean Female"
+    },
+    "gwansun": {
+      "id": "",
+      "direction": "씩씩하고 당찬 소녀. 맑고 힘차게.",
+      "name": "Stella - Steady, Clear and Cheerful"
+    },
+    "saimdang": {
+      "id": "",
+      "direction": "다정하고 단아한 화가. 부드럽고 따뜻하게.",
+      "name": "Joyce - Warm Korean Storyteller"
     }
   },
   "guide": {
@@ -367,6 +382,84 @@
       "trade": {
         "tag": "[warm]",
         "text": "서로 좋은 흥정이었소. 고맙소!"
+      }
+    },
+    "seondeok": {
+      "land": {
+        "tag": "[confident]",
+        "text": "이 땅, 짐이 백성과 함께 가꾸겠노라!"
+      },
+      "spot": {
+        "tag": "[pleased]",
+        "text": "이 명소, 첨성대처럼 길이 빛나리라!"
+      },
+      "hanok": {
+        "tag": "[pleased]",
+        "text": "조선의 한옥이라, 참으로 단아하구나!"
+      },
+      "apt": {
+        "tag": "[confident]",
+        "text": "아파트를 올려 서라벌보다 붐비게 하리라!"
+      },
+      "newtown": {
+        "tag": "[triumphant]",
+        "text": "신도시 완성! 별을 읽은 그대로 이루어졌도다!"
+      },
+      "trade": {
+        "tag": "[playful]",
+        "text": "지혜로 얻은 흥정, 짐의 승리로다!"
+      }
+    },
+    "gwansun": {
+      "land": {
+        "tag": "[determined]",
+        "text": "이 땅, 우리 손으로 지켜 낼 거예요!"
+      },
+      "spot": {
+        "tag": "[excited]",
+        "text": "이 명소, 모두가 함께 누려야 해요!"
+      },
+      "hanok": {
+        "tag": "[determined]",
+        "text": "한옥 한 채, 힘차게 시작해요!"
+      },
+      "apt": {
+        "tag": "[excited]",
+        "text": "아파트가 쑥쑥! 이웃이 늘어나요!"
+      },
+      "newtown": {
+        "tag": "[triumphant]",
+        "text": "신도시 완성! 만세! 만세!"
+      },
+      "trade": {
+        "tag": "[confident]",
+        "text": "당당하게 흥정했어요. 이 땅은 제 거예요!"
+      }
+    },
+    "saimdang": {
+      "land": {
+        "tag": "[warm]",
+        "text": "이 땅, 한 폭의 그림처럼 가꾸겠어요."
+      },
+      "spot": {
+        "tag": "[pleased]",
+        "text": "이 명소, 초충도에 그려 두고 싶네요."
+      },
+      "hanok": {
+        "tag": "[warm]",
+        "text": "단정한 한옥 한 채, 마음이 놓이네요."
+      },
+      "apt": {
+        "tag": "[pleased]",
+        "text": "아파트 창마다 꽃을 피워 볼까요?"
+      },
+      "newtown": {
+        "tag": "[triumphant]",
+        "text": "신도시 완성! 붓끝으로 그린 꿈이 이루어졌어요!"
+      },
+      "trade": {
+        "tag": "[warm]",
+        "text": "서로 기분 좋은 흥정이었어요."
       }
     }
   }

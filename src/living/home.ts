@@ -19,12 +19,12 @@ interface Conf {
   /** 자리별 말 캐릭터 id (게임에는 겹치지 않게 정리된 값을 넘긴다) */
   chars?: (string | null)[];
   turnLimit: number;
-  aiLevel: 1 | 2 | 3;
+  aiLevel: 1 | 2 | 3 | 4;
   speed: number;
 }
 interface Dn {
   atHome?: boolean;
-  start(mode: 'direct' | 'auto', conf?: Conf): void;
+  start(mode: 'direct' | 'auto' | 'tutorial', conf?: Conf): void;
   startRoom(room: Room, conf?: { speed: number }): void;
   stop(): void;
 }
@@ -108,7 +108,7 @@ const seg = (name: string, cur: string | number, items: [string | number, string
 
 function common(): string {
   return `<div class="hrow"><span>턴 수</span>${seg('turnLimit', conf.turnLimit, [[15, '15턴'], [20, '20턴'], [30, '30턴'], [0, '끝까지']])}</div>
-    <div class="hrow"><span>AI 수준</span>${seg('aiLevel', conf.aiLevel, [[1, '쉬움'], [2, '보통'], [3, '어려움']])}</div>
+    <div class="hrow"><span>AI 수준</span>${seg('aiLevel', conf.aiLevel, [[1, '부린이'], [2, '발품꾼'], [3, '집장이'], [4, '큰 손']])}</div>
     <div class="hrow"><span>연출 속도</span>${seg('speed', conf.speed, [[1, '1×'], [2, '2×'], [4, '4×']])}</div>`;
 }
 
@@ -135,7 +135,8 @@ function hereHtml(): string {
   }
   return `<div class="hseats">${rows}</div>${pick}${common()}
     <button class="go primary" data-do="play">시작하기 <small>${people ? `사람 ${people} · AI ${conf.seats.filter((k) => k === 'ai').length}` : 'AI끼리'}</small></button>
-    <button class="go" data-do="watch">자동 진행 구경 <small>AI 넷이 두는 판</small></button>`;
+    <div class="hgo2"><button class="go" data-do="tutorial">튜토리얼 <small>처음이라면 여기부터</small></button>
+    <button class="go" data-do="watch">시티투어 <small>AI 넷과 당진 한 바퀴</small></button></div>`;
 }
 
 function makeHtml(): string {
@@ -302,7 +303,7 @@ panel.addEventListener('click', async (e) => {
     const v = sb.dataset.v!;
     if (name.startsWith('seat')) conf.seats[Number(name.slice(4))] = v as SeatKind;
     else if (name === 'turnLimit') conf.turnLimit = Number(v);
-    else if (name === 'aiLevel') conf.aiLevel = Number(v) as 1 | 2 | 3;
+    else if (name === 'aiLevel') conf.aiLevel = Number(v) as 1 | 2 | 3 | 4;
     else if (name === 'speed') conf.speed = Number(v);
     else if (name === 'roomMode') conf.roomMode = v as RoomMode;
     save();
@@ -330,10 +331,10 @@ panel.addEventListener('click', async (e) => {
   const b = t.closest<HTMLElement>('[data-do]');
   if (!b) return;
   const act = b.dataset.do;
-  if (act === 'play' || act === 'watch') {
+  if (act === 'play' || act === 'watch' || act === 'tutorial') {
     home.hidden = true;
     setSlowPace(false);
-    w.__dn.start(act === 'play' ? 'direct' : 'auto', { seats: conf.seats, names: conf.names, chars: resolveHere(), turnLimit: conf.turnLimit, aiLevel: conf.aiLevel, speed: conf.speed });
+    w.__dn.start(act === 'play' ? 'direct' : act === 'tutorial' ? 'tutorial' : 'auto', { seats: conf.seats, names: conf.names, chars: resolveHere(), turnLimit: conf.turnLimit, aiLevel: conf.aiLevel, speed: conf.speed });
     return;
   }
   if (act === 'make') {

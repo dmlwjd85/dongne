@@ -498,3 +498,16 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   .ctrl::-webkit-scrollbar{display:none}
   .ctrl>button,.ctrl .seg button,#pauseBtn{min-height:30px;padding:3px 8px;font-size:12.5px;white-space:nowrap}
 }
+/* 튜토리얼 길잡이: 판 가운데(가운데 지도 위)에 뜨는 쪽지. 다음으로 가려면 '알겠어요' */
+#coach{position:absolute;inset:0;margin:auto;height:fit-content;z-index:95;width:min(430px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:14px 16px 12px;
+  background:var(--ivory);color:var(--ink);border:3px solid var(--gold);border-radius:8px;box-shadow:0 0 0 4px rgb(17 16 19 / .85),0 18px 40px rgb(0 0 0 / .6);animation:fxpop .3s ease-out both;word-break:keep-all}
+#coach .ch small{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:#8a6a2a}
+#coach .ch b{display:block;margin:2px 0 6px;font-family:var(--serif);font-size:21px;font-weight:800}
+#coach .cb{font-size:15px;line-height:1.55;font-weight:500}
+#coach .cb ul{margin:6px 0;padding-left:20px}
+#coach .cb b{color:var(--ju)}
+#coach .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+#coach .btns .ghost{color:#6d604c;border-color:#b9a582;background:transparent}
+#win p{word-break:keep-all}
+#win .tutend{max-width:420px;margin:8px auto 12px;line-height:1.55;word-break:keep-all}
+@media (max-width:760px){#coach{position:fixed;width:calc(100vw - 24px);max-height:calc(100svh - 24px);padding:10px 12px 10px}#coach .ch b{font-size:18px}#coach .cb{font-size:14px;line-height:1.5}}

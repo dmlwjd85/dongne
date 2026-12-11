@@ -7,8 +7,8 @@ export interface Seat {
   bot: boolean;
   /** 말 캐릭터 id (src/characters.ts) */
   char?: string;
-  /** AI 수준 (AI 자리만): 1 쉬움 · 2 보통 · 3 어려움 */
-  botLevel?: 1 | 2 | 3;
+  /** AI 수준 (AI 자리만): 1 부린이 · 2 발품꾼 · 3 집장이 · 4 큰 손 */
+  botLevel?: 1 | 2 | 3 | 4;
 }
 
 export interface Player extends Seat {

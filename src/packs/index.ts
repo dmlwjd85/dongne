@@ -1,7 +1,9 @@
+import { chungnam } from './chungnam';
 import { dangjin } from './dangjin';
 import type { RegionPack } from './types';
 
-export const PACKS: Record<string, RegionPack> = { dangjin };
+/** chungnam(충남편)은 칸·소개글·찬스만 있다. 그림과 음성이 준비될 때까지 화면에서는 고를 수 없다. */
+export const PACKS: Record<string, RegionPack> = { dangjin, chungnam };
 
 export function getPack(id: string): RegionPack {
   const pack = PACKS[id];

@@ -1081,7 +1081,7 @@ function stratHtml(s, k) {
       if (rest.every((i) => !s.owners[i])) half.push(...rest); else halfBuy.push(...rest);
     }
   });
-  const gNeed = R.WIN_GROUPS, top = E.topInGroups(s, k) >= R.WIN_GROUPS_NEED_TOP;
+  const gNeed = E.winGroups(s), top = E.topInGroups(s, k) >= R.WIN_GROUPS_NEED_TOP;
   const monoScore = Math.min(1, (sets.length + half.length * 0.5 + halfBuy.length * 0.3) / gNeed) - (sets.length >= gNeed && !top ? 0.05 : 0);
   const monoHint = sets.length >= gNeed ? (top ? '조건 달성!' : '묶음 안에 신도시 하나만 지으면 승리') : half.length ? `한 곳만 더: ${half.slice(0, 3).map(tname).join('·')}` : halfBuy.length ? `흥정으로: ${halfBuy.slice(0, 3).map(tname).join('·')}` : '아직 시작한 색 묶음이 없어요';
   // ③ 턴 끝 총재산

@@ -134,32 +134,68 @@ export class AudioMix {
   }
 
   /**
-   * 음성 한 마디. 앞 음성은 끊고, 말하는 동안 음악을 줄인다. 끝나면(또는 파일이 없으면) 풀린다.
+   * 음성 한 마디. 말하는 동안 음악을 줄이고, 끝나면(또는 파일이 없으면) 풀린다.
+   * 음성끼리 겹치거나 앞 음성을 끊고 들어가지 않는다: 누가 말하는 중이면 기다렸다가 이어서 말한다.
+   * 기다리는 줄은 하나만 둔다. 그 사이 새 줄이 오면 기다리던 줄은 건너뛴다(화면보다 말이 한참 뒤처지지 않게).
    */
-  async say(key: string): Promise<void> {
+  say(key: string): Promise<void> {
+    if (!this.voiceOn) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      if (this.speaking) {
+        this.waiting?.done();
+        this.waiting = { key, done: resolve };
+        return;
+      }
+      void this.speak(key).then(resolve);
+    });
+  }
+
+  private speaking = false;
+  private waiting: { key: string; done: () => void } | null = null;
+
+  private async speak(key: string): Promise<void> {
+    this.speaking = true;
+    try {
+      await this.playOne(key);
+    } finally {
+      this.speaking = false;
+      const w = this.waiting;
+      this.waiting = null;
+      if (w) void this.speak(w.key).then(w.done);
+    }
+  }
+
+  private vgen = 0; // stopVoice 때마다 늘어난다: 불러오는 사이에 멈췄으면 틀지 않는다
+
+  private async playOne(key: string): Promise<void> {
     if (!this.voiceOn) return;
     const ctx = this.ensure();
+    const my = this.vgen;
     const buf = await this.load(`voice/${key}.mp3`);
-    if (!ctx || !buf || !this.voiceGain || ctx.state !== 'running') return;
-    this.stopVoice();
+    if (!ctx || !buf || !this.voiceGain || ctx.state !== 'running' || !this.voiceOn || my !== this.vgen) return;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.connect(this.voiceGain);
     this.cur = src;
     this.duck(true);
     await new Promise<void>((done) => {
-      // 다른 음성이 끊고 들어와도(stopVoice) 기다리던 쪽이 멈춰 서지 않게 풀어 준다
+      // 처음 화면으로 가거나 음성을 끄면(stopVoice) 기다리던 쪽이 멈춰 서지 않게 풀어 준다
       this.endCur = done;
       src.onended = () => done();
       src.start();
     });
     if (this.cur === src) {
       this.cur = null;
+      this.endCur = null;
       this.duck(false);
     }
   }
 
   stopVoice(): void {
+    this.vgen += 1;
+    const w = this.waiting;
+    this.waiting = null;
+    w?.done();
     if (this.cur) {
       try {
         this.cur.onended = null;

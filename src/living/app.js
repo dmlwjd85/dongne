@@ -3,7 +3,7 @@
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
 (() => {
 'use strict';
-const { E, R, botAction, BOT_LEVEL_NAMES, pack, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
+const { E, R, botAction, BOT_LEVEL_NAMES, TOUR, pack, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
 const GEO = window.GEO;
 const $ = (id) => document.getElementById(id);
 const won = E.won;
@@ -937,7 +937,7 @@ function turnHtml(s, rolling = null) {
 function renderSide(s) {
   setHtml($('players'), playersHtml(s));
   setHtml($('chips'), chipsHtml(s));
-  setHtml($('mine'), mineHtml(s));
+  setHtml($('mine'), tourOn() ? passportHtml() : mineHtml(s));
   setHtml($('turn'), turnHtml(s));
   setHtml($('log'), s.log.slice(-6).reverse().map((l) => `<li>${esc(l)}</li>`).join(''));
 }
@@ -1350,17 +1350,33 @@ async function playEvents(prev, next, myGen) {
     }
   }
   if (myGen !== gen) return;
+  // 시티투어: 찬스·귀퉁이처럼 소개 카드가 없는 칸에 서도 도장을 찍고 엽서를 잠깐 보여 준다
+  if (tourOn() && lastMove && !(plan && plan.tile === lastMove.to)) {
+    const tv = tourVisit(lastMove.to);
+    if (!plan && speed < 4) {
+      dock.innerHTML = postcardHtml(next, lastMove.to, lastMove.seat, tv);
+      renderSide(next);
+      await sleep(D(3200));
+      if (myGen !== gen) return;
+      hideDock();
+    }
+  }
   // 도착: 확대 + 소개 카드
   if (plan && plan.kind === 'arrive') {
     pulseTile = plan.tile;
     drawMarks(next, pulseTile);
     await zoomTo(plan.tile);
-    showArrive(next, plan.tile, plan.seat);
+    const tv = tourOn() ? tourVisit(plan.tile) : null;
+    if (tv) {
+      // 시티투어: 그림엽서 + 그 칸에 인연 있는 캐릭터의 한마디
+      const line = TOUR.charLine(next.players[plan.seat].char, plan.tile, pack.tiles[plan.tile].kind === 'spot', next.seq);
+      dock.innerHTML = (line ? faceFix(FX.bubbleHtml(next.players[plan.seat].char, next.players[plan.seat].name, line, colorOf(plan.seat)), CHARS[plan.seat]) : '') + postcardHtml(next, plan.tile, plan.seat, tv);
+    } else showArrive(next, plan.tile, plan.seat);
     renderSide(next);
     // AI 차례에도 안내원이 끝까지 말한다
     const said = talk(arriveLine(plan.tile));
     if (!FX.holdsFor(next, plan.tile)) {
-      await holdWith(D(FX.arriveMs(!isMine(plan.seat))), said);
+      await holdWith(D(FX.arriveMs(!isMine(plan.seat)) + (tv ? 2600 : 0)), said); // 엽서 이야기를 읽을 틈
       hideDock(); pulseTile = null; drawMarks(next);
       await zoomOut();
     }
@@ -1410,11 +1426,12 @@ function applySeason(i) {
 async function showSeason(round, i) {
   const se = SEASONS[i], [a, b] = seasonSpan(round), el = $('seasonCard');
   el.dataset.k = se.key;
-  el.innerHTML = `<b>${se.han}</b><h3>${se.name}</h3><p>${esc(se.note)}</p><small>${a}~${b}턴</small>`;
+  const spots = tourOn() ? TOUR.SEASON_SPOTS[i] ?? [] : [];
+  el.innerHTML = `<b>${se.han}</b><h3>${se.name}</h3><p>${esc(se.note)}</p>${spots.length ? `<ul class="sspots"><li class="h">이 계절에 가 볼 곳</li>${spots.map((x) => `<li>${esc(x.text)}</li>`).join('')}</ul>` : ''}<small>${a}~${b}턴</small>`;
   el.hidden = false;
   const fast = speed >= 4;
   el.animate([{ opacity: 0, transform: 'translate(-50%,-46%) scale(.92)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: fast ? 160 : 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
-  await holdWith(D(fast ? 900 : 2200), talk(guideLine(`season-${se.key}`)));
+  await holdWith(D(fast ? 900 : spots.length ? 4200 : 2200), talk(guideLine(`season-${se.key}`)));
   await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 160 : 500, fill: 'both' }).finished;
   el.hidden = true;
 }
@@ -1507,6 +1524,68 @@ $('act').addEventListener('click', (e) => {
   $('act').classList.add('wait');
   r(a);
 });
+
+// ---------------------------------------------------------------- 시티투어: 칸마다 이야기 · 그림엽서 · 여행 도장 수첩 · 계절 명소 · 캐릭터 한마디 · 여행 일기
+// 시티투어(AI 넷이 도는 판)에서만 켠다. 도장과 들은 이야기 차례는 이 기기에 남겨 판이 바뀌어도 이어진다.
+const TOUR_KEY = 'dongne-tour-v1';
+const tourOn = () => mode === 'auto' && !room;
+const TB = (() => { try { return { stamps: {}, told: {}, ...JSON.parse(localStorage.getItem(TOUR_KEY) ?? '{}') }; } catch (e) { return { stamps: {}, told: {} }; } })();
+const saveTB = () => { try { localStorage.setItem(TOUR_KEY, JSON.stringify(TB)); } catch (e) { /* 사생활 보호 모드 */ } };
+let trip = []; // 이번 판에 들른 곳 (처음 들른 차례대로) { tile, story }
+const stampCount = () => Object.keys(TB.stamps).length;
+/** 이 칸에서 들려줄 다음 이야기 (같은 칸에 다시 오면 다음 것) */
+function nextStory(tile) {
+  const list = TOUR.STORIES[tile] ?? [];
+  if (!list.length) return null;
+  const n = TB.told[tile] ?? 0;
+  TB.told[tile] = n + 1;
+  return list[n % list.length];
+}
+function tourVisit(tile) {
+  const story = nextStory(tile);
+  const fresh = !TB.stamps[tile];
+  if (fresh) TB.stamps[tile] = Date.now();
+  saveTB();
+  if (!trip.some((x) => x.tile === tile)) trip.push({ tile, story });
+  else if (story) trip.find((x) => x.tile === tile).story = story;
+  return { story, fresh };
+}
+/** 엽서 사진: 가운데 당진 지도에서 그 동네 둘레를 잘라 보여 준다 (판 그림 2048 좌표) */
+function picStyle(tile, w = 168, h = 112) {
+  const r = REGIONS[String(tile)];
+  const [cx, cy] = r ? r.c : TILES[tile].c;
+  const span = 420, k = w / span;
+  const x = Math.max(0, Math.min(2048 - span, cx - span / 2)), y = Math.max(0, Math.min(2048 - span * h / w, cy - (span * h / w) / 2));
+  return `background-image:url(img/base.webp);background-size:${(2048 * k).toFixed(0)}px;background-position:${(-x * k).toFixed(1)}px ${(-y * k).toFixed(1)}px`;
+}
+function postcardHtml(s, tile, seat, v) {
+  const t = pack.tiles[tile];
+  const color = t.kind === 'land' ? pack.groups[t.group].color : t.kind === 'spot' ? (t.historic ? '#8a3a30' : '#2c3f6b') : '#b9ab90';
+  const bld = CORNER_TILES.has(tile) ? '' : `<img class="bld" src="img/t/c${tile}.webp" alt="" onerror="this.remove()">`;
+  const kind = t.kind === 'spot' ? '명소' : t.kind === 'land' ? `땅 · ${pack.groups[t.group].name}` : '';
+  const st = v.story ? `<p class="pstory"><em class="k-${v.story.k}">${TOUR.STORY_KIND_NAME[v.story.k]}</em>${esc(v.story.t)}</p>` : (t.intro ? `<p class="pstory">${esc(t.intro)}</p>` : '');
+  return `<div class="pcard" style="--c:${color}" role="dialog" aria-label="${esc(t.name)} 그림엽서">
+    <div class="pic" style="${picStyle(tile)}">${bld}<span class="pstamp${v.fresh ? ' new' : ''}">${v.fresh ? '도장 쾅!' : '다시 왔어요'}</span></div>
+    <div class="ptx"><small class="pwho">${esc(s.players[seat].name)}님이 도착!${kind ? ` · ${esc(kind)}` : ''}</small><h4>${esc(t.name)}</h4>${st}<small class="pmeta">여행 도장 ${stampCount()}/${N}</small></div></div>`;
+}
+/** 여행 수첩: 35칸 도장 (시티투어에서 '땅문서 보기' 자리) */
+function passportHtml() {
+  const n = stampCount(), here = new Set(trip.map((x) => x.tile));
+  const cells = pack.tiles.map((t, i) => {
+    const got = !!TB.stamps[i];
+    const kind = t.kind === 'spot' ? ' spot' : t.kind === 'land' ? '' : ' etc';
+    const g = t.kind === 'land' ? `--g:${pack.groups[t.group].color}` : '';
+    return `<div class="ps${got ? ' got' : ''}${kind}${here.has(i) ? ' now' : ''}" style="${g}" title="${esc(t.name)}"><i>${got ? '✓' : '?'}</i><span>${esc(t.name.replace(/\(.*\)/, ''))}</span></div>`;
+  }).join('');
+  return `<div class="pass"><div class="phead"><b>당진 여행 수첩</b><span>도장 <em>${n}</em>/${N}</span>${n >= N ? '<strong class="dr">당진 박사!</strong>' : ''}</div>
+    <div class="pbar"><i style="width:${(n / N * 100).toFixed(1)}%"></i></div>
+    <p class="hint">시티투어에서 말이 선 칸마다 도장이 찍혀요. 35칸을 다 모으면 당진 박사! 이번 여행에서 들른 곳은 빛나요.</p>
+    <div class="pgrid">${cells}</div></div>`;
+}
+function diaryHtml() {
+  if (!trip.length) return '';
+  return `<div class="diary"><h3>당진 여행 일기 <small>${trip.length}곳 · 도장 ${stampCount()}/${N}</small></h3><ol>${trip.map((x) => `<li><b>${esc(pack.tiles[x.tile].name)}</b>${x.story ? ` ${esc(x.story.t)}` : ''}</li>`).join('')}</ol></div>`;
+}
 
 // ---------------------------------------------------------------- 튜토리얼: 나 + AI 부린이 둘, 10턴 연습 판
 // 첫 세 바퀴 주사위는 정해 둔다(땅 → 명소 → 찬스를 차례로 겪게). 그 뒤로는 처음 겪는 일마다 길잡이가 짧게 알려 준다.
@@ -1614,8 +1693,9 @@ async function loop() {
 function showWin(s) {
   const reason = { bankrupt: '다른 사람이 모두 파산', monopoly: '같은 색 땅 3묶음 독점 + 현대 신도시', spots: `명소 ${R.WIN_SPOTS}곳`, turns: '정해진 턴이 끝나 재산이 가장 많음' }[s.winner.reason];
   const names = s.winner.seats.map((k) => s.players[k].name).join(', ');
-  $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : '새 게임'}</button></div>`;
+  $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}${tourOn() ? diaryHtml() : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : tourOn() ? '다시 시티투어' : '새 게임'}</button></div>`;
   $('win').hidden = false;
+  $('win').classList.toggle('withDiary', tourOn() && trip.length > 0);
   if (tut) $('toHome').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
   if (room) { $('again').textContent = '처음 화면'; $('again').onclick = () => { $('win').hidden = true; $('homeBtn').click(); }; }
   else $('again').onclick = () => { $('win').hidden = true; newGame(); };
@@ -1628,8 +1708,10 @@ function reset(seed) {
   if (humanResolve) { humanResolve = null; }
   $('win').hidden = true;
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
-  threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
+  threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
+  trip = [];
+  { const tb = document.querySelector('#tabs [data-pg="pgMine"]'), h2 = document.querySelector('#pgMine .sec'); const on = mode === 'auto'; if (tb) tb.textContent = on ? '여행 수첩' : '땅문서 보기'; if (h2) h2.textContent = on ? '여 행 수 첩' : '땅 문 서'; }
   const tutMode = mode === 'tutorial';
   tut = tutMode ? { seen: new Set(), quiet: false } : null;
   camZ = null; camApply(0); pulseTile = null; lastDice = null; lastDbl = '';

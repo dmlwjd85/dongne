@@ -529,3 +529,42 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 #nms .bp.own{border-top:.42em solid var(--o)}
 #nms .bp.tp.own{border-top-width:.08em;border-top-color:color-mix(in srgb,var(--g,#ddd) 55%,#3a2410);border-bottom:.42em solid var(--o)}
 #nms .bp.spot.tp.own{border-top-color:#d8b25a}
+/* ---------- 시티투어: 그림엽서 ---------- */
+#dock .pcard{display:flex;gap:12px;width:100%;padding:10px;background:#fbf6ea;color:var(--ink);border:2px solid #fff;outline:2px dashed color-mix(in srgb,var(--c) 70%,#6d604c);outline-offset:-8px;
+  border-radius:4px;box-shadow:0 14px 34px rgb(0 0 0 / .55);transform:rotate(-1.2deg);animation:fxpop .3s ease-out both}
+#dock .pcard .pic{position:relative;flex:0 0 168px;height:112px;border:5px solid #fff;box-shadow:0 2px 6px rgb(0 0 0 / .35);background-repeat:no-repeat;background-color:#cfe5ef}
+#dock .pcard .bld{position:absolute;right:-14px;bottom:-12px;width:74px;height:auto;filter:drop-shadow(0 4px 3px rgb(0 0 0 / .45))}
+#dock .pcard .pstamp{position:absolute;left:-8px;top:-10px;padding:3px 8px;font-family:var(--serif);font-weight:800;font-size:13px;color:#a8322b;border:2px solid #a8322b;border-radius:50%/40%;background:rgb(255 250 240 / .85);transform:rotate(-12deg)}
+#dock .pcard .pstamp.new{animation:stampin .45s cubic-bezier(.2,.9,.3,1.3) .25s both}
+@keyframes stampin{0%{transform:rotate(-30deg) scale(2.2);opacity:0}100%{transform:rotate(-12deg) scale(1);opacity:1}}
+#dock .pcard .ptx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;word-break:keep-all}
+#dock .pcard .pwho{font-size:12px;font-weight:700;color:#6d604c}
+#dock .pcard h4{margin:0;font-family:var(--serif);font-size:22px;font-weight:800;color:var(--ink)}
+#dock .pcard .pstory{margin:0;font-size:15px;line-height:1.5;font-weight:600}
+#dock .pcard .pstory em{display:inline-block;margin-right:6px;padding:0 6px;font-style:normal;font-size:12px;font-weight:800;border-radius:3px;color:#fff;background:#6d604c;vertical-align:1px}
+#dock .pcard .pstory em.k-eat{background:#c0632a}#dock .pcard .pstory em.k-see{background:#2f7a8c}#dock .pcard .pstory em.k-old{background:#7a4a2a}#dock .pcard .pstory em.k-fun{background:#7a55a8}
+#dock .pcard .pmeta{margin-top:auto;font-size:11px;color:#8a7a5e;text-align:right}
+@media (max-width:760px){#dock .pcard{gap:8px;padding:8px}#dock .pcard .pic{flex-basis:96px;height:80px}#dock .pcard .bld{width:48px}#dock .pcard h4{font-size:17px}#dock .pcard .pstory{font-size:13px;line-height:1.4}}
+/* ---------- 시티투어: 여행 수첩 ---------- */
+.pass .phead{display:flex;align-items:baseline;gap:10px;font-family:var(--serif)}
+.pass .phead b{font-size:17px;color:var(--gold-hi)}.pass .phead span{color:var(--dim)}.pass .phead em{font-style:normal;font-size:20px;font-weight:800;color:var(--gold-hi)}
+.pass .phead .dr{margin-left:auto;padding:2px 10px;color:#201608;background:linear-gradient(180deg,#f3d98f,var(--gold));border-radius:3px}
+.pass .pbar{height:6px;margin:6px 0;background:rgb(255 255 255 / .08);border-radius:3px;overflow:hidden}.pass .pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-hi))}
+.pass .hint{margin:4px 0 8px;font-size:12px;color:var(--dim);word-break:keep-all}
+.pass .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+.pass .ps{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;border:1px dashed rgb(201 165 92 / .3);border-radius:4px;opacity:.5}
+.pass .ps i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-style:normal;font-weight:800;color:var(--dim);border:2px dashed rgb(201 165 92 / .4)}
+.pass .ps span{font-size:10.5px;line-height:1.2;text-align:center;word-break:keep-all;color:var(--dim)}
+.pass .ps.got{opacity:1;border-style:solid}.pass .ps.got i{color:#a8322b;background:#fbf6ea;border:2px solid #a8322b;transform:rotate(-10deg)}
+.pass .ps.got span{color:var(--text)}
+.pass .ps.got:not(.spot):not(.etc) i{box-shadow:0 0 0 3px var(--g)}
+.pass .ps.got.spot i{box-shadow:0 0 0 3px #2c3f6b}
+.pass .ps.now{border-color:var(--gold-hi);box-shadow:0 0 8px rgb(236 211 152 / .35)}
+/* ---------- 시티투어: 계절 명소 · 여행 일기 ---------- */
+#seasonCard .sspots{list-style:none;margin:8px 0 6px;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#seasonCard .sspots li{padding:3px 10px;font-size:14px;font-weight:700;color:#201608;background:var(--k);border-radius:999px}
+#seasonCard .sspots li.h{flex-basis:100%;padding:0;background:none;color:var(--k);font-size:13px;letter-spacing:.1em}
+#win.withDiary .box{max-width:min(640px,94vw)}
+#win .diary{margin:4px 0 16px;text-align:left;max-height:min(42vh,360px);overflow:auto;padding:10px 14px;background:#fbf6ea;color:var(--ink);border-radius:4px}
+#win .diary h3{margin:0 0 6px;font-family:var(--serif);font-size:18px}#win .diary h3 small{color:#8a7a5e;letter-spacing:0;font-size:12px}
+#win .diary ol{margin:0;padding-left:22px;line-height:1.5;font-size:14px;word-break:keep-all}#win .diary li{margin:3px 0}#win .diary li b{color:#7a4a2a}

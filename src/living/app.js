@@ -956,15 +956,20 @@ function renderSide(s) {
 }
 
 // ---------------------------------------------------------------- 판 바깥 네 귀퉁이: 다른 사람 간단 정보
-// 이 기기에서 하는 사람이 한 명이면 그 사람(나)은 빼고, 아니면 모두. 판이 가리지 않는 화면 네 귀퉁이에 차례로 둔다
+// 이 기기에서 하는 사람이 한 명이면 그 사람(나)은 왼쪽 아래에 따로 눈에 띄게, 아니면 모두. 판이 가리지 않는 화면 네 귀퉁이에 차례로 둔다
 const CHIP_AT = ['tl', 'tr', 'br', 'bl'];
 const meSeat = () => (humans.size === 1 ? [...humans][0] : -1);
 function chipsHtml(s) {
   const me = meSeat();
-  return s.players.map((p, k) => ({ p, k })).filter(({ k }) => k !== me).map(({ p, k }, j) => {
+  // 한 기기에서 한 명이 하면 나(me)는 왼쪽 아래(bl)에, 다른 사람들은 나머지 귀퉁이(tl·tr·br)에 차례로
+  const others = ['tl', 'tr', 'br'];
+  let j = 0;
+  return s.players.map((p, k) => {
+    const at = me < 0 ? CHIP_AT[k] : k === me ? 'bl' : others[j++];
     const lands = E.ownedBy(s, k).length;
-    return `<div class="chip ${CHIP_AT[j]}${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}">
-      <span class="ph"><img src="img/${CHARS[k]}-front.webp" alt=""></span>
+    const mine = me >= 0 && k === me;
+    return `<div class="chip ${at}${mine ? ' me' : ''}${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}">
+      ${mine ? '<em class="metag">나</em>' : ''}<span class="ph"><img src="img/${CHARS[k]}-front.webp" alt=""></span>
       <span class="tx"><b>${esc(p.name)}</b><small>${p.alive ? won(p.cash) : '파산'}</small><i>땅 ${lands} · 명소 ${E.spotCount(s, k)}</i></span></div>`;
   }).join('');
 }
@@ -1672,6 +1677,30 @@ async function tutAfter(next, evs, plan) {
   if (plan && plan.kind === 'purchase' && isMine(plan.seat)) await coach('deed');
 }
 
+// ---------------------------------------------------------------- 내 차례 알림: 화면 가운데 크게 1.2초 보이고 사라진다 (누르는 건 막지 않음)
+let turnBannerEl = null;
+let bannerTurn = '';
+function turnBanner(k) {
+  if (speed >= 4) return;
+  turnBannerEl?.remove();
+  const el = document.createElement('div');
+  el.id = 'turnBanner';
+  el.setAttribute('aria-live', 'polite');
+  el.style.setProperty('--c', colorOf(k));
+  const title = humans.size > 1 ? `${esc(S.players[k].name)}님 차례!` : '내 차례!';
+  el.innerHTML = `<div class="tb"><span class="ph"><img src="img/${CHARS[k]}-front.webp" alt=""></span><span class="tx"><b>${title}</b><small>${esc(S.players[k].name)} · ${esc(charById(CHARS[k])?.name ?? '')}</small></span></div>`;
+  stage.appendChild(el);
+  turnBannerEl = el;
+  const fast = reduceMotion();
+  el.animate([
+    { opacity: 0, transform: 'translate(-50%,-50%) scale(.7)' },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1.06)', offset: 0.18 },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.28 },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.8 },
+    { opacity: 0, transform: 'translate(-50%,-58%) scale(.96)' },
+  ], { duration: fast ? 900 : 1350, easing: 'ease-out' }).finished.then(() => { el.remove(); if (turnBannerEl === el) turnBannerEl = null; }, () => {});
+}
+
 // ---------------------------------------------------------------- 진행
 async function loop() {
   const my = gen;
@@ -1687,6 +1716,8 @@ async function loop() {
       let action;
       if (isMine(actor)) {
         if (tut) { await coach(tipForPending(S)); if (my !== gen) break; }
+        const tk = `${S.round}:${actor}`;
+        if (tk !== bannerTurn) { bannerTurn = tk; turnBanner(actor); } // 내 차례가 시작될 때 한 번, 화면 가운데 크게
         action = await askHuman();
         if (my !== gen) break;
       } else {
@@ -1726,6 +1757,7 @@ function reset(seed) {
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
+  turnBannerEl?.remove(); turnBannerEl = null; bannerTurn = '';
   trip = [];
   { const tb = document.querySelector('#tabs [data-pg="pgMine"]'), h2 = document.querySelector('#pgMine .sec'); const on = mode === 'auto'; if (tb) tb.textContent = on ? '여행 수첩' : '땅문서 보기'; if (h2) h2.textContent = on ? '여 행 수 첩' : '땅 문 서'; }
   const tutMode = mode === 'tutorial';

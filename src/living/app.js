@@ -1216,24 +1216,32 @@ async function throwDice(next, e, evs) {
   const pe = pawnEls[e.seat];
   let sx = cx - sr.width * 0.35, sy = sr.height * 0.92;
   if (pe) { const pr = pe.getBoundingClientRect(); sx = pr.left + pr.width / 2 - sr.left; sy = pr.top + pr.height / 2 - sr.top; }
+  // 화면 가볍게: 여섯 면이 따로 도는 입체 주사위 대신, 눈이 바뀌며 구르는 납작한 주사위를 쓴다
+  const flat = lite();
   const n = e.dice.length;
   const gap = ds * 0.72;
   const offs = n === 2 ? [-gap, gap] : [0];
-  layer.innerHTML = `<div class="dt" style="--ds:${ds}px"><div class="dglow"></div>${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(cx + o).toFixed(1)}px;top:${cy.toFixed(1)}px">${cubeHtml()}</div>`).join('')}</div>`;
+  layer.innerHTML = `<div class="dt" style="--ds:${ds}px"><div class="dglow"></div>${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(cx + o).toFixed(1)}px;top:${cy.toFixed(1)}px">${flat ? dieHtml(1, false, ' big') : cubeHtml()}</div>`).join('')}</div>`;
   const dt = layer.firstChild, dws = [...layer.querySelectorAll('.dw')];
   dt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fast ? 80 : 220, fill: 'backwards' }); // 어둠막이 한 번에 덮이면 화면이 깜빡여 보인다
-  const cubes = dws.map((d) => d.querySelector('.cube'));
+  const cubes = flat ? [] : dws.map((d) => d.querySelector('.cube'));
   // 입체 주사위: 앞 1 · 뒤 6 · 오른쪽 2 · 왼쪽 5 · 위 3 · 아래 4. 결과 눈이 앞(보는 쪽)에 오도록 돌림
   const SHOW = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] };
   const TILT = 'rotateX(-16deg) rotateY(20deg)'; // 멈췄을 때 세 면이 보이게 살짝 기울임
   const pose = (v, extra = '') => `${TILT} rotateX(${SHOW[v][0]}deg) rotateY(${SHOW[v][1]}deg)${extra}`;
-  const faces = (vals) => cubes.forEach((c, k) => { c.style.transform = pose(vals[k] || 1); });
+  const faces = (vals) => (flat ? dws.forEach((d, k) => { d.firstElementChild.innerHTML = pipsHtml(vals[k] || 1); }) : cubes.forEach((c, k) => { c.style.transform = pose(vals[k] || 1); }));
   const rnd = () => e.dice.map(() => 1 + Math.floor(Math.random() * 6));
   setHtml($('turn'), turnHtml(next, rnd()));
   // 주사위가 구르는 모습은 빠르기와 상관없이 1초 가까이 꼭 보이게 (설치판에서 "주사위 도는 게 안 보인다")
   const T = fast ? 520 : Math.max(950, D(1350));
   let tick = null;
-  if (reduce) {
+  if (flat) {
+    dws.forEach((d) => d.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.12)', offset: 0.2 }, { opacity: 1, transform: 'scale(1)' }], { duration: T, fill: 'forwards' }));
+    tick = setInterval(() => faces(rnd()), 90);
+    await sleep(T * 0.8);
+    clearInterval(tick); tick = null; faces(e.dice);
+    await sleep(T * 0.2);
+  } else if (reduce) {
     // 컴퓨터에서 '애니메이션 효과'를 꺼 두어도 주사위는 제자리에서 굴러 보인다 (날아오는 움직임만 뺌)
     dws.forEach((d, k) => {
       const v = e.dice[k] || 1, [ex, ey] = SHOW[v];

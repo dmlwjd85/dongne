@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import L from './lines.json';
 import { arriveLine, buyLine, gradeOf, guideLine } from './audio';
 import { dangjin } from '../packs/dangjin';
+import { chungnam } from '../packs/chungnam';
 import { CHARACTERS } from '../characters';
 
 const syllables = (t: string) => t.replace(/[^가-힣0-9A-Za-z]/g, '').length;
@@ -12,6 +13,14 @@ describe('더빙 대본', () => {
       const l = arriveLine(i);
       expect(l, `arrive-${i}`).not.toBeNull();
       expect(syllables(l!.text)).toBeLessThanOrEqual(24);
+    });
+  });
+  it('충남편도 35칸 모두 도착 안내가 있고, 땅·명소는 칸 이름이 들어간다', () => {
+    chungnam.tiles.forEach((t, i) => {
+      const l = guideLine(`cn-arrive-${i}`);
+      expect(l, `cn-arrive-${i}`).not.toBeNull();
+      expect(syllables(l!.text)).toBeLessThanOrEqual(24);
+      if (t.kind === 'land' || t.kind === 'spot') expect(l!.text).toContain(t.name);
     });
   });
   it('안내 멘트에 그 칸 이름이 들어간다 (땅·명소)', () => {

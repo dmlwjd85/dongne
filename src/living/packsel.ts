@@ -22,9 +22,10 @@ export interface PackUi {
   mapNames: (string | null)[];
   /** 두 줄로 나눌 때 끊는 자리 */
   splitAt: Record<string, number>;
-  /** 온라인 방·도착 안내 음성이 준비됐는지 */
+  /** 온라인 방이 준비됐는지 */
   rooms: boolean;
-  voice: boolean;
+  /** 도착 안내 음성 이름의 머리말 ('' = 당진편 arrive-<칸>, 'cn-' = cn-arrive-<칸>). 음성이 없으면 null */
+  voice: string | null;
 }
 
 export const PACK_UI: Record<string, PackUi> = {
@@ -34,7 +35,7 @@ export const PACK_UI: Record<string, PackUi> = {
     islandLabel: '무인도(난지도)', festName: '기지시줄다리기',
     mapNames: ['당진시청', '난지도', '기지시', null],
     splitAt: { '대호지면': 3, '아미미술관': 2, '삼선산수목원': 3, '기지시줄다리기': 3, '무인도(난지도)': 3 },
-    rooms: true, voice: true,
+    rooms: true, voice: '',
   },
   chungnam: {
     img: 'img/cn/', region: '충남', kick: '충 남 편',
@@ -42,7 +43,7 @@ export const PACK_UI: Record<string, PackUi> = {
     islandLabel: '무인도(격렬비열도)', festName: '보령머드축제',
     mapNames: ['내포신도시', '격렬비열도', '머드축제', '천안아산역'],
     splitAt: { '국립생태원': 2, '꽃지해수욕장': 2, '대천해수욕장': 2, '마애여래삼존상': 4, '보령머드축제': 2, '무인도(격렬비열도)': 3 },
-    rooms: false, voice: false,
+    rooms: false, voice: 'cn-',
   },
 };
 

@@ -44,7 +44,7 @@ export function buildingValue(state: GameState, i: number): number {
 /** 다음 단계 짓는 값 */
 export function buildCost(state: GameState, i: number, level: Level): number {
   const t = tileOf(state, i);
-  const rate = t.kind === 'spot' ? (R.SPOT_BUILD_RATE[level as 0 | 1 | 2] ?? 0) : R.BUILD_RATE[level];
+  const rate = t.kind === 'spot' ? (R.SPOT_BUILD_RATE[level] ?? 0) : R.BUILD_RATE[level];
   return roundMan((t.price ?? 0) * rate);
 }
 
@@ -55,7 +55,7 @@ export function topLevel(state: GameState, i: number): Level {
 
 /** 단계 이름 (땅: 땅·한옥·아파트·신도시, 명소: 명소·이름난 명소·대표 명소) */
 export function levelName(state: GameState, i: number, level: Level): string {
-  return tileOf(state, i).kind === 'spot' ? R.SPOT_LEVEL_NAMES[level as 0 | 1 | 2] ?? '명소' : R.LEVEL_NAMES[level];
+  return tileOf(state, i).kind === 'spot' ? R.SPOT_LEVEL_NAMES[level] ?? '명소' : R.LEVEL_NAMES[level];
 }
 
 /** 땅+한옥을 한 번에 사는 값 */
@@ -107,7 +107,7 @@ export function groupTollRate(state: GameState, i: number): number {
 export function baseToll(state: GameState, i: number, level: Level = 0): number {
   const t = tileOf(state, i);
   if (!t.price) return 0;
-  if (t.kind === 'spot') return roundMan(R.SPOT_TOLL * (R.SPOT_TOLL_RATE[level as 0 | 1 | 2] ?? 1));
+  if (t.kind === 'spot') return roundMan(R.SPOT_TOLL * (R.SPOT_TOLL_RATE[level] ?? 1));
   return roundMan(t.price * R.TOLL_RATE[level] * groupTollRate(state, i));
 }
 
@@ -117,7 +117,7 @@ export function toll(state: GameState, i: number): number {
   const t = tileOf(state, i);
   if (!own || !t.price) return 0;
   let v: number;
-  if (t.kind === 'spot') v = spotCount(state, own.owner) * R.SPOT_TOLL * (R.SPOT_TOLL_RATE[own.level as 0 | 1 | 2] ?? 1);
+  if (t.kind === 'spot') v = spotCount(state, own.owner) * R.SPOT_TOLL * (R.SPOT_TOLL_RATE[own.level] ?? 1);
   else {
     v = t.price * R.TOLL_RATE[own.level] * groupTollRate(state, i);
     if (t.group !== undefined && hasGroup(state, own.owner, t.group)) v *= 2;
@@ -451,8 +451,8 @@ function land(s: GameState, ctx: Ctx, seat: number) {
       if (own.owner === seat) {
         if (own.level < topLevel(s, i)) {
           const next = (own.level + 1) as Level;
-          if (t.kind === 'land' && next === R.TOP_LEVEL && !canTop(s, seat)) {
-            ctx.log('첫 바퀴에는 신도시를 지을 수 없어요.');
+          if (next === topLevel(s, i) && !canTop(s, seat)) {
+            ctx.log(`첫 바퀴에는 ${levelName(s, i, next)}을(를) 지을 수 없어요.`);
             return endMove(s, ctx);
           }
           if (p.cash >= buildCost(s, i, next)) return setPending(s, { kind: 'build', actor: seat, tile: i });

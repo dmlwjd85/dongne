@@ -4,6 +4,8 @@
  * - CHAR_LINES: 말 캐릭터가 인연 있는 칸에 서면 하는 한마디 (화면 말풍선)
  * 사실만 쓰고, 전설·전해지는 이야기는 "~래요/전해져요"로 쓴다. 칸 번호는 판 35칸 기준(packs/dangjin/index.ts). */
 
+import LINES from '../../voice/lines.json';
+
 export type StoryKind = 'eat' | 'see' | 'old' | 'fun';
 export interface Story {
   k: StoryKind;
@@ -194,55 +196,25 @@ export const SEASON_SPOTS: { tile: number; text: string }[][] = [
 ];
 
 /** 말 캐릭터의 한마디: tiles에 서면 말한다. tiles가 'spot'이면 명소 어디서나 (가끔) */
-export const CHAR_LINES: Record<string, { tiles: number[] | 'spot'; t: string }[]> = {
-  sejong: [
-    { tiles: [11], t: '내가 다스리던 때 쌓은 성이로구나! 백성을 잘 지켜 주었느냐?' },
-    { tiles: [1, 3], t: '백성들이 한마음으로 만세를 외쳤다니, 참으로 장하도다.' },
-    { tiles: 'spot', t: '백성들이 즐겨 찾는 곳이로구나. 글로 남겨 두어야겠다.' },
-  ],
-  sunsin: [
-    { tiles: [23, 22], t: '군함을 둘러보는 공원이라니, 반갑구나!' },
-    { tiles: [14, 16, 25], t: '이 바다도 내가 지키겠다!' },
-    { tiles: [9], t: '이 섬에서도 의병들이 끝까지 싸웠다지. 그 용기를 잊지 않으리라.' },
-  ],
-  yeongsil: [
-    { tiles: [13, 24], t: '쇠를 녹여 만드는 공장이라니! 어떻게 돌아가는지 들여다보고 싶군.' },
-    { tiles: [16], t: '해와 달이 한자리에서 뜨고 진다니, 시각을 재 봐야겠어!' },
-    { tiles: [20, 23], t: '물을 막아 농사를 돕는 둑이로군. 훌륭한 수리 시설이야!' },
-  ],
-  heojun: [
-    { tiles: [10], t: '진달래 술로 아버지 병을 고쳤다니, 좋은 처방이로군요.' },
-    { tiles: [5, 18, 3], t: '좋은 쌀이 곧 좋은 약이지요. 밥 잘 먹어야 합니다.' },
-  ],
-  jeongho: [
-    { tiles: [24, 26], t: '바다 위에 다리가 놓였다니! 지도를 새로 그려야겠군.' },
-    { tiles: 'spot', t: '여기도 지도에 꼭 그려 넣어야겠어!' },
-  ],
-  kimgu: [
-    { tiles: [1, 3], t: '1919년 만세의 함성이 아직도 들리는 듯하오.' },
-    { tiles: [27], t: '「그날이 오면」… 심훈 선생의 마음을 잊지 않겠소.' },
-    { tiles: [9], t: '나라를 지키려던 의병들의 섬이로군.' },
-  ],
-  gwansun: [
-    { tiles: [1, 3], t: '여기서도 대한 독립 만세를 외쳤군요! 저도 함께 외치고 싶어요.' },
-    { tiles: [27], t: '독립을 꿈꾸는 글이 이 집에서 태어났군요.' },
-  ],
-  saimdang: [
-    { tiles: [8], t: '미술관이라니, 붓을 들고 싶어지네요.' },
-    { tiles: [7], t: '매화가 피면 꼭 그림으로 남겨야겠어요.' },
-    { tiles: [20], t: '연꽃이 그림처럼 곱네요.' },
-  ],
-  seondeok: [
-    { tiles: [2], t: '큰 돌부처님이 계신 절터로군요. 마음이 차분해져요.' },
-    { tiles: [16], t: '해와 달을 한자리에서 보다니, 첨성대에서 보던 하늘 같아요.' },
-  ],
+/** 말 캐릭터의 한마디가 나오는 칸 (대사 글과 음성은 src/voice/lines.json talk.<캐릭터>[n], 음성 파일은 talk-<캐릭터>-<n+1>.mp3).
+ * 'spot'이면 명소 아무 데서나 (가끔) */
+export const CHAR_TILES: Record<string, (number[] | 'spot')[]> = {
+  sejong: [[11], [1, 3], 'spot'],
+  sunsin: [[23, 22], [14, 16, 25], [9]],
+  yeongsil: [[13, 24], [16], [20, 23]],
+  heojun: [[10], [5, 18, 3]],
+  jeongho: [[24, 26], 'spot'],
+  kimgu: [[1, 3], [27], [9]],
+  gwansun: [[1, 3], [27]],
+  saimdang: [[8], [7], [20]],
+  seondeok: [[2], [16]],
 };
 
-/** 이 칸에 선 캐릭터의 한마디 (없으면 null). 명소 아무 데나 하는 말은 seq로 가끔만 */
-export function charLine(char: string | undefined, tile: number, isSpot: boolean, seq: number): string | null {
-  const list = (char && CHAR_LINES[char]) || [];
-  const hit = list.find((l) => Array.isArray(l.tiles) && l.tiles.includes(tile));
-  if (hit) return hit.t;
-  const any = list.find((l) => l.tiles === 'spot');
-  return any && isSpot && seq % 3 === 0 ? any.t : null;
+/** 이 칸에 선 캐릭터의 한마디 { 글, 음성 이름 } (없으면 null). 명소 아무 데나 하는 말은 seq로 가끔만 */
+export function charLine(char: string | undefined, tile: number, isSpot: boolean, seq: number): { t: string; key: string } | null {
+  const where = (char && CHAR_TILES[char]) || [];
+  const lines = (char && (LINES.talk as Record<string, { text: string }[]>)[char]) || [];
+  let n = where.findIndex((w) => Array.isArray(w) && w.includes(tile));
+  if (n < 0 && isSpot && seq % 3 === 0) n = where.indexOf('spot');
+  return n >= 0 && lines[n] ? { t: lines[n].text, key: `talk-${char}-${n + 1}` } : null;
 }

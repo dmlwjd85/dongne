@@ -34,11 +34,12 @@ button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
 .tag{margin-left:auto;font-family:var(--serif);font-size:12px;letter-spacing:.3em;color:var(--gold);border:1px solid var(--hair);padding:2px 10px;white-space:nowrap}
 #main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 380px}
 /* 판 무대: 밤 장터 그림을 깊게 눌러 깔고 판에만 빛을 모은다 */
-#stage{position:relative;overflow:hidden;touch-action:manipulation;
-  background:radial-gradient(60% 55% at 50% 50%,rgb(236 211 152 / .10),transparent 70%),
-    linear-gradient(180deg,rgb(10 9 14 / .70),rgb(10 9 14 / .88)),
-    url(/img/bg-night.webp) center 35%/cover no-repeat,var(--lacquer)}
-#stage::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgb(0 0 0 / .65);z-index:70}
+/* 판 무대: 따뜻한 카펫이 깔린 거실, 앉은뱅이 탁자 위에 판이 놓여 있다 (거실 그림은 판과 함께 움직인다) */
+#stage{position:relative;overflow:hidden;touch-action:manipulation;background:#5b3a22}
+#stage::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgb(30 14 4 / .5);z-index:70}
+#world>img.room{position:absolute;left:-1342px;top:-313px;width:4720px;height:2655px;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#bshadow{position:absolute;inset:0;width:2048px;height:2048px;overflow:visible;pointer-events:none;transform:translate(16px,30px);filter:blur(18px)}
+#bshadow polygon{fill:rgb(38 18 6 / .62)}
 #world{position:absolute;left:0;top:0;width:2048px;height:2048px;transform-origin:0 0;container-type:inline-size;will-change:transform}
 #world>img.base{position:absolute;inset:0;width:2048px;height:2048px;user-select:none;-webkit-user-drag:none}
 #marks{position:absolute;inset:0;width:2048px;height:2048px;overflow:visible;pointer-events:none}

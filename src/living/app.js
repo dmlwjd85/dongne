@@ -122,6 +122,9 @@ function camApply(ms = 0) {
       fy = small ? 0.34 : 0.36;
     }
   }
+  // 작은 화면(판이 작게 보일 때)에서는 깃발을 조금 더 키운다: 휴대폰에서도 누구 땅인지 보이게
+  const fk = Math.min(2.2, Math.max(1, 0.4 / s)).toFixed(2);
+  if (world._fk !== fk) { world.style.setProperty('--flagk', fk); world._fk = fk; }
   world.style.transition = ms ? `transform ${ms}ms cubic-bezier(.45,.05,.25,1)` : 'none';
   world.style.transform = `translate(${(W / 2 - cx * sc).toFixed(1)}px,${(H * fy - cy * sc).toFixed(1)}px) scale(${sc.toFixed(4)})`;
 }
@@ -305,6 +308,51 @@ function dust(i, n, dur) {
   setTimeout(() => d.remove(), dur + 60);
 }
 const CORNER_TILES = new Set([I_START, I_ISLAND, I_FEST, I_TRAVEL]);
+// 가운데 지도 구역: 지도 안쪽 네모를 장소(REGIONS의 c)마다 가장 가까운 곳끼리 나눈 조각(보로노이).
+// 처음엔 지도 전체가 흑백이고, 누가 산 땅·명소의 구역만 컬러로 돌아온다 (2026-12-11 요청).
+let zoneCache = null;
+function mapZones() {
+  if (zoneCache) return zoneCache;
+  const regs = window.REGIONS || {};
+  const keys = Object.keys(regs).filter((k) => regs[k].c);
+  const cen = [TILES.reduce((a, t) => a + t.c[0], 0) / N, TILES.reduce((a, t) => a + t.c[1], 0) / N];
+  const d2 = (p) => (p[0] - cen[0]) ** 2 + (p[1] - cen[1]) ** 2;
+  // 지도 테두리: 네 귀퉁이 칸에서 판 가운데와 가장 가까운 꼭짓점
+  const inner = [...CORNER_TILES].sort((a, b) => a - b).map((i) => TILES[i].q.reduce((b, p) => (d2(p) < d2(b) ? p : b)));
+  const cut = (poly, a, b, c) => {
+    const out = [];
+    for (let i = 0; i < poly.length; i += 1) {
+      const P = poly[i], Q = poly[(i + 1) % poly.length];
+      const fp = a * P[0] + b * P[1] - c, fq = a * Q[0] + b * Q[1] - c;
+      if (fp <= 0) out.push(P);
+      if ((fp < 0) !== (fq < 0) && fp !== fq) { const t = fp / (fp - fq); out.push([P[0] + t * (Q[0] - P[0]), P[1] + t * (Q[1] - P[1])]); }
+    }
+    return out;
+  };
+  const zones = {};
+  for (const k of keys) {
+    const [x1, y1] = regs[k].c;
+    let poly = inner;
+    for (const j of keys) {
+      if (j === k) continue;
+      const [x2, y2] = regs[j].c;
+      poly = cut(poly, x2 - x1, y2 - y1, (x2 * x2 + y2 * y2 - x1 * x1 - y1 * y1) / 2);
+    }
+    if (poly.length > 2) zones[k] = poly.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  }
+  return (zoneCache = zones);
+}
+/** 컬러로 돌아오는 구역은 흑백 조각을 한 번 덮었다가 천천히 걷어 낸다 (색 섞기 없이 투명도만) */
+function zoneReveal(pts) {
+  if (lite() || reduceMotion()) return;
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  el.setAttribute('viewBox', '0 0 2048 2048'); el.setAttribute('class', 'grayfade'); el.setAttribute('aria-hidden', 'true');
+  const id = `zf${Math.random().toString(36).slice(2, 8)}`;
+  el.innerHTML = `<defs><clipPath id="${id}"><polygon points="${pts}"/></clipPath></defs><image href="${$('grayl').querySelector('image').getAttribute('href')}" x="0" y="0" width="2048" height="2048" clip-path="url(#${id})"/>`;
+  $('grayl').after(el);
+  el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: D(1400), easing: 'ease-out', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
+}
+let zonesLit = new Set();
 function drawMarks(s, pulse = null) {
   // 아직 아무도 안 산 칸은 튀어나온 모양 그대로 두고 색만 회색 톤으로 (산 칸은 원래 색)
   let g = '';
@@ -312,9 +360,22 @@ function drawMarks(s, pulse = null) {
     if (CORNER_TILES.has(i) || s.owners[i]) continue;
     g += `<polygon points="${quadPts(i, -2)}"/>`;
   }
+  // 가운데 지도: 산 땅의 구역만 컬러, 나머지(귀퉁이 칸 구역 포함)는 흑백
+  const zones = mapZones(), lit = new Set();
+  let zh = '';
+  for (const [k, pts] of Object.entries(zones)) {
+    const o = s.owners[Number(k)];
+    if (!o) { g += `<polygon points="${pts}"/>`; continue; }
+    lit.add(k);
+    zh += `<polygon class="zone" points="${pts}" stroke="${colorOf(o.owner)}"/>`;
+  }
+  // 한 판 도중에 새로 산 구역 하나만 천천히 물들인다 (새 판·방 이어 받기처럼 한꺼번에 바뀌면 그냥 바꿈)
+  const fresh = [...lit].filter((k) => !zonesLit.has(k));
+  if (fresh.length === 1) zoneReveal(zones[fresh[0]]);
+  zonesLit = lit;
   const clip = $('ungray');
   if (clip._h !== g) { clip.innerHTML = g; clip._h = g; }
-  let h = '';
+  let h = zh;
   for (let i = 0; i < N; i += 1) {
     const o = s.owners[i];
     if (!o) continue;
@@ -1048,6 +1109,7 @@ function chipsHtml(s) {
 
 // ---------------------------------------------------------------- 내 땅 모음 (수집 도감): 색 묶음 7쌍 + 명소 12곳. 아직 없는 칸은 그림자로
 let mineSeatPick = null;
+let mineByWin = false; // 기본은 '산 땅만 모아 보기', 단추를 누르면 승리 조건별로 (2026-12-11 요청)
 function mineHtml(s) {
   const me = meSeat();
   const k = mineSeatPick ?? (me >= 0 ? me : s.turn);
@@ -1071,7 +1133,15 @@ function mineHtml(s) {
   const sets = pack.groups.filter((_, gi) => pack.tiles.every((t, i) => t.group !== gi || t.kind !== 'land' || mine(i))).length;
   const bar = (a, b) => `<span class="bar"><i style="width:${Math.round((a / b) * 100)}%"></i></span>`;
   const pick = s.players.map((q, j) => `<button class="mp${j === k ? ' on' : ''}" data-mine="${j}" style="--c:${colorOf(j)}" title="${esc(q.name)}"><img src="img/${CHARS[j]}-front.webp" alt="${esc(q.name)}"></button>`).join('');
-  return `<div class="mtop"><div class="mpick">${pick}</div><div class="mwho"><b>${esc(p.name)}</b>${k === me ? ' (나)' : ''}의 땅 문서함</div></div>
+  const top = `<div class="mtop"><div class="mpick">${pick}</div><div class="mwho"><b>${esc(p.name)}</b>${k === me ? ' (나)' : ''}의 땅 문서함</div></div>`;
+  if (!mineByWin) {
+    const owned = pack.tiles.map((t, i) => ((t.kind === 'land' || t.kind === 'spot') && mine(i) ? i : -1)).filter((i) => i >= 0);
+    return `${top}
+    <div class="mbar"><span>산 땅 <b>${gotLand}</b>곳 · 명소 <b>${gotSpot}</b>곳</span><button type="button" class="mview" data-view="win">승리 조건별로 보기</button></div>
+    ${owned.length ? `<div class="mown">${owned.map(card).join('')}</div>` : '<p class="mnone">아직 산 땅이 없어요. 빈 땅에 도착하면 살 수 있어요.</p>'}`;
+  }
+  return `${top}
+    <div class="mbar"><span>승리 조건별로 모아 보기</span><button type="button" class="mview" data-view="mine">산 땅만 보기</button></div>
     ${stratHtml(s, k)}
     <div class="msum"><div><span>땅</span><b>${gotLand}/${lands}</b>${bar(gotLand, lands)}</div><div><span>명소</span><b>${gotSpot}/${spots.length}</b>${bar(gotSpot, spots.length)}</div><div><span>색 묶음</span><b>${sets}/${pack.groups.length}</b>${bar(sets, pack.groups.length)}</div></div>
     <h3 class="msub">동네 (같은 색 두 곳을 모으면 통행료 2배)</h3><div class="msets">${groups}</div>
@@ -1120,6 +1190,8 @@ function stratHtml(s, k) {
     ${threat.length ? `<p class="warnx">조심: ${threat.join(', ')}님이 바로 승리에 가까워요</p>` : ''}</div>`;
 }
 $('mine').addEventListener('click', (ev) => {
+  const v = ev.target.closest('[data-view]');
+  if (v && S) { mineByWin = v.dataset.view === 'win'; renderSide(S); return; }
   const b = ev.target.closest('[data-mine]');
   if (!b || !S) return;
   mineSeatPick = Number(b.dataset.mine);
@@ -1265,9 +1337,9 @@ async function throwDice(next, e, evs) {
   const layer = $('dicefx');
   const fast = speed >= 4, reduce = reduceMotion();
   if (camZ) await zoomOut();
-  const sr = stage.getBoundingClientRect(), wr = world.getBoundingClientRect();
-  const cx = Math.min(sr.width * 0.64, Math.max(sr.width * 0.36, wr.left - sr.left + wr.width / 2));
-  const cy = Math.min(sr.height * 0.62, Math.max(sr.height * 0.4, wr.top - sr.top + wr.height / 2));
+  const sr = stage.getBoundingClientRect();
+  // 주사위·더블 연출은 화면(판) 한가운데에: 예전에는 #world 상자(방 배경 그림까지 포함) 가운데를 써서 오른쪽 아래로 치우쳤다
+  const cx = sr.width / 2, cy = sr.height / 2;
   const ds = Math.round(Math.min(136, Math.max(60, sr.width * 0.17)));
   const pe = pawnEls[e.seat];
   let sx = cx - sr.width * 0.35, sy = sr.height * 0.92;

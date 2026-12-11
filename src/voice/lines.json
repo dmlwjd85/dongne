@@ -225,6 +225,146 @@
     "season-winter": {
       "tag": "[cheerful]",
       "text": "겨울이에요! 하얀 눈 위로 힘차게 달려요!"
+    },
+    "cn-arrive-0": {
+      "tag": "[cheerful]",
+      "text": "출발! 내포신도시에서 월급 받아 가세요~"
+    },
+    "cn-arrive-1": {
+      "tag": "[cheerful]",
+      "text": "계룡시예요! 육해공군 본부가 모인 곳이죠."
+    },
+    "cn-arrive-2": {
+      "tag": "[excited]",
+      "text": "찬스 칸이에요! 어떤 카드가 나올까요?"
+    },
+    "cn-arrive-3": {
+      "tag": "[cheerful]",
+      "text": "금산군이에요! 인삼 향기가 솔솔 나요."
+    },
+    "cn-arrive-4": {
+      "tag": "[cheerful]",
+      "text": "논산시예요! 달콤한 딸기가 기다려요."
+    },
+    "cn-arrive-5": {
+      "tag": "[cheerful]",
+      "text": "관촉사예요! 커다란 은진미륵이 반겨 주네요."
+    },
+    "cn-arrive-6": {
+      "tag": "[cheerful]",
+      "text": "서천군이에요! 한산모시로 이름난 곳이죠."
+    },
+    "cn-arrive-7": {
+      "tag": "[cheerful]",
+      "text": "국립생태원이에요! 세계의 동식물을 만나요."
+    },
+    "cn-arrive-8": {
+      "tag": "[cheerful]",
+      "text": "부여군이에요! 백제의 마지막 수도였답니다."
+    },
+    "cn-arrive-9": {
+      "tag": "[playful]",
+      "text": "앗, 무인도 격렬비열도예요! 잠깐 쉬어 가요~"
+    },
+    "cn-arrive-10": {
+      "tag": "[cheerful]",
+      "text": "정림사지예요! 백제의 오층석탑이 서 있어요."
+    },
+    "cn-arrive-11": {
+      "tag": "[cheerful]",
+      "text": "공주시예요! 백제의 두 번째 수도였죠."
+    },
+    "cn-arrive-12": {
+      "tag": "[cheerful]",
+      "text": "무령왕릉이에요! 백제 무령왕이 잠든 곳이죠."
+    },
+    "cn-arrive-13": {
+      "tag": "[cheerful]",
+      "text": "공산성이에요! 금강을 내려다보는 백제 산성이죠."
+    },
+    "cn-arrive-14": {
+      "tag": "[excited]",
+      "text": "찬스 카드를 뽑아 볼까요?"
+    },
+    "cn-arrive-15": {
+      "tag": "[cheerful]",
+      "text": "청양군이에요! 칠갑산과 매운 고추의 고장이죠."
+    },
+    "cn-arrive-16": {
+      "tag": "[cheerful]",
+      "text": "예산군이에요! 예당호 출렁다리를 건너 봐요."
+    },
+    "cn-arrive-17": {
+      "tag": "[excited]",
+      "text": "보령머드축제! 진흙에서 신나게 놀아요!"
+    },
+    "cn-arrive-18": {
+      "tag": "[cheerful]",
+      "text": "수덕사예요! 칠백 년 넘은 대웅전이 있어요."
+    },
+    "cn-arrive-19": {
+      "tag": "[cheerful]",
+      "text": "홍성군이에요! 김좌진 장군이 태어난 곳이죠."
+    },
+    "cn-arrive-20": {
+      "tag": "[cheerful]",
+      "text": "태안군이에요! 바다와 해수욕장이 가득해요."
+    },
+    "cn-arrive-21": {
+      "tag": "[cheerful]",
+      "text": "꽃지해수욕장이에요! 노을이 정말 아름답죠."
+    },
+    "cn-arrive-22": {
+      "tag": "[excited]",
+      "text": "찬스 칸이에요! 행운을 빌어요!"
+    },
+    "cn-arrive-23": {
+      "tag": "[cheerful]",
+      "text": "보령시예요! 여름엔 머드축제가 열려요."
+    },
+    "cn-arrive-24": {
+      "tag": "[cheerful]",
+      "text": "대천해수욕장이에요! 넓은 모래밭이 펼쳐져요."
+    },
+    "cn-arrive-25": {
+      "tag": "[cheerful]",
+      "text": "서산시예요! 해미읍성이 잘 남아 있어요."
+    },
+    "cn-arrive-26": {
+      "tag": "[excited]",
+      "text": "여행 칸이에요! 천안아산역에서 어디로 갈까요?"
+    },
+    "cn-arrive-27": {
+      "tag": "[cheerful]",
+      "text": "마애여래삼존상이에요! 백제의 미소를 만나요."
+    },
+    "cn-arrive-28": {
+      "tag": "[cheerful]",
+      "text": "당진시예요! 서해대교가 바다를 건너요."
+    },
+    "cn-arrive-29": {
+      "tag": "[playful]",
+      "text": "세금 칸이에요! 나라 살림에 보태요."
+    },
+    "cn-arrive-30": {
+      "tag": "[cheerful]",
+      "text": "아산시예요! 따뜻한 온천으로 이름난 곳이죠."
+    },
+    "cn-arrive-31": {
+      "tag": "[cheerful]",
+      "text": "현충사예요! 이순신 장군을 기리는 곳이에요."
+    },
+    "cn-arrive-32": {
+      "tag": "[excited]",
+      "text": "찬스 카드예요! 두근두근!"
+    },
+    "cn-arrive-33": {
+      "tag": "[cheerful]",
+      "text": "천안시예요! 호두과자가 태어난 곳이죠."
+    },
+    "cn-arrive-34": {
+      "tag": "[cheerful]",
+      "text": "독립기념관이에요! 독립운동의 역사를 만나요."
     }
   },
   "chars": {

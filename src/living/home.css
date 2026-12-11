@@ -24,7 +24,7 @@
 #home #hVer{color:#6f6655}
 #homeBtn{min-height:34px;padding:4px 10px;font-size:14px}
 @media (max-width:820px),(orientation:portrait) and (max-width:1000px){
-  #home{overflow:auto;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(180deg,rgb(17 16 19 / .55),rgb(17 16 19 / .92) 55%),url(/img/bg-night.webp) center/cover no-repeat,var(--lacquer)}
+  #home{overflow:auto;display:flex;flex-direction:column;justify-content:flex-start;background:linear-gradient(180deg,rgb(17 16 19 / .55),rgb(17 16 19 / .92) 55%),url(/img/bg-night.webp) center/cover no-repeat,var(--lacquer)}
   #home .hglow{left:0;top:2%;width:100%;height:50%}
   #home .hboard{position:relative;display:block;left:auto;top:auto;flex:none;width:min(96vw,50vh);margin:0 auto 1vh;transform:none;animation:none}
   #home .hcol{position:relative;left:auto;top:auto;transform:none;width:auto;padding:0 24px;gap:12px;align-items:center;text-align:center}
@@ -145,3 +145,27 @@
 /* 튜토리얼·시티투어: 시작하기 아래 두 칸 */
 #home .hgo2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #home .hgo2 .go{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;height:auto;min-height:56px;padding:8px 16px;font-size:17px}
+
+
+/* ---------- 홈: 손 흔드는 세종대왕(왼쪽)·김구(오른쪽) ---------- */
+#home .hwave{position:absolute;bottom:0;height:min(34vh,300px);width:auto;pointer-events:none;user-select:none;-webkit-user-drag:none;z-index:1;filter:drop-shadow(0 10px 14px rgb(0 0 0 / .55));animation:hwaveIn .9s .3s both}
+#home .hwave.w1{left:1.5vw}
+#home .hwave.w2{right:1.5vw;height:min(30vh,265px)}
+@keyframes hwaveIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#home .hwave{animation:none}}
+/* PC: 왼쪽 칸(제목·시작 영역) 아래쪽 빈자리 양옆. 왼쪽 세종대왕, 오른쪽 김구 */
+@media (min-width:821px) and (orientation:landscape), (min-width:1001px){
+  #home .hwave{bottom:52px}
+  #home .hwave.w1{left:6px;height:min(17vh,140px)}
+  #home .hwave.w2{left:auto;right:4px;bottom:0;height:min(30vh,250px)}
+  #home .hwave.w1{height:min(16vh,130px);bottom:44px}
+}
+/* 모바일·세로 화면: 제목 양옆 빈자리에 작게 (흐름 밖이라 자리를 차지하지 않음) */
+@media (max-width:820px),(orientation:portrait) and (max-width:1000px){
+  #home .hcol{position:relative}
+  #home .hwave{position:absolute;bottom:auto;top:calc(min(96vw,50vh) + 1vh + 8px);height:76px;z-index:0}
+  #home .hwave.w1{left:6px}
+  #home .hwave.w2{right:6px;height:70px}
+  #home .hcol > *:not(.hwave){position:relative;z-index:1}
+}
+@media (max-width:340px){#home .hwave{display:none}}

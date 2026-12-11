@@ -808,13 +808,29 @@ async function arriveFx(s, tile) {
         const [sx, sy] = reg.c ?? [reg.box[0] + reg.box[2] / 2, reg.box[1] + reg.box[3] / 2];
         const st = document.createElement('i');
         st.className = 'mstamp';
-        st.style.cssText = `left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;width:${Math.max(240, hl.R * 2.7).toFixed(1)}px;height:${Math.max(222, hl.R * 2.5).toFixed(1)}px`;
+        st.style.cssText = `left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;width:${Math.max(330, hl.R * 3.4).toFixed(1)}px;height:${Math.max(305, hl.R * 3.15).toFixed(1)}px`;
         hl.g.appendChild(st);
+        // 도장 쾅: 위에서 크게 내려와 꾹 눌리고, 찍히는 순간 판이 살짝 흔들리며 금빛 테가 퍼진다 (모두 크기·위치·투명도만 바꿔 가볍다)
+        const hit = D(190);
         st.animate([
-          { transform: 'translate(-50%,-50%) scale(2.4)', opacity: 0 },
-          { transform: 'translate(-50%,-50%) scale(.9)', opacity: 1, offset: 0.5 },
+          { transform: 'translate(-50%,-50%) scale(3.2) rotate(-9deg)', opacity: 0 },
+          { transform: 'translate(-50%,-50%) scale(2.2) rotate(-6deg)', opacity: 1, offset: 0.35 },
+          { transform: 'translate(-50%,-50%) scale(.84) rotate(0deg)', opacity: 1, offset: 0.62, easing: 'cubic-bezier(.3,1.6,.5,1)' },
+          { transform: 'translate(-50%,-50%) scale(1.06)', opacity: 1, offset: 0.82 },
           { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
-        ], { duration: D(420), easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+        ], { duration: D(520), easing: 'cubic-bezier(.7,0,.9,.5)', fill: 'both' });
+        const ring = document.createElement('i');
+        ring.className = 'mstamp ring';
+        ring.style.cssText = st.style.cssText;
+        hl.g.appendChild(ring);
+        ring.animate([
+          { transform: 'translate(-50%,-50%) scale(.9)', opacity: 0.9 },
+          { transform: 'translate(-50%,-50%) scale(1.9)', opacity: 0 },
+        ], { duration: D(460), delay: hit, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' });
+        if (speed < 4) setTimeout(() => {
+          audio.fx('deal', 0.9, 0.7);
+          stage.animate([{ transform: 'none' }, { transform: 'translate(-4px,3px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'translate(-1px,1px)' }, { transform: 'none' }], { duration: 220 });
+        }, hit);
       }
       hl.shadow.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: D(460), fill: 'forwards' });
       hl.lab.animate([{ opacity: 0, transform: 'translate(-50%,-60%)' }, { opacity: 1, transform: 'translate(-50%,-100%)' }], { duration: D(380), delay: D(200), fill: 'both' });

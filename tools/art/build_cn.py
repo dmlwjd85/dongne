@@ -45,12 +45,51 @@ def hardmask(X,q,up,shrink=0.80,own=False):
     if not own:
         f=keep*255; h2=np.zeros((H+2,W+2),np.uint8); cv2.floodFill(f,h2,(0,0),128); keep[f==0]=1
     return keep,d
+HSV=cv2.cvtColor(B.astype(np.uint8),cv2.COLOR_BGR2HSV)
+ORANGE=((HSV[...,0]>=4)&(HSV[...,0]<=24)&(HSV[...,1]>=95)&(HSV[...,2]>=70)).astype(np.uint8)
+def tileshape(q):
+    """칸 단추 모양(주황 테두리와 옆면까지)의 부드러운 마스크. 칸 둘레의 띠·옆 칸·단청 무늬는 들어가지 않는다."""
+    qq=np.array(q,np.float32); c=qq.mean(0)
+    near=np.zeros((H,W),np.uint8); cv2.fillPoly(near,[((qq-c)*1.22+c).astype(np.int32)],1)
+    core=np.zeros((H,W),np.uint8); cv2.fillPoly(core,[((qq-c)*0.9+c).astype(np.int32)],1)
+    o=cv2.morphologyEx(ORANGE*near,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
+    n,lab,st,_=cv2.connectedComponentsWithStats(o); best=None
+    for k in range(1,n):
+        if st[k,4]<300: continue
+        # 이 칸 가운데를 둘러싼 테두리 덩어리
+        x,y,w,h=st[k,:4]
+        if x<c[0]<x+w and y<c[1]<y+h and (best is None or st[k,4]>st[best,4]): best=k
+    m=core.copy()
+    if best is not None: m=np.maximum(m,(lab==best).astype(np.uint8))
+    hl=cv2.convexHull(cv2.findNonZero(m)); t=np.zeros((H,W),np.uint8); cv2.fillPoly(t,[hl],1)
+    return t
+def soften(m):
+    big=cv2.resize(m.astype(np.float32),(W*2,H*2),interpolation=cv2.INTER_LINEAR); big=cv2.GaussianBlur(big,(0,0),1.6)
+    return np.clip((cv2.resize(big,(W,H),interpolation=cv2.INTER_AREA)-0.5)*2.4+0.5,0,1)
+CEN=[np.array(t['q'],np.float32).mean(0) for t in G['tiles']]
+def piecemask(q,keep):
+    """칸 조각의 투명 마스크: 칸 단추 모양 + 그 위에 솟은 그림"""
+    t=tileshape(q)
+    k=cv2.morphologyEx(keep,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8))
+    # 칸 밖으로 솟은 부분은 가는 부스러기(뒤쪽 띠 무늬가 조금 달라 생긴 자국)를 털고, 칸과 이어진 덩어리만 남긴다
+    out=cv2.morphologyEx(k*(1-t),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)))
+    # 솟은 그림은 칸 위쪽으로만 솟는다: 아래 칸 건물 꼭대기(칸 아래쪽 바깥)와 위 칸 건물(위 칸 가운데보다 위)은 이 칸 것이 아니다
+    c=np.array(q,np.float32).mean(0); out[int(c[1]):,:]=0
+    up=[p for p in CEN if abs(p[0]-c[0])<80 and 60<c[1]-p[1]<200]
+    if up: out[:int(max(p[1] for p in up))+30,:]=0
+    out=cv2.morphologyEx(out,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)))
+    m=np.maximum(t,out); n,lab,st,_=cv2.connectedComponentsWithStats(m)
+    main=lab[int(np.array(q)[:,1].mean()),int(np.array(q)[:,0].mean())]
+    sm=soften((lab==main).astype(np.uint8))
+    # 가늘게 이어져 있던 조각은 부드럽게 다듬으면 떨어진다: 칸과 이어진 덩어리만 남긴다
+    n2,lab2,_,_=cv2.connectedComponentsWithStats(cv2.erode((sm>0.5).astype(np.uint8),np.ones((7,7),np.uint8))); main2=lab2[int(c[1]),int(c[0])]
+    return sm*(cv2.dilate((lab2==main2).astype(np.uint8),np.ones((13,13),np.uint8))>0)
 CORNER=('start','island','festival','travel')
 meta={}; FLAT=[]; KEEP={}
 for i,t in enumerate(G['tiles']):
     if KIND[i] in CORNER: continue
     keep,d=hardmask(A,t['q'],45)
-    ol=outline(t['q'],keep)
+    ol=piecemask(t['q'],keep); ts=soften(tileshape(t['q']))
     ys,xs=np.nonzero(ol>0.01); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1
     q=np.array(t['q']); u=((q[1]-q[0])+(q[2]-q[3]))/2; ang=float(np.arctan2(u[1],u[0])); tn=np.tan(ang)
     nrm=np.array([-u[1],u[0]])/np.linalg.norm(u); nrm=nrm if nrm[1]>0 else -nrm
@@ -65,8 +104,8 @@ for i,t in enumerate(G['tiles']):
     col=np.clip(sh[...,:3],0,255)/255; gray=col.mean(2,keepdims=True); col=gray+(col-gray)*0.8
     mul=np.power(col,0.85); al=np.clip(sh[...,3],0,1)[...,None]*0.95
     printed=B*(1-al)+B*mul*al
-    wr(f't/c{i}',np.dstack([B,ol*255])[y0:y1,x0:x1]); wr(f't/p{i}',piece); wr(f't/o{i}',np.dstack([A,ol*255])[y0:y1,x0:x1])
-    FLAT.append((x0,y0,np.dstack([printed,ol*255])[y0:y1,x0:x1]))
+    wr(f't/c{i}',np.dstack([B,ts*255])[y0:y1,x0:x1]); wr(f't/p{i}',piece); wr(f't/o{i}',np.dstack([A,ol*255])[y0:y1,x0:x1])
+    FLAT.append((x0,y0,np.dstack([printed,ts*255])[y0:y1,x0:x1]))
     meta[i]=dict(x=int(x0),y=int(y0),w=int(x1-x0),h=int(y1-y0),ox=round(bx-x0,1),oy=round(by-y0,1),tn=round(float(tn),4),s=s)
     KEEP[i]=keep[y0:y1,x0:x1].astype(np.float32)
 # ---- 판 바탕
@@ -100,11 +139,12 @@ for name in ('lv1','lv2','lv3'):
     for i,t in enumerate(G['tiles']):
         if KIND[i]!='land': continue
         keep,_=hardmask(X,t['q'],140,0.85,own=True)
-        q=np.array(t['q'],np.float32); c=q.mean(0); big=(q-c)*1.30+c
-        m=np.zeros((H,W),np.uint8); cv2.fillPoly(m,[big.astype(np.int32)],1); m=np.maximum(m,cv2.dilate(keep,np.ones((9,9),np.uint8)))
-        hl=cv2.convexHull(cv2.findNonZero(m)); ol=np.zeros((H,W),np.float32); cv2.fillPoly(ol,[hl],1.0); ol=cv2.GaussianBlur(ol,(5,5),1.2)
+        ol=piecemask(t['q'],keep)
+        # 이 칸 그림이 아닌 자국(아래 칸 건물 꼭대기가 걸친 부분 등)은 빈 칸 그림으로 되돌린다
+        mine=cv2.GaussianBlur(cv2.dilate(keep,np.ones((9,9),np.uint8)).astype(np.float32),(0,0),2.0)[...,None]
+        X2=X*mine+B*(1-mine)
         ys,xs=np.nonzero(ol>0.01); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1
-        wr(f't/{name}-{i}',np.dstack([X,ol*255])[y0:y1,x0:x1]); boxes[str(i)]=[int(x0),int(y0),int(x1-x0),int(y1-y0)]
+        wr(f't/{name}-{i}',np.dstack([X2,ol*255])[y0:y1,x0:x1]); boxes[str(i)]=[int(x0),int(y0),int(x1-x0),int(y1-y0)]
     ART['stages'][name]=boxes
 # ---- 귀퉁이
 X=rd('cn-board-corners.png'); d=np.abs(X-B).max(2)

@@ -685,5 +685,6 @@ html.lite .dust{display:none}
 html.lite #dicefx .dw,html.lite .deed,html.lite .fx-gold{filter:none!important}
 html.lite #stage::after{box-shadow:none}
 /* 가벼운 화면의 도착 표시: 지도 위 그 장소에 금빛 도장이 '팡' 찍힌다 (번지는 빛 필터 대신) */
+.mstamp.ring{border-width:6px;background:none;box-shadow:none}
 .mstamp{position:absolute;border-radius:50%;border:14px solid var(--gold-hi);background:rgb(236 211 152 / .16);box-shadow:0 0 0 4px rgb(70 46 12 / .85),inset 0 0 0 4px rgb(70 46 12 / .55);z-index:2}
 html.lite .mglow{display:none}

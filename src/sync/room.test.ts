@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Net } from './net';
-import { GuestRoom, HostRoom, SoloRoom } from './room';
+import { GuestRoom, HostRoom, SoloRoom, SYNC_MAX_MS } from './room';
 
 /** 테스트용 메모리 데이터베이스 (여러 기기가 같이 쓴다) */
 class MemDb {
@@ -94,5 +94,65 @@ describe('온라인 방: 캐릭터 고르기', () => {
     expect(players.find((p) => p.id === 'H')?.char).toBe('sejong');
     expect(players.find((p) => p.id === 'G')?.char).toBe('sunsin');
     expect(again.state()?.players.find((p) => p.id === 'G')?.char).toBe('sunsin');
+  });
+});
+
+describe('온라인 방: 턴 맞추기', () => {
+  it('모든 화면의 연출이 끝나야 다음 차례가 열리고, AI도 그때 둔다', async () => {
+    const db = new MemDb();
+    const host = await HostRoom.create(db.net('H'), 'home', '선생님', 20);
+    rooms.push(host);
+    const guest = await GuestRoom.join(db.net('G'), host.code, '시하');
+    rooms.push(guest);
+    host.start();
+    const seq = host.state()!.seq;
+    expect(host.isGo(seq)).toBe(false);
+    expect(guest.isGo(seq)).toBe(false);
+    host.ready(seq); // 빠른 기기(방장)가 먼저 끝남
+    expect(host.isGo(seq)).toBe(false);
+    guest.ready(seq); // 가장 늦은 기기까지 끝남
+    await Promise.resolve();
+    expect(host.isGo(seq)).toBe(true);
+    expect(guest.isGo(seq)).toBe(true);
+  });
+
+  it('끝났다는 소식이 없는 화면은 25초까지만 기다린다', async () => {
+    vi.useFakeTimers();
+    try {
+      const db = new MemDb();
+      const host = await HostRoom.create(db.net('H'), 'home', '선생님', 20);
+      rooms.push(host);
+      const guest = await GuestRoom.join(db.net('G'), host.code, '시하');
+      rooms.push(guest);
+      host.start();
+      const seq = host.state()!.seq;
+      host.ready(seq);
+      vi.advanceTimersByTime(SYNC_MAX_MS - 1000);
+      expect(host.isGo(seq)).toBe(false);
+      vi.advanceTimersByTime(1100);
+      expect(host.isGo(seq)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('AI 차례는 모든 화면이 끝나기 전에는 두지 않는다', async () => {
+    vi.useFakeTimers();
+    try {
+      const db = new MemDb();
+      const host = await HostRoom.create(db.net('H'), 'tv', '선생님', 20);
+      rooms.push(host);
+      host.addBot();
+      host.addBot();
+      host.start();
+      const seq = host.state()!.seq;
+      vi.advanceTimersByTime(5000);
+      expect(host.state()!.seq).toBe(seq); // 방장 화면이 아직 연출 중
+      host.ready(seq);
+      vi.advanceTimersByTime(3000);
+      expect(host.state()!.seq).toBeGreaterThan(seq);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

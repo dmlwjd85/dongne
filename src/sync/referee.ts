@@ -9,6 +9,13 @@ export interface RefereeOptions {
   timers: boolean;
   /** 사람 차례 시간 제한을 이만큼 늘린다 (살아 있는 판은 연출이 길어서) */
   extraMs?: number;
+  /**
+   * 턴 맞추기: 이 판(seq)의 연출이 모든 화면에서 끝났는지. 끝나기 전에는 AI도 두지 않고 시간 제한도 세지 않는다.
+   * 끝났다고 알게 되면 방이 refresh()를 부른다.
+   */
+  gate?: (seq: number) => boolean;
+  /** 턴 맞추기를 쓸 때 AI가 두기 전 기다리는 시간 (연출은 이미 다 끝났으니 짧게) */
+  gatedBotDelay?: number;
 }
 
 /**
@@ -67,13 +74,16 @@ export class Referee {
     const seat = pend.actor;
     const seq = this.state.seq;
     const p = this.state.players[seat];
+    const gate = this.opts.gate;
+    if (gate && !gate(seq)) return; // 아직 연출 중인 화면이 있다
+    const botDelay = gate ? (this.opts.gatedBotDelay ?? this.opts.botDelay) : this.opts.botDelay;
     if (p.bot || this.isAway(seat)) {
       // 주사위·이동 연출을 볼 수 있게 조금 기다린다
       const extra = this.state.events.some((e) => e.type === 'dice' || e.type === 'chance' || e.type === 'move') ? 1.4 : 1;
       this.timer = setTimeout(() => {
         if (this.state.seq !== seq) return;
         this.apply(seat, botAction(this.state, seat, p.botLevel ?? 2));
-      }, this.opts.botDelay * extra);
+      }, botDelay * extra);
       return;
     }
     if (!this.opts.timers) return;

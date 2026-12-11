@@ -36,6 +36,8 @@ export interface RoomPublic {
   view: string | null;
   deadline: number;
   at: number;
+  /** 턴 맞추기: 모든 화면에서 연출이 끝난 판 번호(seq). 이 판부터 다음 행동을 받는다 */
+  go?: number;
 }
 
 export interface Room {
@@ -52,6 +54,10 @@ export interface Room {
   /** 끊겨서 AI가 대신 두는 자리 */
   away(): number[];
   send(a: Action): string | null;
+  /** 이 화면에서 seq 판의 연출이 끝났다 (턴 맞추기) */
+  ready(seq: number): void;
+  /** seq 판의 연출이 모든 화면에서 끝났나 (끝나야 다음 행동 단추를 보여 준다) */
+  isGo(seq: number): boolean;
   watch(cb: () => void): () => void;
   canEdit: boolean;
   addBot(): void;
@@ -67,6 +73,8 @@ export const BOT_NAMES = ['토리', '모모', '루루', '바바'];
 export const NAME_MAX = 6;
 const HEARTBEAT_MS = 8_000;
 const AWAY_MS = 25_000;
+/** 턴 맞추기: 가장 늦은 화면을 이만큼까지만 기다린다 (끊긴 사람 판단 25초와 같게) (끊기거나 아주 느린 기기 때문에 판이 서지 않게) */
+export const SYNC_MAX_MS = 25_000;
 
 export function cleanName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').slice(0, NAME_MAX) || '손님';
@@ -109,7 +117,7 @@ function parse<T>(raw: unknown): T | null {
 
 export function refereeOptions(): RefereeOptions {
   const fast = typeof location !== 'undefined' && new URLSearchParams(location.search).get('fast') === '1';
-  return { botDelay: fast ? 40 : slow ? 2400 : 1100, timers: !fast, extraMs: slow ? 8000 : 0 };
+  return { botDelay: fast ? 40 : slow ? 2400 : 1100, gatedBotDelay: fast ? 40 : 700, timers: !fast, extraMs: slow ? 8000 : 0 };
 }
 
 class Watchers {
@@ -170,6 +178,10 @@ export class SoloRoom implements Room {
   }
   away() {
     return [];
+  }
+  ready() {}
+  isGo() {
+    return true;
   }
   send(a: Action) {
     if (!this.ref) return '아직 시작하지 않았어요.';
@@ -242,9 +254,13 @@ export class HostRoom implements Room {
   private ref: Referee | null = null;
   private w = new Watchers();
   private stops: (() => void)[] = [];
-  private requests: Record<string, { name: string; at: number; char?: string }> = {};
+  private requests: Record<string, { name: string; at: number; char?: string; ready?: number }> = {};
   private seen = new Map<string, number>();
   private beat: ReturnType<typeof setInterval>;
+  /** 턴 맞추기: 이 기기(방장 화면)에서 연출이 끝난 판, 지금 판이 처음 나온 때, 최대 대기 타이머 */
+  private myReady = -1;
+  private since = { seq: -1, t: 0 };
+  private capTimer: ReturnType<typeof setTimeout> | null = null;
 
   private constructor(
     private net: Net,
@@ -253,11 +269,18 @@ export class HostRoom implements Room {
     state: GameState | null,
   ) {
     this.pub = pub;
-    if (state) this.ref = new Referee(state, () => this.onGame(), (seat) => this.isAway(seat), refereeOptions());
+    if (state) this.ref = this.newReferee(state);
     this.stops.push(net.on(`${this.path}/joinRequests`, (v) => this.onRequests(v)));
     this.stops.push(net.on(`${this.path}/actions`, (v) => this.onActions(v)));
     // 끊긴 사람을 살펴 AI가 대신 두게 한다
-    this.beat = setInterval(() => this.ref?.refresh(), HEARTBEAT_MS);
+    this.beat = setInterval(() => {
+      this.ref?.refresh();
+      this.checkGo(); // 연출 중에 끊긴 사람은 기다리지 않는다
+    }, HEARTBEAT_MS);
+  }
+
+  private newReferee(state: GameState) {
+    return new Referee(state, () => this.onGame(), (seat) => this.isAway(seat), { ...refereeOptions(), gate: (seq) => (this.pub.go ?? -1) >= seq });
   }
 
   get mode() {
@@ -337,6 +360,28 @@ export class HostRoom implements Room {
   watch(cb: () => void) {
     return this.w.add(cb);
   }
+  ready(seq: number) {
+    if (seq <= this.myReady) return;
+    this.myReady = seq;
+    this.checkGo();
+  }
+  isGo(seq: number) {
+    return (this.pub.go ?? -1) >= seq;
+  }
+  /** 모든 화면(방장 화면 + 끊기지 않은 사람 참가자)에서 지금 판의 연출이 끝났으면 다음 행동을 연다 */
+  private checkGo() {
+    const s = this.ref?.state;
+    if (!s || this.pub.status !== 'play' || (this.pub.go ?? -1) >= s.seq) return;
+    const done = this.myReady >= s.seq && this.pub.seats.every((seat, i) => {
+      if (seat.bot || seat.uid === this.net.uid || this.isAway(i)) return true;
+      return Number(this.requests[seat.uid]?.ready ?? -1) >= s.seq;
+    });
+    const late = this.since.seq === s.seq && Date.now() - this.since.t >= SYNC_MAX_MS;
+    if (!done && !late) return;
+    this.pub.go = s.seq;
+    this.ref?.refresh(); // 이제 AI가 두고, 사람 차례 시간이 흐른다
+    void this.publish();
+  }
   send(a: Action) {
     const me = this.mySeat();
     if (!this.ref || me === null) return '참가자가 아니에요.';
@@ -384,14 +429,16 @@ export class HostRoom implements Room {
       { seed: newSeed(), turnLimit: this.pub.turnLimit },
     );
     this.pub.status = 'play';
+    this.pub.go = -1; // 턴 맞추기를 쓰는 방장 화면이라는 표시 (참가자는 go를 보고 기다린다)
     if (this.ref) this.ref.reset(state);
-    else this.ref = new Referee(state, () => this.onGame(), (seat) => this.isAway(seat), refereeOptions());
+    else this.ref = this.newReferee(state);
     this.onGame();
     return null;
   }
   leave() {
     this.ref?.stop();
     clearInterval(this.beat);
+    if (this.capTimer) clearTimeout(this.capTimer);
     for (const s of this.stops) s();
     this.pub.status = 'closed';
     void this.publish();
@@ -401,6 +448,11 @@ export class HostRoom implements Room {
   private onGame() {
     const s = this.ref?.state;
     if (s) void this.net.set(`${this.path}/secret`, JSON.stringify(s));
+    if (s && s.seq !== this.since.seq) {
+      this.since = { seq: s.seq, t: Date.now() };
+      if (this.capTimer) clearTimeout(this.capTimer);
+      this.capTimer = setTimeout(() => this.checkGo(), SYNC_MAX_MS + 50);
+    }
     void this.publish();
   }
 
@@ -413,7 +465,7 @@ export class HostRoom implements Room {
   }
 
   private onRequests(v: unknown) {
-    this.requests = (v && typeof v === 'object' ? v : {}) as Record<string, { name: string; at: number; char?: string }>;
+    this.requests = (v && typeof v === 'object' ? v : {}) as Record<string, { name: string; at: number; char?: string; ready?: number }>;
     if (this.pub.status === 'lobby') {
       let changed = false;
       for (const [uid, r] of Object.entries(this.requests)) {
@@ -443,7 +495,10 @@ export class HostRoom implements Room {
         changed = true;
       }
       if (changed) void this.publish();
-    } else this.ref?.refresh();
+    } else {
+      this.ref?.refresh();
+      this.checkGo();
+    }
     this.w.fire();
   }
 
@@ -473,6 +528,8 @@ export class GuestRoom implements Room {
   private beat: ReturnType<typeof setInterval>;
   /** 내가 고른 캐릭터 (방장이 받아 자리에 적는다) */
   private char: string | undefined;
+  /** 턴 맞추기: 이 화면에서 연출이 끝난 판 */
+  private readySeq = -1;
 
   private constructor(
     private net: Net,
@@ -512,7 +569,7 @@ export class GuestRoom implements Room {
   }
 
   private async ping() {
-    await this.net.set(`${ROOT}/${this.code}/joinRequests/${this.net.uid}`, { name: this.name, at: Date.now(), ...(this.char ? { char: this.char } : {}) });
+    await this.net.set(`${ROOT}/${this.code}/joinRequests/${this.net.uid}`, { name: this.name, at: Date.now(), ...(this.char ? { char: this.char } : {}), ...(this.readySeq >= 0 ? { ready: this.readySeq } : {}) });
   }
 
   get mode(): RoomMode {
@@ -542,6 +599,15 @@ export class GuestRoom implements Room {
   }
   away() {
     return [];
+  }
+  ready(seq: number) {
+    if (seq <= this.readySeq) return;
+    this.readySeq = seq;
+    void this.ping(); // 바로 알린다 (8초 신호를 기다리지 않고)
+  }
+  isGo(seq: number) {
+    const go = this.pub?.go;
+    return go === undefined || go >= seq; // 옛 방장 화면(go 없음)이면 기다리지 않는다
   }
   send(a: Action) {
     if (this.mySeat() === null) return '참가자가 아니에요.';

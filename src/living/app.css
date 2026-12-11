@@ -610,22 +610,23 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   #chips .chip.me .tx b{font-size:13px}#chips .chip.me .tx small{font-size:12.5px}
   #chips .chip.me .metag{left:-5px;top:-9px;font-size:11px;padding:0 6px 1px}
 }
-/* ---------- 내 차례 알림 ---------- */
-#turnBanner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:88;pointer-events:none}
-#turnBanner .tb{display:flex;align-items:center;gap:16px;padding:14px 30px 14px 16px;border-radius:10px;
-  background:radial-gradient(120% 140% at 30% 0%,#3a2416,#1a0f0a 70%);border:3px solid #e0be6c;
-  box-shadow:0 0 0 2px #6b4a1c,0 0 0 5px rgb(224 190 108 / .35),0 18px 44px rgb(0 0 0 / .65),inset 0 0 0 1px rgb(255 236 180 / .35)}
-#turnBanner .ph{position:relative;flex:none;width:84px;height:84px;border-radius:50%;overflow:hidden;background:var(--lacquer3);
-  border:3px solid #e0be6c;box-shadow:0 0 0 3px var(--c)}
-#turnBanner .ph img{position:absolute;left:50%;top:-46px;width:136px;transform:translateX(-50%)}
-#turnBanner .tx{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap}
-#turnBanner .tx b{font-family:var(--serif);font-size:46px;font-weight:900;letter-spacing:.04em;color:#ffe9a8;
-  text-shadow:0 2px 0 #4a2e0c,0 0 16px rgb(255 214 120 / .45)}
-#turnBanner .tx small{margin-top:6px;font-family:var(--serif);font-size:18px;font-weight:700;color:#f1e2bd}
+/* ---------- 내 차례 알림 (팝업) ---------- */
+#turnBanner{position:absolute;inset:0;z-index:88;cursor:pointer}
+#turnBanner .tbg{position:absolute;inset:0;background:radial-gradient(closest-side at 50% 50%,rgb(20 10 4 / .35),rgb(10 5 2 / .72))}
+#turnBanner .tb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:flex-end;gap:18px;padding:18px 34px 18px 22px;border-radius:14px;
+  background:radial-gradient(120% 140% at 30% 0%,#4a2c18,#1a0f0a 70%);border:4px solid #e0be6c;
+  box-shadow:0 0 0 3px var(--c),0 0 0 8px rgb(224 190 108 / .35),0 0 60px 10px rgb(255 214 120 / .35),0 22px 54px rgb(0 0 0 / .7),inset 0 0 0 1px rgb(255 236 180 / .35)}
+#turnBanner .body{flex:none;height:150px;width:auto;margin:-46px 0 -6px;filter:drop-shadow(0 6px 6px rgb(0 0 0 / .5))}
+#turnBanner .tx{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap;padding-bottom:6px}
+#turnBanner .tx b{font-family:var(--serif);font-size:58px;font-weight:900;letter-spacing:.04em;color:#ffe9a8;
+  text-shadow:0 3px 0 #4a2e0c,0 0 20px rgb(255 214 120 / .6)}
+#turnBanner .tx small{margin-top:8px;font-family:var(--serif);font-size:21px;font-weight:700;color:#f1e2bd}
+#turnBanner .tx em{margin-top:10px;font-style:normal;font-size:13px;color:rgb(241 226 189 / .6)}
 @media (max-width:760px){
-  #turnBanner .tb{gap:10px;padding:10px 20px 10px 10px;border-width:2px}
-  #turnBanner .ph{width:60px;height:60px}#turnBanner .ph img{top:-33px;width:98px}
-  #turnBanner .tx b{font-size:34px}#turnBanner .tx small{font-size:14px}
+  #turnBanner{position:fixed}
+  #turnBanner .tb{gap:10px;padding:12px 20px 12px 12px;border-width:3px}
+  #turnBanner .body{height:110px;margin-top:-34px}
+  #turnBanner .tx b{font-size:38px}#turnBanner .tx small{font-size:15px}
 }
 
 /* ---------------------------------------------------------------- 화면 가볍게(html.lite)

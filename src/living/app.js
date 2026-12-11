@@ -537,7 +537,7 @@ function makePawns() {
     ents.appendChild(el);
     pawnEls.push(el);
   }
-  audio.preloadFx(['roll', 'hop']);
+  audio.preloadFx(['roll', 'hop', 'myturn']);
   preloadPoses(); // 모습을 바꿀 때 새로 불러오느라 깜빡이지 않게
 }
 /** 말이 보는 쪽 (화면 기준, 그림은 모두 좌우 반전 없이 쓴다).
@@ -1761,7 +1761,8 @@ async function tutAfter(next, evs, plan) {
   if (plan && plan.kind === 'purchase' && isMine(plan.seat)) await coach('deed');
 }
 
-// ---------------------------------------------------------------- 내 차례 알림: 화면 가운데 크게 1.2초 보이고 사라진다 (누르는 건 막지 않음)
+// ---------------------------------------------------------------- 내 차례 알림: 화면을 살짝 어둡게 덮는 팝업 (기쁜 자세 캐릭터 + 딩동 + 휴대폰 진동)
+// 2.2초 뒤 저절로 닫히고, 아무 데나 누르면 바로 닫힌다
 let turnBannerEl = null;
 let bannerTurn = '';
 function turnBanner(k) {
@@ -1769,20 +1770,36 @@ function turnBanner(k) {
   turnBannerEl?.remove();
   const el = document.createElement('div');
   el.id = 'turnBanner';
-  el.setAttribute('aria-live', 'polite');
+  el.setAttribute('role', 'alert');
   el.style.setProperty('--c', colorOf(k));
-  const title = humans.size > 1 ? `${esc(S.players[k].name)}님 차례!` : '내 차례!';
-  el.innerHTML = `<div class="tb"><span class="ph"><img src="img/${CHARS[k]}-front.webp" alt=""></span><span class="tx"><b>${title}</b><small>${esc(S.players[k].name)} · ${esc(charById(CHARS[k])?.name ?? '')}</small></span></div>`;
+  const many = humans.size > 1;
+  const title = many ? `${esc(S.players[k].name)}님 차례!` : '내 차례!';
+  const what = S.pending && S.pending.kind === 'roll' ? '주사위를 굴려요' : '골라 주세요';
+  el.innerHTML = `<div class="tbg"></div><div class="tb"><img class="body" src="img/${CHARS[k]}-cheer-body.webp" alt=""><span class="tx"><b>${title}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · ${what}</small><em>눌러서 닫기</em></span></div>`;
   stage.appendChild(el);
   turnBannerEl = el;
+  audio.fx('myturn');
+  try { navigator.vibrate?.([120, 60, 120]); } catch { /* */ }
   const fast = reduceMotion();
-  el.animate([
-    { opacity: 0, transform: 'translate(-50%,-50%) scale(.7)' },
-    { opacity: 1, transform: 'translate(-50%,-50%) scale(1.06)', offset: 0.18 },
-    { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.28 },
-    { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.8 },
-    { opacity: 0, transform: 'translate(-50%,-58%) scale(.96)' },
-  ], { duration: fast ? 900 : 1350, easing: 'ease-out' }).finished.then(() => { el.remove(); if (turnBannerEl === el) turnBannerEl = null; }, () => {});
+  const close = () => {
+    if (turnBannerEl !== el) return;
+    turnBannerEl = null;
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
+  };
+  el.addEventListener('pointerdown', close, { once: true });
+  el.querySelector('.tbg').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'backwards' });
+  el.querySelector('.tb').animate([
+    { opacity: 0, transform: 'translate(-50%,-50%) scale(.5)' },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1.1)', offset: 0.6 },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' },
+  ], { duration: fast ? 150 : 420, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'backwards' });
+  if (!fast) el.querySelector('.body').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-10px)' }, { transform: 'translateY(0)' }], { duration: 520, iterations: 3, delay: 300, easing: 'ease-in-out' });
+  setTimeout(close, 2200);
+}
+/** 내 차례가 새로 시작될 때 한 번만 */
+function myTurnStart(actor) {
+  const tk = `${S.round}:${actor}`;
+  if (tk !== bannerTurn) { bannerTurn = tk; turnBanner(actor); }
 }
 
 // ---------------------------------------------------------------- 진행
@@ -1800,8 +1817,7 @@ async function loop() {
       let action;
       if (isMine(actor)) {
         if (tut) { await coach(tipForPending(S)); if (my !== gen) break; }
-        const tk = `${S.round}:${actor}`;
-        if (tk !== bannerTurn) { bannerTurn = tk; turnBanner(actor); } // 내 차례가 시작될 때 한 번, 화면 가운데 크게
+        myTurnStart(actor); // 내 차례가 시작될 때 한 번, 화면 가운데 크게
         action = await askHuman();
         if (my !== gen) break;
       } else {
@@ -1895,15 +1911,16 @@ function startRoom(r) {
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
   applySeason(seasonOf(S.round));
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S); void syncPieces(S);
-  window.__dn.state = () => S; window.__dn.finished = false;
+  window.__dn.state = () => S; window.__dn.finished = false; window.__dn.room = r;
   roomUnwatch = r.watch(() => {
     const st = r.state();
     if (!st) return;
     const last = roomQueue.length ? roomQueue[roomQueue.length - 1] : S;
-    if (st.seq <= last.seq) return;
-    roomQueue.push(st);
-    if (humanResolve) { const res = humanResolve; humanResolve = null; res(null); } // 시간이 다 돼 자동으로 넘어간 경우
-    wakeRoom();
+    if (st.seq > last.seq) {
+      roomQueue.push(st);
+      if (humanResolve) { const res = humanResolve; humanResolve = null; res(null); } // 시간이 다 돼 자동으로 넘어간 경우
+    }
+    wakeRoom(); // 새 판이 없어도: 모두의 연출이 끝났다는 소식(턴 맞추기)일 수 있다
   });
   void roomLoop(my);
 }
@@ -1922,7 +1939,15 @@ async function roomLoop(my) {
       continue;
     }
     if (S.winner) { showWin(S); return; }
+    // 턴 맞추기: 이 화면의 연출이 끝났다고 알리고, 가장 늦은 화면까지 끝나야 다음 차례로 간다
+    room.ready(S.seq);
+    if (S.pending && isMine(S.pending.actor) && !room.isGo(S.seq)) {
+      actSet('<p class="muted">다른 사람 화면이 끝나길 기다려요…</p>');
+      await new Promise((res) => { roomWake = res; });
+      continue;
+    }
     if (S.pending && isMine(S.pending.actor)) {
+      myTurnStart(S.pending.actor);
       const a = await askHuman();
       if (my !== gen) return;
       if (a) {

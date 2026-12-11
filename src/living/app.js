@@ -537,7 +537,7 @@ function makePawns() {
     ents.appendChild(el);
     pawnEls.push(el);
   }
-  audio.preloadFx(['roll', 'hop', 'myturn']);
+  audio.preloadFx(['roll', 'hop', 'myturn', 'coin']);
   preloadPoses(); // 모습을 바꿀 때 새로 불러오느라 깜빡이지 않게
 }
 /** 말이 보는 쪽 (화면 기준, 그림은 모두 좌우 반전 없이 쓴다).
@@ -1426,7 +1426,10 @@ async function playEvents(prev, next, myGen) {
         break;
       case 'salary': renderSide(next); delta(e.seat, e.amount); break;
       case 'toll': posePawn(e.seat, 'surprise'); setTimeout(() => { if (!view.moving.has(e.seat)) posePawn(e.seat, null); }, D(1900));
-        renderSide(next); delta(e.seat, -e.amount); delta(e.owner, e.amount); caption(`${esc(next.players[e.seat].name)} → ${esc(next.players[e.owner].name)} 통행료 <em>${won(e.amount)}</em>`, D(1400)); await sleep(D(500)); break;
+        renderSide(next); delta(e.seat, -e.amount); delta(e.owner, e.amount);
+        if (speed >= 4) { caption(`${esc(next.players[e.seat].name)} → ${esc(next.players[e.owner].name)} 통행료 <em>${won(e.amount)}</em>`, D(1400)); await sleep(D(500)); }
+        else await tollPopup(next, e);
+        break;
       case 'pay': renderSide(next); delta(e.seat, -e.amount); break;
       case 'taxPool': renderSide(next); delta(e.seat, e.amount); break;
       case 'chance':
@@ -1759,6 +1762,34 @@ async function tutAfter(next, evs, plan) {
   }
   if (plan && plan.kind === 'arrive' && isMine(plan.seat) && pack.tiles[plan.tile].kind === 'tax') await coach('tax');
   if (plan && plan.kind === 'purchase' && isMine(plan.seat)) await coach('deed');
+}
+
+// ---------------------------------------------------------------- 통행료 팝업: 내는 사람(놀란 얼굴) → 받는 사람(기쁜 얼굴), 가운데 금액과 엽전이 건너간다
+async function tollPopup(s, e) {
+  const from = s.players[e.seat], to = s.players[e.owner];
+  // 내는 사람 = 놀란 자세 그림의 얼굴 부분, 받는 사람 = 기쁜 얼굴 조각(cheer)
+  const card = (k, pose, cls) => `<div class="tp ${cls}" style="--c:${colorOf(k)}"><span class="ph">${pose === 'surprise' ? `<img src="img/${CHARS[k]}-surprise.webp" alt="">` : `<i class="face" style="background-image:url(img/${CHARS[k]}-cheer.webp)"></i>`}</span><b>${esc(s.players[k].name)}${isMine(k) ? ' <small>나</small>' : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')}</small></div>`;
+  const el = document.createElement('div');
+  el.id = 'tollPop';
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<div class="tbox"><h4>통행료</h4><div class="trow">${card(e.seat, 'surprise', 'pay')}<div class="tmid"><b>${won(e.amount)}</b><span class="arrow">→</span><i class="coin c1"></i><i class="coin c2"></i><i class="coin c3"></i></div>${card(e.owner, 'cheer', 'get')}</div><p>${esc(from.name)}님이 ${esc(to.name)}님 땅에 내요</p></div>`;
+  stage.appendChild(el);
+  const reduce = reduceMotion();
+  const box = el.querySelector('.tbox');
+  box.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.7)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.04)', offset: 0.7 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: reduce ? 120 : 320, easing: 'ease-out', fill: 'backwards' });
+  if (!reduce) {
+    el.querySelectorAll('.coin').forEach((c, i) => c.animate([
+      { opacity: 0, transform: 'translate(-70px,0) scale(.6)' },
+      { opacity: 1, transform: 'translate(-30px,-26px) scale(1)', offset: 0.35 },
+      { opacity: 1, transform: 'translate(30px,-10px) scale(1)', offset: 0.75 },
+      { opacity: 0, transform: 'translate(70px,6px) scale(.7)' },
+    ], { duration: 700, delay: 250 + i * 180, iterations: 2, easing: 'ease-in-out', fill: 'both' }));
+    el.querySelector('.get .ph .face').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }], { duration: 480, iterations: 3, delay: 500 });
+  }
+  audio.fx('coin', 1, 0.8);
+  await sleep(Math.max(1500, D(2000))); // 2배속이어도 누가 누구에게 내는지 읽을 틈은 둔다
+  await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished.catch(() => {});
+  el.remove();
 }
 
 // ---------------------------------------------------------------- 내 차례 알림: 화면을 살짝 어둡게 덮는 팝업 (기쁜 자세 캐릭터 + 딩동 + 휴대폰 진동)

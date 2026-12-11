@@ -610,6 +610,37 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   #chips .chip.me .tx b{font-size:13px}#chips .chip.me .tx small{font-size:12.5px}
   #chips .chip.me .metag{left:-5px;top:-9px;font-size:11px;padding:0 6px 1px}
 }
+/* ---------- 통행료 팝업 ---------- */
+#tollPop{position:absolute;inset:0;z-index:87;pointer-events:none}
+#tollPop .tbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 22px 14px;border-radius:14px;text-align:center;
+  background:radial-gradient(120% 140% at 50% 0%,#4a2c18,#1a0f0a 72%);border:3px solid #e0be6c;
+  box-shadow:0 0 0 6px rgb(224 190 108 / .3),0 20px 50px rgb(0 0 0 / .7)}
+#tollPop h4{margin:0 0 6px;font-family:var(--serif);font-size:20px;letter-spacing:.3em;color:#e9cf8a}
+#tollPop .trow{display:flex;align-items:center;gap:14px}
+#tollPop .tp{display:flex;flex-direction:column;align-items:center;width:112px;color:#f1e2bd;font-family:var(--serif)}
+#tollPop .tp .ph{position:relative;width:92px;height:92px;border-radius:50%;overflow:hidden;background:var(--lacquer3);border:3px solid #e0be6c;box-shadow:0 0 0 3px var(--c)}
+#tollPop .tp .ph img{position:absolute;left:50%;top:-22px;height:320px;width:auto;transform:translateX(-50%)}
+#tollPop .tp .ph .face{position:absolute;inset:0;background-size:cover;background-position:center 10%}
+#tollPop .tp b{margin-top:6px;font-size:18px;white-space:nowrap}
+#tollPop .tp b small{font-size:11px;padding:0 5px;border-radius:6px;background:#e0be6c;color:#2a1608;vertical-align:2px}
+#tollPop .tp > small{font-size:13px;opacity:.75}
+#tollPop .tp.pay .ph{filter:saturate(.85)}
+#tollPop .tmid{position:relative;display:flex;flex-direction:column;align-items:center;min-width:120px}
+#tollPop .tmid b{font-family:var(--serif);font-size:30px;font-weight:900;color:#ffd77a;text-shadow:0 2px 0 #4a2e0c;white-space:nowrap}
+#tollPop .tmid .arrow{font-size:34px;line-height:1;color:#e0be6c}
+#tollPop .coin{position:absolute;left:50%;top:58%;width:18px;height:18px;margin:-9px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle at 35% 35%,#fff3c0,#e9b94a 55%,#9b6a1c);box-shadow:0 0 0 1.5px #7a5216,0 2px 3px rgb(0 0 0 / .4)}
+#tollPop .coin::after{content:'';position:absolute;inset:6px;border:1.5px solid #7a5216;border-radius:2px}
+#tollPop p{margin:8px 0 0;font-size:14px;color:rgb(241 226 189 / .8)}
+@media (max-width:760px){
+  #tollPop{position:fixed}
+  #tollPop .tbox{padding:10px 12px 12px}
+  #tollPop .trow{gap:6px}
+  #tollPop .tp{width:84px}
+  #tollPop .tp .ph{width:70px;height:70px}#tollPop .tp .ph img{height:244px;top:-17px}
+  #tollPop .tp b{font-size:15px}
+  #tollPop .tmid{min-width:86px}#tollPop .tmid b{font-size:22px}
+}
 /* ---------- 내 차례 알림 (팝업) ---------- */
 #turnBanner{position:absolute;inset:0;z-index:88;cursor:pointer}
 #turnBanner .tbg{position:absolute;inset:0;background:radial-gradient(closest-side at 50% 50%,rgb(20 10 4 / .35),rgb(10 5 2 / .72))}

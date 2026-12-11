@@ -20,7 +20,7 @@ describe('더빙 대본', () => {
       expect(arriveLine(i)!.text).toContain(t.name);
     });
   });
-  it('캐릭터 6명 모두 등급별 구매 대사 6개가 있다', () => {
+  it('모든 캐릭터에 등급별 구매 대사 6개가 있다', () => {
     for (const c of CHARACTERS) {
       for (const g of ['land', 'spot', 'hanok', 'apt', 'newtown', 'trade'] as const) {
         const l = buyLine(c.id, g);
@@ -28,7 +28,8 @@ describe('더빙 대본', () => {
         expect(syllables(l!.text)).toBeLessThanOrEqual(24);
       }
     }
-    expect(Object.keys(L.chars).sort()).toEqual(CHARACTERS.map((c) => c.id).sort());
+    // 대사는 캐릭터보다 먼저 준비될 수 있다(새 캐릭터 목소리를 미리 녹음). 대사가 있는 캐릭터는 모두 6등급이 다 있어야 한다.
+    for (const id of Object.keys(L.chars)) expect(Object.keys(L.chars[id as keyof typeof L.chars]).sort(), id).toEqual(['apt', 'hanok', 'land', 'newtown', 'spot', 'trade']);
   });
   it('막판 대축제·승리 경고 멘트가 있다', () => {
     for (const k of ['finale', 'threat-spots', 'threat-mono', 'threat-top', 'season-spring', 'season-summer', 'season-autumn', 'season-winter']) {

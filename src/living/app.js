@@ -335,6 +335,11 @@ function mapZones() {
     return out;
   };
   const zones = {};
+  // 판이 실제 경계로 그린 구역(zone: SVG 길 d)을 주면 그대로 쓴다. 땅만 나뉘고 바다·이웃 고장은 들어가지 않는다
+  if (keys.some((k) => regs[k].zone)) {
+    for (const k of keys) if (regs[k].zone) zones[k] = regs[k].zone;
+    return (zoneCache = zones);
+  }
   for (const k of keys) {
     const [x1, y1] = regs[k].c;
     let poly = inner;
@@ -343,7 +348,7 @@ function mapZones() {
       const [x2, y2] = regs[j].c;
       poly = cut(poly, x2 - x1, y2 - y1, (x2 * x2 + y2 * y2 - x1 * x1 - y1 * y1) / 2);
     }
-    if (poly.length > 2) zones[k] = poly.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    if (poly.length > 2) zones[k] = `M${poly.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('L')}Z`;
   }
   return (zoneCache = zones);
 }
@@ -353,7 +358,7 @@ function zoneReveal(pts) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   el.setAttribute('viewBox', '0 0 2048 2048'); el.setAttribute('class', 'grayfade'); el.setAttribute('aria-hidden', 'true');
   const id = `zf${Math.random().toString(36).slice(2, 8)}`;
-  el.innerHTML = `<defs><clipPath id="${id}"><polygon points="${pts}"/></clipPath></defs><image href="${$('grayl').querySelector('image').getAttribute('href')}" x="0" y="0" width="2048" height="2048" clip-path="url(#${id})"/>`;
+  el.innerHTML = `<defs><clipPath id="${id}"><path d="${pts}" clip-rule="evenodd"/></clipPath></defs><image href="${$('grayl').querySelector('image').getAttribute('href')}" x="0" y="0" width="2048" height="2048" clip-path="url(#${id})"/>`;
   $('grayl').after(el);
   el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: D(1400), easing: 'ease-out', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
 }
@@ -384,9 +389,9 @@ function drawMarks(s, pulse = null) {
   let zh = '';
   for (const [k, pts] of Object.entries(zones)) {
     const o = s.owners[Number(k)];
-    if (!o) { g += `<polygon points="${pts}"/>`; continue; }
+    if (!o) { g += `<path d="${pts}" clip-rule="evenodd"/>`; continue; }
     lit.add(k);
-    zh += `<polygon class="zone" points="${pts}" stroke="${colorOf(o.owner)}"/>`;
+    zh += `<path class="zone" d="${pts}" fill-rule="evenodd" stroke="${colorOf(o.owner)}"/>`;
   }
   if (zh && landClip()) zh = `<g clip-path="url(#mapland)">${zh}</g>`; // 구역 점선은 땅 안에만 (바다·다른 지역으로 번지지 않게)
   // 한 판 도중에 새로 산 구역 하나만 천천히 물들인다 (새 판·방 이어 받기처럼 한꺼번에 바뀌면 그냥 바꿈)
@@ -431,7 +436,8 @@ function splitName(t) {
 // 테두리 이름 칸: 칸 바깥 단청 띠 위에 칸마다 이름 칸을 깐다 (땅은 색 묶음 색, 명소는 남색+금빛, 찬스·세금은 회색).
 // 글자는 판 바깥에서 볼 때 바로 읽히게: 아래·왼쪽·오른쪽 줄은 글자 위쪽이 판 가운데를 향하고, 위쪽 줄은 아래에서 읽히게 바로 세운다.
 // 띠 자리(칸 바깥 변에서 떨어진 거리, 안쪽·바깥쪽)는 판 그림에서 잰 값. 바깥 변 번호: 0 위 · 1 오른쪽 · 2 아래 · 3 왼쪽
-const BAND = { 0: [24, 62], 1: [30, 80], 2: [38, 98], 3: [32, 82] };
+// 왼쪽 줄은 판 가장자리가 칸에 가까워(약 80) 바깥 끝을 66으로 줄인다 (예전 82: 이름 칸이 판 밖으로 튀어나왔다)
+const BAND = { 0: [24, 62], 1: [30, 80], 2: [38, 98], 3: [22, 66] };
 // 판 한 변에 놓인 칸은 바깥 변이 같다 (모서리 바로 옆 칸은 가장 먼 변으로 고르면 옆 변이 잡혀서 변 번호로 정한다)
 const sideOf = (i) => (i > I_START && i < I_ISLAND ? 1 : i > I_ISLAND && i < I_FEST ? 0 : i > I_FEST && i < I_TRAVEL ? 3 : 2);
 function outerEdge(i) {
@@ -463,11 +469,11 @@ function plaqueHtml(i, f) {
   const nx0 = m[0] - t.c[0], ny0 = m[1] - t.c[1], nl = Math.hypot(nx0, ny0) || 1, n = [nx0 / nl, ny0 / nl];
   const [inner, outer] = BAND[k];
   const L = plaqueLen(i); // 이웃 칸 가운데까지 거리(칸 사이 틈 포함)로 띠를 칸마다 거의 이어지게 나눈다
-  const { fs, lines } = plaqueFit(i, f);
-  // 두께: 띠 폭이 기본, 글자가 더 크면 먼저 칸 쪽(띠 안쪽 상아색 줄)으로, 그래도 모자라면 바깥으로 넓힌다
-  const need = fs * (1.08 * lines.length + 0.34);
+  let { fs, lines } = plaqueFit(i, f);
+  // 두께: 띠 폭이 기본, 글자가 더 크면 칸 쪽(띠 안쪽 상아색 줄)으로만 넓힌다. 바깥(판 밖)으로는 넓히지 않고 그래도 모자라면 글자를 줄인다
+  const per = 1.08 * lines.length + 0.34;
   let lo = inner, hi = outer;
-  if (need > hi - lo) { lo = Math.max(6, hi - need); if (need > hi - lo) hi = lo + need; }
+  if (fs * per > hi - lo) { lo = Math.max(k === 3 ? -8 : 6, hi - fs * per); if (fs * per > hi - lo) fs = (hi - lo) / per; } // 왼쪽 줄은 칸 테두리까지 살짝 덮어 글자 크기를 지킨다
   const mid = (lo + hi) / 2;
   const cx = m[0] + n[0] * mid, cy = m[1] + n[1] * mid;
   const up = k === 0 ? n : [-n[0], -n[1]]; // 글자 위쪽 방향 (위쪽 줄만 바깥=화면 위)
@@ -711,25 +717,27 @@ async function movePawn(s, k, from, to, opt = {}) {
   layoutPawns(s, true); // 남은 사람들 자리 정리
   const q = HOME[k];
   const steps = [];
-  if (opt.jump) steps.push(to);
-  else if (opt.back) { let i = from; while (i !== to) { i = (i - 1 + N) % N; steps.push(i); } }
+  // 여행·무인도·찬스로 멀리 갈 때도 판을 가로지르지 않고 칸을 따라 돈다 (출발을 지나는 게 보이게, 2026-12-11 요청). 대신 빠르게 종종걸음
+  const quick = !!opt.jump;
+  if (opt.back) { let i = from; while (i !== to) { i = (i - 1 + N) % N; steps.push(i); } }
   else { let i = from; while (i !== to) { i = (i + 1) % N; steps.push(i); } }
   let cur = view.pawnXY[k] ?? quadPos(from, q, isBuilt(s, from));
   // 한 칸씩 콩콩: 칸마다 뛰어올랐다 내려앉고 아주 잠깐 멈춘다 (주사위 수만큼 세어 볼 수 있게)
-  const per = opt.jump ? D(700) : D(Math.max(240, 340 - steps.length * 8));
+  const per = quick ? D(Math.max(95, Math.min(200, 3200 / Math.max(1, steps.length)))) : D(Math.max(240, 340 - steps.length * 8));
   for (const st of steps) {
     const target = quadPos(st, q, isBuilt(s, st));
     const a = cur;
-    const H = opt.jump ? 140 : 30;
+    const H = quick ? 16 : 30;
     facePawn(k, target[0] - a[0], target[1] - a[1]); // 가는 쪽을 보고 걷는다
-    audio.fx('hop', opt.jump ? 0.7 : 0.94 + Math.random() * 0.14, opt.jump ? 0.9 : 0.55); // 콩콩 (큰 점프는 낮고 길게)
+    if (st === I_START && st !== to) caption(opt.pay ? `출발을 지나요 · 월급 <em>${won(opt.pay)}</em>` : opt.island ? '출발을 지나요 · 무인도로 가는 길은 월급이 없어요' : '출발을 지나요', D(1100));
+    audio.fx('hop', 0.94 + Math.random() * 0.14, quick ? 0.35 : 0.55); // 콩콩
     await animFrames(per, (u) => {
       const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       setPawn(k, lerp(a[0], target[0], e), lerp(a[1], target[1], e), 4 * H * u * (1 - u));
     });
     cur = target;
     view.pos[k] = st;
-    if (!opt.jump) await sleep(D(45));
+    if (!quick) await sleep(D(45));
   }
   view.moving.delete(k);
   view.pos[k] = to;
@@ -1529,7 +1537,8 @@ async function playEvents(prev, next, myGen) {
         break;
       }
       case 'move':
-        await movePawn(next, e.seat, view.pos[e.seat], e.to, { back: e.back, jump: e.jump });
+        { const ix = evs.indexOf(e), nx = evs[ix + 1]; // 이 이동 바로 뒤에 월급이 오면 출발을 지날 때 알려 준다
+          await movePawn(next, e.seat, view.pos[e.seat], e.to, { back: e.back, jump: e.jump, pay: nx && nx.type === 'salary' && nx.seat === e.seat ? nx.amount : 0, island: evs.some((x) => x.type === 'island' && x.seat === e.seat) }); }
         if (e === lastMove && myGen === gen) await arriveFx(next, e.to);
         break;
       case 'salary': renderSide(next); delta(e.seat, e.amount); break;

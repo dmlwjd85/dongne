@@ -46,7 +46,7 @@ const quadPos = (i, q, built = false) => {
 const HOME = [2, 3, 0, 1]; // 자리마다 늘 쓰는 분면
 
 // ---------------------------------------------------------------- 사람
-const ART_CHARS = ['sejong', 'sunsin', 'yeongsil', 'heojun']; // 판 위 그림이 있는 말 캐릭터
+const ART_CHARS = ['sejong', 'sunsin', 'yeongsil', 'heojun', 'jeongho', 'kimgu', 'gwansun', 'saimdang', 'seondeok']; // 판 위 그림이 있는 말 캐릭터
 let CHARS = [...ART_CHARS];
 /** 자리별로 겹치지 않는 캐릭터 목록: 사람이 고른 것을 먼저 지키고, 남은 자리(AI·고르지 않은 사람)는 남은 캐릭터를 차례로 받는다 */
 function resolveChars(wants, humanFlags) {

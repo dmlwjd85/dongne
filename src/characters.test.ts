@@ -5,9 +5,9 @@ const human = (char?: string) => ({ bot: false, char });
 const bot = (char?: string) => ({ bot: true, char });
 
 describe('말 캐릭터 고르기', () => {
-  it('6명: 세종대왕·이순신·장영실·허준·김정호·김구, 대표색이 모두 다르다', () => {
-    expect(CHARACTERS.map((c) => c.name)).toEqual(['세종대왕', '이순신', '장영실', '허준', '김정호', '김구']);
-    expect(new Set(CHARACTERS.map((c) => c.color)).size).toBe(6);
+  it('9명: 세종대왕·이순신·장영실·허준·김정호·김구·유관순·신사임당·선덕여왕, 대표색이 모두 다르다', () => {
+    expect(CHARACTERS.map((c) => c.name)).toEqual(['세종대왕', '이순신', '장영실', '허준', '김정호', '김구', '유관순', '신사임당', '선덕여왕']);
+    expect(new Set(CHARACTERS.map((c) => c.color)).size).toBe(9);
   });
 
   it('AI는 사람이 고르고 남은 캐릭터를 받는다', () => {

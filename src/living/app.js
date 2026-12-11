@@ -96,6 +96,10 @@ window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason
 const TEMPO = { 1: 1, 2: 2, 4: 4 };
 const D = (ms) => ms / ((TEMPO[speed] ?? speed) * boost);
 
+// 화면 가볍게(약한 기기): 확대·먼지·그림자 번짐 같은 무거운 연출을 건너뛴다
+const GFX = window.GFX || { isLite: () => false, cycleGfx() {}, gfxLabel: () => '', onGfxChange() {} };
+const lite = () => GFX.isLite();
+
 // ---------------------------------------------------------------- 카메라
 const stage = $('stage'), world = $('world');
 // 판(마름모처럼 돌아간 네모)의 실제 꼭짓점: 위 (504,138) · 오른쪽 (1946,412) · 아래 (1690,1900) · 왼쪽 (86,1547)
@@ -122,7 +126,8 @@ function camApply(ms = 0) {
   world.style.transform = `translate(${(W / 2 - cx * sc).toFixed(1)}px,${(H * fy - cy * sc).toFixed(1)}px) scale(${sc.toFixed(4)})`;
 }
 async function zoomTo(tile) {
-  if (speed >= 4) return;
+  // 확대할 때마다 판 전체를 새 크기로 다시 그려야 해서, 가벼운 화면에서는 판 전체 보기 그대로 둔다
+  if (speed >= 4 || lite()) return;
   if (camZ && camZ.tile === tile) return;
   camZ = { tile };
   camApply(D(600));
@@ -204,6 +209,13 @@ async function syncPieces(s, how = {}) {
 }
 /** 일어서기 연출: 깨끗한 칸을 깔고(평면 그림 가리기), 그림이 바닥선을 축으로 일어선다 */
 function riseFrames(a) {
+  if (lite()) return [
+    { transform: standMatrix(a, 0), offset: 0 },
+    { transform: standMatrix(a, 1.1), offset: 0.55 },
+    { transform: standMatrix(a, 0.95), offset: 0.74 },
+    { transform: standMatrix(a, 1.02), offset: 0.88 },
+    { transform: standMatrix(a, 1), offset: 1 },
+  ];
   return [
     { transform: standMatrix(a, 0), filter: 'saturate(.8) brightness(1.04)', offset: 0 },
     { transform: standMatrix(a, 1.1), filter: 'none', offset: 0.55 },
@@ -222,15 +234,15 @@ function cleanUnder(i, el) {
 function animatePiece(i, el, kind, old, lk) {
   const a = artOf(i);
   const img = el.querySelector('img.st');
-  const fast = speed >= 4;
+  const fast = speed >= 4 || lite();
   const dur = D(kind === 'rise' ? 950 : 750);
   const done = [];
   if (old) done.push(old.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), delay: D(180), fill: 'forwards' }).finished.then(() => { old.el.remove(); old.flag.remove(); }));
   if (kind === 'rise' || kind === 'up') {
     // 눌려 있던 버튼이 톡 튀어나온다
     el.animate([
-      { transform: 'translateY(0)', filter: 'drop-shadow(0 0 0 rgb(0 0 0 / 0))' },
-      { transform: `translateY(${-POP * 2.2}px)`, filter: 'drop-shadow(0 22px 10px rgb(0 0 0 / .5))', offset: 0.45 },
+      { transform: 'translateY(0)', ...(lite() ? {} : { filter: 'drop-shadow(0 0 0 rgb(0 0 0 / 0))' }) },
+      { transform: `translateY(${-POP * 2.2}px)`, ...(lite() ? {} : { filter: 'drop-shadow(0 22px 10px rgb(0 0 0 / .5))' }), offset: 0.45 },
       { transform: `translateY(${-POP * 0.7}px)`, offset: 0.7 },
       { transform: `translateY(${-POP * 1.15}px)`, offset: 0.85 },
       { transform: `translateY(${-POP}px)` },
@@ -678,7 +690,7 @@ async function arriveFx(s, tile) {
   const small = stage.clientWidth < 700;
   let hl = null;
   if (reg) {
-    if (!reduce && speed < 4) { camZ = { pt: reg.c, k: small ? 2.5 : 2.2 }; camApply(D(480)); await sleep(D(480)); }
+    if (!reduce && speed < 4 && !lite()) { camZ = { pt: reg.c, k: small ? 2.5 : 2.2 }; camApply(D(480)); await sleep(D(480)); }
     hl = mapHighlight(reg);
     hl.g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D(reduce ? 120 : 200), fill: 'backwards' });
     if (!reduce) {
@@ -1946,6 +1958,13 @@ function soundLabels() {
   $('bgmBtn').textContent = audio.bgmOn ? '음악 켬' : '음악 끔';
   $('bgmBtn').classList.toggle('on', audio.bgmOn);
 }
+function gfxLabels() {
+  for (const id of ['gfxBtn', 'hGfx']) { const b = $(id); if (b) { b.textContent = GFX.gfxLabel(); b.classList.toggle('on', lite()); } }
+}
+for (const id of ['gfxBtn', 'hGfx']) $(id)?.addEventListener('click', () => { GFX.cycleGfx(); gfxLabels(); });
+// 가볍게로 바뀌면(사람이 고르거나, 버벅임을 재서 자동으로) 확대해 둔 화면을 판 전체로 되돌린다
+GFX.onGfxChange((on) => { gfxLabels(); if (on && camZ) { camZ = null; camApply(0); } });
+gfxLabels();
 $('voiceBtn').addEventListener('click', () => { audio.toggleVoice(); soundLabels(); });
 $('bgmBtn').addEventListener('click', () => { audio.toggleBgm(); soundLabels(); });
 soundLabels();

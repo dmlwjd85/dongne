@@ -104,9 +104,12 @@ export class Weather {
   }
 
   private go(): void {
+    // 화면 가볍게: 화면 전체 캔버스를 매번 올리는 날씨는 그리지 않는다
+    if (document.documentElement.classList.contains('lite')) { this.g?.clearRect(0, 0, this.w, this.h); return; }
     if (this.raf || this.held || !this.kind || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     this.last = performance.now();
     const tick = (t: number) => {
+      if (document.documentElement.classList.contains('lite')) { this.stop(); this.g?.clearRect(0, 0, this.w, this.h); return; }
       this.raf = requestAnimationFrame(tick);
       // 날씨는 1초에 30번만 그린다: 화면 전체 캔버스를 매 프레임 올리는 값이 휴대폰에서 컸다
       if (t - this.last < 30) return;

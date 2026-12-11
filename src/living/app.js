@@ -542,18 +542,33 @@ function makePawns() {
 /** 말이 보는 쪽 (화면 기준, 그림은 모두 좌우 반전 없이 쓴다).
  *  front = 오른쪽 앞, front34 = 왼쪽 앞, back = 오른쪽 뒤, back34 = 왼쪽 뒤 */
 const POSE = { F: { R: 'front', L: 'front34' }, B: { R: 'back', L: 'back34' } };
-const POSES = ['front', 'front34', 'back', 'back34'];
-const posePre = [];
+const POSES = ['front', 'front34', 'back', 'back34', 'cheer-body', 'surprise'];
+const posePre = new Map();
 function preloadPoses() {
-  for (const c of new Set(CHARS)) for (const p of POSES) { const im = new Image(); im.src = `img/${c}-${p}.webp`; posePre.push(im); }
+  for (const c of new Set(CHARS)) for (const p of POSES) {
+    const src = `img/${c}-${p}.webp`;
+    if (!posePre.has(src)) { const im = new Image(); im.src = src; posePre.set(src, im); }
+  }
+}
+/** 말 그림 바꾸기. 모습 그림은 높이 360 기준이라, 더 큰 그림(팔 든 기쁜 자세 등)은 그만큼 키운다 */
+function pawnSrc(k, src) {
+  const el = pawnEls[k];
+  if (!el || el._src === src) return;
+  const img = (el._img ??= el.querySelector('img'));
+  el._src = src; img.src = src;
+  const pre = posePre.get(src), h = pre && pre.complete ? pre.naturalHeight : 360;
+  img.style.height = h > 362 ? `${(75 * h / 360).toFixed(1)}px` : '';
 }
 function facePawn(k, dx, dy) {
   const el = pawnEls[k];
   if (!el) return;
-  const img = (el._img ??= el.querySelector('img'));
   if (Math.abs(dx) > 0.5) el._lr = dx < 0 ? 'L' : 'R';
-  const src = `img/${CHARS[k]}-${POSE[dy < -0.5 ? 'B' : 'F'][el._lr ?? 'R']}.webp`;
-  if (el._src !== src) { el._src = src; img.src = src; }
+  pawnSrc(k, `img/${CHARS[k]}-${POSE[dy < -0.5 ? 'B' : 'F'][el._lr ?? 'R']}.webp`);
+}
+/** 기쁜 자세(땅 살 때)·놀란 자세(통행료 낼 때). 끝나면 다시 앞모습 */
+function posePawn(k, pose) {
+  if (pose) pawnSrc(k, `img/${CHARS[k]}-${pose}.webp`);
+  else facePawn(k, 0, 1);
 }
 function setPawn(k, x, y, lift = 0) {
   const el = pawnEls[k];
@@ -1407,7 +1422,8 @@ async function playEvents(prev, next, myGen) {
         if (e === lastMove && myGen === gen) await arriveFx(next, e.to);
         break;
       case 'salary': renderSide(next); delta(e.seat, e.amount); break;
-      case 'toll': renderSide(next); delta(e.seat, -e.amount); delta(e.owner, e.amount); caption(`${esc(next.players[e.seat].name)} → ${esc(next.players[e.owner].name)} 통행료 <em>${won(e.amount)}</em>`, D(1400)); await sleep(D(500)); break;
+      case 'toll': posePawn(e.seat, 'surprise'); setTimeout(() => { if (!view.moving.has(e.seat)) posePawn(e.seat, null); }, D(1900));
+        renderSide(next); delta(e.seat, -e.amount); delta(e.owner, e.amount); caption(`${esc(next.players[e.seat].name)} → ${esc(next.players[e.owner].name)} 통행료 <em>${won(e.amount)}</em>`, D(1400)); await sleep(D(500)); break;
       case 'pay': renderSide(next); delta(e.seat, -e.amount); break;
       case 'taxPool': renderSide(next); delta(e.seat, e.amount); break;
       case 'chance':
@@ -1470,6 +1486,7 @@ async function playEvents(prev, next, myGen) {
     pulseTile = null;
     await zoomTo(plan.tile, true);
     const isDeal = plan.how === 'buy' || plan.how === 'trade';
+    posePawn(plan.seat, 'cheer-body');
     if (isDeal) await deedFx(next, plan, prev);
     if (myGen !== gen) return;
     const lay = burst(next, plan);
@@ -1483,6 +1500,7 @@ async function playEvents(prev, next, myGen) {
     layoutPawns(next, true);
     await holdWith(D(Math.max(600, FX.purchaseMs(plan.level) - 900)), said);
     lay.remove(); lay._ring?.remove();
+    posePawn(plan.seat, null);
     hideDock();
     await zoomOut();
   } else {

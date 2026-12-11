@@ -44,7 +44,18 @@ export function buildingValue(state: GameState, i: number): number {
 /** 다음 단계 짓는 값 */
 export function buildCost(state: GameState, i: number, level: Level): number {
   const t = tileOf(state, i);
-  return roundMan((t.price ?? 0) * R.BUILD_RATE[level]);
+  const rate = t.kind === 'spot' ? (R.SPOT_BUILD_RATE[level as 0 | 1 | 2] ?? 0) : R.BUILD_RATE[level];
+  return roundMan((t.price ?? 0) * rate);
+}
+
+/** 이 칸에서 가장 높은 단계 (땅 3 신도시, 명소 2 대표 명소) */
+export function topLevel(state: GameState, i: number): Level {
+  return tileOf(state, i).kind === 'spot' ? (R.SPOT_TOP as Level) : R.TOP_LEVEL;
+}
+
+/** 단계 이름 (땅: 땅·한옥·아파트·신도시, 명소: 명소·이름난 명소·대표 명소) */
+export function levelName(state: GameState, i: number, level: Level): string {
+  return tileOf(state, i).kind === 'spot' ? R.SPOT_LEVEL_NAMES[level as 0 | 1 | 2] ?? '명소' : R.LEVEL_NAMES[level];
 }
 
 /** 땅+한옥을 한 번에 사는 값 */
@@ -96,7 +107,7 @@ export function groupTollRate(state: GameState, i: number): number {
 export function baseToll(state: GameState, i: number, level: Level = 0): number {
   const t = tileOf(state, i);
   if (!t.price) return 0;
-  if (t.kind === 'spot') return R.SPOT_TOLL;
+  if (t.kind === 'spot') return roundMan(R.SPOT_TOLL * (R.SPOT_TOLL_RATE[level as 0 | 1 | 2] ?? 1));
   return roundMan(t.price * R.TOLL_RATE[level] * groupTollRate(state, i));
 }
 
@@ -106,7 +117,7 @@ export function toll(state: GameState, i: number): number {
   const t = tileOf(state, i);
   if (!own || !t.price) return 0;
   let v: number;
-  if (t.kind === 'spot') v = spotCount(state, own.owner) * R.SPOT_TOLL;
+  if (t.kind === 'spot') v = spotCount(state, own.owner) * R.SPOT_TOLL * (R.SPOT_TOLL_RATE[own.level as 0 | 1 | 2] ?? 1);
   else {
     v = t.price * R.TOLL_RATE[own.level] * groupTollRate(state, i);
     if (t.group !== undefined && hasGroup(state, own.owner, t.group)) v *= 2;
@@ -438,9 +449,9 @@ function land(s: GameState, ctx: Ctx, seat: number) {
         return endMove(s, ctx);
       }
       if (own.owner === seat) {
-        if (t.kind === 'land' && own.level < R.TOP_LEVEL) {
+        if (own.level < topLevel(s, i)) {
           const next = (own.level + 1) as Level;
-          if (next === R.TOP_LEVEL && !canTop(s, seat)) {
+          if (t.kind === 'land' && next === R.TOP_LEVEL && !canTop(s, seat)) {
             ctx.log('첫 바퀴에는 신도시를 지을 수 없어요.');
             return endMove(s, ctx);
           }
@@ -528,7 +539,7 @@ function afterPay(s: GameState, ctx: Ctx, after: After) {
     const i = after.tile;
     const own = s.owners[i];
     const p = s.players[seat];
-    if (!s.traded && own && own.owner !== seat && own.level < R.TOP_LEVEL && s.players[own.owner].alive && p.cash >= tileValue(s, i)) {
+    if (!s.traded && own && own.owner !== seat && own.level < topLevel(s, i) && s.players[own.owner].alive && p.cash >= tileValue(s, i)) {
       return setPending(s, { kind: 'tradeOffer', actor: seat, tile: i });
     }
   }
@@ -629,13 +640,13 @@ function applyChance(s: GameState, ctx: Ctx, seat: number, card: number) {
     case 11: {
       const mine = ownedBy(s, seat).filter((i) => {
         const o = s.owners[i] as Owned;
-        return o.level >= 1 && o.level < R.TOP_LEVEL; // 신도시는 안전
+        return o.level >= 1 && o.level < topLevel(s, i); // 신도시·대표 명소는 안전
       });
       if (mine.length > 0) {
         mine.sort((a, b) => buildCost(s, b, (s.owners[b] as Owned).level) - buildCost(s, a, (s.owners[a] as Owned).level));
         const o = s.owners[mine[0]] as Owned;
         o.level = (o.level - 1) as Level;
-        ctx.log(`태풍으로 ${tileOf(s, mine[0]).name}의 건물이 ${R.LEVEL_NAMES[o.level]}(으)로 낮아졌어요.`);
+        ctx.log(`태풍으로 ${tileOf(s, mine[0]).name}이(가) ${levelName(s, mine[0], o.level)}(으)로 낮아졌어요.`);
       } else ctx.log('낮아질 건물이 없어요.');
       return endMove(s, ctx);
     }
@@ -874,7 +885,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       p.cash -= cost;
       own.level = next;
       ctx.ev({ type: 'build', seat, tile: pend.tile, level: next });
-      ctx.log(`${p.name}님이 ${tileOf(s, pend.tile).name}에 ${R.LEVEL_NAMES[next]}을(를) 지었어요. (${won(cost)})`);
+      ctx.log(`${p.name}님이 ${tileOf(s, pend.tile).name}을(를) ${levelName(s, pend.tile, next)}(으)로 키웠어요. (${won(cost)})`);
       endMove(s, ctx);
       return null;
     }

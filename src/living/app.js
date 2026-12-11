@@ -160,7 +160,8 @@ function look(s, i) {
   const t = pack.tiles[i];
   if (t.kind === 'spot') {
     const st = Math.min(3, E.spotCount(s, o.owner));
-    return { owner: o.owner, rank: st - 1, lm: false, stage: `spot${st}`, pips: st, key: `s${st}-${o.owner}` };
+    // 명소도 키울 수 있다(이름난 명소·대표 명소): 단계는 마름모(pips)로, 대표 명소는 금빛
+    return { owner: o.owner, rank: st - 1 + o.level * 3, lm: o.level === R.SPOT_TOP, stage: `spot${st}`, pips: o.level, key: `s${st}-${o.level}-${o.owner}` };
   }
   return { owner: o.owner, rank: o.level, lm: o.level === R.TOP_LEVEL, stage: `lv${Math.min(R.TOP_LEVEL, o.level)}`, pips: o.level, key: `t${o.level}-${o.owner}` };
 }
@@ -1134,8 +1135,8 @@ function mineHtml(s) {
   const card = (i) => {
     const t = pack.tiles[i], o = s.owners[i];
     const cls = mine(i) ? 'got' : o ? 'other' : 'none';
-    const lv = mine(i) ? (t.kind === 'spot' ? '명소' : R.LEVEL_NAMES[o.level]) : o ? `${esc(s.players[o.owner].name)} 땅` : '아직 없음';
-    const pips = mine(i) && t.kind === 'land' ? `<span class="lv">${'<i></i>'.repeat(o.level)}</span>` : '';
+    const lv = mine(i) ? E.levelName(s, i, o.level) : o ? `${esc(s.players[o.owner].name)} 땅` : '아직 없음';
+    const pips = mine(i) && o.level > 0 ? `<span class="lv">${'<i></i>'.repeat(o.level)}</span>` : '';
     return `<div class="mc ${cls}" style="${o ? `--o:${colorOf(o.owner)}` : ''}"><span class="art"><img src="${PIMG}t/o${i}.webp" alt="" loading="lazy"></span><b>${esc(t.name)}</b><small>${lv}</small>${pips}</div>`;
   };
   const groups = pack.groups.map((g, gi) => {
@@ -1295,7 +1296,7 @@ function showPurchase(s, plan) {
   const c = FX.cheerOf(s, plan);
   const vl = voiceOfPurchase(s, plan);
   if (vl) c.text = vl.text;
-  const card = FX.cardHtml(FX.cardInfo(pack, s, plan.tile), { banner: esc(FX.purchaseBanner(plan, s.players[plan.seat].name)), gold: true, closable: false });
+  const card = FX.cardHtml(FX.cardInfo(pack, s, plan.tile), { banner: esc(FX.purchaseBanner(plan, s.players[plan.seat].name, pack.tiles[plan.tile].kind === 'spot')), gold: true, closable: false });
   dock.innerHTML = (faceFix(FX.bubbleHtml(c.char, c.name, c.text, color), CHARS[plan.seat]) + card).replace(/🎉\s*/g, '');
 }
 function hideDock() { dock.innerHTML = ''; }
@@ -1676,7 +1677,9 @@ function humanButtons(s) {
     }
     case 'build': {
       const o = s.owners[pend.tile], next = o.level + 1;
-      return `<p><b>${esc(t.name)}</b>에 투자할까요?</p><div class="btns">${B(`${R.LEVEL_NAMES[next]} 짓기 ${won(E.buildCost(s, pend.tile, next))}`, { type: 'build', yes: true }, 'primary')}${B('그만두기', { type: 'build', yes: false }, 'ghost')}</div>`;
+      const up = t.kind === 'spot' ? `${E.levelName(s, pend.tile, next)}로 키우기` : `${R.LEVEL_NAMES[next]} 짓기`;
+      const tip = t.kind === 'spot' ? ` <small>통행료 ${won(E.toll(s, pend.tile))} → 약 ${won(Math.round(E.toll(s, pend.tile) * R.SPOT_TOLL_RATE[next] / R.SPOT_TOLL_RATE[o.level] / 10000) * 10000)}</small>` : '';
+      return `<p><b>${esc(t.name)}</b>에 투자할까요?${tip}</p><div class="btns">${B(`${up} ${won(E.buildCost(s, pend.tile, next))}`, { type: 'build', yes: true }, 'primary')}${B('그만두기', { type: 'build', yes: false }, 'ghost')}</div>`;
     }
     case 'salaryBuild': {
       const o = s.owners[pend.tile], next = o.level + 1;

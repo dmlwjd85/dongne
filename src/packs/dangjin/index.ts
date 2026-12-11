@@ -12,13 +12,13 @@ export const dangjin: RegionPack = {
   nickname: '당진의 마블',
   art: { map: 'packs/dangjin/map.webp', frame: 'packs/dangjin/frame.webp', board: 'packs/dangjin/board.webp' },
   groups: [
-    { name: '대호지·정미', color: '#d8b98f' },
-    { name: '우강·순성', color: '#9fd3e6' },
-    { name: '면천·고대', color: '#f2b8d0' },
-    { name: '송산·석문', color: '#f6c98a' },
-    { name: '합덕·신평', color: '#f19a8c' },
-    { name: '송악·당진3동', color: '#f3dc7a' },
-    { name: '당진1·2동', color: '#a9bff0', tollRate: 2 },
+    { name: '대호지·정미', color: '#c79a6b' },
+    { name: '우강·순성', color: '#79c6ea' },
+    { name: '면천·고대', color: '#f09ac4' },
+    { name: '송산·석문', color: '#f5a35a' },
+    { name: '합덕·신평', color: '#ea6f62' },
+    { name: '송악·당진3동', color: '#f3d34a' },
+    { name: '당진1·2동', color: '#7f9ff0', tollRate: 2 },
   ],
   tiles: [
     // 1변

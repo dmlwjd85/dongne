@@ -141,6 +141,7 @@ button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
 @keyframes droll{50%{transform:translateY(-4px) rotate(10deg)}}
 #act{border:1px solid var(--hair);padding:10px 12px;background:rgb(0 0 0 / .25);min-height:58px}
 #act p{margin:0 0 8px;font-weight:600}
+#act.wait{opacity:.55;transition:opacity .2s}
 #act p b{font-family:var(--serif);color:var(--gold-hi)}
 #act .btns{display:flex;gap:8px;flex-wrap:wrap}
 #act .btns button{flex:1 1 auto;min-height:44px;font-size:15px}
@@ -366,6 +367,9 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 #dicefx .cube3{position:absolute;inset:0;perspective:calc(var(--ds) * 5)}
 #dicefx .cube{position:absolute;inset:0;transform-style:preserve-3d}
 #dicefx .cube .cf{position:absolute;inset:0;backface-visibility:hidden}
+#dicefx .cube .core{position:absolute;inset:1.5%;background:#e9dfc6;border-radius:calc(var(--ds) * .06)}
+#dicefx .cube .core.cx{transform:rotateY(90deg)}#dicefx .cube .core.cy{transform:rotateX(90deg)}
+#dicefx .cube .core.in{display:none}
 #dicefx .cube .cf.front{transform:translateZ(calc(var(--ds) / 2))}
 #dicefx .cube .cf.back{transform:rotateY(180deg) translateZ(calc(var(--ds) / 2))}
 #dicefx .cube .cf.right{transform:rotateY(90deg) translateZ(calc(var(--ds) / 2))}
@@ -511,3 +515,17 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 #win p{word-break:keep-all}
 #win .tutend{max-width:420px;margin:8px auto 12px;line-height:1.55;word-break:keep-all}
 @media (max-width:760px){#coach{position:fixed;width:calc(100vw - 24px);max-height:calc(100svh - 24px);padding:10px 12px 10px}#coach .ch b{font-size:18px}#coach .cb{font-size:14px;line-height:1.5}}
+/* ---------- 테두리 이름 칸 (단청 띠 위). 땅=색 묶음 색, 명소=남색 바탕 금빛 글씨+★, 찬스·세금=회색 ---------- */
+#nms .bp{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;line-height:1.08;
+  font-family:var(--serif);font-weight:800;letter-spacing:.02em;border-radius:.18em;
+  color:#2a1d10;background:linear-gradient(180deg,color-mix(in srgb,var(--g,#ddd) 82%,#fff),var(--g,#ddd));
+  border:.08em solid color-mix(in srgb,var(--g,#ddd) 55%,#3a2410);box-shadow:0 .08em .16em rgb(0 0 0 / .35),inset 0 .06em 0 rgb(255 255 255 / .55)}
+#nms .bp span{display:block}
+#nms .bp.spot{color:#ffe49a;background:linear-gradient(180deg,#2c3f6b,#1b2748);border-color:#d8b25a;text-shadow:0 .06em .08em #0a0f1e;box-shadow:0 .08em .16em rgb(0 0 0 / .4),inset 0 0 0 .07em rgb(216 178 90 / .45)}
+#nms .bp.spot.old{background:linear-gradient(180deg,#6b2c2a,#47191a)} /* 역사 명소: 검붉은 바탕 */
+#nms .bp .st{font-style:normal;color:#ffd35a;margin-right:.12em;font-size:.85em}
+#nms .bp.etc{color:#3b3530;background:linear-gradient(180deg,#efe9dc,#d6cfc0);border-color:#9b9182}
+/* 산 칸: 판 쪽 가장자리에 주인 색 굵은 줄 (위쪽 줄 칸은 아래 가장자리) */
+#nms .bp.own{border-top:.42em solid var(--o)}
+#nms .bp.tp.own{border-top-width:.08em;border-top-color:color-mix(in srgb,var(--g,#ddd) 55%,#3a2410);border-bottom:.42em solid var(--o)}
+#nms .bp.spot.tp.own{border-top-color:#d8b25a}

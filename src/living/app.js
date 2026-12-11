@@ -326,6 +326,55 @@ function splitName(t) {
   if (dot > 0 && dot < c.length - 1) return [c.slice(0, dot).join(''), c.slice(dot + 1).join('')];
   return [c.slice(0, h).join(''), c.slice(h).join('')];
 }
+// 테두리 이름 칸: 칸 바깥 단청 띠 위에 칸마다 이름 칸을 깐다 (땅은 색 묶음 색, 명소는 남색+금빛, 찬스·세금은 회색).
+// 글자는 판 바깥에서 볼 때 바로 읽히게: 아래·왼쪽·오른쪽 줄은 글자 위쪽이 판 가운데를 향하고, 위쪽 줄은 아래에서 읽히게 바로 세운다.
+// 띠 자리(칸 바깥 변에서 떨어진 거리, 안쪽·바깥쪽)는 판 그림에서 잰 값. 바깥 변 번호: 0 위 · 1 오른쪽 · 2 아래 · 3 왼쪽
+const BAND = { 0: [24, 62], 1: [30, 80], 2: [38, 98], 3: [32, 82] };
+// 판 한 변에 놓인 칸은 바깥 변이 같다 (모서리 바로 옆 칸은 가장 먼 변으로 고르면 옆 변이 잡혀서 변 번호로 정한다)
+const sideOf = (i) => (i > I_START && i < I_ISLAND ? 1 : i > I_ISLAND && i < I_FEST ? 0 : i > I_FEST && i < I_TRAVEL ? 3 : 2);
+function outerEdge(i) {
+  const q = TILES[i].q, k = sideOf(i), a = q[k], b = q[(k + 1) % 4];
+  return { k, a, b, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+}
+/** 이름 칸 글자: 한 줄로 넉넉히 들어가면 한 줄, 아니면 두 줄. 크기는 판 전체가 같게(uniform) 맞춘다 */
+function plaqueLen(i) {
+  const t = TILES[i], k = sideOf(i), q = t.q, a = q[k], b = q[(k + 1) % 4];
+  const nb = [i - 1, i + 1].filter((j) => j >= 0 && j < N && !CORNER_TILES.has(j) && sideOf(j) === k).map((j) => Math.hypot(TILES[j].c[0] - t.c[0], TILES[j].c[1] - t.c[1]));
+  return (nb.length ? Math.min(...nb) : Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.3) * 0.94;
+}
+function plaqueBest(i, f) {
+  const label = pack.tiles[i].name, L = plaqueLen(i) * 0.9;
+  const one = Math.min(f, L / nameLen(label));
+  if (one >= f * 0.85) return { fs: one, lines: [label] };
+  const two = splitName(label);
+  const fs2 = Math.min(f, L / Math.max(...two.map(nameLen)));
+  return fs2 > one * 1.15 ? { fs: fs2, lines: two } : { fs: one, lines: [label] };
+}
+let plaqueF = 0;
+function plaqueFit(i, f) {
+  const b = plaqueBest(i, f);
+  return { fs: Math.min(b.fs, plaqueF || b.fs), lines: b.lines };
+}
+function plaqueHtml(i, f) {
+  const t = TILES[i], tile = pack.tiles[i];
+  const { k, a, b, m } = outerEdge(i);
+  const nx0 = m[0] - t.c[0], ny0 = m[1] - t.c[1], nl = Math.hypot(nx0, ny0) || 1, n = [nx0 / nl, ny0 / nl];
+  const [inner, outer] = BAND[k];
+  const L = plaqueLen(i); // 이웃 칸 가운데까지 거리(칸 사이 틈 포함)로 띠를 칸마다 거의 이어지게 나눈다
+  const { fs, lines } = plaqueFit(i, f);
+  // 두께: 띠 폭이 기본, 글자가 더 크면 먼저 칸 쪽(띠 안쪽 상아색 줄)으로, 그래도 모자라면 바깥으로 넓힌다
+  const need = fs * (1.08 * lines.length + 0.34);
+  let lo = inner, hi = outer;
+  if (need > hi - lo) { lo = Math.max(6, hi - need); if (need > hi - lo) hi = lo + need; }
+  const mid = (lo + hi) / 2;
+  const cx = m[0] + n[0] * mid, cy = m[1] + n[1] * mid;
+  const up = k === 0 ? n : [-n[0], -n[1]]; // 글자 위쪽 방향 (위쪽 줄만 바깥=화면 위)
+  const ang = Math.atan2(up[0], -up[1]) * 180 / Math.PI; // 글자 줄 방향 = 위쪽을 시계 방향으로 90°
+  const kind = tile.kind === 'land' ? 'land' : tile.kind === 'spot' ? `spot${tile.historic ? ' old' : ''}` : 'etc';
+  const g = tile.kind === 'land' ? pack.groups[tile.group]?.color : '';
+  const tag = tile.kind === 'spot' ? '<i class="st" aria-hidden="true">★</i>' : '';
+  return `<div class="bp ${kind}${k === 0 ? ' tp' : ''}" data-i="${i}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:${L.toFixed(1)}px;height:${(hi - lo).toFixed(1)}px;font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${ang.toFixed(2)}deg)${g ? `;--g:${g}` : ''}"><span>${tag}${lines.map(esc).join('<br>')}</span></div>`;
+}
 function layoutNames() {
   const { W, s } = camFit();
   if (!s || !W) return;
@@ -351,7 +400,7 @@ function layoutNames() {
     const ux = (q[0][0] + q[1][0]) / 2 - bx, uy = (q[0][1] + q[1][1]) / 2 - by, ul = Math.hypot(ux, uy) || 1;
     const hh = fs * (1.12 * lines.length + 0.3);
     const lift = hh * 0.34 - 2; // 앞 가장자리(나무 테두리) 위에 걸쳐 건물 그림은 덜 가린다
-    nameEls.push({ i, label, cx: bx + (ux / ul) * lift, cy: by + (uy / ul) * lift, fs, lines, ang });
+    nameEls.push({ i, label, cx: bx + (ux / ul) * lift, cy: by + (uy / ul) * lift, fs, lines, ang, f0: f });
     const cx = bx + (ux / ul) * lift, cy = by + (uy / ul) * lift;
   }
   // 가운데 지도: 장소 아래쪽에 두고, 겹치면 위·옆으로 비켜 놓는다
@@ -383,8 +432,11 @@ function layoutNames() {
   }
   // 모서리 칸 현판: 그림이 칸을 거의 다 채워서 칸 바깥 장식 테두리 쪽으로 비킨다(글자는 줄과 나란히).
   // 무인도 칸은 위·오른쪽 바깥이 화면 밖으로 잘리고 왼쪽은 옆 칸과 겹쳐서, 칸 아래 나무 테두리(물가 쪽) 위에 둔다.
+  plaqueF = 0;
+  plaqueF = Math.min(...nameEls.filter((n) => !CORNER_TILES.has(n.i)).map((n) => plaqueBest(n.i, n.f0 * 1.12).fs));
   for (const n of nameEls) {
     const i = n.i, t = TILES[i], q = t.q;
+    if (!CORNER_TILES.has(i)) { h += plaqueHtml(i, n.f0 * 1.12); continue; }
     const ul = Math.hypot(t.u[0], t.u[1]), vl = Math.hypot(t.v[0], t.v[1]);
     const U = [t.u[0] / ul, t.u[1] / ul], V = [t.v[0] / vl, t.v[1] / vl];
     let lines = n.lines, fs = n.fs;
@@ -412,7 +464,7 @@ function layoutNames() {
   }
   signs.innerHTML = '';
   nms.innerHTML = h;
-  nms.querySelectorAll('.nm').forEach((el) => { nmEls[Number(el.dataset.i)] = el; });
+  nms.querySelectorAll('.nm,.bp').forEach((el) => { nmEls[Number(el.dataset.i)] = el; });
   paintNames(S);
 }
 /** 산 칸 이름표는 주인 색 테두리 */
@@ -424,6 +476,7 @@ function paintNames(s) {
     const o = s.owners[i];
     el.classList.toggle('own', !!o);
     if (o) el.style.setProperty('--o', colorOf(o.owner)); else el.style.removeProperty('--o');
+    if (el.classList.contains('bp')) continue; // 테두리 이름 칸은 제자리에서 주인 색 줄만 붙는다
     // 산 칸: 건물 그림이 이름을 가리지 않도록 칸 앞에 세운 현판으로 (말·건물보다 위 층)
     const want = o ? signs : nms;
     if (el.parentNode !== want) {
@@ -869,7 +922,8 @@ function playersHtml(s) {
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const pipsHtml = (v) => { let i = ''; for (let k = 0; k < 9; k += 1) i += `<i class="${v && PIPS[v].includes(k) ? 'on' : ''}${v === 1 ? ' red' : ''}"></i>`; return i; };
 const CUBE_FACES = [['front', 1], ['back', 6], ['right', 2], ['left', 5], ['top', 3], ['bottom', 4]];
-const cubeHtml = () => `<div class="cube3"><div class="cube">${CUBE_FACES.map(([f, v]) => `<div class="cf ${f}">${dieHtml(v, false, ' big')}</div>`).join('')}</div></div>`;
+// 속심(core): 둥근 모서리 틈이나 돌 때 면이 잠깐 비어 보여도 속이 꽉 찬 주사위로 보이게 세 장을 십자로 넣는다 ("주사위가 투명해진다")
+const cubeHtml = () => `<div class="cube3"><div class="cube"><i class="core cx"></i><i class="core cy"></i><i class="core cz"></i>${CUBE_FACES.map(([f, v]) => `<div class="cf ${f}">${dieHtml(v, false, ' big')}</div>`).join('')}</div></div>`;
 const dieHtml = (v, roll = false, extra = '') => `<div class="die${roll ? ' roll' : ''}${extra}">${pipsHtml(v)}</div>`;
 let lastDice = null, lastDbl = '';
 function turnHtml(s, rolling = null) {
@@ -884,7 +938,7 @@ function renderSide(s) {
   setHtml($('players'), playersHtml(s));
   setHtml($('chips'), chipsHtml(s));
   setHtml($('mine'), mineHtml(s));
-  $('turn').innerHTML = turnHtml(s);
+  setHtml($('turn'), turnHtml(s));
   setHtml($('log'), s.log.slice(-6).reverse().map((l) => `<li>${esc(l)}</li>`).join(''));
 }
 
@@ -1011,9 +1065,29 @@ pagesEl.addEventListener('scroll', () => {
   if (pg) tabOn(pg.id);
 }, { passive: true });
 /** 내용이 같으면 다시 그리지 않는다: 얼굴 그림이 다시 그려지며 깜빡이는 것을 막는다 */
+// 옆 패널·귀퉁이 정보는 통째로 갈아 끼우지 않고 바뀐 곳만 고친다.
+// innerHTML로 다시 그리면 얼굴·땅 그림(img)이 새로 만들어지면서 한 박자 비어 보여 차례가 넘어갈 때 메뉴가 깜빡이고 사라져 보였다.
 function setHtml(el, html) {
   if (el._h === html && el.childElementCount) return;
-  el.innerHTML = html; el._h = html;
+  el._h = html;
+  if (!el.childNodes.length) { el.innerHTML = html; return; }
+  const t = document.createElement('div');
+  t.innerHTML = html;
+  patchKids(el, t);
+}
+const keepNode = (n) => n.nodeType === 1 && n.classList.contains('delta'); // 돈 +/− 떠오르는 글자는 그대로 둔다
+function patchKids(a, b) {
+  const an = [...a.childNodes].filter((n) => !keepNode(n)), bn = [...b.childNodes];
+  bn.forEach((y, i) => {
+    const x = an[i];
+    if (!x) { a.appendChild(y); return; }
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType !== 1 && x.nodeType !== 3)) { a.replaceChild(y, x); return; }
+    if (x.nodeType === 3) { if (x.data !== y.data) x.data = y.data; return; }
+    for (const at of [...x.attributes]) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
+    for (const at of [...y.attributes]) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
+    patchKids(x, y);
+  });
+  for (let i = an.length - 1; i >= bn.length; i -= 1) a.removeChild(an[i]);
 }
 function delta(seat, amount) {
   if (!amount) return;
@@ -1121,7 +1195,7 @@ async function throwDice(next, e, evs) {
   const pose = (v, extra = '') => `${TILT} rotateX(${SHOW[v][0]}deg) rotateY(${SHOW[v][1]}deg)${extra}`;
   const faces = (vals) => cubes.forEach((c, k) => { c.style.transform = pose(vals[k] || 1); });
   const rnd = () => e.dice.map(() => 1 + Math.floor(Math.random() * 6));
-  $('turn').innerHTML = turnHtml(next, rnd());
+  setHtml($('turn'), turnHtml(next, rnd()));
   // 주사위가 구르는 모습은 빠르기와 상관없이 1초 가까이 꼭 보이게 (설치판에서 "주사위 도는 게 안 보인다")
   const T = fast ? 520 : Math.max(950, D(1350));
   let tick = null;
@@ -1243,7 +1317,7 @@ async function playEvents(prev, next, myGen) {
         if (myGen !== gen) return;
         lastDice = e.dice;
         lastDbl = e.double ? dblText(evs).full : '';
-        $('turn').innerHTML = turnHtml(next);
+        setHtml($('turn'), turnHtml(next));
         await sleep(D(80));
         break;
       }
@@ -1375,6 +1449,7 @@ async function warnThreats(s) {
 }
 
 // ---------------------------------------------------------------- 사람 차례 단추
+function actSet(html) { const a = $('act'); a.classList.remove('wait'); a.innerHTML = html; }
 function humanButtons(s) {
   const pend = s.pending, p = s.players[pend.actor];
   const t = pend.tile !== undefined ? pack.tiles[pend.tile] : null;
@@ -1411,13 +1486,13 @@ function humanButtons(s) {
 function askHuman() {
   return new Promise((res) => {
     const who = humans.size > 1 ? `<p class="whose" style="--c:${colorOf(S.pending.actor)}"><b>${esc(S.players[S.pending.actor].name)}</b>님 차례예요</p>` : '';
-    $('act').innerHTML = who + humanButtons(S);
+    actSet(who + humanButtons(S));
     if (!document.body.classList.contains('sidefull')) showPage('pgTurn'); // 휴대폰: 내가 고를 차례면 '이번 차례' 쪽으로
     humanResolve = res;
   });
 }
 $('act').addEventListener('click', (e) => {
-  if (e.target.closest('button[data-open-trade]')) { tradeOpenSeq = S.seq; $('act').innerHTML = humanButtons(S); return; }
+  if (e.target.closest('button[data-open-trade]')) { tradeOpenSeq = S.seq; actSet(humanButtons(S)); return; }
   const b = e.target.closest('button[data-a]');
   if (!b || !humanResolve || paused) return;
   const a = JSON.parse(b.dataset.a);
@@ -1427,7 +1502,9 @@ $('act').addEventListener('click', (e) => {
     a.price = Math.min(cash, Math.max(min, Number.isFinite(v) ? v : min));
   }
   const r = humanResolve; humanResolve = null;
-  $('act').innerHTML = '<p class="muted">…</p>';
+  // 누른 단추 자리는 그대로 두고 흐리게만 (통째로 '…'로 바꾸면 패널 높이가 줄었다 늘며 깜빡여 보였다)
+  $('act').querySelectorAll('button,input').forEach((x) => { x.disabled = true; });
+  $('act').classList.add('wait');
   r(a);
 });
 
@@ -1518,7 +1595,7 @@ async function loop() {
         action = await askHuman();
         if (my !== gen) break;
       } else {
-        $('act').innerHTML = `<p class="muted">${esc(S.players[actor].name)}님(AI)이 생각 중…</p>`;
+        actSet(`<p class="muted">${esc(S.players[actor].name)}님(AI)이 생각 중…</p>`);
         await sleep(D(S.pending.kind === 'roll' ? 350 : 500));
         if (my !== gen) break;
         action = botAction(S, actor, S.players[actor].botLevel ?? cfg.aiLevel);
@@ -1542,7 +1619,7 @@ function showWin(s) {
   if (tut) $('toHome').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
   if (room) { $('again').textContent = '처음 화면'; $('again').onclick = () => { $('win').hidden = true; $('homeBtn').click(); }; }
   else $('again').onclick = () => { $('win').hidden = true; newGame(); };
-  $('act').innerHTML = '<p class="muted">판이 끝났어요.</p>';
+  actSet('<p class="muted">판이 끝났어요.</p>');
   window.__dn.finished = true;
 }
 function reset(seed) {
@@ -1637,13 +1714,13 @@ async function roomLoop(my) {
       if (a) {
         const err = room.send(a);
         if (err) { errors.push(err); continue; }
-        $('act').innerHTML = '<p class="muted">…</p>';
+        actSet('<p class="muted">…</p>');
       }
       if (!roomQueue.length) await new Promise((res) => { roomWake = res; });
       continue;
     }
     const who = S.pending ? S.players[S.pending.actor] : null;
-    $('act').innerHTML = who ? `<p class="muted">${esc(who.name)}님 차례예요…</p>` : '';
+    actSet(who ? `<p class="muted">${esc(who.name)}님 차례예요…</p>` : '');
     await new Promise((res) => { roomWake = res; });
   }
 }
@@ -1660,7 +1737,7 @@ async function runScene(name) {
   const rollTo = async (seat, from, dice) => { S.players[seat].pos = from; view.pos[seat] = from; layoutPawns(S, false); S.forced = [dice]; return go(seat, { kind: 'roll' }, { type: 'roll' }); };
   window.__dn.rollToFn = rollTo;
   const pause = (ms) => sleep(D(ms));
-  $('act').innerHTML = '<p class="muted">장면 보기 중… (메뉴에서 새 게임을 고르면 다시 시작해요)</p>';
+  actSet('<p class="muted">장면 보기 중… (메뉴에서 새 게임을 고르면 다시 시작해요)</p>');
   if (name === 'build') {
     caption('<em>①</em> 주인 없는 땅은 칸 바닥에 그림이 평면으로 찍혀 있어요');
     await zoomTo(12); await pause(1600); await zoomOut();

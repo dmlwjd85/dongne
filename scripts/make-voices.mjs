@@ -19,6 +19,8 @@ const useTags = model === 'eleven_v3';
 const jobs = [
   ...Object.entries(L.guide).map(([key, l]) => ({ key, who: 'guide', ...l })),
   ...Object.entries(L.chars).flatMap(([who, g]) => Object.entries(g).map(([grade, l]) => ({ key: `${who}-${grade}`, who, ...l }))),
+  // 시티투어 캐릭터 한마디 (talk-<캐릭터>-<번호>)
+  ...Object.entries(L.talk ?? {}).flatMap(([who, list]) => list.map((l, i) => ({ key: `talk-${who}-${i + 1}`, who, ...l }))),
 ].filter((j) => !only.length || only.includes(j.key));
 
 mkdirSync('public/voice', { recursive: true });

@@ -1380,14 +1380,17 @@ async function playEvents(prev, next, myGen) {
     drawMarks(next, pulseTile);
     await zoomTo(plan.tile);
     const tv = tourOn() ? tourVisit(plan.tile) : null;
+    let tvLine = null;
     if (tv) {
       // 시티투어: 그림엽서 + 그 칸에 인연 있는 캐릭터의 한마디
       const line = TOUR.charLine(next.players[plan.seat].char, plan.tile, pack.tiles[plan.tile].kind === 'spot', next.seq);
-      dock.innerHTML = (line ? faceFix(FX.bubbleHtml(next.players[plan.seat].char, next.players[plan.seat].name, line, colorOf(plan.seat)), CHARS[plan.seat]) : '') + postcardHtml(next, plan.tile, plan.seat, tv);
+      dock.innerHTML = (line ? faceFix(FX.bubbleHtml(next.players[plan.seat].char, next.players[plan.seat].name, line.t, colorOf(plan.seat)), CHARS[plan.seat]) : '') + postcardHtml(next, plan.tile, plan.seat, tv);
+      tvLine = line;
     } else showArrive(next, plan.tile, plan.seat);
     renderSide(next);
-    // AI 차례에도 안내원이 끝까지 말한다
-    const said = talk(arriveLine(plan.tile));
+    // AI 차례에도 안내원이 끝까지 말한다. 캐릭터 한마디는 안내원 말이 끝난 뒤에 (음성끼리 겹치지 않게 차례로)
+    let said = talk(arriveLine(plan.tile));
+    if (tvLine) { const k = tvLine.key; said = Promise.all([said, talk({ key: k })]); tvLine = null; }
     if (!FX.holdsFor(next, plan.tile)) {
       await holdWith(D(FX.arriveMs(!isMine(plan.seat)) + (tv ? 2600 : 0)), said); // 엽서 이야기를 읽을 틈
       hideDock(); pulseTile = null; drawMarks(next);

@@ -57,6 +57,7 @@
       <svg id="marks" viewBox="0 0 2048 2048" aria-hidden="true"></svg>
       <div id="nms" aria-hidden="true"></div>
       <div id="ents"></div>
+      <div id="signs" aria-hidden="true"></div>
       <div id="fxl"></div>
     </div>
     <div id="cap" hidden></div>
@@ -64,15 +65,31 @@
     <div id="seasonCard" hidden></div>
     <div id="dock"></div>
     <div id="dicefx" aria-hidden="true"></div>
+    <div id="chips" aria-label="다른 사람"></div>
   </section>
   <aside id="side">
-    <h2 class="sec">객 주 명 부</h2>
-    <div id="players"></div>
-    <h2 class="sec">이 번 차 례</h2>
-    <div id="turn"></div>
-    <div id="act"></div>
-    <h2 class="sec">장 부</h2>
-    <ol id="log" aria-live="polite"></ol>
+    <nav id="tabs" aria-label="아래 메뉴">
+      <button data-pg="pgTurn" class="on">이번 차례</button><button data-pg="pgMine">땅문서 보기</button><button data-pg="pgPlayers">객주명부</button><button data-pg="pgLog">장부</button><button id="fullBtn" aria-pressed="false" title="아래 메뉴를 화면 가득">전체 보기</button>
+    </nav>
+    <div id="pages">
+      <section class="pg" id="pgTurn">
+        <h2 class="sec">이 번 차 례</h2>
+        <div id="turn"></div>
+        <div id="act"></div>
+      </section>
+      <section class="pg" id="pgMine">
+        <h2 class="sec">땅 문 서</h2>
+        <div id="mine"></div>
+      </section>
+      <section class="pg" id="pgPlayers">
+        <h2 class="sec">객 주 명 부</h2>
+        <div id="players"></div>
+      </section>
+      <section class="pg" id="pgLog">
+        <h2 class="sec">장 부</h2>
+        <ol id="log" aria-live="polite"></ol>
+      </section>
+    </div>
   </aside>
 </main>
 <div id="win" hidden></div>

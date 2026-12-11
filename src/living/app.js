@@ -306,7 +306,10 @@ function drawMarks(s, pulse = null) {
     const c = colorOf(o.owner);
     h += `<polygon class="ownfill" points="${quadPts(i, 8)}" fill="${c}"/><polygon class="own" points="${quadPts(i, 8)}" stroke="${c}"/>`;
   }
-  if (pulse !== null) h += `<polygon class="pulse" points="${quadPts(pulse, 6)}"/>`;
+  // 깜빡이는 칸 표시는 따로 둔 층(#pulse)에서 투명도만 바꾼다: 판 표시 층을 매 프레임 다시 그리지 않게
+  const ph = pulse !== null ? `<polygon class="pulse" points="${quadPts(pulse, 6)}"/>` : '';
+  const pl = $('pulse');
+  if (pl._h !== ph) { pl.innerHTML = ph; pl._h = ph; pl.classList.toggle('on', !!ph); }
   const mk = $('marks');
   if (mk._h !== h) { mk.innerHTML = h; mk._h = h; } // 같은 표시면 다시 그리지 않는다 (깜빡임 방지)
   paintNames(s);
@@ -523,10 +526,11 @@ function makePawns() {
 function setPawn(k, x, y, lift = 0) {
   const el = pawnEls[k];
   view.pawnXY[k] = [x, y];
-  el.style.left = `${x.toFixed(1)}px`;
-  el.style.top = `${y.toFixed(1)}px`;
-  el.style.zIndex = String(Math.round(y) + 1);
-  el.querySelector('img').style.transform = `translate(-50%,${(-lift).toFixed(1)}px)`;
+  // 자리는 transform으로만 옮긴다: left/top을 바꾸면 한 걸음마다 판 전체를 다시 그려서 휴대폰에서 버벅였다
+  el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+  const z = String(Math.round(y) + 1);
+  if (el.style.zIndex !== z) el.style.zIndex = z;
+  (el._img ??= el.querySelector('img')).style.transform = `translate(-50%,${(-lift).toFixed(1)}px)`;
 }
 /** 칸에 서 있는 말 자리: 사람마다 자기 분면 */
 const isBuilt = (s, tile) => !!pieces.get(tile) || !!(s && s.owners[tile]);
@@ -549,7 +553,7 @@ function layoutPawns(s, animate = true) {
       const [x, y] = quadPos(t, sl.get(k), isBuilt(s, t));
       const el = pawnEls[k];
       if (animate && view.pawnXY[k]) {
-        el.style.transition = `left ${D(260)}ms ease, top ${D(260)}ms ease`;
+        el.style.transition = `transform ${D(260)}ms ease`;
         setTimeout(() => { el.style.transition = ''; }, D(300));
       }
       setPawn(k, x, y);

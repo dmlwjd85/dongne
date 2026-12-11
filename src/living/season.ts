@@ -108,6 +108,8 @@ export class Weather {
     this.last = performance.now();
     const tick = (t: number) => {
       this.raf = requestAnimationFrame(tick);
+      // 날씨는 1초에 30번만 그린다: 화면 전체 캔버스를 매 프레임 올리는 값이 휴대폰에서 컸다
+      if (t - this.last < 30) return;
       const dt = Math.min(0.05, (t - this.last) / 1000);
       this.last = t;
       this.step(dt, t / 1000);

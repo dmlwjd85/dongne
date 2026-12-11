@@ -1,4 +1,4 @@
-import { buildCost, groupCount, hasGroup, ownedBy, packOf, sellValue, spotCount, tileOf, tileValue, timeoutAction, toll } from './engine';
+import { buildCost, topLevel, groupCount, hasGroup, ownedBy, packOf, sellValue, spotCount, tileOf, tileValue, timeoutAction, toll } from './engine';
 import * as R from './rules';
 import type { Action, GameState, Level, Owned } from './types';
 
@@ -42,7 +42,7 @@ function aimGauge(s: GameState, seat: number, keep: number): number {
       const o = s.owners[i];
       let v = 0;
       if (o && o.owner !== seat) v = -toll(s, i);
-      else if (o) v = t.kind === 'land' && o.level < 3 ? 5 * R.MAN : 0;
+      else if (o) v = o.level < topLevel(s, i) ? 5 * R.MAN : 0;
       else if ((t.kind === 'land' || t.kind === 'spot') && me.cash - (t.price ?? 0) >= keep * 0.5) v = wantScore(s, seat, i) * (t.price ?? 0) * 0.6;
       side[(a + b) % 2] += v;
     }

@@ -5,6 +5,7 @@
 'use strict';
 const { E, R, botAction, BOT_LEVEL_NAMES, TOUR, pack, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
 const GEO = window.GEO;
+const { isLite, onLite } = window.DNLITE; // 가벼운 화면 모드 (src/living/lite.ts)
 const $ = (id) => document.getElementById(id);
 const won = E.won;
 // 잠시 멈춤: 멈춰 있는 동안 기다림(sleep)이 끝나도 다음 단계로 가지 않고, 연출(Web Animations)·말 걸음·소리도 그 자리에서 선다
@@ -119,7 +120,23 @@ function camApply(ms = 0) {
     }
   }
   world.style.transition = ms ? `transform ${ms}ms cubic-bezier(.45,.05,.25,1)` : 'none';
-  world.style.transform = `translate(${(W / 2 - cx * sc).toFixed(1)}px,${(H * fy - cy * sc).toFixed(1)}px) scale(${sc.toFixed(4)})`;
+  world.style.transform = `translate(${(W / 2 - cx * sc).toFixed(1)}px,${(H * fy - cy * sc).toFixed(1)}px) scale(${sc.toFixed(4)})`;  roomFit();
+}
+// 가볍게 모드: 큰 방 그림(4720×2655)을 판 층에서 빼서 따로 한 번만 그리는 고정 층으로 둔다 (판 전체가 보이는 구도 기준, 확대할 때도 그 자리)
+const roomImg = world.querySelector('img.room');
+let roomOut = false;
+function roomFit() {
+  if (!roomOut) return;
+  const { W, H, s } = camFit();
+  const cx = VB.x + VB.w / 2, cy = VB.y + VB.h / 2;
+  const tx = W / 2 - cx * s, ty = H * 0.5 - cy * s;
+  roomImg.style.cssText = `left:${(tx - 1342 * s).toFixed(1)}px;top:${(ty - 313 * s).toFixed(1)}px;width:${(4720 * s).toFixed(1)}px;height:${(2655 * s).toFixed(1)}px`;
+}
+function roomSync() {
+  if (!roomImg) return;
+  const on = isLite();
+  if (on && !roomOut) { roomOut = true; roomImg.classList.add('fixed'); stage.insertBefore(roomImg, world); roomFit(); }
+  else if (!on && roomOut) { roomOut = false; roomImg.classList.remove('fixed'); roomImg.style.cssText = ''; world.insertBefore(roomImg, world.firstChild); }
 }
 async function zoomTo(tile) {
   if (speed >= 4) return;
@@ -228,9 +245,10 @@ function animatePiece(i, el, kind, old, lk) {
   if (old) done.push(old.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), delay: D(180), fill: 'forwards' }).finished.then(() => { old.el.remove(); old.flag.remove(); }));
   if (kind === 'rise' || kind === 'up') {
     // 눌려 있던 버튼이 톡 튀어나온다
+    const lite = isLite(); // 가볍게: 솟는 동안 그림자 번짐 연출(매 장면 다시 그리기)은 빼고 움직임만
     el.animate([
-      { transform: 'translateY(0)', filter: 'drop-shadow(0 0 0 rgb(0 0 0 / 0))' },
-      { transform: `translateY(${-POP * 2.2}px)`, filter: 'drop-shadow(0 22px 10px rgb(0 0 0 / .5))', offset: 0.45 },
+      { transform: 'translateY(0)', ...(lite ? {} : { filter: 'drop-shadow(0 0 0 rgb(0 0 0 / 0))' }) },
+      { transform: `translateY(${-POP * 2.2}px)`, ...(lite ? {} : { filter: 'drop-shadow(0 22px 10px rgb(0 0 0 / .5))' }), offset: 0.45 },
       { transform: `translateY(${-POP * 0.7}px)`, offset: 0.7 },
       { transform: `translateY(${-POP * 1.15}px)`, offset: 0.85 },
       { transform: `translateY(${-POP}px)` },
@@ -636,7 +654,9 @@ function mapHighlight(reg) {
   return { g, cut, shadow, lab, R: Math.max(bw, bh) / 2, glow: true };
 }
 // 오린 그림의 외곽선을 따라 번지는 금빛 (그림 알파 모양 그대로)
-const GLOW = 'drop-shadow(0 0 1.2px #fff3c4) drop-shadow(0 0 4px rgba(236,211,152,.95)) drop-shadow(0 0 11px rgba(201,165,92,.85))';
+const GLOW_FULL = 'drop-shadow(0 0 1.2px #fff3c4) drop-shadow(0 0 4px rgba(236,211,152,.95)) drop-shadow(0 0 11px rgba(201,165,92,.85))';
+const GLOW_LITE = 'drop-shadow(0 0 4px rgba(236,211,152,.95))';
+const glow = () => (isLite() ? GLOW_LITE : GLOW_FULL);
 /** 오린 그림이 없는 구역(넓은 들판 등): 둥근 빛 */
 function mapHighlightRing(reg) {
   const [x, y] = reg.c, r = reg.r;
@@ -679,12 +699,13 @@ async function arriveFx(s, tile) {
     hl.g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D(reduce ? 120 : 200), fill: 'backwards' });
     if (!reduce) {
       const up = -Math.min(hl.R * 0.22, 16);
-      const G = hl.glow ? GLOW + ' ' : '';
+      const G = hl.glow ? glow() + ' ' : '';
+      const F = (x) => (G + (isLite() ? '' : x)).trim() || 'none'; // 가볍게: 번지는 그림자는 빼고 빛 테두리만
       hl.cut.animate([
-        { transform: 'translateY(0) scale(1)', filter: G + 'drop-shadow(0 0 0 rgba(0,0,0,0))' },
-        { transform: `translateY(${(up * 1.5).toFixed(1)}px) scale(${hl.glow ? 1.1 : 1.2})`, filter: G + 'drop-shadow(0 22px 14px rgba(0,0,0,.55))', offset: 0.5 },
+        { transform: 'translateY(0) scale(1)', filter: F('drop-shadow(0 0 0 rgba(0,0,0,0))') },
+        { transform: `translateY(${(up * 1.5).toFixed(1)}px) scale(${hl.glow ? 1.1 : 1.2})`, filter: F('drop-shadow(0 22px 14px rgba(0,0,0,.55))'), offset: 0.5 },
         { transform: `translateY(${(up * 0.8).toFixed(1)}px) scale(${hl.glow ? 1.04 : 1.1})`, offset: 0.75 },
-        { transform: `translateY(${up.toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})`, filter: G + 'drop-shadow(0 16px 10px rgba(0,0,0,.5))' },
+        { transform: `translateY(${up.toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})`, filter: F('drop-shadow(0 16px 10px rgba(0,0,0,.5))') },
       ], { duration: D(560), easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
       hl.shadow.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: D(460), fill: 'forwards' });
       hl.lab.animate([{ opacity: 0, transform: 'translate(-50%,-60%)' }, { opacity: 1, transform: 'translate(-50%,-100%)' }], { duration: D(380), delay: D(200), fill: 'both' });
@@ -834,7 +855,7 @@ function ambMake(k, reg) {
 }
 function syncAmbient(s) {
   const want = new Set();
-  if (s && !reduceMotion()) {
+  if (s && !reduceMotion() && !isLite()) { // 가볍게: 배·차·물고기·반짝임 같은 주변 움직임은 끈다
     // 귀퉁이 칸(난지도·서해대교)은 살 수 없지만 배가 늘 다닌다: reg.amb.always
     // 도로의 차는 땅 주인과 상관없이 늘 다닌다
     for (const [k, reg] of Object.entries(REGIONS)) if (reg.amb && (reg.amb.always || reg.amb.t === 'car' || s.owners[Number(k)])) want.add(k);
@@ -1437,6 +1458,7 @@ async function playEvents(prev, next, myGen) {
 
 // ---------------------------------------------------------------- 사계절: 5턴마다 한 계절 (화면만 바뀐다)
 const weather = new Weather($('stage'));
+onLite((on) => { weather.setLite(on); roomSync(); if (S) syncAmbient(S); });
 let seasonNow = -1;
 let seasonIntro = false; // 새 판 첫 차례 전에 봄 카드를 한 번 보여 준다
 function applySeason(i) {

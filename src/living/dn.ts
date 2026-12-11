@@ -4,6 +4,7 @@ import * as E from '../engine/engine';
 import * as R from '../engine/rules';
 import { botAction, BOT_LEVEL_NAMES } from '../engine/ai';
 import { dangjin } from '../packs/dangjin/index';
+import * as TOUR from '../packs/dangjin/tour';
 import * as FX from '../ui/fx';
 import { seatColor, esc } from '../ui/text';
 import { CHARACTERS, charById } from '../characters';
@@ -12,4 +13,4 @@ import { AudioMix, arriveLine, buyLine, guideLine, gradeOf } from '../voice/audi
 
 const audio = new AudioMix(import.meta.env.BASE_URL, __AUDIO__);
 
-(window as unknown as { DN: unknown }).DN = { E, R, botAction, BOT_LEVEL_NAMES, pack: dangjin, FX, seatColor, esc, CHARACTERS, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather };
+(window as unknown as { DN: unknown }).DN = { E, R, botAction, BOT_LEVEL_NAMES, TOUR, pack: dangjin, FX, seatColor, esc, CHARACTERS, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather };

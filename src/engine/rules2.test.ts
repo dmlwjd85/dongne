@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardInfo } from '../ui/fx';
 import { getPack } from '../packs';
-import { act, baseToll, buildCost, levelName, topLevel, createGame, houseCost, isFinale, lastPlace, salaryOffer, sellValue, tileValue, timeoutAction, toll, tradeWorthPopup, won, winProgress } from './engine';
+import { act, baseToll, buildCost, levelName, topLevel, createGame, houseCost, isFinale, lastPlace, salaryOffer, salaryOptions, sellValue, tileValue, timeoutAction, toll, tradeWorthPopup, won, winProgress } from './engine';
 import { botAction } from './ai';
 import { isWholeMan, roundMan } from './money';
 import { Rng } from './rng';
@@ -137,16 +137,32 @@ describe('월급날 증축', () => {
     expect(s.pending?.kind).toBe('buy');
     expect(botAction(edit(s, (c) => (c.pending = { kind: 'salaryBuild', actor: 0, tile: T.ugang, cost: 2 * MAN, next: 'end' })), 0)).toEqual({ type: 'salaryBuild', yes: true });
   });
-  it('현금이 30만 원 남지 않으면, 아파트 이상·명소만 있으면 하지 않는다', () => {
+  it('현금이 30만 원 남지 않으면 하지 않고, 꼭대기 단계만 있으면 하지 않는다', () => {
     const poor = edit(game(2), (c) => (c.owners[T.ugang] = { owner: 0, level: 0 }));
     expect(salaryOffer(edit(poor, (c) => (c.players[0].cash = 32 * MAN)), 0)?.cost).toBe(2 * MAN); // 32 - 2 = 30만: 된다
     expect(salaryOffer(edit(poor, (c) => (c.players[0].cash = 31 * MAN)), 0)).toBeNull(); // 31 - 2 = 29만 < 30만
-    const big = edit(game(2), (c) => {
-      c.owners[T.ugang] = { owner: 0, level: 2 };
-      c.owners[T.anguk] = { owner: 0, level: 0 };
-      c.owners[T.dj3] = { owner: 0, level: 3 };
+    const top = edit(game(2), (c) => {
+      c.owners[T.ugang] = { owner: 0, level: 3 };
+      c.owners[T.anguk] = { owner: 0, level: 3 };
+      c.owners[T.dj1] = { owner: 0, level: 0 }; // 도심은 빼고
     });
-    expect(salaryOffer(big, 0)).toBeNull();
+    expect(salaryOffer(top, 0)).toBeNull();
+  });
+  it('신도시·랜드마크까지 올릴 수 있고(첫 바퀴 뒤), 사람은 다른 칸을 고를 수 있다', () => {
+    const s = edit(game(2), (c) => {
+      c.owners[T.ugang] = { owner: 0, level: 2 };
+      c.owners[T.anguk] = { owner: 0, level: 2 };
+      c.players[0].cash = 300 * MAN;
+      c.players[0].laps = 1;
+    });
+    const opts = salaryOptions(s, 0);
+    expect(opts.map((o) => [o.tile, o.next])).toEqual([[T.ugang, 3], [T.anguk, 3]]);
+    expect(salaryOptions(edit(s, (c) => (c.players[0].laps = 0)), 0)).toEqual([]);
+    const pend = edit(s, (c) => { c.pending = { kind: 'salaryBuild', actor: 0, tile: T.ugang, cost: opts[0].cost, next: 'end' }; c.turn = 0; });
+    const after = go(pend, 0, { type: 'salaryBuild', yes: true, tile: T.anguk });
+    expect(after.owners[T.anguk]?.level).toBe(3);
+    expect(after.owners[T.ugang]?.level).toBe(2);
+    expect(300 * MAN - after.players[0].cash).toBe(15 * MAN); // 랜드마크 30만의 반값
   });
   it('증축비는 만 원 단위 정수 (반값 반올림)', () => {
     const s = edit(game(2), (c) => (c.owners[T.daehoji] = { owner: 0, level: 0 })); // 5만 땅: 주택 2.5→3만, 반값 1.5→2만

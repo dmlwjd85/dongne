@@ -38,6 +38,8 @@ export interface RoomPublic {
   at: number;
   /** 턴 맞추기: 모든 화면에서 연출이 끝난 판 번호(seq). 이 판부터 다음 행동을 받는다 */
   go?: number;
+  /** 어느 판(지역팩)으로 하나: 방장이 방을 만들 때 고른 판. 참가자도 이 판으로 연다 (없으면 옛 방 = 당진편) */
+  pack?: string;
 }
 
 export interface Room {
@@ -48,6 +50,8 @@ export interface Room {
   status(): RoomStatus;
   seats(): RoomSeat[];
   turnLimit(): number;
+  /** 이 방의 판(지역팩 id) */
+  pack(): string;
   mySeat(): number | null;
   state(): GameState | null;
   deadline(): number;
@@ -166,6 +170,9 @@ export class SoloRoom implements Room {
   }
   turnLimit() {
     return this._limit;
+  }
+  pack() {
+    return 'dangjin';
   }
   mySeat() {
     return 0;
@@ -293,7 +300,7 @@ export class HostRoom implements Room {
     return `${ROOT}/${this.code}`;
   }
 
-  static async create(net: Net, mode: RoomMode, hostName: string, turnLimit: number, aiLevel: 1 | 2 | 3 | 4 = 2): Promise<HostRoom> {
+  static async create(net: Net, mode: RoomMode, hostName: string, turnLimit: number, aiLevel: 1 | 2 | 3 | 4 = 2, pack = 'dangjin'): Promise<HostRoom> {
     let code = '';
     for (let i = 0; i < 10 && !code; i += 1) {
       const tryCode = String(Math.floor(1000 + Math.random() * 9000));
@@ -308,7 +315,7 @@ export class HostRoom implements Room {
     }
     if (!code) throw new Error('방 번호를 못 정했어요. 다시 해 주세요.');
     const seats: RoomSeat[] = mode === 'home' ? assignChars([{ uid: net.uid, name: cleanName(hostName), bot: false }]) : [];
-    const pub: RoomPublic = { status: 'lobby', mode, seats, turnLimit: cleanLimit(turnLimit), aiLevel, view: null, deadline: 0, at: Date.now() };
+    const pub: RoomPublic = { status: 'lobby', mode, seats, turnLimit: cleanLimit(turnLimit), aiLevel, view: null, deadline: 0, at: Date.now(), pack };
     const room = new HostRoom(net, code, pub, null);
     await room.publish();
     save(HOST_KEY, code);
@@ -337,6 +344,9 @@ export class HostRoom implements Room {
   }
   turnLimit() {
     return this.pub.turnLimit;
+  }
+  pack() {
+    return this.pub.pack ?? 'dangjin';
   }
   mySeat() {
     const i = this.pub.seats.findIndex((s) => s.uid === this.net.uid);
@@ -426,7 +436,7 @@ export class HostRoom implements Room {
     this.pub.seats = assignChars(this.pub.seats);
     const state = createGame(
       toSeats(this.pub.seats, this.pub.aiLevel ?? 2),
-      { seed: newSeed(), turnLimit: this.pub.turnLimit },
+      { seed: newSeed(), turnLimit: this.pub.turnLimit, pack: this.pub.pack ?? 'dangjin' },
     );
     this.pub.status = 'play';
     this.pub.go = -1; // 턴 맞추기를 쓰는 방장 화면이라는 표시 (참가자는 go를 보고 기다린다)
@@ -586,6 +596,9 @@ export class GuestRoom implements Room {
   }
   turnLimit() {
     return this.pub?.turnLimit ?? 20;
+  }
+  pack() {
+    return this.pub?.pack ?? 'dangjin';
   }
   mySeat() {
     const i = this.seats().findIndex((s) => s.uid === this.net.uid);

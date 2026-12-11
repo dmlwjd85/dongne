@@ -389,16 +389,26 @@ function moveForwardTo(s: GameState, ctx: Ctx, seat: number, target: number, sal
 // ======================= 월급날 증축 =======================
 
 /** 월급날 증축 후보: 내 땅 중 가장 낮은 단계(아파트 미만) 한 곳. 같으면 땅값이 큰 곳. 짓는 값의 반값, 현금이 30만 원 이상 남을 때만 */
-export function salaryOffer(s: GameState, seat: number): { tile: number; cost: number } | null {
+/** 월급날 증축으로 키울 수 있는 칸들 (추천 순서: 낮은 단계 → 싼 곳). 돈이 SALARY_BUILD_KEEP 넘게 남는 칸만 */
+export function salaryOptions(s: GameState, seat: number): { tile: number; cost: number; next: Level }[] {
   const p = s.players[seat];
-  // 도심(통행료 배수가 붙는 땅)은 빼고, 낮은 단계 → 싼 땅부터 (비싼 땅이 싸게 크면 한 칸이 판을 정해 버린다)
-  const cands = ownedBy(s, seat).filter((i) => tileOf(s, i).kind === 'land' && groupTollRate(s, i) === 1 && (s.owners[i] as Owned).level < R.SALARY_BUILD_MAX_LEVEL);
-  if (cands.length === 0) return null;
   const lv = (i: number) => (s.owners[i] as Owned).level;
-  cands.sort((a, b) => lv(a) - lv(b) || (tileOf(s, a).price ?? 0) - (tileOf(s, b).price ?? 0) || a - b);
-  const tile = cands[0];
-  const cost = roundMan(buildCost(s, tile, (lv(tile) + 1) as Level) * R.SALARY_BUILD_DISCOUNT);
-  return p.cash - cost >= R.SALARY_BUILD_KEEP ? { tile, cost } : null;
+  // 도심(통행료 배수가 붙는 땅)은 뺀다 (비싼 땅이 싸게 크면 한 칸이 판을 정해 버린다). 신도시·랜드마크는 첫 바퀴 뒤에만
+  return ownedBy(s, seat)
+    .filter((i) => {
+      const t = tileOf(s, i);
+      if (t.kind !== 'land' && t.kind !== 'spot') return false;
+      if (groupTollRate(s, i) !== 1 || lv(i) >= topLevel(s, i)) return false;
+      return lv(i) + 1 < topLevel(s, i) || canTop(s, seat);
+    })
+    .sort((a, b) => lv(a) - lv(b) || (tileOf(s, a).price ?? 0) - (tileOf(s, b).price ?? 0) || a - b)
+    .map((tile) => ({ tile, next: (lv(tile) + 1) as Level, cost: roundMan(buildCost(s, tile, (lv(tile) + 1) as Level) * R.SALARY_BUILD_DISCOUNT) }))
+    .filter((o) => p.cash - o.cost >= R.SALARY_BUILD_KEEP);
+}
+
+export function salaryOffer(s: GameState, seat: number): { tile: number; cost: number } | null {
+  const o = salaryOptions(s, seat)[0];
+  return o ? { tile: o.tile, cost: o.cost } : null;
 }
 
 function applySalaryBuild(s: GameState, ctx: Ctx, seat: number, tile: number, cost: number) {
@@ -407,7 +417,7 @@ function applySalaryBuild(s: GameState, ctx: Ctx, seat: number, tile: number, co
   p.cash -= cost;
   own.level = (own.level + 1) as Level;
   ctx.ev({ type: 'build', seat, tile, level: own.level, salary: true });
-  ctx.log(`${p.name}님이 월급날 ${tileOf(s, tile).name}을(를) ${R.LEVEL_NAMES[own.level]}(으)로 키웠어요. (${won(cost)})`);
+  ctx.log(`${p.name}님이 월급날 ${tileOf(s, tile).name}을(를) ${levelName(s, tile, own.level)}(으)로 키웠어요. (${won(cost)})`);
 }
 
 /** 이동이 끝난 뒤: 월급을 받았으면 증축을 먼저 하고(AI는 자동, 사람은 고르기), 그다음 칸 일(land) 또는 차례 끝(end) */
@@ -824,11 +834,9 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
     case 'salaryBuild': {
       if (a.type !== 'salaryBuild') return '증축할지 골라 주세요.';
       if (a.yes) {
-        const own = s.owners[pend.tile];
-        if (!own || own.owner !== seat || own.level >= R.SALARY_BUILD_MAX_LEVEL) return '지금은 증축할 수 없어요.';
-        const cost = roundMan(buildCost(s, pend.tile, (own.level + 1) as Level) * R.SALARY_BUILD_DISCOUNT);
-        if (p.cash - cost < R.SALARY_BUILD_KEEP) return '돈이 모자라요.';
-        applySalaryBuild(s, ctx, seat, pend.tile, cost);
+        const pick = salaryOptions(s, seat).find((o) => o.tile === (a.tile ?? pend.tile));
+        if (!pick) return '지금은 그 칸을 증축할 수 없어요.';
+        applySalaryBuild(s, ctx, seat, pick.tile, pick.cost);
       }
       if (pend.next === 'land') land(s, ctx, seat);
       else endMove(s, ctx);

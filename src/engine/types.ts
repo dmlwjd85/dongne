@@ -64,7 +64,7 @@ export type Action =
   | { type: 'trade'; price: number }
   | { type: 'noTrade' }
   | { type: 'answer'; reply: 'accept' | 'reject' | 'counter'; price?: number }
-  | { type: 'salaryBuild'; yes: boolean }
+  | { type: 'salaryBuild'; yes: boolean; /** 다른 칸을 고르면 그 칸 (없으면 추천 칸) */ tile?: number }
   | { type: 'festival'; tile: number | null }
   | { type: 'pick'; tile: number }
   | { type: 'sell'; tile: number };

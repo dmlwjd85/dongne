@@ -36,9 +36,10 @@ export const WIN_SPOTS = 9;
 
 /** 뒤 순서 보너스: 둘째 +15만, 셋째 +30만, 넷째 +45만 (자리 번호 × 15만 원) */
 export const SEAT_BONUS = 15 * MAN;
-/** 월급날 증축: 낮은 단계 땅 한 곳을 반값에 한 단계. 현금이 이만큼 남을 때만. 아파트(단계 2)까지만 */
+/** 월급날 증축: 내 땅·명소 한 곳을 반값에 한 단계. 현금이 이만큼 남을 때만.
+ *  처음엔 아파트까지였는데 사용자 요청("랜드마크도 월급 받으면 올릴 수 있게")으로 신도시·랜드마크까지 (2026-12-11).
+ *  추천은 낮은 단계 → 싼 곳부터, 사람은 다른 칸을 고를 수 있다. 도심(통행료 배수 땅)은 계속 뺀다. */
 export const SALARY_BUILD_KEEP = 30 * MAN;
-export const SALARY_BUILD_MAX_LEVEL = 2;
 export const SALARY_BUILD_DISCOUNT = 0.5;
 /** 막판 대축제: 정한 턴이 있을 때 마지막 이만큼 턴은 모든 통행료 1.5배, 꼴찌는 주사위 조절이 30% → 50% */
 export const FINALE_TURNS = 3;

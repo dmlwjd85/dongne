@@ -107,6 +107,7 @@ const seg = (name: string, cur: string | number, items: [string | number, string
     .join('')}</div>`;
 
 /** 어느 고장 판으로 할지 (바꾸면 화면을 다시 불러온다) */
+const packName = (id: string): string => PACK_LIST.find((p) => p.id === id)?.name ?? id;
 const packRow = (): string => `<div class="hrow"><span>판</span>${seg('pack', packId, PACK_LIST.map((p) => [p.id, p.name] as [string, string]))}</div>`;
 
 function common(): string {
@@ -143,7 +144,7 @@ function hereHtml(): string {
 
 function makeHtml(): string {
   if (room && room.kind === 'host') return lobbyHtml();
-  return `<div class="hrow"><span>내 이름</span><input class="hname" id="hMyName" value="${esc(conf.myName)}" maxlength="6" placeholder="이름"></div>
+  return `${packRow()}<div class="hrow"><span>내 이름</span><input class="hname" id="hMyName" value="${esc(conf.myName)}" maxlength="6" placeholder="이름"></div>
     <div class="hrow"><span>방 종류</span>${seg('roomMode', conf.roomMode, [['tv', '교실 (큰 화면)'], ['home', '집 (각자 기기)']])}</div>
     <p class="hhint">${conf.roomMode === 'tv' ? '이 기기는 판만 크게 보여 주고, 학생들은 각자 기기로 참가해요.' : '나도 한 자리에 앉고, 다른 사람은 각자 기기로 참가해요.'} 빈자리는 AI가 채워요.</p>
     ${common()}
@@ -181,7 +182,7 @@ function roomPick(r: Room): string {
 
 function lobbyHtml(): string {
   const r = room!;
-  return `<div class="hcode"><small>방 번호</small><b>${esc(r.code ?? '')}</b><span>${r.mode === 'tv' ? '교실 · 이 기기는 큰 화면' : '집 · 각자 기기'}</span></div>
+  return `<div class="hcode"><small>방 번호</small><b>${esc(r.code ?? '')}</b><span>${esc(packName(r.pack()))} · ${r.mode === 'tv' ? '교실 · 이 기기는 큰 화면' : '집 · 각자 기기'}</span></div>
     <p class="hhint">다른 기기에서 동네방네를 열고 <b>참가하기</b>에 이 번호를 넣으면 들어와요.</p>
     ${seatList(r)}
     <div class="hbtns"><button data-do="addBot" ${r.seats().length >= 4 ? 'disabled' : ''}>AI 넣기</button><button class="ghost" data-do="close">방 닫기</button></div>
@@ -190,7 +191,7 @@ function lobbyHtml(): string {
 
 function joinHtml(): string {
   if (room && room.kind === 'guest') {
-    return `<div class="hcode"><small>방 번호</small><b>${esc(room.code ?? '')}</b><span>방장이 시작하기를 기다려요</span></div>
+    return `<div class="hcode"><small>방 번호</small><b>${esc(room.code ?? '')}</b><span>${esc(packName(room.pack()))} · 방장이 시작하기를 기다려요</span></div>
       ${seatList(room)}
       <button class="go" data-do="leave">나가기</button>`;
   }
@@ -203,9 +204,8 @@ function render(): void {
   const tabs = ([['here', '이 기기로'], ['make', '방 만들기'], ['join', '참가하기']] as const)
     .map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${l}</button>`)
     .join('');
-  // 온라인 방은 그 판의 준비가 끝난 뒤에 연다 (지금은 당진편만)
-  const noRoom = `${packRow()}<p class="hhint">${esc(PACK_LIST.find((p) => p.id === packId)?.name ?? '')}은 아직 이 기기에서만 할 수 있어요. 방 만들기와 참가하기는 당진편에서 돼요.</p>`;
-  const body = tab === 'here' ? hereHtml() : !packUi.rooms ? noRoom : tab === 'make' ? makeHtml() : joinHtml();
+  // 방은 방장이 고른 판으로 한다(판이 몇 개가 되든). 참가자는 방의 판으로 바꿔 연다 (2026-12-11 요청)
+  const body = tab === 'here' ? hereHtml() : tab === 'make' ? makeHtml() : joinHtml();
   const focus = document.activeElement as HTMLInputElement | null;
   const keep = focus && panel.contains(focus) && focus.tagName === 'INPUT' ? { id: focus.id, i: focus.dataset.i, pos: focus.selectionStart } : null;
   panel.innerHTML = `<div class="htabs" role="tablist">${tabs}</div><div class="hbody">${body}${msg ? `<p class="hmsg" role="alert">${esc(msg)}</p>` : ''}</div>`;
@@ -243,6 +243,26 @@ function show(): void {
   audio.setTrack('home');
   sound();
   render();
+}
+
+/** 참가하기: 방의 판이 이 기기에서 고른 판과 다르면, 방의 판으로 바꿔 다시 불러온 뒤 저절로 다시 들어간다 */
+const AUTOJOIN = 'dongne-autojoin';
+async function doJoin(name: string): Promise<void> {
+  const r = await withNet(async () => GuestRoom.join(await getNet(), joinCode, name));
+  if (!r) return;
+  const want = r.pack();
+  if (want !== packId) {
+    if (!PACK_LIST.some((p) => p.id === want)) {
+      r.leave();
+      msg = '이 방의 판이 이 기기에 아직 없어요. 앱을 업데이트한 뒤 다시 들어와 주세요.';
+      return render();
+    }
+    try { sessionStorage.setItem(AUTOJOIN, JSON.stringify({ code: joinCode, name })); } catch { /* 안 되면 번호를 다시 넣으면 된다 */ }
+    msg = `${packName(want)} 방이에요. 판을 바꿔서 들어가요…`;
+    render();
+    return setPack(want); // 다시 불러온다
+  }
+  follow(r);
 }
 
 /** 방에 들어간 뒤: 판이 시작되면 홈을 닫고 판을 연다 */
@@ -343,7 +363,7 @@ panel.addEventListener('click', async (e) => {
   if (act === 'make') {
     const name = conf.myName.trim() || '방장';
     setSlowPace(true);
-    const r = await withNet(async () => HostRoom.create(await getNet(), conf.roomMode, name, conf.turnLimit, conf.aiLevel));
+    const r = await withNet(async () => HostRoom.create(await getNet(), conf.roomMode, name, conf.turnLimit, conf.aiLevel, packId));
     if (r) follow(r);
     return;
   }
@@ -357,9 +377,7 @@ panel.addEventListener('click', async (e) => {
       msg = '이름을 넣어 주세요.';
       return render();
     }
-    const r = await withNet(async () => GuestRoom.join(await getNet(), joinCode, name));
-    if (r) follow(r);
-    return;
+    return void doJoin(name);
   }
   if (!room) return;
   if (act === 'addBot') room.addBot();
@@ -406,3 +424,14 @@ pwa.onChange(app);
 app();
 
 if (w.__dn.atHome) show();
+// 방의 판으로 바꿔 다시 불러왔으면 그 방에 저절로 다시 들어간다
+try {
+  const aj = JSON.parse(sessionStorage.getItem(AUTOJOIN) ?? 'null') as { code: string; name: string } | null;
+  sessionStorage.removeItem(AUTOJOIN);
+  if (aj && isRoomCode(aj.code)) {
+    if (home.hidden) show();
+    tab = 'join';
+    joinCode = aj.code;
+    void doJoin(aj.name);
+  }
+} catch { /* */ }

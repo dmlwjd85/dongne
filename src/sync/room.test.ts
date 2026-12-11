@@ -156,3 +156,22 @@ describe('온라인 방: 턴 맞추기', () => {
     }
   });
 });
+
+describe('온라인 방: 방장이 고른 판', () => {
+  it('방장이 고른 판으로 판이 열리고, 참가자도 그 판을 안다 (옛 방은 당진편)', async () => {
+    const db = new MemDb();
+    const host = await HostRoom.create(db.net('H'), 'home', '선생님', 20, 2, 'chungnam');
+    rooms.push(host);
+    const guest = await GuestRoom.join(db.net('G'), host.code, '시하');
+    rooms.push(guest);
+    expect(host.pack()).toBe('chungnam');
+    expect(guest.pack()).toBe('chungnam');
+    host.start();
+    expect(host.state()!.pack).toBe('chungnam');
+    await Promise.resolve();
+    expect(guest.state()?.pack).toBe('chungnam');
+    const old = await HostRoom.create(db.net('H2'), 'home', '선생님', 20);
+    rooms.push(old);
+    expect(old.pack()).toBe('dangjin');
+  });
+});

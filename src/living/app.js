@@ -1682,8 +1682,12 @@ function humanButtons(s) {
       return `<p><b>${esc(t.name)}</b>에 투자할까요?${tip}</p><div class="btns">${B(`${up} ${won(E.buildCost(s, pend.tile, next))}`, { type: 'build', yes: true }, 'primary')}${B('그만두기', { type: 'build', yes: false }, 'ghost')}</div>`;
     }
     case 'salaryBuild': {
-      const o = s.owners[pend.tile], next = o.level + 1;
-      return `<p class="pay">월급날 증축! <b>${esc(t.name)}</b>을(를) ${R.LEVEL_NAMES[o.level]}에서 ${R.LEVEL_NAMES[next]}(으)로 키울 수 있어요. 짓는 값의 반값이에요.</p><div class="btns">${B(`${R.LEVEL_NAMES[next]}(으)로 키우기 ${won(pend.cost)}`, { type: 'salaryBuild', yes: true }, 'primary', p.cash < pend.cost)}${B('안 키우기', { type: 'salaryBuild', yes: false }, 'ghost')}</div>`;
+      // 추천 칸 하나 + 다른 칸도 고를 수 있게 (신도시·랜드마크까지, 2026-12-11 "랜드마크도 월급 받으면 올릴 수 있게")
+      const opts = E.salaryOptions(s, pend.actor);
+      const line = (x, cls) => B(`${esc(pack.tiles[x.tile].name)} → ${esc(E.levelName(s, x.tile, x.next))} ${won(x.cost)}`, { type: 'salaryBuild', yes: true, tile: x.tile }, cls);
+      const rec = opts.find((x) => x.tile === pend.tile) ?? opts[0];
+      const more = opts.filter((x) => x !== rec).sort((x, y) => y.next - x.next || y.cost - x.cost).slice(0, 4);
+      return `<p class="pay">월급날 증축! 내 땅·명소 한 곳을 짓는 값의 반값으로 한 단계 키울 수 있어요.</p><div class="btns sal">${rec ? line(rec, 'primary') : ''}${more.map((x) => line(x, '')).join('')}${B('안 키우기', { type: 'salaryBuild', yes: false }, 'ghost')}</div>`;
     }
     case 'tradeOffer': {
       const min = E.tileValue(s, pend.tile), owner = s.owners[pend.tile].owner;
@@ -1800,7 +1804,7 @@ const TIPS = {
   build: () => ['내 땅에 다시 왔어요', `내 땅에 다시 서면 건물을 한 단계 올릴 수 있어요. ${R.LEVEL_NAMES[1]} → ${R.LEVEL_NAMES[2]} → ${R.LEVEL_NAMES[3]} 순서로 통행료가 훌쩍 커져요. ${R.LEVEL_NAMES[3]}은 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`],
   chance: () => ['찬스 카드', '찬스칸에 서면 카드를 한 장 뽑아요. 16장 가운데 좋은 일과 나쁜 일이 반반이에요. ${PUI.region} 이야기가 들어 있는 카드예요.'],
   salary: () => ['월급날!', `출발칸을 지나면 월급 ${won(R.SALARY)}을 받아요. 월급날에는 내 땅 하나를 반값에 키울 기회도 와요.`],
-  salaryBuild: () => ['월급날 증축', '월급날에는 싼 땅부터 하나를 짓는 값의 반값으로 키울 수 있어요. 돈이 넉넉하면 키워 두는 게 좋아요.'],
+  salaryBuild: () => ['월급날 증축', '월급날에는 내 땅이나 명소 하나를 짓는 값의 반값으로 한 단계 키울 수 있어요. 신도시·랜드마크까지 돼요(첫 바퀴 뒤). 맨 위 단추가 추천이고, 다른 곳을 골라도 돼요.'],
   tollPay: () => ['통행료를 냈어요', '남의 땅에 서면 통행료를 내요. 건물이 클수록, 같은 색을 모은 땅일수록 비싸요. 통행료를 낸 뒤에는 그 땅을 사겠다고 <b>흥정</b>할 수 있어요.'],
   tollGet: () => ['통행료를 받았어요!', '남이 내 땅에 서서 통행료를 냈어요. 땅을 많이, 크게 가질수록 가만히 있어도 돈이 들어와요.'],
   trade: () => ['흥정하기', '통행료를 낸 그 땅을 주인에게 사겠다고 값을 불러 볼 수 있어요. 가장 낮은 값은 땅값+건물값이에요. 주인은 팔기·거절·한 번 되부르기를 해요. 같은 색을 채울 때 쓰면 좋아요.'],

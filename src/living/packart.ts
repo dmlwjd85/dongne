@@ -3,14 +3,16 @@
 import { PACKS } from '../packs';
 import { packId, packUi } from './packsel';
 
-const w = window as unknown as { ART: unknown; REGIONS: unknown; PACKART?: Record<string, { ART: unknown; REGIONS: unknown }> };
+const w = window as unknown as { ART: unknown; REGIONS: unknown; MAPLAND?: unknown; PACKART?: Record<string, { ART: unknown; REGIONS: unknown; LAND?: unknown }> };
 const pa = w.PACKART?.[packId];
 if (packId !== 'dangjin' && pa) {
   w.ART = pa.ART;
   w.REGIONS = pa.REGIONS;
+  w.MAPLAND = pa.LAND;
   const base = `${import.meta.env.BASE_URL}${packUi.img}base.webp`;
   document.querySelectorAll<HTMLImageElement>('img.base, img.hboard').forEach((el) => { el.src = base; });
-  document.querySelector('#grayl image')?.setAttribute('href', base);
+  // 흑백 층: 그 판의 땅만 흑백(바다·다른 지역은 투명이라 처음부터 컬러)
+  document.querySelector('#grayl image')?.setAttribute('href', `${import.meta.env.BASE_URL}${packUi.img}base-gray.webp`);
   const st = document.createElement('style');
   st.textContent = `.cut{background-image:url(${base})}`;
   document.head.appendChild(st);

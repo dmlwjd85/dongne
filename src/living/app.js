@@ -171,7 +171,6 @@ function stageOf(i, lk) {
   const box = st && st[String(i)];
   return box ? { src: `${PIMG}t/${lk.stage}-${i}.webp`, box } : { src: `${PIMG}t/o${i}.webp`, box: null };
 }
-const frontY = (i) => Math.max(...TILES[i].q.map((p) => p[1]));
 const backY = (i) => Math.min(...TILES[i].q.map((p) => p[1]));
 /** 일어서는 정도 k(0 평면 ~ 1 선 모습)를 판 기울기에 맞춘 변환으로: 바닥선은 그대로 두고 세로만 접었다 편다 */
 function standMatrix(a, k) {
@@ -185,9 +184,14 @@ function pieceHtml(i, lk) {
   const [bx, by, bw, bh] = g.box ? [g.box[0] - a.x, g.box[1] - a.y, g.box[2], g.box[3]] : [0, 0, a.w, a.h];
   return `<img class="st" src="${g.src}" alt="" width="${bw}" height="${bh}" style="left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px;transform-origin:${(a.ox - bx).toFixed(1)}px ${(a.oy - by).toFixed(1)}px">${pips}`;
 }
+// 깃발 천: 제비꼬리 모양 그대로 그린다 (사각형 테두리를 모양으로 오려 모서리가 잘려 보이던 것 고침)
+const FLAG_PATH = 'M1 1 L46 3 L39 18 L46 33 L1 35 Z';
+const FLAG_SVG = `<svg viewBox="0 0 48 36" width="48" height="36" aria-hidden="true"><path d="${FLAG_PATH}" style="fill:var(--c)" stroke="#fff4cf" stroke-width="2.4" stroke-linejoin="round"/><path d="${FLAG_PATH}" fill="url(#flagShade)" stroke="none"/><path d="M8 18 H34" stroke="#fff4cf" stroke-width="3" stroke-linecap="round" opacity=".85"/></svg>`;
 function flagHtml(i, owner) {
   const t = TILES[i], [x, y] = t.q[1];
-  return `<div class="flag" style="left:${(x - 10).toFixed(1)}px;top:${(y + 6 - POP).toFixed(1)}px;--c:${colorOf(owner)};z-index:${Math.round(frontY(i)) + 3}"><i></i><b></b></div>`;
+  // 깃대 발 높이로 앞뒤를 정한다: 칸 위에 선 말(발이 더 아래)이 깃발 앞에 보인다 (예전엔 칸 맨 앞보다 위라 말을 가렸다)
+  const fy = y + 6 - POP;
+  return `<div class="flag" style="left:${(x - 10).toFixed(1)}px;top:${fy.toFixed(1)}px;--c:${colorOf(owner)};z-index:${Math.round(fy)}"><i></i><b>${FLAG_SVG}</b></div>`;
 }
 const ents = $('ents'), nms = $('nms'), signs = $('signs');
 /** 화면의 건물을 판 상태에 맞춘다. how: 칸별 연출 이름 */
@@ -354,6 +358,20 @@ function zoneReveal(pts) {
   el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: D(1400), easing: 'ease-out', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
 }
 let zonesLit = new Set();
+/** 판이 땅 테두리(window.MAPLAND: 다각형 목록)를 주면 #mapland 잘라내기를 한 번 만든다 */
+let landOk = null;
+function landClip() {
+  if (landOk !== null) return landOk;
+  const polys = window.MAPLAND;
+  landOk = Array.isArray(polys) && polys.length > 0;
+  if (landOk) {
+    const cp = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
+    cp.id = 'mapland';
+    cp.innerHTML = polys.map((p) => `<polygon points="${p.map((q) => q.join(',')).join(' ')}"/>`).join('');
+    $('grayl').querySelector('defs').appendChild(cp);
+  }
+  return landOk;
+}
 function drawMarks(s, pulse = null) {
   // 아직 아무도 안 산 칸은 튀어나온 모양 그대로 두고 색만 회색 톤으로 (산 칸은 원래 색)
   let g = '';
@@ -370,6 +388,7 @@ function drawMarks(s, pulse = null) {
     lit.add(k);
     zh += `<polygon class="zone" points="${pts}" stroke="${colorOf(o.owner)}"/>`;
   }
+  if (zh && landClip()) zh = `<g clip-path="url(#mapland)">${zh}</g>`; // 구역 점선은 땅 안에만 (바다·다른 지역으로 번지지 않게)
   // 한 판 도중에 새로 산 구역 하나만 천천히 물들인다 (새 판·방 이어 받기처럼 한꺼번에 바뀌면 그냥 바꿈)
   const fresh = [...lit].filter((k) => !zonesLit.has(k));
   if (fresh.length === 1) zoneReveal(zones[fresh[0]]);
@@ -1996,7 +2015,7 @@ function reset(seed) {
   CHARS = resolveChars(live.map((x) => (mode !== 'auto' && x.kind === 'human' ? cfg.chars?.[x.i] : null) ?? null), live.map((x) => x.kind === 'human'));
   const seats = live.map(({ kind, i }, k) => {
     if (kind === 'human') humans.add(k);
-    return { id: `p${k}`, name: kind === 'human' ? (cfg.names[i] || NAMES[k]) : NAMES[k], bot: kind !== 'human', char: CHARS[k], ...(kind !== 'human' ? { botLevel: tutMode ? 1 : cfg.aiLevel } : {}) };
+    return { id: `p${k}`, name: kind === 'human' ? (cfg.names[i] || NAMES[k]) : (charById(CHARS[k])?.name ?? NAMES[k]), bot: kind !== 'human', char: CHARS[k], ...(kind !== 'human' ? { botLevel: tutMode ? 1 : cfg.aiLevel } : {}) };
   });
   S = E.createGame(seats, { pack: pack.id, seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: mode === 'direct' ? cfg.turnLimit : tutMode ? TUT_TURNS : 20 });
   if (tutMode) { S = E.stackDeck(S, TUT_CARD); S.forced = TUT_DICE.map((d) => [...d]); S.turnLimit = TUT_TURNS; } // 엔진은 15·20·30턴만 받아서 연습 판 턴 수는 따로 넣는다

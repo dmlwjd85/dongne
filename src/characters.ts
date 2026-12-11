@@ -34,6 +34,7 @@ export function isCharId(id: unknown): id is string {
 export interface CharSeat {
   bot: boolean;
   char?: string;
+  name?: string;
 }
 
 /**
@@ -60,6 +61,8 @@ export function assignChars<T extends CharSeat>(seats: readonly T[]): T[] {
     s.char = free.id;
     used.add(free.id);
   }
+  // AI 자리는 맡은 캐릭터 이름을 그대로 게임 이름으로 쓴다 (2026-12-11 요청)
+  for (const s of out) if (s.bot && s.name !== undefined) s.name = charById(s.char)?.name ?? s.name;
   return out;
 }
 

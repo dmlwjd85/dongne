@@ -538,6 +538,18 @@ function makePawns() {
     pawnEls.push(el);
   }
 }
+/** 말이 보는 쪽. 그림(-front)은 모두 화면 오른쪽 앞을 본다 → 왼쪽은 좌우 반전.
+ *  뒷모습 그림(-back, 오른쪽 뒤를 보는 그림)이 있는 캐릭터만 멀어지는 길에서 뒷모습으로 바꾼다 */
+const BACK_ART = new Set([]);
+function facePawn(k, dx, dy) {
+  const el = pawnEls[k];
+  if (!el) return;
+  const img = (el._img ??= el.querySelector('img'));
+  if (Math.abs(dx) > 0.5) el._flip = dx < 0;
+  const back = dy < -0.5 && BACK_ART.has(CHARS[k]);
+  const src = `img/${CHARS[k]}-${back ? 'back' : 'front'}.webp`;
+  if (el._src !== src) { el._src = src; img.src = src; }
+}
 function setPawn(k, x, y, lift = 0) {
   const el = pawnEls[k];
   view.pawnXY[k] = [x, y];
@@ -545,7 +557,7 @@ function setPawn(k, x, y, lift = 0) {
   el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
   const z = String(Math.round(y) + 1);
   if (el.style.zIndex !== z) el.style.zIndex = z;
-  (el._img ??= el.querySelector('img')).style.transform = `translate(-50%,${(-lift).toFixed(1)}px)`;
+  (el._img ??= el.querySelector('img')).style.transform = `translate(-50%,${(-lift).toFixed(1)}px)${el._flip ? ' scaleX(-1)' : ''}`;
 }
 /** 칸에 서 있는 말 자리: 사람마다 자기 분면 */
 const isBuilt = (s, tile) => !!pieces.get(tile) || !!(s && s.owners[tile]);
@@ -607,6 +619,7 @@ async function movePawn(s, k, from, to, opt = {}) {
     const target = quadPos(st, q, isBuilt(s, st));
     const a = cur;
     const H = opt.jump ? 140 : 30;
+    facePawn(k, target[0] - a[0], target[1] - a[1]); // 가는 쪽을 보고 걷는다
     await animFrames(per, (u) => {
       const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       setPawn(k, lerp(a[0], target[0], e), lerp(a[1], target[1], e), 4 * H * u * (1 - u));
@@ -617,6 +630,7 @@ async function movePawn(s, k, from, to, opt = {}) {
   }
   view.moving.delete(k);
   view.pos[k] = to;
+  facePawn(k, 0, 1); // 도착하면 다시 앞을 본다 (좌우는 걸어온 쪽 그대로)
   layoutPawns(s, true);
   await sleep(D(120));
 }
@@ -777,17 +791,20 @@ async function tilePop(i, reduce) {
 const ambEls = new Map();
 const AMB_TINT = { sway: 'rgb(236 255 200 / .30)', ripple: 'rgb(220 245 255 / .40)', glow: 'rgb(255 238 190 / .34)' };
 const rnd = (a, b) => a + Math.random() * (b - a);
-/** 배: 뱃머리 쪽으로만 간다. 그림의 뱃머리는 왼쪽 아래를 보고, 좌우 반전하면 오른쪽 아래를 본다.
- *  그래서 a → b가 오른쪽으로 가면 반전, 왼쪽으로 가면 그대로. 끝에서 스르르 사라졌다가 다시 출발점에서 나타난다 */
+/** 배: 뱃머리 쪽으로만 간다(옆으로 미끄러지지 않게). 그림의 뱃머리(앞 유리 쪽)는 오른쪽 아래를 본다.
+ *  끝에서 스르르 사라졌다가 다시 출발점에서 나타난다 */
+const BOAT_BOW = 34;
 function ambBoat(el, a) {
   const img = document.createElement('img');
   img.className = 'boat'; img.src = 'img/s/boat.webp'; img.alt = '';
   el.appendChild(img);
   const [ax, ay] = a.a, [bx, by] = a.b, L = Math.hypot(bx - ax, by - ay);
-  const f = bx > ax ? -1 : 1;
+  // 뱃머리가 가는 쪽을 보게: 그림의 배는 오른쪽 아래(약 34°)로 뱃머리를 둔다. 왼쪽으로 가면 반전하고, 남는 각도만큼 돌린다
+  const ang = Math.atan2(by - ay, bx - ax) * 180 / Math.PI;
+  const f = bx >= ax ? 1 : -1, rot = (f > 0 ? ang - BOAT_BOW : ang - (180 - BOAT_BOW)).toFixed(1);
   const run = Math.max(14000, L * 140); // 아주 천천히 (초당 7px 정도)
   const dur = run + rnd(2500, 5000), e = run / dur;
-  const at = (u) => `translate(${(ax + (bx - ax) * u).toFixed(1)}px,${(ay + (by - ay) * u).toFixed(1)}px) scaleX(${f})`;
+  const at = (u) => `translate(${(ax + (bx - ax) * u).toFixed(1)}px,${(ay + (by - ay) * u).toFixed(1)}px) rotate(${rot}deg) scaleX(${f})`;
   img.animate([
     { opacity: 0, transform: at(0) },
     { opacity: 1, transform: at(0.1), offset: e * 0.1 },

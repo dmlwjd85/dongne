@@ -537,6 +537,7 @@ function makePawns() {
     ents.appendChild(el);
     pawnEls.push(el);
   }
+  audio.preloadFx(['roll', 'hop']);
   preloadPoses(); // 모습을 바꿀 때 새로 불러오느라 깜빡이지 않게
 }
 /** 말이 보는 쪽 (화면 기준, 그림은 모두 좌우 반전 없이 쓴다).
@@ -640,6 +641,7 @@ async function movePawn(s, k, from, to, opt = {}) {
     const a = cur;
     const H = opt.jump ? 140 : 30;
     facePawn(k, target[0] - a[0], target[1] - a[1]); // 가는 쪽을 보고 걷는다
+    audio.fx('hop', opt.jump ? 0.7 : 0.94 + Math.random() * 0.14, opt.jump ? 0.9 : 0.55); // 콩콩 (큰 점프는 낮고 길게)
     await animFrames(per, (u) => {
       const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       setPawn(k, lerp(a[0], target[0], e), lerp(a[1], target[1], e), 4 * H * u * (1 - u));
@@ -1286,6 +1288,7 @@ async function throwDice(next, e, evs) {
   const faces = (vals) => (flat ? dws.forEach((d, k) => { d.firstElementChild.innerHTML = pipsHtml(vals[k] || 1); }) : cubes.forEach((c, k) => { c.style.transform = pose(vals[k] || 1); }));
   const rnd = () => e.dice.map(() => 1 + Math.floor(Math.random() * 6));
   setHtml($('turn'), turnHtml(next, rnd()));
+  audio.fx('roll', fast ? 1.25 : 1); // 또르르
   // 주사위가 구르는 모습은 빠르기와 상관없이 1초 가까이 꼭 보이게 (설치판에서 "주사위 도는 게 안 보인다")
   const T = fast ? 520 : Math.max(950, D(1350));
   let tick = null;

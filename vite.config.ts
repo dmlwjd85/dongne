@@ -15,7 +15,7 @@ function publicFiles(dir = 'public'): string[] {
 
 /** 넣어 둔 음성·음악 파일 (public/voice, public/bgm). 게임은 이 목록에 있는 것만 불러서 없는 파일 404가 안 난다 */
 function audioFiles(): string[] {
-  return ['voice', 'bgm'].flatMap((d) => {
+  return ['voice', 'bgm', 'sfx'].flatMap((d) => {
     try {
       return readdirSync(join('public', d)).filter((f) => f.endsWith('.mp3')).map((f) => `${d}/${f}`);
     } catch {

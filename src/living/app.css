@@ -254,19 +254,19 @@ img.corner.art{position:absolute;max-width:none;border-radius:0;pointer-events:n
 #tfxl{position:absolute;inset:0;pointer-events:none}
 /* 산 땅의 지도 구역이 살아 움직이는 층 (은은하게) */
 #amb{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#amb .boat{position:absolute;left:0;top:0;width:41px;height:35px;margin:-26px 0 0 -20px;will-change:transform;filter:drop-shadow(0 2px 1px rgb(20 60 80 / .25))}
-#amb .puff{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(closest-side,rgb(255 255 255 / .75),rgb(255 255 255 / .35) 60%,rgb(255 255 255 / 0));opacity:0;animation:puff 4.2s linear infinite;will-change:transform,opacity}
+#amb .boat{position:absolute;left:0;top:0;width:41px;height:35px;margin:-26px 0 0 -20px;filter:drop-shadow(0 2px 1px rgb(20 60 80 / .25))}
+#amb .puff{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(closest-side,rgb(255 255 255 / .75),rgb(255 255 255 / .35) 60%,rgb(255 255 255 / 0));opacity:0;animation:puff 4.2s linear infinite}
 @keyframes puff{0%{opacity:0;transform:translate(0,0) scale(.5)}12%{opacity:.75}100%{opacity:0;transform:translate(10px,-34px) scale(2.3)}}
 #amb .shine{position:absolute;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-#amb .shine i{position:absolute;top:-10%;bottom:-10%;left:0;width:45%;background:linear-gradient(100deg,transparent 0,var(--k,rgb(255 244 210 / .38)) 50%,transparent 100%);transform:translateX(-120%);animation:shine var(--d,8s) ease-in-out infinite;animation-delay:var(--t,0s);will-change:transform}
+#amb .shine i{position:absolute;top:-10%;bottom:-10%;left:0;width:45%;background:linear-gradient(100deg,transparent 0,var(--k,rgb(255 244 210 / .38)) 50%,transparent 100%);transform:translateX(-120%);animation:shine var(--d,8s) ease-in-out infinite;animation-delay:var(--t,0s)}
 @keyframes shine{0%,62%{transform:translateX(-120%)}100%{transform:translateX(330%)}}
 @media (prefers-reduced-motion: reduce){#amb{display:none}}
 #world:not(.ready){opacity:0}
 #amb .ambk{position:absolute;left:0;top:0;width:0;height:0}
-#amb .car{position:absolute;left:0;top:0;width:38px;height:auto;margin:-22px 0 0 -19px;will-change:transform,opacity;filter:drop-shadow(0 1.5px 1px rgb(0 0 0 / .25))}
+#amb .car{position:absolute;left:0;top:0;width:38px;height:auto;margin:-22px 0 0 -19px;filter:drop-shadow(0 1.5px 1px rgb(0 0 0 / .25))}
 #amb .fishw{position:absolute;width:0;height:0}
-#amb .fishw .fish{position:absolute;left:-7px;top:-12px;width:14px;height:auto;opacity:0;will-change:transform,opacity}
-#amb .fishw .splash{position:absolute;left:-9px;top:-3px;width:18px;height:auto;opacity:0;will-change:transform,opacity}
+#amb .fishw .fish{position:absolute;left:-7px;top:-12px;width:14px;height:auto;opacity:0}
+#amb .fishw .splash{position:absolute;left:-9px;top:-3px;width:18px;height:auto;opacity:0}
 /* 둥근 빛 하이라이트(면천면·합덕읍)는 지도 바닥 층: 입체로 솟는 조각(.mpop, z-index 2)보다 아래 */
 .mapfx > svg{z-index:0}
 .mapfx .mshadow{z-index:1}
@@ -503,6 +503,7 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   #top h1 .sub{display:none}
   .ctrl{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .ctrl::-webkit-scrollbar{display:none}
+  #liteBtn{display:none} /* 좁은 화면은 위 띠에 자리가 없어서, 첫 화면 아래쪽의 '가볍게' 단추로 켜고 끈다 */
   .ctrl>button,.ctrl .seg button,#pauseBtn{min-height:30px;padding:3px 8px;font-size:12.5px;white-space:nowrap}
 }
 /* 튜토리얼 길잡이: 판 가운데(가운데 지도 위)에 뜨는 쪽지. 다음으로 가려면 '알겠어요' */
@@ -619,3 +620,16 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   #turnBanner .ph{width:60px;height:60px}#turnBanner .ph img{top:-33px;width:98px}
   #turnBanner .tx b{font-size:34px}#turnBanner .tx small{font-size:14px}
 }
+
+/* ---------- 가벼운 화면 모드 (html.lite): 화소가 많은 큰 태블릿·느린 기기용. 그림·글씨·규칙은 그대로, 흐림·번짐·주변 움직임만 줄인다 ---------- */
+#stage>img.room{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+html.lite #stage::after{display:none}                     /* 화면 가장자리 어둡게 번지는 그림자(전체 화면 한 층) */
+html.lite #amb{display:none}                              /* 배·차·물고기·김·반짝임 */
+html.lite #bshadow{filter:none;opacity:.5}                /* 판 아래 큰 흐림 그림자: 흐림 없이 옅게 */
+html.lite .piece{filter:drop-shadow(0 7px 3px rgb(0 0 0 / .4))}
+html.lite .pawn img{filter:drop-shadow(0 0 1.2px var(--c)) drop-shadow(0 2px 2px rgb(0 0 0 / .4))}
+html.lite .pawn .sh{filter:none}
+html.lite #world img.base,html.lite #world .piece img,html.lite #world .cut{transition:none}  /* 계절이 바뀔 때 2.4초 동안 판 전체를 매 프레임 다시 칠하던 것 */
+html.lite .mobj{filter:drop-shadow(0 0 4px rgba(236,211,152,.95))}
+html.lite .deed .paper{filter:none;box-shadow:0 18px 30px rgb(0 0 0 / .45)}
+html.lite #weather{opacity:.9}

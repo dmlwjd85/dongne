@@ -55,6 +55,7 @@ export class Weather {
   private w = 0;
   private h = 0;
   private held = false;
+  private lite = false;
 
   constructor(host: HTMLElement) {
     this.cv = document.createElement('canvas');
@@ -69,7 +70,8 @@ export class Weather {
 
   private size(): void {
     const r = this.cv.parentElement!.getBoundingClientRect();
-    const dpr = Math.min(1.5, devicePixelRatio || 1);
+    // 가볍게: 알갱이는 작고 부드러워서 낮은 해상도로 그려 늘여 써도 티가 안 난다 (캔버스 화소를 1/3 수준으로)
+    const dpr = this.lite ? 0.6 : Math.min(1.5, devicePixelRatio || 1);
     this.w = r.width;
     this.h = r.height;
     this.cv.width = Math.max(1, Math.round(r.width * dpr));
@@ -84,11 +86,24 @@ export class Weather {
     else this.go();
   }
 
+  /** 가벼운 화면 모드: 알갱이 수를 줄이고, 캔버스를 작게, 1초에 30번만 그린다 */
+  setLite(on: boolean): void {
+    if (on === this.lite) return;
+    this.lite = on;
+    this.size();
+    if (this.kind) this.fill();
+  }
+
+  private fill(): void {
+    const k = this.kind!;
+    const n = Math.round(COUNT[k] * Math.min(1.3, Math.max(0.5, (this.w * this.h) / (1300 * 850))) * (this.lite ? 0.45 : 1));
+    this.bits = Array.from({ length: n }, () => this.spawn(true));
+  }
+
   set(kind: Season['key']): void {
     if (kind === this.kind) return;
     this.kind = kind;
-    const n = Math.round(COUNT[kind] * Math.min(1.3, Math.max(0.5, (this.w * this.h) / (1300 * 850))));
-    this.bits = Array.from({ length: n }, () => this.spawn(true));
+    this.fill();
     this.go();
   }
 

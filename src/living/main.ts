@@ -6,6 +6,8 @@ import './dn';
 import './geo.js';
 import './art.js';
 import './regions.js';
+import { initLite } from './lite';
+initLite();
 import './app.js';
 import './home';
 import { pwa } from '../pwa';

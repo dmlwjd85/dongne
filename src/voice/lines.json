@@ -4,31 +4,38 @@
   "voices": {
     "guide": {
       "id": "",
-      "direction": "밝고 명랑한 20대 시티투어 안내원. 또랑또랑하고 신나게, 5초 안에."
+      "direction": "밝고 명랑한 20대 시티투어 안내원. 또랑또랑하고 신나게, 5초 안에.",
+      "name": "Sujin - Bright & friendly woman"
     },
     "sejong": {
       "id": "",
-      "direction": "인자하지만 위엄 있는 임금. 여유 있고 자신만만하게."
+      "direction": "인자하지만 위엄 있는 임금. 여유 있고 자신만만하게.",
+      "name": "Juan - Deep & Rich Storyteller"
     },
     "sunsin": {
       "id": "",
-      "direction": "굵고 단단한 장수. 짧고 힘차게, 결의에 찬 말투."
+      "direction": "굵고 단단한 장수. 짧고 힘차게, 결의에 찬 말투.",
+      "name": "Jang Ho - Serious, Husky and Measured"
     },
     "yeongsil": {
       "id": "",
-      "direction": "호기심 많은 발명가. 들뜨고 재치 있게."
+      "direction": "호기심 많은 발명가. 들뜨고 재치 있게.",
+      "name": "Taek - Conversational, Engaging, Friendly"
     },
     "heojun": {
       "id": "",
-      "direction": "따뜻하고 차분한 의원. 부드럽지만 자신 있게."
+      "direction": "따뜻하고 차분한 의원. 부드럽지만 자신 있게.",
+      "name": "Kang - Calm, Deep Korean Storyteller"
     },
     "jeongho": {
       "id": "",
-      "direction": "씩씩한 지도꾼. 활기차고 당당하게."
+      "direction": "씩씩한 지도꾼. 활기차고 당당하게.",
+      "name": "Henry - Friendly & Bright"
     },
     "kimgu": {
       "id": "",
-      "direction": "곧고 따뜻한 지도자. 진중하지만 힘 있게."
+      "direction": "곧고 따뜻한 지도자. 진중하지만 힘 있게.",
+      "name": "Min-joon - Neutral, Measured and Clear"
     }
   },
   "guide": {
@@ -166,7 +173,7 @@
     },
     "arrive-33": {
       "tag": "[cheerful]",
-      "text": "당진2동 도착! 세 동 가운데 가장 넓은 동이에요."
+      "text": "당진2동 도착! 새 아파트가 쭉 늘어선 신도시예요."
     },
     "arrive-34": {
       "tag": "[cheerful]",

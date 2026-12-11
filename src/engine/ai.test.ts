@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { botAction } from './ai';
+import { botAction, BOT_LEVEL_NAMES, type BotLevel } from './ai';
 import { act, createGame } from './engine';
 import type { GameState } from './types';
 
@@ -51,5 +51,21 @@ describe('AI 보통', () => {
     expect(botAction(s, 1)).toEqual({ type: 'answer', reply: 'accept' });
     s.pending = { kind: 'tradeOwner', actor: 1, tile: 5, buyer: 0, price: 8 * 10_000 };
     expect(botAction(s, 1)).toMatchObject({ type: 'answer', reply: 'counter' });
+  });
+
+  it('네 수준(부린이·발품꾼·집장이·큰 손)이 섞인 판 40번이 모두 멈춤 없이 끝난다', () => {
+    expect(Object.values(BOT_LEVEL_NAMES)).toEqual(['부린이', '발품꾼', '집장이', '큰 손']);
+    for (let g = 0; g < 40; g += 1) {
+      const lv = [1, 2, 3, 4].map((x) => ((x + g) % 4) + 1) as BotLevel[];
+      let s = createGame(lv.map((l, i) => ({ id: `b${i}`, name: `AI${i}`, bot: true, botLevel: l })), { seed: g * 31 + 7, turnLimit: 15 });
+      let n = 0;
+      while (!s.winner) {
+        const seat = s.pending!.actor;
+        const r = act(s, seat, botAction(s, seat, lv[seat]));
+        if (!r.ok) throw new Error(`${r.error} (${s.pending!.kind})`);
+        s = r.state;
+        if ((n += 1) > 5000) throw new Error('끝나지 않아요');
+      }
+    }
   });
 });

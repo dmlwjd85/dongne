@@ -3,7 +3,7 @@
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
 (() => {
 'use strict';
-const { E, R, botAction, pack, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
+const { E, R, botAction, BOT_LEVEL_NAMES, pack, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
 const GEO = window.GEO;
 const $ = (id) => document.getElementById(id);
 const won = E.won;
@@ -75,7 +75,7 @@ const isMine = (k) => humans.has(k);
 // ---------------------------------------------------------------- 상태
 const qs = new URLSearchParams(location.search);
 let S = null;
-let mode = qs.get('mode') === 'direct' ? 'direct' : 'auto';
+let mode = ['direct', 'tutorial'].includes(qs.get('mode')) ? qs.get('mode') : 'auto';
 let speed = Number(qs.get('speed')) || 1;
 let baseSpeed = speed; // 고른 속도
 let boost = 1; // AI 차례 가속은 껐다: AI 차례도 멘트를 끝까지 듣는다 (2026-12-11 요청)
@@ -863,7 +863,7 @@ function playersHtml(s) {
     const prog = `<em class="wp${near ? ' near' : ''}" title="바로 승리까지">명소 ${w.spots}/${w.spotsNeed} · 독점 ${w.groups}/${w.groupsNeed}${w.groups >= w.groupsNeed && !w.top ? ' · 신도시 필요' : ''}${low ? ' · <span class="low">꼴찌 찬스</span>' : ''}</em>`;
     return `<div class="pc${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}">
       <div class="ph"><img src="img/${CHARS[k]}-front.webp" alt=""></div>
-      <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ' <i class="ai">AI</i>' : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · 땅 ${n}곳 · ${esc(st)}</small><span class="cash">${won(p.cash)}</span>${prog}</div></div>`;
+      <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ` <i class="ai">AI ${esc(BOT_LEVEL_NAMES[p.botLevel ?? 2] ?? '')}</i>` : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · 땅 ${n}곳 · ${esc(st)}</small><span class="cash">${won(p.cash)}</span>${prog}</div></div>`;
   }).join('');
 }
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -1319,6 +1319,7 @@ async function playEvents(prev, next, myGen) {
   drawMarks(next, pulseTile);
   renderSide(next);
   syncAmbient(next);
+  if (tut && myGen === gen) await tutAfter(next, evs, plan);
   if (myGen === gen && !next.winner) await seasonCheck(next);
   if (myGen === gen && !next.winner) await warnThreats(next);
 }
@@ -1369,6 +1370,7 @@ async function warnThreats(s) {
     caption(`<b class="warn">승리 경고</b> ${esc(s.players[k].name)}님, ${t.text}!`, D(3000));
     $('players').querySelector(`.pc[data-seat="${k}"]`)?.animate([{ boxShadow: '0 0 0 0 rgb(224 122 110 / .9)' }, { boxShadow: '0 0 0 8px rgb(224 122 110 / 0)' }], { duration: 700, iterations: 3 });
     await holdWith(D(1600), talk(guideLine(`threat-${t.kind}`)));
+    await coach('threat');
   }
 }
 
@@ -1429,6 +1431,75 @@ $('act').addEventListener('click', (e) => {
   r(a);
 });
 
+// ---------------------------------------------------------------- 튜토리얼: 나 + AI 부린이 둘, 10턴 연습 판
+// 첫 세 바퀴 주사위는 정해 둔다(땅 → 명소 → 찬스를 차례로 겪게). 그 뒤로는 처음 겪는 일마다 길잡이가 짧게 알려 준다.
+const TUT_TURNS = 10;
+const TUT_DICE = [[2, 3], [1, 2], [3, 4], [2, 4], [2, 3], [2, 4], [4, 6]]; // 나 우강면 · AI 정미면 · AI 순성면 · 나 면천읍성 · AI 아미미술관 · AI 송산면 · 나 찬스
+const TUT_CARD = 2; // 첫 찬스는 좋은 일(실치축제)
+const TIPS = {
+  intro: () => ['동네방네에 온 걸 환영해요!', `주사위를 굴려 당진을 한 바퀴씩 돌며 땅과 명소를 모으는 게임이에요. 이기는 길은 셋이에요.<ul><li>명소 12곳 중 <b>${R.WIN_SPOTS}곳</b> 모으기</li><li><b>같은 색 땅 ${R.WIN_GROUPS}묶음</b> + 신도시 하나</li><li>정해진 턴이 끝났을 때 <b>재산 1등</b></li></ul>이 연습 판은 ${TUT_TURNS}턴이고, 상대는 AI 부린이 둘이에요.`],
+  roll: () => ['주사위 굴리기', '<b>주사위 굴리기</b>를 누르면 두 주사위 합만큼 앞으로 가요. 같은 눈(더블)이 나오면 한 번 더! 단, 세 번 연속 더블이면 무인도로 가요.'],
+  buyLand: () => ['빈 땅에 왔어요', `빈 땅은 살 수 있어요. 내 땅에 남이 서면 <b>통행료</b>를 받아요. <b>땅+한옥</b>으로 사면 통행료가 세 배쯤 커져요. 같은 색 땅 2칸을 모으면 통행료가 또 2배!`],
+  buySpot: () => ['명소에 왔어요', `명소는 당진의 이름난 곳이에요. 값은 ${won(20 * R.MAN)}이고, 많이 모을수록 통행료가 올라요(한 곳당 ${won(R.SPOT_TOLL)}). <b>${R.WIN_SPOTS}곳</b>을 모으면 바로 이겨요. 아래 소개 카드도 읽어 보세요.`],
+  deed: () => ['땅문서가 생겼어요', '산 땅과 명소는 <b>땅문서 보기</b>에 모여요. 색 묶음·명소 도감을 채워 가고, 세 가지 승리 길 가운데 지금 나에게 유리한 길에 ★이 붙어요.'],
+  build: () => ['내 땅에 다시 왔어요', `내 땅에 다시 서면 건물을 한 단계 올릴 수 있어요. ${R.LEVEL_NAMES[1]} → ${R.LEVEL_NAMES[2]} → ${R.LEVEL_NAMES[3]} 순서로 통행료가 훌쩍 커져요. ${R.LEVEL_NAMES[3]}은 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`],
+  chance: () => ['찬스 카드', '찬스칸에 서면 카드를 한 장 뽑아요. 16장 가운데 좋은 일과 나쁜 일이 반반이에요. 당진 이야기가 들어 있는 카드예요.'],
+  salary: () => ['월급날!', `출발칸을 지나면 월급 ${won(R.SALARY)}을 받아요. 월급날에는 내 땅 하나를 반값에 키울 기회도 와요.`],
+  salaryBuild: () => ['월급날 증축', '월급날에는 싼 땅부터 하나를 짓는 값의 반값으로 키울 수 있어요. 돈이 넉넉하면 키워 두는 게 좋아요.'],
+  tollPay: () => ['통행료를 냈어요', '남의 땅에 서면 통행료를 내요. 건물이 클수록, 같은 색을 모은 땅일수록 비싸요. 통행료를 낸 뒤에는 그 땅을 사겠다고 <b>흥정</b>할 수 있어요.'],
+  tollGet: () => ['통행료를 받았어요!', '남이 내 땅에 서서 통행료를 냈어요. 땅을 많이, 크게 가질수록 가만히 있어도 돈이 들어와요.'],
+  trade: () => ['흥정하기', '통행료를 낸 그 땅을 주인에게 사겠다고 값을 불러 볼 수 있어요. 가장 낮은 값은 땅값+건물값이에요. 주인은 팔기·거절·한 번 되부르기를 해요. 같은 색을 채울 때 쓰면 좋아요.'],
+  tradeOwner: () => ['누가 내 땅을 사고 싶대요', '값이 마음에 들면 팔고, 아니면 거절해요. 같은 색을 채워 주는 땅이면 비싸게 받아야 해요.'],
+  tradeBuyer: () => ['주인이 값을 다시 불렀어요', '그 값에 살지, 그만둘지 골라요.'],
+  island: () => ['무인도(난지도)', `무인도에서는 최대 ${R.ISLAND_TURNS}차례 쉬어요. 더블이 나오거나 뱃삯 ${won(R.ISLAND_FARE)}을 내면 바로 나가요. 갇혀 있어도 내 땅 통행료는 받아요.`],
+  travel: () => ['여행', `여행칸에 서면 다음 차례에 원하는 칸으로 갈 수 있어요(${won(R.TRAVEL_FEE)}). 사고 싶은 빈 땅으로 가 보세요.`],
+  festival: () => ['축제(기지시줄다리기)', '내 땅 한 곳을 골라 축제를 열면 그 땅 통행료가 2배가 돼요. 세금칸에서 모인 돈도 여기서 받아요.'],
+  tax: () => ['세금', '세금칸에서는 건물값의 10%를 내요. 모인 세금은 축제칸에 서는 사람이 가져가요.'],
+  pickSpot: () => ['명소로 순례', '가고 싶은 명소를 골라요. 빈 명소라면 바로 살 수 있어요.'],
+  raise: () => ['돈이 모자라요', '내 땅을 반값에 팔아서 갚아야 해요. 다 팔아도 모자라면 파산이에요.'],
+  threat: () => ['승리 경고', '누군가 이기기 직전이면 이렇게 알려 줘요. 그 사람이 노리는 땅을 흥정으로 사 오거나, 노리는 명소를 먼저 사서 막아요.'],
+  finale: () => ['막판 대축제', `마지막 ${R.FINALE_TURNS}턴은 통행료가 ${R.FINALE_TOLL}배! 꼴찌는 주사위를 원하는 쪽(홀·짝)으로 조금 더 잘 맞춰요.`],
+};
+const TIP_COUNT = Object.keys(TIPS).length;
+let tut = null; // 튜토리얼 판이면 { seen, quiet }
+let coachDone = null;
+function coach(key) {
+  if (!tut || tut.quiet || tut.seen.has(key) || !TIPS[key]) return Promise.resolve();
+  tut.seen.add(key);
+  const [title, body] = TIPS[key]();
+  const box = $('coach');
+  box.innerHTML = `<div class="ch"><small>길잡이 · 배운 것 ${tut.seen.size}/${TIP_COUNT}</small><b>${title}</b></div><div class="cb">${body}</div><div class="btns"><button class="primary" data-coach="ok">알겠어요</button><button class="ghost" data-coach="quiet">설명 그만</button></div>`;
+  box.hidden = false;
+  box.querySelector('button.primary').focus({ preventScroll: true });
+  return new Promise((res) => { coachDone = () => { box.hidden = true; coachDone = null; res(); }; });
+}
+$('coach').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-coach]');
+  if (!b || !coachDone) return;
+  if (b.dataset.coach === 'quiet' && tut) tut.quiet = true;
+  coachDone();
+});
+const PEND_TIP = { roll: 'roll', island: 'island', travel: 'travel', build: 'build', salaryBuild: 'salaryBuild', tradeOffer: 'trade', tradeOwner: 'tradeOwner', tradeBuyer: 'tradeBuyer', festival: 'festival', pickSpot: 'pickSpot', raise: 'raise' };
+function tipForPending(s) {
+  const p = s.pending;
+  if (p.kind === 'buy') return pack.tiles[p.tile].kind === 'spot' ? 'buySpot' : 'buyLand';
+  return PEND_TIP[p.kind];
+}
+/** 연출이 끝난 뒤: 내 일에 처음 생긴 것을 알려 준다 */
+async function tutAfter(next, evs, plan) {
+  const g = gen;
+  for (const e of evs) {
+    if (g !== gen) return;
+    if (e.type === 'toll' && isMine(e.seat)) await coach('tollPay');
+    else if (e.type === 'toll' && isMine(e.owner)) await coach('tollGet');
+    else if (e.type === 'salary' && isMine(e.seat)) await coach('salary');
+    else if (e.type === 'chance' && isMine(e.seat)) await coach('chance');
+    else if (e.type === 'finale') await coach('finale');
+  }
+  if (plan && plan.kind === 'arrive' && isMine(plan.seat) && pack.tiles[plan.tile].kind === 'tax') await coach('tax');
+  if (plan && plan.kind === 'purchase' && isMine(plan.seat)) await coach('deed');
+}
+
 // ---------------------------------------------------------------- 진행
 async function loop() {
   const my = gen;
@@ -1437,18 +1508,20 @@ async function loop() {
   try {
     let n = 0;
     if (seasonIntro && S && S.round === 1) { seasonIntro = false; await showSeason(S.round, seasonNow); }
+    if (tut) await coach('intro');
     while (my === gen && S && !S.winner && S.pending) {
       const actor = S.pending.actor;
       pace(aiFast());
       let action;
       if (isMine(actor)) {
+        if (tut) { await coach(tipForPending(S)); if (my !== gen) break; }
         action = await askHuman();
         if (my !== gen) break;
       } else {
         $('act').innerHTML = `<p class="muted">${esc(S.players[actor].name)}님(AI)이 생각 중…</p>`;
         await sleep(D(S.pending.kind === 'roll' ? 350 : 500));
         if (my !== gen) break;
-        action = botAction(S, actor, cfg.aiLevel);
+        action = botAction(S, actor, S.players[actor].botLevel ?? cfg.aiLevel);
       }
       const ok = await apply(actor, action, my);
       if (!ok) break;
@@ -1464,8 +1537,9 @@ async function loop() {
 function showWin(s) {
   const reason = { bankrupt: '다른 사람이 모두 파산', monopoly: '같은 색 땅 3묶음 독점 + 현대 신도시', spots: `명소 ${R.WIN_SPOTS}곳`, turns: '정해진 턴이 끝나 재산이 가장 많음' }[s.winner.reason];
   const names = s.winner.seats.map((k) => s.players[k].name).join(', ');
-  $('win').innerHTML = `<div class="box"><small>대 국 종 료</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p><button class="primary" id="again">새 게임</button></div>`;
+  $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : '새 게임'}</button></div>`;
   $('win').hidden = false;
+  if (tut) $('toHome').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
   if (room) { $('again').textContent = '처음 화면'; $('again').onclick = () => { $('win').hidden = true; $('homeBtn').click(); }; }
   else $('again').onclick = () => { $('win').hidden = true; newGame(); };
   $('act').innerHTML = '<p class="muted">판이 끝났어요.</p>';
@@ -1478,17 +1552,23 @@ function reset(seed) {
   $('win').hidden = true;
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
+  if (coachDone) coachDone();
+  const tutMode = mode === 'tutorial';
+  tut = tutMode ? { seen: new Set(), quiet: false } : null;
   camZ = null; camApply(0); pulseTile = null; lastDice = null; lastDbl = '';
-  // 자동 진행 구경은 AI 넷, 직접 하기는 홈 화면 설정대로 (빈자리는 빼고 앞으로 당긴다)
-  const live = mode === 'direct' ? cfg.seats.map((kind, i) => ({ kind, i })).filter((x) => x.kind !== 'off') : [0, 1, 2, 3].map((i) => ({ kind: 'ai', i }));
+  // 시티투어는 AI 넷, 직접 하기는 홈 화면 설정대로 (빈자리는 빼고 앞으로 당긴다)
+  const live = mode === 'direct' ? cfg.seats.map((kind, i) => ({ kind, i })).filter((x) => x.kind !== 'off')
+    : tutMode ? [{ kind: 'human', i: 0 }, { kind: 'ai', i: 1 }, { kind: 'ai', i: 2 }]
+    : [0, 1, 2, 3].map((i) => ({ kind: 'ai', i }));
   while (live.length < 2) live.push({ kind: 'ai', i: -1 });
   humans.clear();
-  CHARS = resolveChars(live.map((x) => (mode === 'direct' ? cfg.chars?.[x.i] : null) ?? null), live.map((x) => x.kind === 'human'));
+  CHARS = resolveChars(live.map((x) => (mode !== 'auto' && x.kind === 'human' ? cfg.chars?.[x.i] : null) ?? null), live.map((x) => x.kind === 'human'));
   const seats = live.map(({ kind, i }, k) => {
     if (kind === 'human') humans.add(k);
-    return { id: `p${k}`, name: kind === 'human' ? (cfg.names[i] || NAMES[k]) : NAMES[k], bot: kind !== 'human', char: CHARS[k], ...(kind !== 'human' ? { botLevel: cfg.aiLevel } : {}) };
+    return { id: `p${k}`, name: kind === 'human' ? (cfg.names[i] || NAMES[k]) : NAMES[k], bot: kind !== 'human', char: CHARS[k], ...(kind !== 'human' ? { botLevel: tutMode ? 1 : cfg.aiLevel } : {}) };
   });
-  S = E.createGame(seats, { seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: mode === 'direct' ? cfg.turnLimit : 20 });
+  S = E.createGame(seats, { seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: mode === 'direct' ? cfg.turnLimit : tutMode ? TUT_TURNS : 20 });
+  if (tutMode) { S = E.stackDeck(S, TUT_CARD); S.forced = TUT_DICE.map((d) => [...d]); S.turnLimit = TUT_TURNS; } // 엔진은 15·20·30턴만 받아서 연습 판 턴 수는 따로 넣는다
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
   applySeason(seasonOf(S.round)); seasonIntro = true;
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S);
@@ -1512,6 +1592,9 @@ function startRoom(r) {
   $('win').hidden = true;
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
+  if (coachDone) coachDone();
+  const tutMode = mode === 'tutorial';
+  tut = tutMode ? { seen: new Set(), quiet: false } : null;
   camZ = null; camApply(0); pulseTile = null; lastDice = null; lastDbl = '';
   S = r.state();
   CHARS = resolveChars(S.players.map((p) => p.char), S.players.map((p) => !p.bot));
@@ -1682,10 +1765,10 @@ window.__dn = { pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, 
   // conf: { seats, names, turnLimit, aiLevel, speed } (홈 화면 설정)
   start: (m, conf) => {
     if (conf) { Object.assign(cfg, conf); if (conf.speed) { setSpeed(conf.speed); segOn($('speedSeg'), 'speed', speed); } }
-    mode = m === 'direct' ? 'direct' : 'auto'; segOn($('modeSeg'), 'mode', mode); audio.setTrack('main'); newGame();
+    mode = m === 'direct' || m === 'tutorial' ? m : 'auto'; segOn($('modeSeg'), 'mode', mode); audio.setTrack('main'); newGame();
   },
   startRoom: (r, conf) => { if (conf && conf.speed) { setSpeed(conf.speed); segOn($('speedSeg'), 'speed', speed); } mode = 'direct'; audio.setTrack('main'); startRoom(r); },
-  stop: () => { setPaused(false); gen += 1; running = false; humanResolve = null; hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, view, TILES,
+  stop: () => { setPaused(false); gen += 1; running = false; humanResolve = null; if (coachDone) coachDone(); hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
   ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); syncAmbient(S); } };
 makeCorners();

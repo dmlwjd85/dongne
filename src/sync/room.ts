@@ -31,8 +31,8 @@ export interface RoomPublic {
   mode: RoomMode;
   seats: RoomSeat[];
   turnLimit: number;
-  /** AI 자리의 수준 1 쉬움 · 2 보통 · 3 어려움 */
-  aiLevel?: 1 | 2 | 3;
+  /** AI 자리의 수준 1 부린이 · 2 발품꾼 · 3 집장이 · 4 큰 손 */
+  aiLevel?: 1 | 2 | 3 | 4;
   view: string | null;
   deadline: number;
   at: number;
@@ -88,7 +88,7 @@ function botSeat(seats: RoomSeat[]): RoomSeat {
 
 const TAKEN = '다른 사람이 이미 고른 캐릭터예요.';
 
-function toSeats(seats: RoomSeat[], aiLevel: 1 | 2 | 3 = 2) {
+function toSeats(seats: RoomSeat[], aiLevel: 1 | 2 | 3 | 4 = 2) {
   return seats.map((s) => ({ id: s.uid, name: s.name, bot: s.bot, ...(s.char ? { char: s.char } : {}), ...(s.bot ? { botLevel: aiLevel } : {}) }));
 }
 
@@ -270,7 +270,7 @@ export class HostRoom implements Room {
     return `${ROOT}/${this.code}`;
   }
 
-  static async create(net: Net, mode: RoomMode, hostName: string, turnLimit: number, aiLevel: 1 | 2 | 3 = 2): Promise<HostRoom> {
+  static async create(net: Net, mode: RoomMode, hostName: string, turnLimit: number, aiLevel: 1 | 2 | 3 | 4 = 2): Promise<HostRoom> {
     let code = '';
     for (let i = 0; i < 10 && !code; i += 1) {
       const tryCode = String(Math.floor(1000 + Math.random() * 9000));
@@ -369,7 +369,7 @@ export class HostRoom implements Room {
     this.pub.turnLimit = cleanLimit(n);
     void this.publish();
   }
-  setAiLevel(n: 1 | 2 | 3) {
+  setAiLevel(n: 1 | 2 | 3 | 4) {
     if (this.pub.status !== 'lobby') return;
     this.pub.aiLevel = n;
     void this.publish();

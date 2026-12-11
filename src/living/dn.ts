@@ -2,7 +2,7 @@
  * 규칙 계산은 모두 src/engine 이 하고, 화면은 window.DN 으로 받아 쓴다. */
 import * as E from '../engine/engine';
 import * as R from '../engine/rules';
-import { botAction } from '../engine/ai';
+import { botAction, BOT_LEVEL_NAMES } from '../engine/ai';
 import { dangjin } from '../packs/dangjin/index';
 import * as FX from '../ui/fx';
 import { seatColor, esc } from '../ui/text';
@@ -12,4 +12,4 @@ import { AudioMix, arriveLine, buyLine, guideLine, gradeOf } from '../voice/audi
 
 const audio = new AudioMix(import.meta.env.BASE_URL, __AUDIO__);
 
-(window as unknown as { DN: unknown }).DN = { E, R, botAction, pack: dangjin, FX, seatColor, esc, CHARACTERS, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather };
+(window as unknown as { DN: unknown }).DN = { E, R, botAction, BOT_LEVEL_NAMES, pack: dangjin, FX, seatColor, esc, CHARACTERS, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather };

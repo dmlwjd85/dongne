@@ -253,8 +253,8 @@ describe('명소 12곳 중 9곳', () => {
   });
 });
 
-describe('명소 키우기 (명소 → 이름난 명소 → 대표 명소)', () => {
-  it('내 명소에 다시 서면 키울 수 있고, 값은 명소값의 0.5배·1배', () => {
+describe('명소 키우기 (명소 → 이름난 명소 → 대표 명소 → 랜드마크)', () => {
+  it('내 명소에 다시 서면 키울 수 있고, 값은 명소값의 0.5배·1배·1.5배', () => {
     let s = edit(game(2), (c) => { c.owners[T.janggo] = { owner: 0, level: 0 }; c.players[0].pos = T.janggo - 4; });
     s = roll(s, [1, 3]);
     expect(s.pending?.kind).toBe('build');
@@ -263,21 +263,29 @@ describe('명소 키우기 (명소 → 이름난 명소 → 대표 명소)', () 
     expect(s.owners[T.janggo]?.level).toBe(1);
     expect(cash - s.players[0].cash).toBe(10 * MAN);
     expect(buildCost(s, T.janggo, 2)).toBe(20 * MAN);
-    expect(topLevel(s, T.janggo)).toBe(2);
+    expect(buildCost(s, T.janggo, 3)).toBe(30 * MAN);
+    expect(topLevel(s, T.janggo)).toBe(3);
     expect(levelName(s, T.janggo, 2)).toBe('대표 명소');
+    expect(levelName(s, T.janggo, 3)).toBe('랜드마크');
   });
-  it('통행료 = 가진 명소 수 × 5만 × 단계 배수(1 · 1.5 · 2.2)', () => {
+  it('통행료 = 가진 명소 수 × 5만 × 단계 배수(1 · 1.5 · 2.2 · 3.2)', () => {
     const s = edit(game(2), (c) => { c.owners[T.janggo] = { owner: 0, level: 0 }; c.owners[T.waemok] = { owner: 0, level: 0 }; });
     expect(toll(s, T.janggo)).toBe(10 * MAN);
     expect(toll(edit(s, (c) => (c.owners[T.janggo]!.level = 1)), T.janggo)).toBe(15 * MAN);
     expect(toll(edit(s, (c) => (c.owners[T.janggo]!.level = 2)), T.janggo)).toBe(22 * MAN);
+    expect(toll(edit(s, (c) => (c.owners[T.janggo]!.level = 3)), T.janggo)).toBe(32 * MAN);
   });
-  it('대표 명소는 더 키울 수 없고 흥정도 안 된다', () => {
-    let s = edit(game(2), (c) => { c.owners[T.janggo] = { owner: 0, level: 2 }; c.players[0].pos = T.janggo - 4; });
+  it('랜드마크는 더 키울 수 없고 흥정도 안 된다', () => {
+    let s = edit(game(2), (c) => { c.owners[T.janggo] = { owner: 0, level: 3 }; c.players[0].pos = T.janggo - 4; });
     s = roll(s, [1, 3]);
     expect(s.pending?.kind).not.toBe('build');
-    let t = edit(game(2), (c) => { c.owners[T.janggo] = { owner: 1, level: 2 }; c.players[0].pos = T.janggo - 4; c.players[0].cash = 500 * MAN; });
+    let t = edit(game(2), (c) => { c.owners[T.janggo] = { owner: 1, level: 3 }; c.players[0].pos = T.janggo - 4; c.players[0].cash = 500 * MAN; });
     t = roll(t, [1, 3]);
     expect(t.pending?.kind).not.toBe('tradeOffer');
+  });
+  it('랜드마크는 첫 바퀴에는 못 짓는다 (대표 명소까지는 된다)', () => {
+    let s = edit(game(2), (c) => { c.owners[T.janggo] = { owner: 0, level: 2 }; c.players[0].pos = T.janggo - 4; c.players[0].laps = 0; });
+    s = roll(s, [1, 3]);
+    expect(s.pending?.kind).not.toBe('build');
   });
 });

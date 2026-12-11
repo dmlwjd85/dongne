@@ -21,13 +21,13 @@ export const TOLL_RATE = [0.2, 0.6, 1.5, 4] as const;
 export const LEVEL_NAMES = ['땅', '한옥', '아파트', '신도시'] as const;
 export const ERA_NAMES = ['', '조선시대', '근대', '현대'] as const;
 
-/** 명소(관광지)도 키울 수 있다(2026-12-11 "관광지도 업그레이드 가능하게"): 명소 → 이름난 명소 → 대표 명소.
- *  통행료는 (가진 명소 수 × 5만) × 단계 배수. 값·배수는 AI 대전으로 맞춤(engine simulate). */
-export const SPOT_TOP = 2;
-// AI 발품꾼 넷 20턴 400판: 이 값에서 명소 승리 41판(올리기 전 45), 절반 지점 1등이 이기는 비율 0.60(전 0.56), 최고 통행료 270만(전 384만)
-export const SPOT_BUILD_RATE = [1, 0.5, 1] as const;
-export const SPOT_TOLL_RATE = [1, 1.5, 2.2] as const;
-export const SPOT_LEVEL_NAMES = ['명소', '이름난 명소', '대표 명소'] as const;
+/** 명소(관광지)도 키울 수 있다(2026-12-11 "관광지도 업그레이드 가능하게", "랜드마크까지 가야지"):
+ *  명소 → 이름난 명소 → 대표 명소 → 랜드마크. 통행료는 (가진 명소 수 × 5만) × 단계 배수.
+ *  값·배수는 AI 대전으로 맞춤(아래 숫자 근거는 PR 설명). 랜드마크는 땅의 신도시처럼 첫 바퀴에는 못 짓고, 흥정·태풍에서 안전. */
+export const SPOT_TOP = 3;
+export const SPOT_BUILD_RATE = [1, 0.5, 1, 1.5] as const;
+export const SPOT_TOLL_RATE = [1, 1.5, 2.2, 3.2] as const;
+export const SPOT_LEVEL_NAMES = ['명소', '이름난 명소', '대표 명소', '랜드마크'] as const;
 
 /** 바로 승리 조건: 같은 색 묶음 3개 독점(그 안에 신도시가 1곳 이상) 또는 명소 12곳 중 9곳 */
 export const WIN_GROUPS = 3;

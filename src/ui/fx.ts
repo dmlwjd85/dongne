@@ -241,7 +241,7 @@ export function cardInfo(pack: RegionPack, s: GameState, tile: number): CardInfo
   if (price !== null) {
     if (own) {
       tollNow = toll(s, tile);
-      tollNote = s.festival === tile ? '축제 중이라 2배' : t.kind === 'spot' ? `내 명소 수 × 5만 원${own.level ? ` × ${R.SPOT_TOLL_RATE[own.level as 0 | 1 | 2]}배(${R.SPOT_LEVEL_NAMES[own.level as 0 | 1 | 2]})` : ''}` : groupTollRate(s, tile) !== 1 ? `도심 ${groupTollRate(s, tile)}배` : '';
+      tollNote = s.festival === tile ? '축제 중이라 2배' : t.kind === 'spot' ? `내 명소 수 × 5만 원${own.level ? ` × ${R.SPOT_TOLL_RATE[own.level]}배(${R.SPOT_LEVEL_NAMES[own.level]})` : ''}` : groupTollRate(s, tile) !== 1 ? `도심 ${groupTollRate(s, tile)}배` : '';
     } else {
       tollNow = baseToll(s, tile);
       tollNote = t.kind === 'spot' ? '산 사람의 명소 수 × 5만 원' : groupTollRate(s, tile) !== 1 ? `땅만 샀을 때 · 도심 ${groupTollRate(s, tile)}배` : '땅만 샀을 때';
@@ -347,7 +347,7 @@ export function purchaseBanner(plan: FxPlan, who: string, spot = false): string 
   const lvName = R.LEVEL_NAMES[plan.level];
   let what: string;
   if (plan.how === 'trade') what = '흥정으로 땅을 샀어요';
-  else if (spot && plan.how === 'build') what = `명소를 ${R.SPOT_LEVEL_NAMES[plan.level as 0 | 1 | 2]}로 키웠어요`;
+  else if (spot && plan.how === 'build') what = `명소를 ${R.SPOT_LEVEL_NAMES[plan.level]}로 키웠어요`;
   else if (plan.how === 'build') what = plan.level === R.TOP_LEVEL ? '현대 신도시를 세웠어요' : `${eulReul(lvName)} 지었어요`;
   else what = plan.level > 0 ? '땅과 한옥을 샀어요' : '샀어요';
   return `${plan.level === R.TOP_LEVEL ? '🏙️' : '🎉'} ${who}님이 ${what}!`;

@@ -8,6 +8,7 @@
  * 위 띠의 "처음 화면" 단추로 언제든 돌아온다. */
 import './home.css';
 import { pwa, BUILD } from '../pwa';
+import { PACK_LIST, packId, packUi, setPack } from './packsel';
 import { getNet } from '../sync/net';
 import { GuestRoom, HostRoom, isRoomCode, setSlowPace, type Room, type RoomMode } from '../sync/room';
 import { CHARACTERS } from '../characters';
@@ -106,6 +107,9 @@ const seg = (name: string, cur: string | number, items: [string | number, string
     .map(([v, l]) => `<button type="button" data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}" aria-pressed="${String(v) === String(cur)}">${l}</button>`)
     .join('')}</div>`;
 
+/** 어느 고장 판으로 할지 (바꾸면 화면을 다시 불러온다) */
+const packRow = (): string => `<div class="hrow"><span>판</span>${seg('pack', packId, PACK_LIST.map((p) => [p.id, p.name] as [string, string]))}</div>`;
+
 function common(): string {
   return `<div class="hrow"><span>턴 수</span>${seg('turnLimit', conf.turnLimit, [[15, '15턴'], [20, '20턴'], [30, '30턴'], [0, '끝까지']])}</div>
     <div class="hrow"><span>AI 수준</span>${seg('aiLevel', conf.aiLevel, [[1, '부린이'], [2, '발품꾼'], [3, '집장이'], [4, '큰 손']])}</div>
@@ -133,10 +137,10 @@ function hereHtml(): string {
     });
     pick = cardsHtml(res[pickSeat], taken, `말 고르기 <small>${esc(conf.names[pickSeat] || `${pickSeat + 1}번 자리`)} · 사람 자리를 눌러 바꿔요</small>`);
   }
-  return `<div class="hseats">${rows}</div>${pick}${common()}
+  return `${packRow()}<div class="hseats">${rows}</div>${pick}${common()}
     <button class="go primary" data-do="play">시작하기 <small>${people ? `사람 ${people} · AI ${conf.seats.filter((k) => k === 'ai').length}` : 'AI끼리'}</small></button>
     <div class="hgo2"><button class="go" data-do="tutorial">튜토리얼 <small>처음이라면 여기부터</small></button>
-    <button class="go" data-do="watch">시티투어 <small>AI 넷과 당진 한 바퀴</small></button></div>`;
+    <button class="go" data-do="watch">시티투어 <small>AI 넷과 ${packUi.region} 한 바퀴</small></button></div>`;
 }
 
 function makeHtml(): string {
@@ -202,7 +206,9 @@ function render(): void {
   const tabs = ([['here', '이 기기로'], ['make', '방 만들기'], ['join', '참가하기']] as const)
     .map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${l}</button>`)
     .join('');
-  const body = tab === 'here' ? hereHtml() : tab === 'make' ? makeHtml() : joinHtml();
+  // 온라인 방은 그 판의 준비가 끝난 뒤에 연다 (지금은 당진편만)
+  const noRoom = `${packRow()}<p class="hhint">${esc(PACK_LIST.find((p) => p.id === packId)?.name ?? '')}은 아직 이 기기에서만 할 수 있어요. 방 만들기와 참가하기는 당진편에서 돼요.</p>`;
+  const body = tab === 'here' ? hereHtml() : !packUi.rooms ? noRoom : tab === 'make' ? makeHtml() : joinHtml();
   const focus = document.activeElement as HTMLInputElement | null;
   const keep = focus && panel.contains(focus) && focus.tagName === 'INPUT' ? { id: focus.id, i: focus.dataset.i, pos: focus.selectionStart } : null;
   panel.innerHTML = `<div class="htabs" role="tablist">${tabs}</div><div class="hbody">${body}${msg ? `<p class="hmsg" role="alert">${esc(msg)}</p>` : ''}</div>`;
@@ -301,6 +307,7 @@ panel.addEventListener('click', async (e) => {
   if (sb) {
     const name = sb.closest<HTMLElement>('[data-seg]')!.dataset.seg!;
     const v = sb.dataset.v!;
+    if (name === 'pack') return setPack(v);
     if (name.startsWith('seat')) conf.seats[Number(name.slice(4))] = v as SeatKind;
     else if (name === 'turnLimit') conf.turnLimit = Number(v);
     else if (name === 'aiLevel') conf.aiLevel = Number(v) as 1 | 2 | 3 | 4;

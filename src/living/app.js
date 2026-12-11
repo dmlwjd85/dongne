@@ -76,12 +76,11 @@ const isMine = (k) => humans.has(k);
 const qs = new URLSearchParams(location.search);
 let S = null;
 let mode = ['direct', 'tutorial'].includes(qs.get('mode')) ? qs.get('mode') : 'auto';
-let speed = Number(qs.get('speed')) || 1;
-let baseSpeed = speed; // 고른 속도
-let boost = 1; // AI 차례 가속은 껐다: AI 차례도 멘트를 끝까지 듣는다 (2026-12-11 요청)
-function setSpeed(v) { baseSpeed = speed = v; }
-function pace() { boost = 1; }
-const aiFast = () => humans.size > 0 && !!S && !!S.players[S.turn]?.bot && !isMine(S.turn);
+// 배속 단추는 없앴다(2026-12-11 "배속 기능 없애자"). speed는 1(보통) 하나이고,
+// 4는 시험용(?speed=4)과 방 판이 많이 밀렸을 때 그 판 하나만 잠깐 쓴다.
+const baseSpeed = Number(qs.get('speed')) >= 4 ? 4 : 1;
+let speed = baseSpeed;
+function setSpeed(v) { speed = v >= 4 ? 4 : 1; }
 let gen = 0; // 새 게임·장면마다 올려서 이전 흐름을 멈춘다
 let running = false;
 let humanResolve = null;
@@ -92,9 +91,9 @@ const errors = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
 window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
 
-// 속도 반영. 1×는 처음 빠르기 그대로(2배로 올렸더니 설치판에서 "절반으로 늦춰 달라" → 2026-12-11), 2×는 2배, 4×는 4배
-const TEMPO = { 1: 1, 2: 2, 4: 4 };
-const D = (ms) => ms / ((TEMPO[speed] ?? speed) * boost);
+// 빠르기: 보통은 예전 1×보다 1.5배 천천히("1배속이 지금보다 절반 더 천천히", 2026-12-11)
+const SLOW = 1.5;
+const D = (ms) => (speed >= 4 ? ms / 4 : ms * SLOW);
 
 // 화면 가볍게(약한 기기): 확대·먼지·그림자 번짐 같은 무거운 연출을 건너뛴다
 const GFX = window.GFX || { isLite: () => false, cycleGfx() {}, gfxLabel: () => '', onGfxChange() {} };
@@ -1844,7 +1843,6 @@ async function loop() {
     if (tut) await coach('intro');
     while (my === gen && S && !S.winner && S.pending) {
       const actor = S.pending.actor;
-      pace(aiFast());
       let action;
       if (isMine(actor)) {
         if (tut) { await coach(tipForPending(S)); if (my !== gen) break; }
@@ -1864,7 +1862,6 @@ async function loop() {
     }
     if (my === gen && S && S.winner) showWin(S);
   } finally {
-    pace(false);
     if (my === gen) running = false;
   }
 }
@@ -1960,10 +1957,10 @@ async function roomLoop(my) {
     if (roomQueue.length) {
       const next = roomQueue.shift();
       const prev = S; S = next;
-      if (roomQueue.length > 1) speed = 4; // 판이 밀리면 연출을 빨리 넘긴다
-      else pace(prev && aiFast());
-      await playEvents(prev, next, my);
-      pace(false);
+      // 판이 많이 밀렸을 때만 그 판 연출을 빨리 넘기고, 끝나면 꼭 보통 빠르기로 돌린다
+      // (예전에는 4배속으로 바꾼 채 돌려놓지 않아 "갑자기 빠르게 진행되는" 버그가 있었다)
+      speed = roomQueue.length > 2 ? 4 : baseSpeed;
+      try { await playEvents(prev, next, my); } finally { speed = baseSpeed; }
       if (my !== gen) return;
       // 건너뛴 판이 있어도 말 자리·소유를 받은 판과 맞춘다
       view.pos = S.players.map((p) => p.pos); layoutPawns(S, true); drawMarks(S, pulseTile); renderSide(S); syncAmbient(S); void syncPieces(S);
@@ -2072,10 +2069,6 @@ $('modeSeg').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   mode = b.dataset.mode; segOn($('modeSeg'), 'mode', mode); newGame();
 });
-$('speedSeg').addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b) return;
-  setSpeed(Number(b.dataset.speed)); segOn($('speedSeg'), 'speed', baseSpeed);
-});
 function soundLabels() {
   $('voiceBtn').textContent = audio.voiceOn ? '음성 켬' : '음성 끔';
   $('voiceBtn').classList.toggle('on', audio.voiceOn);
@@ -2116,12 +2109,12 @@ window.addEventListener('keydown', (e) => {
 });
 window.__dn = { pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
   // 홈 화면에서 고른 방식으로 새 판 시작 / 홈으로 돌아갈 때 지금 판 멈추기
-  // conf: { seats, names, turnLimit, aiLevel, speed } (홈 화면 설정)
+  // conf: { seats, names, turnLimit, aiLevel } (홈 화면 설정)
   start: (m, conf) => {
-    if (conf) { Object.assign(cfg, conf); if (conf.speed) { setSpeed(conf.speed); segOn($('speedSeg'), 'speed', speed); } }
+    if (conf) { const { speed: _old, ...rest } = conf; Object.assign(cfg, rest); } // 예전에 저장된 배속 값은 쓰지 않는다
     mode = m === 'direct' || m === 'tutorial' ? m : 'auto'; segOn($('modeSeg'), 'mode', mode); audio.setTrack('main'); newGame();
   },
-  startRoom: (r, conf) => { if (conf && conf.speed) { setSpeed(conf.speed); segOn($('speedSeg'), 'speed', speed); } mode = 'direct'; audio.setTrack('main'); startRoom(r); },
+  startRoom: (r) => { mode = 'direct'; audio.setTrack('main'); startRoom(r); },
   stop: () => { setPaused(false); gen += 1; running = false; humanResolve = null; if (coachDone) coachDone(); hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
   ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); syncAmbient(S); } };
@@ -2133,7 +2126,7 @@ setTimeout(layoutNames, 600);
   const ready = () => world.classList.add('ready');
   if (bimg.complete) ready(); else { bimg.addEventListener('load', ready, { once: true }); bimg.addEventListener('error', ready, { once: true }); }
 }
-segOn($('modeSeg'), 'mode', mode); segOn($('speedSeg'), 'speed', [1, 2, 4].includes(speed) ? speed : -1);
+segOn($('modeSeg'), 'mode', mode);
 const scene = qs.get('scene');
 // 주소에 장면·방식·시드가 없으면 홈 화면(home.ts)에서 고를 때까지 기다린다
 if (scene) runScene(scene); else if (qs.has('mode') || qs.has('seed') || qs.has('play')) newGame(qs.has('seed') ? Number(qs.get('seed')) : undefined); else window.__dn.atHome = true;

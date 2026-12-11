@@ -20,12 +20,11 @@ interface Conf {
   chars?: (string | null)[];
   turnLimit: number;
   aiLevel: 1 | 2 | 3 | 4;
-  speed: number;
 }
 interface Dn {
   atHome?: boolean;
   start(mode: 'direct' | 'auto' | 'tutorial', conf?: Conf): void;
-  startRoom(room: Room, conf?: { speed: number }): void;
+  startRoom(room: Room): void;
   stop(): void;
 }
 interface Mix {
@@ -46,7 +45,7 @@ const BLURB: Record<string, string> = { sejong: '한글을 만든 임금', sunsi
 const esc = (t: string) => t.replace(/[&<>"']/g, (m) => `&#${m.charCodeAt(0)};`);
 
 function load(): Conf & { myName: string; roomMode: RoomMode } {
-  const d = { seats: ['human', 'ai', 'ai', 'ai'] as SeatKind[], names: ['하준', '서윤', '도윤', '지아'], chars: [null, null, null, null] as (string | null)[], turnLimit: 20, aiLevel: 2 as const, speed: 1, myName: '', roomMode: 'tv' as RoomMode };
+  const d = { seats: ['human', 'ai', 'ai', 'ai'] as SeatKind[], names: ['하준', '서윤', '도윤', '지아'], chars: [null, null, null, null] as (string | null)[], turnLimit: 20, aiLevel: 2 as const, myName: '', roomMode: 'tv' as RoomMode };
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     return v ? { ...d, ...v } : d;
@@ -108,8 +107,7 @@ const seg = (name: string, cur: string | number, items: [string | number, string
 
 function common(): string {
   return `<div class="hrow"><span>턴 수</span>${seg('turnLimit', conf.turnLimit, [[15, '15턴'], [20, '20턴'], [30, '30턴'], [0, '끝까지']])}</div>
-    <div class="hrow"><span>AI 수준</span>${seg('aiLevel', conf.aiLevel, [[1, '부린이'], [2, '발품꾼'], [3, '집장이'], [4, '큰 손']])}</div>
-    <div class="hrow"><span>연출 속도</span>${seg('speed', conf.speed, [[1, '1×'], [2, '2×'], [4, '4×']])}</div>`;
+    <div class="hrow"><span>AI 수준</span>${seg('aiLevel', conf.aiLevel, [[1, '부린이'], [2, '발품꾼'], [3, '집장이'], [4, '큰 손']])}</div>`;
 }
 
 function hereHtml(): string {
@@ -194,7 +192,6 @@ function joinHtml(): string {
   }
   return `<div class="hrow"><span>방 번호</span><input class="hname" id="hCode" inputmode="numeric" maxlength="4" value="${esc(joinCode)}" placeholder="4자리"></div>
     <div class="hrow"><span>내 이름</span><input class="hname" id="hJoinName" value="${esc(conf.myName)}" maxlength="6" placeholder="이름"></div>
-    <div class="hrow"><span>연출 속도</span>${seg('speed', conf.speed, [[1, '1×'], [2, '2×'], [4, '4×']])}</div>
     <button class="go primary" data-do="join" ${busy ? 'disabled' : ''}>${busy ? '들어가는 중…' : '참가하기'}</button>`;
 }
 
@@ -258,7 +255,7 @@ function follow(r: Room): void {
       unwatch = null;
       home.hidden = true;
       setSlowPace(true);
-      w.__dn.startRoom(r, { speed: conf.speed });
+      w.__dn.startRoom(r);
       room = null; // 이제 판(app.js)이 방을 쥔다. 홈으로 돌아오면 그쪽에서 나간다
       return;
     }
@@ -304,7 +301,6 @@ panel.addEventListener('click', async (e) => {
     if (name.startsWith('seat')) conf.seats[Number(name.slice(4))] = v as SeatKind;
     else if (name === 'turnLimit') conf.turnLimit = Number(v);
     else if (name === 'aiLevel') conf.aiLevel = Number(v) as 1 | 2 | 3 | 4;
-    else if (name === 'speed') conf.speed = Number(v);
     else if (name === 'roomMode') conf.roomMode = v as RoomMode;
     save();
     return render();
@@ -334,7 +330,7 @@ panel.addEventListener('click', async (e) => {
   if (act === 'play' || act === 'watch' || act === 'tutorial') {
     home.hidden = true;
     setSlowPace(false);
-    w.__dn.start(act === 'play' ? 'direct' : act === 'tutorial' ? 'tutorial' : 'auto', { seats: conf.seats, names: conf.names, chars: resolveHere(), turnLimit: conf.turnLimit, aiLevel: conf.aiLevel, speed: conf.speed });
+    w.__dn.start(act === 'play' ? 'direct' : act === 'tutorial' ? 'tutorial' : 'auto', { seats: conf.seats, names: conf.names, chars: resolveHere(), turnLimit: conf.turnLimit, aiLevel: conf.aiLevel });
     return;
   }
   if (act === 'make') {

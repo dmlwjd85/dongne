@@ -7,6 +7,8 @@ import './dn';
 import './geo.js';
 import './art.js';
 import './regions.js';
+import './cn/art.js';
+import './packart'; // 고른 판의 그림 자리로 바꿔 끼운다 (화면 코드보다 먼저)
 import './app.js';
 import './home';
 import { pwa } from '../pwa';

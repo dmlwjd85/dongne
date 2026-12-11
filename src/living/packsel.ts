@@ -1,0 +1,73 @@
+/* 어느 지역 판으로 할지 고르기.
+ * 판 그림·좌표는 처음 불러올 때 정해지므로, 판을 바꾸면 이 기기에 적어 두고 화면을 다시 불러온다.
+ * 주소에 ?pack=chungnam 을 붙이면 그 판으로 바로 연다(검수용). */
+import { PACKS } from '../packs';
+
+const KEY = 'dongne-pack';
+
+/** 판마다 화면에서만 쓰는 말들 (칸·규칙 자료는 src/packs 에 있다) */
+export interface PackUi {
+  /** 그림 폴더 (public 아래, 끝에 /) */
+  img: string;
+  /** 고장 이름: "○○ 여행 수첩", "○○ 한 바퀴" */
+  region: string;
+  /** 홈 화면 위 작은 글씨 */
+  kick: string;
+  /** 귀퉁이 칸 이름표 [큰 글씨, 작은 글씨] — 출발·무인도·축제·여행 순 */
+  corners: [string, string][];
+  /** 무인도·축제 칸 이름표에 쓸 긴 이름 */
+  islandLabel: string;
+  festName: string;
+  /** 가운데 지도 위 지명 — 출발·무인도·축제·여행 순 */
+  mapNames: (string | null)[];
+  /** 두 줄로 나눌 때 끊는 자리 */
+  splitAt: Record<string, number>;
+  /** 온라인 방·도착 안내 음성이 준비됐는지 */
+  rooms: boolean;
+  voice: boolean;
+}
+
+export const PACK_UI: Record<string, PackUi> = {
+  dangjin: {
+    img: 'img/', region: '당진', kick: '당 진 편',
+    corners: [['출발', '월급 받는 곳'], ['무인도', '난지도'], ['축제', '기지시줄다리기'], ['여행', '서해대교']],
+    islandLabel: '무인도(난지도)', festName: '기지시줄다리기',
+    mapNames: ['당진시청', '난지도', '기지시', null],
+    splitAt: { '대호지면': 3, '아미미술관': 2, '삼선산수목원': 3, '기지시줄다리기': 3, '무인도(난지도)': 3 },
+    rooms: true, voice: true,
+  },
+  chungnam: {
+    img: 'img/cn/', region: '충남', kick: '충 남 편',
+    corners: [['출발', '내포신도시'], ['무인도', '격렬비열도'], ['축제', '보령머드축제'], ['여행', '천안아산역']],
+    islandLabel: '무인도(격렬비열도)', festName: '보령머드축제',
+    mapNames: ['내포신도시', '격렬비열도', '머드축제', '천안아산역'],
+    splitAt: { '국립생태원': 2, '꽃지해수욕장': 2, '대천해수욕장': 2, '마애여래삼존상': 4, '보령머드축제': 2, '무인도(격렬비열도)': 3 },
+    rooms: false, voice: false,
+  },
+};
+
+function pick(): string {
+  try {
+    const q = new URLSearchParams(location.search).get('pack');
+    if (q && PACKS[q] && PACK_UI[q]) return q;
+    const s = localStorage.getItem(KEY);
+    if (s && PACKS[s] && PACK_UI[s]) return s;
+  } catch { /* 사생활 보호 모드 */ }
+  return 'dangjin';
+}
+
+export const packId = pick();
+export const packUi = PACK_UI[packId];
+export const PACK_LIST = Object.keys(PACK_UI).map((id) => ({ id, name: PACKS[id].name }));
+
+/** 판 바꾸기: 적어 두고 다시 불러온다 */
+export function setPack(id: string): void {
+  if (id === packId || !PACK_UI[id]) return;
+  try { localStorage.setItem(KEY, id); } catch { /* 저장이 안 되면 주소로 넘긴다 */ }
+  const u = new URL(location.href);
+  u.search = '';
+  let saved = false;
+  try { saved = localStorage.getItem(KEY) === id; } catch { /* */ }
+  if (!saved) u.searchParams.set('pack', id);
+  location.href = u.toString();
+}

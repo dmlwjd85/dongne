@@ -3,7 +3,8 @@
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
 (() => {
 'use strict';
-const { E, R, botAction, BOT_LEVEL_NAMES, TOUR, pack, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
+const { E, R, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
+const PIMG = PUI.img; // 이 판의 그림 폴더 (판 바탕·칸 그림)
 const GEO = window.GEO;
 const $ = (id) => document.getElementById(id);
 const won = E.won;
@@ -165,7 +166,7 @@ function look(s, i) {
 function stageOf(i, lk) {
   const st = ART.stages && ART.stages[lk.stage];
   const box = st && st[String(i)];
-  return box ? { src: `img/t/${lk.stage}-${i}.webp`, box } : { src: `img/t/o${i}.webp`, box: null };
+  return box ? { src: `${PIMG}t/${lk.stage}-${i}.webp`, box } : { src: `${PIMG}t/o${i}.webp`, box: null };
 }
 const frontY = (i) => Math.max(...TILES[i].q.map((p) => p[1]));
 const backY = (i) => Math.min(...TILES[i].q.map((p) => p[1]));
@@ -230,7 +231,7 @@ function riseFrames(a) {
 function cleanUnder(i, el) {
   const a = artOf(i);
   const c = document.createElement('img');
-  c.className = 'clean'; c.src = `img/t/c${i}.webp`; c.alt = ''; c.width = a.w; c.height = a.h;
+  c.className = 'clean'; c.src = `${PIMG}t/c${i}.webp`; c.alt = ''; c.width = a.w; c.height = a.h;
   el.prepend(c);
   return c;
 }
@@ -332,12 +333,12 @@ function drawMarks(s, pulse = null) {
 
 // ---------------------------------------------------------------- 지명: 칸 이름표(현판)와 가운데 당진 지도 지명
 // 이름표는 말·건물 그림 아래 층(#nms)에 있어 말이나 그림을 가리지 않는다. 글자 크기는 화면에서 늘 읽히는 크기(PC 12.5px·휴대폰 9.5px 이상)로 맞춘다.
-const TILE_NAME = { [I_FEST]: '기지시줄다리기' };
-const MAP_NAME = { [I_START]: '당진시청', [I_ISLAND]: '난지도', [I_FEST]: '기지시' };
+const TILE_NAME = { [I_FEST]: PUI.festName };
+const MAP_NAME = Object.fromEntries([I_START, I_ISLAND, I_FEST, I_TRAVEL].map((k, j) => [k, PUI.mapNames[j]]).filter(([, v]) => v));
 const nmEls = [];
 const nameLen = (t) => [...t].reduce((a, c) => a + (/[()·]/.test(c) ? 0.5 : c === ' ' ? 0.4 : 1), 0);
 // 두 줄로 나눌 때 단어 단위로 끊는다 (정해 둔 이름은 그 자리에서만)
-const SPLIT_AT = { '대호지면': 3, '아미미술관': 2, '삼선산수목원': 3, '기지시줄다리기': 3, '무인도(난지도)': 3 };
+const SPLIT_AT = PUI.splitAt;
 function splitName(t) {
   if (SPLIT_AT[t]) { const c = [...t], k = SPLIT_AT[t]; return [c.slice(0, k).join(''), c.slice(k).join('')]; }
   const m = t.match(/^(.*?)(\(.*\))$/);
@@ -465,7 +466,7 @@ function layoutNames() {
     if (CORNER_TILES.has(i)) {
       // 귀퉁이 이름: 크고 또렷하게. 긴 이름은 두 줄로 나눠 칸 앞 테두리 폭 안에 넣는다
       const cw = Math.hypot(t.u[0], t.u[1]) * 1.14; // 귀퉁이 이름표는 칸보다 조금 넓어도 된다
-      const lab = i === I_ISLAND ? '무인도(난지도)' : (TILE_NAME[i] ?? pack.tiles[i].name);
+      const lab = i === I_ISLAND ? PUI.islandLabel : (TILE_NAME[i] ?? pack.tiles[i].name);
       fs = n.f0 * (small ? 1.3 : 1.3);
       if ([...lab].length > 3 && nameLen(lab) * fs + fs * 0.9 > cw) { lines = splitName(lab); fs = Math.min(fs, (cw - fs * 0.7) / Math.max(...lines.map(nameLen))); }
       else lines = [lab];
@@ -922,7 +923,7 @@ function syncAmbient(s) {
 }
 
 // ---------------------------------------------------------------- 네 귀퉁이 칸 (그림이 들어오기 전까지 금선 문양)
-const CORNERS = { [I_START]: ['출발', '월급 받는 곳'], [I_ISLAND]: ['무인도', '난지도'], [I_FEST]: ['축제', '기지시줄다리기'], [I_TRAVEL]: ['여행', '서해대교'] };
+const CORNERS = Object.fromEntries([I_START, I_ISLAND, I_FEST, I_TRAVEL].map((k, j) => [k, PUI.corners[j]]));
 const cornerEls = new Map();
 function makeCorners() {
   for (const [k, [name, sub]] of Object.entries(CORNERS)) {
@@ -931,7 +932,7 @@ function makeCorners() {
     if (img) {
       // 판과 같은 구도로 그린 귀퉁이 그림을 그 자리에 그대로 얹는다 (corner-<칸>.webp, 상자 [x,y,w,h])
       const el = document.createElement('img');
-      el.className = 'corner art'; el.dataset.tile = k; el.alt = name; el.src = `img/t/corner-${k}.webp`;
+      el.className = 'corner art'; el.dataset.tile = k; el.alt = name; el.src = `${PIMG}t/corner-${k}.webp`;
       el.style.cssText = `left:${img[0]}px;top:${img[1]}px;width:${img[2]}px;height:${img[3]}px;z-index:${Math.round(backY(i))}`;
       $('corners').appendChild(el);
       cornerEls.set(i, el);
@@ -1058,7 +1059,7 @@ function mineHtml(s) {
     const cls = mine(i) ? 'got' : o ? 'other' : 'none';
     const lv = mine(i) ? (t.kind === 'spot' ? '명소' : R.LEVEL_NAMES[o.level]) : o ? `${esc(s.players[o.owner].name)} 땅` : '아직 없음';
     const pips = mine(i) && t.kind === 'land' ? `<span class="lv">${'<i></i>'.repeat(o.level)}</span>` : '';
-    return `<div class="mc ${cls}" style="${o ? `--o:${colorOf(o.owner)}` : ''}"><span class="art"><img src="img/t/o${i}.webp" alt="" loading="lazy"></span><b>${esc(t.name)}</b><small>${lv}</small>${pips}</div>`;
+    return `<div class="mc ${cls}" style="${o ? `--o:${colorOf(o.owner)}` : ''}"><span class="art"><img src="${PIMG}t/o${i}.webp" alt="" loading="lazy"></span><b>${esc(t.name)}</b><small>${lv}</small>${pips}</div>`;
   };
   const groups = pack.groups.map((g, gi) => {
     const tiles = pack.tiles.map((t, i) => (t.group === gi && t.kind === 'land' ? i : -1)).filter((i) => i >= 0);
@@ -1635,7 +1636,7 @@ $('act').addEventListener('click', (e) => {
 
 // ---------------------------------------------------------------- 시티투어: 칸마다 이야기 · 그림엽서 · 여행 도장 수첩 · 계절 명소 · 캐릭터 한마디 · 여행 일기
 // 시티투어(AI 넷이 도는 판)에서만 켠다. 도장과 들은 이야기 차례는 이 기기에 남겨 판이 바뀌어도 이어진다.
-const TOUR_KEY = 'dongne-tour-v1';
+const TOUR_KEY = pack.id === 'dangjin' ? 'dongne-tour-v1' : `dongne-tour-v1-${pack.id}`;
 const tourOn = () => mode === 'auto' && !room;
 const TB = (() => { try { return { stamps: {}, told: {}, ...JSON.parse(localStorage.getItem(TOUR_KEY) ?? '{}') }; } catch (e) { return { stamps: {}, told: {} }; } })();
 const saveTB = () => { try { localStorage.setItem(TOUR_KEY, JSON.stringify(TB)); } catch (e) { /* 사생활 보호 모드 */ } };
@@ -1664,12 +1665,12 @@ function picStyle(tile, w = 168, h = 112) {
   const [cx, cy] = r ? r.c : TILES[tile].c;
   const span = 420, k = w / span;
   const x = Math.max(0, Math.min(2048 - span, cx - span / 2)), y = Math.max(0, Math.min(2048 - span * h / w, cy - (span * h / w) / 2));
-  return `background-image:url(img/base.webp);background-size:${(2048 * k).toFixed(0)}px;background-position:${(-x * k).toFixed(1)}px ${(-y * k).toFixed(1)}px`;
+  return `background-image:url(${PIMG}base.webp);background-size:${(2048 * k).toFixed(0)}px;background-position:${(-x * k).toFixed(1)}px ${(-y * k).toFixed(1)}px`;
 }
 function postcardHtml(s, tile, seat, v) {
   const t = pack.tiles[tile];
   const color = t.kind === 'land' ? pack.groups[t.group].color : t.kind === 'spot' ? (t.historic ? '#8a3a30' : '#2c3f6b') : '#b9ab90';
-  const bld = CORNER_TILES.has(tile) ? '' : `<img class="bld" src="img/t/c${tile}.webp" alt="" onerror="this.remove()">`;
+  const bld = CORNER_TILES.has(tile) ? '' : `<img class="bld" src="${PIMG}t/c${tile}.webp" alt="" onerror="this.remove()">`;
   const kind = t.kind === 'spot' ? '명소' : t.kind === 'land' ? `땅 · ${pack.groups[t.group].name}` : '';
   const st = v.story ? `<p class="pstory"><em class="k-${v.story.k}">${TOUR.STORY_KIND_NAME[v.story.k]}</em>${esc(v.story.t)}</p>` : (t.intro ? `<p class="pstory">${esc(t.intro)}</p>` : '');
   return `<div class="pcard" style="--c:${color}" role="dialog" aria-label="${esc(t.name)} 그림엽서">
@@ -1685,14 +1686,14 @@ function passportHtml() {
     const g = t.kind === 'land' ? `--g:${pack.groups[t.group].color}` : '';
     return `<div class="ps${got ? ' got' : ''}${kind}${here.has(i) ? ' now' : ''}" style="${g}" title="${esc(t.name)}"><i>${got ? '✓' : '?'}</i><span>${esc(t.name.replace(/\(.*\)/, ''))}</span></div>`;
   }).join('');
-  return `<div class="pass"><div class="phead"><b>당진 여행 수첩</b><span>도장 <em>${n}</em>/${N}</span>${n >= N ? '<strong class="dr">당진 박사!</strong>' : ''}</div>
+  return `<div class="pass"><div class="phead"><b>${PUI.region} 여행 수첩</b><span>도장 <em>${n}</em>/${N}</span>${n >= N ? '<strong class="dr">${PUI.region} 박사!</strong>' : ''}</div>
     <div class="pbar"><i style="width:${(n / N * 100).toFixed(1)}%"></i></div>
-    <p class="hint">시티투어에서 말이 선 칸마다 도장이 찍혀요. 35칸을 다 모으면 당진 박사! 이번 여행에서 들른 곳은 빛나요.</p>
+    <p class="hint">시티투어에서 말이 선 칸마다 도장이 찍혀요. 35칸을 다 모으면 ${PUI.region} 박사! 이번 여행에서 들른 곳은 빛나요.</p>
     <div class="pgrid">${cells}</div></div>`;
 }
 function diaryHtml() {
   if (!trip.length) return '';
-  return `<div class="diary"><h3>당진 여행 일기 <small>${trip.length}곳 · 도장 ${stampCount()}/${N}</small></h3><ol>${trip.map((x) => `<li><b>${esc(pack.tiles[x.tile].name)}</b>${x.story ? ` ${esc(x.story.t)}` : ''}</li>`).join('')}</ol></div>`;
+  return `<div class="diary"><h3>${PUI.region} 여행 일기 <small>${trip.length}곳 · 도장 ${stampCount()}/${N}</small></h3><ol>${trip.map((x) => `<li><b>${esc(pack.tiles[x.tile].name)}</b>${x.story ? ` ${esc(x.story.t)}` : ''}</li>`).join('')}</ol></div>`;
 }
 
 // ---------------------------------------------------------------- 튜토리얼: 나 + AI 부린이 둘, 10턴 연습 판
@@ -1701,13 +1702,13 @@ const TUT_TURNS = 10;
 const TUT_DICE = [[2, 3], [1, 2], [3, 4], [2, 4], [2, 3], [2, 4], [4, 6]]; // 나 우강면 · AI 정미면 · AI 순성면 · 나 면천읍성 · AI 아미미술관 · AI 송산면 · 나 찬스
 const TUT_CARD = 2; // 첫 찬스는 좋은 일(실치축제)
 const TIPS = {
-  intro: () => ['동네방네에 온 걸 환영해요!', `주사위를 굴려 당진을 한 바퀴씩 돌며 땅과 명소를 모으는 게임이에요. 이기는 길은 셋이에요.<ul><li>명소 12곳 중 <b>${R.WIN_SPOTS}곳</b> 모으기</li><li><b>같은 색 땅 ${R.WIN_GROUPS}묶음</b> + 신도시 하나</li><li>정해진 턴이 끝났을 때 <b>재산 1등</b></li></ul>이 연습 판은 ${TUT_TURNS}턴이고, 상대는 AI 부린이 둘이에요.`],
+  intro: () => ['동네방네에 온 걸 환영해요!', `주사위를 굴려 ${PUI.region}을 한 바퀴씩 돌며 땅과 명소를 모으는 게임이에요. 이기는 길은 셋이에요.<ul><li>명소 ${pack.tiles.filter((t) => t.kind === 'spot').length}곳 중 <b>${R.WIN_SPOTS}곳</b> 모으기</li><li><b>같은 색 땅 ${pack.winGroups ?? R.WIN_GROUPS}묶음</b> + 신도시 하나</li><li>정해진 턴이 끝났을 때 <b>재산 1등</b></li></ul>이 연습 판은 ${TUT_TURNS}턴이고, 상대는 AI 부린이 둘이에요.`],
   roll: () => ['주사위 굴리기', '<b>주사위 굴리기</b>를 누르면 두 주사위 합만큼 앞으로 가요. 같은 눈(더블)이 나오면 한 번 더! 단, 세 번 연속 더블이면 무인도로 가요.'],
   buyLand: () => ['빈 땅에 왔어요', `빈 땅은 살 수 있어요. 내 땅에 남이 서면 <b>통행료</b>를 받아요. <b>땅+한옥</b>으로 사면 통행료가 세 배쯤 커져요. 같은 색 땅 2칸을 모으면 통행료가 또 2배!`],
-  buySpot: () => ['명소에 왔어요', `명소는 당진의 이름난 곳이에요. 값은 ${won(20 * R.MAN)}이고, 많이 모을수록 통행료가 올라요(한 곳당 ${won(R.SPOT_TOLL)}). <b>${R.WIN_SPOTS}곳</b>을 모으면 바로 이겨요. 아래 소개 카드도 읽어 보세요.`],
+  buySpot: () => ['명소에 왔어요', `명소는 ${PUI.region}의 이름난 곳이에요. 값은 ${won(20 * R.MAN)}이고, 많이 모을수록 통행료가 올라요(한 곳당 ${won(R.SPOT_TOLL)}). <b>${R.WIN_SPOTS}곳</b>을 모으면 바로 이겨요. 아래 소개 카드도 읽어 보세요.`],
   deed: () => ['땅문서가 생겼어요', '산 땅과 명소는 <b>땅문서 보기</b>에 모여요. 색 묶음·명소 도감을 채워 가고, 세 가지 승리 길 가운데 지금 나에게 유리한 길에 ★이 붙어요.'],
   build: () => ['내 땅에 다시 왔어요', `내 땅에 다시 서면 건물을 한 단계 올릴 수 있어요. ${R.LEVEL_NAMES[1]} → ${R.LEVEL_NAMES[2]} → ${R.LEVEL_NAMES[3]} 순서로 통행료가 훌쩍 커져요. ${R.LEVEL_NAMES[3]}은 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`],
-  chance: () => ['찬스 카드', '찬스칸에 서면 카드를 한 장 뽑아요. 16장 가운데 좋은 일과 나쁜 일이 반반이에요. 당진 이야기가 들어 있는 카드예요.'],
+  chance: () => ['찬스 카드', '찬스칸에 서면 카드를 한 장 뽑아요. 16장 가운데 좋은 일과 나쁜 일이 반반이에요. ${PUI.region} 이야기가 들어 있는 카드예요.'],
   salary: () => ['월급날!', `출발칸을 지나면 월급 ${won(R.SALARY)}을 받아요. 월급날에는 내 땅 하나를 반값에 키울 기회도 와요.`],
   salaryBuild: () => ['월급날 증축', '월급날에는 싼 땅부터 하나를 짓는 값의 반값으로 키울 수 있어요. 돈이 넉넉하면 키워 두는 게 좋아요.'],
   tollPay: () => ['통행료를 냈어요', '남의 땅에 서면 통행료를 내요. 건물이 클수록, 같은 색을 모은 땅일수록 비싸요. 통행료를 낸 뒤에는 그 땅을 사겠다고 <b>흥정</b>할 수 있어요.'],
@@ -1715,9 +1716,9 @@ const TIPS = {
   trade: () => ['흥정하기', '통행료를 낸 그 땅을 주인에게 사겠다고 값을 불러 볼 수 있어요. 가장 낮은 값은 땅값+건물값이에요. 주인은 팔기·거절·한 번 되부르기를 해요. 같은 색을 채울 때 쓰면 좋아요.'],
   tradeOwner: () => ['누가 내 땅을 사고 싶대요', '값이 마음에 들면 팔고, 아니면 거절해요. 같은 색을 채워 주는 땅이면 비싸게 받아야 해요.'],
   tradeBuyer: () => ['주인이 값을 다시 불렀어요', '그 값에 살지, 그만둘지 골라요.'],
-  island: () => ['무인도(난지도)', `무인도에서는 최대 ${R.ISLAND_TURNS}차례 쉬어요. 더블이 나오거나 뱃삯 ${won(R.ISLAND_FARE)}을 내면 바로 나가요. 갇혀 있어도 내 땅 통행료는 받아요.`],
+  island: () => [PUI.islandLabel, `무인도에서는 최대 ${R.ISLAND_TURNS}차례 쉬어요. 더블이 나오거나 뱃삯 ${won(R.ISLAND_FARE)}을 내면 바로 나가요. 갇혀 있어도 내 땅 통행료는 받아요.`],
   travel: () => ['여행', `여행칸에 서면 다음 차례에 원하는 칸으로 갈 수 있어요(${won(R.TRAVEL_FEE)}). 사고 싶은 빈 땅으로 가 보세요.`],
-  festival: () => ['축제(기지시줄다리기)', '내 땅 한 곳을 골라 축제를 열면 그 땅 통행료가 2배가 돼요. 세금칸에서 모인 돈도 여기서 받아요.'],
+  festival: () => [`축제(${PUI.festName})`, '내 땅 한 곳을 골라 축제를 열면 그 땅 통행료가 2배가 돼요. 세금칸에서 모인 돈도 여기서 받아요.'],
   tax: () => ['세금', '세금칸에서는 건물값의 10%를 내요. 모인 세금은 축제칸에 서는 사람이 가져가요.'],
   pickSpot: () => ['명소로 순례', '가고 싶은 명소를 골라요. 빈 명소라면 바로 살 수 있어요.'],
   raise: () => ['돈이 모자라요', '내 땅을 반값에 팔아서 갚아야 해요. 다 팔아도 모자라면 파산이에요.'],
@@ -1905,7 +1906,7 @@ function reset(seed) {
     if (kind === 'human') humans.add(k);
     return { id: `p${k}`, name: kind === 'human' ? (cfg.names[i] || NAMES[k]) : NAMES[k], bot: kind !== 'human', char: CHARS[k], ...(kind !== 'human' ? { botLevel: tutMode ? 1 : cfg.aiLevel } : {}) };
   });
-  S = E.createGame(seats, { seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: mode === 'direct' ? cfg.turnLimit : tutMode ? TUT_TURNS : 20 });
+  S = E.createGame(seats, { pack: pack.id, seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: mode === 'direct' ? cfg.turnLimit : tutMode ? TUT_TURNS : 20 });
   if (tutMode) { S = E.stackDeck(S, TUT_CARD); S.forced = TUT_DICE.map((d) => [...d]); S.turnLimit = TUT_TURNS; } // 엔진은 15·20·30턴만 받아서 연습 판 턴 수는 따로 넣는다
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
   applySeason(seasonOf(S.round)); seasonIntro = true;

@@ -239,7 +239,7 @@ describe('소개 카드', () => {
 });
 
 describe('캐릭터 구매 멘트', () => {
-  it('6명 모두 구매 멘트 4개 이상, 랜드마크 멘트 1개 이상', () => {
+  it('9명 모두 구매 멘트 4개 이상, 랜드마크 멘트 1개 이상', () => {
     for (const c of CHARACTERS) {
       expect(CHEERS[c.id], c.id).toBeTruthy();
       expect(CHEERS[c.id].buy.length, c.id).toBeGreaterThanOrEqual(4);

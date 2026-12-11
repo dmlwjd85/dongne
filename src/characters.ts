@@ -1,5 +1,5 @@
 /**
- * 말 캐릭터 6명. 모든 지역팩이 같이 쓴다.
+ * 말 캐릭터 9명. 모든 지역팩이 같이 쓴다.
  * 한 판에서 한 캐릭터는 한 사람만 고를 수 있고, AI는 남은 캐릭터 중에서 고른다.
  */
 export interface Character {
@@ -18,6 +18,9 @@ export const CHARACTERS: readonly Character[] = [
   { id: 'heojun', name: '허준', short: '허준', color: '#2e8b57' },
   { id: 'jeongho', name: '김정호', short: '정호', color: '#7a4fb0' },
   { id: 'kimgu', name: '김구', short: '김구', color: '#3b3b3b' },
+  { id: 'gwansun', name: '유관순', short: '관순', color: '#1f9fb5' },
+  { id: 'saimdang', name: '신사임당', short: '사임', color: '#e0709a' },
+  { id: 'seondeok', name: '선덕여왕', short: '선덕', color: '#b8941f' },
 ];
 
 export function charById(id: string | undefined | null): Character | undefined {

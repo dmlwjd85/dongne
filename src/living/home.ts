@@ -40,9 +40,9 @@ const home = $('home');
 const panel = $('hPanel');
 const audio = w.DN.audio;
 
-const COLORS = ['sejong', 'sunsin', 'yeongsil', 'heojun'].map((id) => CHARACTERS.find((c) => c.id === id)!);
+const COLORS = ['sejong', 'sunsin', 'yeongsil', 'heojun', 'jeongho', 'kimgu', 'gwansun', 'saimdang', 'seondeok'].map((id) => CHARACTERS.find((c) => c.id === id)!);
 const KEY = 'dongne-home-conf';
-const BLURB: Record<string, string> = { sejong: '한글을 만든 임금', sunsin: '바다를 지킨 장군', yeongsil: '하늘을 재는 과학자', heojun: '백성을 살린 의원' };
+const BLURB: Record<string, string> = { sejong: '한글을 만든 임금', sunsin: '바다를 지킨 장군', yeongsil: '하늘을 재는 과학자', heojun: '백성을 살린 의원', jeongho: '지도를 만든 지리학자', kimgu: '독립을 이끈 지도자', gwansun: '만세를 외친 독립운동가', saimdang: '풀벌레 그린 화가', seondeok: '첨성대 세운 여왕' };
 const esc = (t: string) => t.replace(/[&<>"']/g, (m) => `&#${m.charCodeAt(0)};`);
 
 function load(): Conf & { myName: string; roomMode: RoomMode } {

@@ -12,7 +12,11 @@ html,body{height:100%;margin:0;background:var(--lacquer);color:var(--text)}
 body{display:flex;flex-direction:column;overflow:hidden;font-family:var(--sans)}
 /* 단추: 저장소 기본 단추(둥근 흰 단추)를 덮어쓴다 */
 button{font:inherit;color:var(--text);background:transparent;border:1px solid var(--hair);border-radius:4px;box-shadow:none;padding:8px 14px;font-weight:600;min-height:42px;letter-spacing:.02em;transition:background .15s,border-color .15s}
-button:hover:not(:disabled){border-color:var(--gold);background:rgb(201 165 92 / .08)}
+/* 마우스가 있는 기기에서만 hover. 금색 단추(.primary)는 바탕을 지우지 않고 살짝 밝게만 (예전: hover가 금색 바탕을 덮어 검게 남음) */
+@media (hover:hover){
+  button:not(.primary):hover:not(:disabled){border-color:var(--gold);background:rgb(201 165 92 / .08)}
+  button.primary:hover:not(:disabled){filter:brightness(1.08)}
+}
 button:active:not(:disabled){transform:translateY(1px);box-shadow:none}
 button.primary{background:linear-gradient(180deg,#d8b874,var(--gold) 55%,#a8853f);border-color:var(--gold-hi);color:#201608;font-weight:800;box-shadow:none}
 button.ghost{border-color:transparent;color:var(--dim)}
@@ -68,11 +72,8 @@ body:has(#home:not([hidden])) #main{visibility:hidden}
 /* 구매 깃발: 옻칠 나무 깃대 + 금빛 꼭지, 주인 색 그대로의 큰 비단 깃발에 흰·금 테두리 (2026-12-11 "깃발이 잘 안 보여") */
 .flag i{position:absolute;left:-3px;bottom:0;width:6px;height:70px;border-radius:3px;background:linear-gradient(90deg,#3a2414,#8a5a30 45%,#2e1c10);box-shadow:0 0 0 1.5px rgb(255 246 220 / .85),0 2px 3px rgb(0 0 0 / .5)}
 .flag i::before{content:'';position:absolute;left:-4px;top:-10px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffbe6,#f0c75e 55%,#8a6d35);box-shadow:0 0 0 1.5px #5a4020,0 0 8px rgb(255 220 130 / .9)}
-.flag b{position:absolute;left:3px;bottom:30px;width:46px;height:36px;border-radius:0 3px 3px 0;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#fff) 0,var(--c) 40%,color-mix(in srgb,var(--c) 82%,#000) 100%);
-  box-shadow:inset 0 0 0 2.5px #fff4cf,inset 0 0 0 4px color-mix(in srgb,var(--c) 55%,#000);
-  clip-path:polygon(0 0,100% 6%,86% 50%,100% 94%,0 100%);transform-origin:0 50%;animation:flagwave 3.2s ease-in-out infinite}
-.flag b::after{content:'';position:absolute;left:7px;right:11px;top:50%;height:3px;margin-top:-1.5px;background:#fff4cf;opacity:.85}
+.flag b{position:absolute;left:2px;bottom:30px;width:48px;height:36px;transform-origin:0 50%;animation:flagwave 3.2s ease-in-out infinite;filter:drop-shadow(0 1px 1.5px rgb(0 0 0 / .45))}
+.flag b svg{display:block;overflow:visible}
 /* 깃발 그림자 대신 바닥에 주인 색 동그라미: 깃대 자리가 멀리서도 보이게 */
 .flag::after{content:'';position:absolute;left:-9px;top:-5px;width:18px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff4cf,0 2px 4px rgb(0 0 0 / .5)}
 @keyframes flagwave{0%,100%{transform:skewY(0deg) scaleX(1)}50%{transform:skewY(-4deg) scaleX(.94)}}

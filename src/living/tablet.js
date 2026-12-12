@@ -8,6 +8,20 @@ export function modelCache(art,backdrop,ground) {
   canvas.setAttribute('aria-hidden','true');
   const ctx = canvas.getContext('2d',{alpha:false});
   if (!ctx) return;
+  // Maintain a camera texture alongside the interactive board. Allocate
+  // only once the first building settles. No copy or readback during zoom.
+  const world=art.layer.parentElement;
+  let flat=null;
+  canvas.className='live-board';
+  function makeFlat(){
+    const copy=canvas.cloneNode(false);
+    const pen=copy.getContext('2d',{alpha:false});
+    if(!pen)return;
+    copy.className='zoom-board';
+    pen.drawImage(canvas,0,0);
+    canvas.after(copy);
+    flat=pen;
+  }
   const order = art.slots.map((slot,i) => {
     if (!slot) return null;
     const {m,tile} = slot;
@@ -60,27 +74,99 @@ export function modelCache(art,backdrop,ground) {
     }
     pen.restore();
   }
+  function updateFlat({l,r,t,b}){
+    if(!flat)return;
+    const copy=(source,x,y)=>{
+      const left=Math.max(l,x),top=Math.max(t,y);
+      const w=Math.min(r,x+source.width)-left,h=Math.min(b,y+source.height)-top;
+      if(w>0 && h>0)flat.drawImage(source,left-x,top-y,w,h,left,top,w,h);
+    };
+    copy(canvas,0,0);
+    // stripFor inserts each new layer directly after art.layer, so the
+    // first strip created is the last one painted by the compositor.
+    for(const {pen,x,y} of [...strips.values()].reverse())copy(pen.canvas,x,y);
+  }
+  // During a move the roof is baked below the text layer. Cut its outline
+  // out of the rim signs and zone strokes so neither can flash over a roof.
+  // Read each unique model once, at thumbnail resolution, never the board.
+  const outlines=new Map();
+  function outline(img,m,lift){
+    if(!outlines.has(img.src)){
+      const sample=document.createElement('canvas');
+      sample.width=78;
+      sample.height=96;
+      const pen=sample.getContext('2d',{willReadFrequently:true});
+      if(!pen)return '';
+      pen.drawImage(img,0,0,78,96);
+      const pixels=pen.getImageData(0,0,78,96).data;
+      const top=[],bottom=[];
+      for(let x=0;x<78;x++){
+        let y=0,z=95;
+        while(y<96 && pixels[4*(78*y+x)+3]<120)y++;
+        if(y===96)continue;
+        while(z>y && pixels[4*(78*z+x)+3]<120)z--;
+        top.push([(x+.5)/6,y/6]);
+        bottom.push([(x+.5)/6,(z+1)/6]);
+      }
+      const contour=top.concat(bottom.reverse());
+      // Keep silhouette corners only. This also bounds the CSS path on a full board.
+      outlines.set(img.src,contour.filter(([x,y],i)=>{
+        const prev=contour[i-1],next=contour[i+1];
+        return !prev || !next || (x-prev[0])*(next[1]-y)!==(y-prev[1])*(next[0]-x);
+      }));
+    }
+    const points=outlines.get(img.src).map(([x,y])=>{
+      const p=m.transformPoint({x,y});
+      return Math.round(p.x)+' '+Math.round(p.y-lift);
+    });
+    return points.length?'M'+points.join('L')+'Z':'';
+  }
+  let pending=false;
+  function queueClip(){
+    if(pending)return;
+    pending=true;
+    queueMicrotask(()=>{
+      pending=false;
+      if(!flat)return;
+      const path='M0 0H2048V2048H0Z'+[...cached.values()].map(item=>item.clip||'').join('');
+      world.style.setProperty('--roof-cut','path(evenodd,"'+path+'")');
+    });
+  }
   function bind(i,img,lift=0) {
     if (!img?.naturalWidth || !img.isConnected) return;
     const strip = lift ? stripFor(i) : null;
     if (lift && !strip) return;
-    cached.set(i,{img,lift,strip});
+    const clip=strip?outline(img,order[i].m,lift):'';
+    cached.set(i,{img,lift,strip,clip});
+    if(clip)queueClip();
     img.style.visibility='hidden';
     paint(order[i],strip);
+    if(strip && !flat)makeFlat();
+    updateFlat(order[i]);
   }
   function release(i) {
     const item=cached.get(i);
     if (!item) return;
     item.img.style.visibility='';
     cached.delete(i);
+    if(item.clip)queueClip();
     paint(order[i],item.strip);
+    updateFlat(order[i]);
   }
-  const refresh=()=>paint({l:0,t:0,r:2048,b:2048});
+  const refresh=()=>{
+    const full={l:0,t:0,r:2048,b:2048};
+    paint(full);
+    updateFlat(full);
+  };
   function reset() {
     for(const item of cached.values())item.img.style.visibility='';
     cached.clear();
     for(const {pen} of strips.values())pen.canvas.remove();
     strips.clear();
+    flat?.canvas.remove();
+    flat=null;
+    world.classList.remove('zooming');
+    world.style.removeProperty('--roof-cut');
     art.slots.forEach((slot,i)=>{
       if (!slot || slot.missing || slot.cap.hidden) return;
       cached.set(i,{img:slot.cap,lift:0,strip:null});
@@ -90,7 +176,7 @@ export function modelCache(art,backdrop,ground) {
   }
   reset();
   art.layer.before(canvas);
-  return {bind,release,reset,refresh};
+  return {bind,release,reset,refresh,get canZoom(){return !!flat}};
 }
 
 // Local map only. Boats, smoke and highlights share one texture; hold the

@@ -81,11 +81,51 @@ try {
       if (rect.top<stage.top || centerBottom>corner.top) throw Error(name.textContent);
     }
   });
+  // Check both hand-offs separately from the timing run. A cached camera
+  // frame must contain the same tiles as the four live foreground strips.
+  await page.evaluate(async () => {
+    const dn=window.__dn;
+    const flat=document.querySelector('.zoom-board');
+    function verify(moving) {
+      const visible=el=>getComputedStyle(el).visibility==='visible';
+      const live=document.querySelectorAll('.live-board,.raised-row');
+      if (!flat || visible(flat)!==moving || [...live].some(el=>visible(el)===moving))
+        throw Error('카메라와 건물 표시 전환 실패');
+      if (moving && getComputedStyle(document.querySelector('#signs')).clipPath==='none')
+        throw Error('확대 중 지붕이 지명에 가려짐');
+    }
+    function samePixels() {
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=2048;
+      const pen=canvas.getContext('2d',{willReadFrequently:true});
+      pen.drawImage(document.querySelector('.live-board'),0,0);
+      for(const row of document.querySelectorAll('.raised-row'))
+        pen.drawImage(row,parseInt(row.style.left),parseInt(row.style.top));
+      pen.globalCompositeOperation='difference';
+      pen.drawImage(flat,0,0);
+      const diff=pen.getImageData(0,0,2048,2048).data;
+      for(let i=0;i<diff.length;i+=4)
+        if(Math.max(diff[i],diff[i+1],diff[i+2])>2)throw Error('합성본과 실제 판 불일치');
+    }
+    verify(false);
+    samePixels();
+    for (const move of [()=>dn.zoomTo(12,true),()=>dn.zoomOut()]) {
+      const done=move();
+      await new Promise(requestAnimationFrame);
+      verify(true);
+      await done;
+      verify(false);
+    }
+    dn.setSpeed(4);
+    await dn.ownAll(1,2);
+    samePixels();
+    dn.setSpeed(1);
+  });
   assert.equal(check.caps,27);
   assert.deepEqual(check.errors,[]);
   await page.evaluate(() => { window.__dn.newGame(); window.__dn.stop(); });
   assert.equal(await page.locator('.city-caps img[hidden]').count(),0);
-  assert.equal(await page.locator('.city-piece,.raised-row').count(),0);
+  assert.equal(await page.locator('.city-piece,.raised-row,.zoom-board').count(),0);
   assert.deepEqual(errors,[]);
 } finally {
   await browser.close();

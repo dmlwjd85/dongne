@@ -794,3 +794,8 @@ html.tablet .mglow{filter:none;opacity:.32}
 #world.raised-board #signs{z-index:1}
 #world.raised-board .raised-row{position:absolute;pointer-events:none;z-index:2}
 #world.raised-board #ents{z-index:3}
+
+.zoom-board{visibility:hidden}
+#world.zooming>.zoom-board{visibility:visible}
+#world.zooming>:is(.live-board,.raised-row){visibility:hidden}
+#world.zooming>:is(#signs,#marks,#pulse,#nms,#tfxl){clip-path:var(--roof-cut,none)}

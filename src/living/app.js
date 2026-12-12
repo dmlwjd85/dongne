@@ -238,11 +238,18 @@ async function zoomOut() {
 }
 // Wait for the actual transform, including a slow first frame. A timer can
 // otherwise start the highlight while the camera is still moving.
+let cameraRun=0;
 async function moveCamera(ms) {
-  camApply(ms);
-  if (!dj36 || board?.move) return sleep(ms);
-  const transition = world.getAnimations().find(a => a.transitionProperty === 'transform');
-  if (transition) await transition.finished.catch(()=>{}); // resize or new game
+  const run=++cameraRun;
+  if(city?.models?.canZoom)world.classList.add('zooming');
+  try {
+    camApply(ms);
+    if (!dj36 || board?.move) return sleep(ms);
+    const transition = world.getAnimations().find(a => a.transitionProperty === 'transform');
+    if (transition) await transition.finished.catch(()=>{}); // resize or new game
+  } finally {
+    if(run===cameraRun)world.classList.remove('zooming');
+  }
   await untilResumed();
 }
 window.addEventListener('resize', () => camApply(0));

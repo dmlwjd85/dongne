@@ -6,10 +6,10 @@ const MAN = 10_000;
 // 칸 번호 (당진편)
 const T = {
   start: 0, daehoji: 1, anguk: 2, jeongmi: 3, chance1: 4, ugang: 5, solmoe: 6, sunseong: 7,
-  island: 9, myeoncheon: 10, eupseong: 11, godae: 12, songsan: 13, janggo: 14, seokmun: 15, waemok: 16,
-  festival: 17, hapdeok: 18, sinri: 19, hapdeokje: 20, chance2: 21, sinpyeong: 22, sapgyo: 23, songak: 24,
-  travel: 26, pilgyeong: 27, dj3: 28, chance3: 29, dj1: 30, tax: 31, chance4: 32, dj2: 33,
-  ami: 8, hanjin: 25, samseon: 34,
+  island: 9, myeoncheon: 10, eupseong: 11, godae: 12, steel: 13, songsan: 14, janggo: 15, seokmun: 16, waemok: 17,
+  festival: 18, hapdeok: 19, sinri: 20, hapdeokje: 21, chance2: 22, sinpyeong: 23, sapgyo: 24, songak: 25,
+  travel: 27, pilgyeong: 28, dj3: 29, chance3: 30, dj1: 31, tax: 32, chance4: 33, dj2: 34,
+  ami: 8, hanjin: 26, samseon: 35,
 };
 
 function game(n = 2, turnLimit = 20): GameState {
@@ -179,7 +179,7 @@ describe('더블과 무인도', () => {
     s = edit(game(), jailed);
     s = roll(s, [2, 2]);
     expect(s.players[0].island).toBe(0);
-    expect(s.players[0].pos).toBe(T.songsan); // 9 → 13
+    expect(s.players[0].pos).toBe(T.steel); // 9 → 13
   });
 });
 

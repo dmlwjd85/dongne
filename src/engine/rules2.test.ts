@@ -11,8 +11,8 @@ import type { Action, GameState, Level } from './types';
 const MAN = 10_000;
 const T = {
   start: 0, daehoji: 1, anguk: 2, jeongmi: 3, ugang: 5, solmoe: 6, sunseong: 7, island: 9, myeoncheon: 10, eupseong: 11, godae: 12,
-  songsan: 13, janggo: 14, seokmun: 15, waemok: 16, hapdeok: 18, sinri: 19, hapdeokje: 20, sinpyeong: 22, sapgyo: 23, songak: 24,
-  pilgyeong: 27, dj3: 28, dj1: 30, dj2: 33, ami: 8, hanjin: 25, samseon: 34,
+  songsan: 14, janggo: 15, seokmun: 16, waemok: 17, hapdeok: 19, sinri: 20, hapdeokje: 21, sinpyeong: 23, sapgyo: 24, songak: 25,
+  pilgyeong: 28, dj3: 29, dj1: 31, dj2: 34, ami: 8, hanjin: 26, samseon: 35,
 };
 
 function game(n: number, human = true): GameState {

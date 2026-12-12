@@ -8,7 +8,7 @@ import { CHARACTERS } from '../characters';
 const syllables = (t: string) => t.replace(/[^가-힣0-9A-Za-z]/g, '').length;
 
 describe('더빙 대본', () => {
-  it('35칸 모두 도착 안내가 있고 5초 안에 읽힐 길이다', () => {
+  it('36칸 모두 도착 안내가 있고 5초 안에 읽힐 길이다', () => {
     dangjin.tiles.forEach((_, i) => {
       const l = arriveLine(i);
       expect(l, `arrive-${i}`).not.toBeNull();

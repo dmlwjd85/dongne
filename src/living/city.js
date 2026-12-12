@@ -1,0 +1,179 @@
+import {northRail} from './dangjin36.js';
+// The engine owns prices, ownership and levels. Region data only selects artwork.
+const manifests = import.meta.glob('../packs/*/models.json', { eager: true, import: 'default' });
+const params = new URLSearchParams(location.search);
+const assets = 'img/city/';
+export const preview = params.get('render') !== 'classic';
+
+export function pawnImage(id, pose) {
+  const useRender = preview && window.DN.pack.id==='dangjin' && id === 'sejong' && ['front','front34','back','back34'].includes(pose);
+  return (useRender ? assets : 'img/') + id + '-' + pose + '.webp';
+}
+
+const cache = new Map();
+function load(url) {
+  if (!cache.has(url)) {
+    const img = new Image();
+    img.src = url;
+    cache.set(url, img.decode().then(() => img));
+  }
+  return cache.get(url);
+}
+
+// Project the same top face used for the 3D bake onto this tile's four measured corners.
+// Keep the vertical axis upright. All card images share a 13 x 16 world-unit frame.
+function placement(t) {
+  const a = new DOMMatrix([t.u[0]*1.17, t.u[1]*1.17, t.v[0]*1.14, t.v[1]*1.14, ...t.c]);
+  return a.multiply(new DOMMatrix([9.25,1.94,-1.74,7.55,0,0]).inverse()).translate(-6.5,-9.528);
+}
+
+export function cityArt(pack, tiles) {
+  const models = manifests['../packs/'+pack.id+'/models.json'];
+  const rail=pack.id==='dangjin' && tiles.length===36;
+  if ((!preview && !rail) || !models) return null;
+  const slots = pack.tiles.map((tile,i) => {
+    if(!preview && (i<10 || i>17))return null;
+    const key = tile.kind === 'land' ? 'land' :
+      tile.kind === 'spot' && models[tile.name] ? pack.id+'/'+models[tile.name] : null;
+    if (!key) return null;
+    const m = placement(tiles[i]);
+    return {m, tile:tiles[i], path: level => assets + key + '-' + level + '.webp'};
+  });
+  function node(i, level, x, y) {
+    const {m,path} = slots[i];
+    const img = new Image();
+    img.src = path(level);
+    img.alt = '';
+    img.className = 'city-model';
+    img.style.cssText = 'position:absolute;left:0;top:0;width:364px;height:448px;transform-origin:0 0;transform:'+
+      new DOMMatrix([m.a,m.b,m.c,m.d,m.e-x,m.f-y]).scale(1/28).toString();
+    return img;
+  }
+  // A cap is either pressed or owned. Never bake it into the board.
+  const layer=document.createElement('div');
+  layer.className='city-caps';
+  const ready=Promise.all(slots.map(async(slot,i)=>{
+    if(!slot)return;
+    const cap=node(i,-1,0,0);
+    cap.dataset.cap=i;
+    slot.cap=cap;
+    layer.append(cap);
+    await cap.decode().catch(()=>{slot.missing=true});
+  }));
+  function reset(){for(const slot of slots)if(slot)slot.cap.hidden=false}
+  return {slots,ready,node,rail,layer,reset};
+}
+
+// Same cubic-bezier as the CSS camera. One timeline drives both the GPU and the text layer.
+function easing(t) {
+  const curve = (v,a,b) => 3*v*(1-v)*((1-v)*a+v*b)+v*v*v;
+  let lo=0, hi=1;
+  for(let i=0;i<14;i++){
+    const mid=(lo+hi)/2;
+    if(curve(mid,.45,.25)<t) lo=mid; else hi=mid;
+  }
+  return curve((lo+hi)/2,.05,1);
+}
+
+export function cityBoard(world, stage, art, root, boxes) {
+  const base = document.createElement('canvas');
+  base.width=base.height=2048;
+  const ctx=base.getContext('2d');
+  document.getElementById('grayl').after(art.layer);
+  // Paint only the ivory bed. Baked wooden blocks must not peek out during a lift.
+  function bed(){
+    if(art.rail)northRail(ctx);
+    for(const slot of art.slots){
+      if(!slot || slot.missing)continue;
+      const {c,u,v}=slot.tile;
+      ctx.setTransform(u[0],u[1],v[0],v[1],...c);
+      const fill=ctx.createLinearGradient(0,-.64,0,.84);
+      fill.addColorStop(0,'#efdcba');
+      fill.addColorStop(.48,'#faeacb');
+      fill.addColorStop(1,'#dfc39d');
+      ctx.fillStyle=fill;
+      ctx.beginPath();
+      ctx.roundRect(-.65,-.62,1.3,1.46,.14);
+      ctx.fill();
+    }
+    ctx.resetTransform();
+  }
+  function cached(){
+    ctx.resetTransform();
+    ctx.clearRect(0,0,2048,2048);
+    bed();
+    base.style.cssText='position:absolute;inset:0;pointer-events:none';
+    base.setAttribute('aria-hidden','true');
+    art.layer.before(base);
+    stage.dataset.renderer='cached';
+  }
+  if(params.get('render')!=='gpu'){
+    return {async init(){await art.ready;cached()}};
+  }
+  let renderer, gray, version=0, mask='', frame=0, camera, failed=false;
+  const baseImgs=[...world.querySelectorAll(':scope > .base img')];
+  const room=[...world.querySelectorAll('.room img')];
+  const shadow=document.getElementById('bshadow');
+  const readiness=Promise.all([art.ready,...baseImgs.concat(room,shadow).map(im=>im.decode()),
+    Promise.all(boxes.map(t=>load(root+'tiles/gray-'+t.k+'.webp'))).then(images=>{gray=images})]);
+  function render(){
+    if(!camera || !renderer)return;
+    renderer.draw(camera,stage.clientWidth,stage.clientHeight);
+  }
+  function compose(){
+    if(!gray || !renderer)return;
+    ctx.resetTransform();
+    ctx.clearRect(0,0,2048,2048);
+    const draw=images=>boxes.forEach((t,i)=>ctx.drawImage(images[i],t.x,t.y,t.w,t.h));
+    draw(baseImgs);
+    if(mask){
+      ctx.save();
+      ctx.clip(new Path2D(mask),'evenodd');
+      draw(gray);
+      ctx.restore();
+    }
+    bed();
+    renderer.update();
+    render();
+  }
+  function fallback(){
+    if(failed)return;
+    failed=true;
+    renderer?.canvas.remove();
+    renderer=null;
+    world.classList.remove('city-gpu');
+    cached();
+  }
+  async function init(){
+    try{
+
+      const [, gpu]=await Promise.all([readiness,import('./city-gpu.js')]);
+      renderer=await gpu.createBoard(base,room,shadow,fallback);
+      if(failed)return;
+      stage.insertBefore(renderer.canvas,world);
+      world.classList.add('city-gpu');
+      stage.dataset.renderer=renderer.type;
+      compose();
+    }catch(e){console.warn('Using DOM board',e);fallback()}
+  }
+  function move(next,ms){
+    cancelAnimationFrame(frame);
+    const start=camera,begin=performance.now();
+    world.style.transition='none';
+    function tick(now){
+      const t=start&&ms?Math.max(0,Math.min(1,(now-begin)/ms)):1;
+      const k=t<1?easing(t):1;
+      camera=t===1?next:next.map((n,i)=>start[i]+(n-start[i])*k);
+      const [x,y,s]=camera;
+      world.style.transform='matrix('+[s,0,0,s,x,y].join(',')+')';
+      render();
+      if(t<1)frame=requestAnimationFrame(tick);
+    }
+    tick(begin);
+  }
+  return {init,move,mask(path){if(path!==mask){mask=path;compose()}},
+    season(){
+      const request=++version;
+      Promise.all(baseImgs.map(im=>im.decode())).then(()=>{if(request===version)compose()}).catch(()=>{});
+    }};
+}

@@ -564,19 +564,19 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 #win .tutend{max-width:420px;margin:8px auto 12px;line-height:1.55;word-break:keep-all}
 @media (max-width:760px){#coach{position:fixed;width:calc(100vw - 24px);max-height:calc(100svh - 24px);padding:10px 12px 10px}#coach .ch b{font-size:18px}#coach .cb{font-size:14px;line-height:1.5}}
 /* ---------- 테두리 이름 칸 (단청 띠 위). 땅=색 묶음 색, 명소=남색 바탕 금빛 글씨+★, 찬스·세금=회색 ---------- */
-#nms .bp{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;line-height:1.08;
+:is(#nms,#signs) .bp{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;line-height:1.08;
   font-family:var(--serif);font-weight:800;letter-spacing:.02em;border-radius:.18em;
   color:#2a1d10;background:linear-gradient(180deg,color-mix(in srgb,var(--g,#ddd) 82%,#fff),var(--g,#ddd));
   border:.08em solid color-mix(in srgb,var(--g,#ddd) 55%,#3a2410);box-shadow:0 .08em .16em rgb(0 0 0 / .35),inset 0 .06em 0 rgb(255 255 255 / .55)}
-#nms .bp span{display:block}
-#nms .bp.spot{color:#ffe49a;background:linear-gradient(180deg,#2c3f6b,#1b2748);border-color:#d8b25a;text-shadow:0 .06em .08em #0a0f1e;box-shadow:0 .08em .16em rgb(0 0 0 / .4),inset 0 0 0 .07em rgb(216 178 90 / .45)}
-#nms .bp.spot.old{background:linear-gradient(180deg,#6b2c2a,#47191a)} /* 역사 명소: 검붉은 바탕 */
-#nms .bp .st{font-style:normal;color:#ffd35a;margin-right:.12em;font-size:.85em}
-#nms .bp.etc{color:#3b3530;background:linear-gradient(180deg,#efe9dc,#d6cfc0);border-color:#9b9182}
+:is(#nms,#signs) .bp span{display:block;flex:none;letter-spacing:-.025em}
+:is(#nms,#signs) .bp.spot{color:#ffe49a;background:linear-gradient(180deg,#2c3f6b,#1b2748);border-color:#d8b25a;text-shadow:0 .06em .08em #0a0f1e;box-shadow:0 .08em .16em rgb(0 0 0 / .4),inset 0 0 0 .07em rgb(216 178 90 / .45)}
+:is(#nms,#signs) .bp.spot.old{background:linear-gradient(180deg,#6b2c2a,#47191a)} /* 역사 명소: 검붉은 바탕 */
+:is(#nms,#signs) .bp .st{font-style:normal;color:#e5be78;margin-right:.09em;font-size:.65em;vertical-align:.11em}
+:is(#nms,#signs) .bp.etc{color:#3b3530;background:linear-gradient(180deg,#efe9dc,#d6cfc0);border-color:#9b9182}
 /* 산 칸: 판 쪽 가장자리에 주인 색 굵은 줄 (위쪽 줄 칸은 아래 가장자리) */
-#nms .bp.own{border-top:.42em solid var(--o)}
-#nms .bp.tp.own{border-top-width:.08em;border-top-color:color-mix(in srgb,var(--g,#ddd) 55%,#3a2410);border-bottom:.42em solid var(--o)}
-#nms .bp.spot.tp.own{border-top-color:#d8b25a}
+:is(#nms,#signs) .bp.own{border-top:.42em solid var(--o)}
+:is(#nms,#signs) .bp.tp.own{border-top-width:.08em;border-top-color:color-mix(in srgb,var(--g,#ddd) 55%,#3a2410);border-bottom:.42em solid var(--o)}
+:is(#nms,#signs) .bp.spot.tp.own{border-top-color:#d8b25a}
 /* ---------- 시티투어: 그림엽서 ---------- */
 #dock .pcard{display:flex;gap:12px;width:100%;padding:10px;background:#fbf6ea;color:var(--ink);border:2px solid #fff;outline:2px dashed color-mix(in srgb,var(--c) 70%,#6d604c);outline-offset:-8px;
   border-radius:4px;box-shadow:0 14px 34px rgb(0 0 0 / .55);transform:rotate(-1.2deg);animation:fxpop .3s ease-out both}
@@ -618,12 +618,12 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 #win .diary ol{margin:0;padding-left:22px;line-height:1.5;font-size:14px;word-break:keep-all}#win .diary li{margin:3px 0}#win .diary li b{color:#7a4a2a}
 
 /* ---------- 테두리 이름 칸 다듬기: 글씨를 또렷하게, 이름표 두께를 고르게 ---------- */
-#nms .bp{letter-spacing:.01em;border-width:.07em;
+:is(#nms,#signs) .bp{letter-spacing:.01em;border-width:.07em;
   text-shadow:0 .04em 0 rgb(255 255 255 / .45);
   box-shadow:0 .07em .14em rgb(0 0 0 / .38),inset 0 .05em 0 rgb(255 255 255 / .6),inset 0 -.05em 0 rgb(0 0 0 / .12)}
-#nms .bp.land{color:#231709}
-#nms .bp.spot{color:#fff0b8;text-shadow:0 .05em .06em #070b16,0 0 .18em rgb(0 0 0 / .55)}
-#nms .bp.etc{color:#2c2722;background:linear-gradient(180deg,#f4efe4,#d9d2c3)}
+:is(#nms,#signs) .bp.land{color:#231709}
+:is(#nms,#signs) .bp.spot{color:#fff0b8;text-shadow:0 .05em .06em #070b16,0 0 .18em rgb(0 0 0 / .55)}
+:is(#nms,#signs) .bp.etc{color:#2c2722;background:linear-gradient(180deg,#f4efe4,#d9d2c3)}
 /* 귀퉁이 이름: 크고 또렷한 금빛 글씨 */
 #nms .nm.cor{color:#fff1bf;font-weight:900;letter-spacing:.06em;padding:.1em .46em .12em;
   background:linear-gradient(180deg,rgb(46 31 17 / .96),rgb(20 13 7 / .97));border-width:.08em;border-color:#e0be6c;
@@ -755,3 +755,16 @@ html.lite .mglow{display:none}
 .pc .ultTag.used{text-decoration:line-through;opacity:.6}
 #cap .ultcap{display:inline-block;margin-right:8px;padding:0 8px;background:linear-gradient(180deg,#f3c65a,#b8861f);color:#2a1a05;font-family:var(--serif);letter-spacing:.12em}
 #cap .pascap{color:var(--gold-hi);margin:0 4px}
+
+/* The fixed-size GPU background is behind the original labels, actors and effects. */
+.city-view{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#world.city-gpu>:is(.room,#bshadow,.base,#grayl){display:none}
+.city-caps{position:absolute;inset:0;pointer-events:none}
+.city-caps img{filter:grayscale(.93) brightness(.94)}
+.city-caps img[hidden]{display:none}
+#world .piece.city-piece{filter:none}
+#world .piece.city-piece img.city-model{filter:none;max-width:none}
+#world .piece.city-piece.lm img.city-model{filter:drop-shadow(0 0 5px #f5c453)}
+html.lite #world .piece.city-piece.lm img.city-model{filter:none}
+.flag.north-flag{transform:scale(.68)}
+.flag.side-flag{transform:scale(.77)}

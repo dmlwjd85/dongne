@@ -6,7 +6,7 @@ import type { Action, GameState } from './types';
 
 const MAN = 10_000;
 // 당진편 칸 번호
-const T = { daehoji: 1, anguk: 2, jeongmi: 3, chance1: 4, ugang: 5, solmoe: 6, sunseong: 7, ami: 8, island: 9, janggo: 14, travel: 26, tax: 31, dj1: 30 };
+const T = { daehoji: 1, anguk: 2, jeongmi: 3, chance1: 4, ugang: 5, solmoe: 6, sunseong: 7, ami: 8, island: 9, janggo: 15, travel: 27, tax: 32, dj1: 31 };
 
 /** chars[0]이 내 캐릭터, 나머지는 상대. 첫 바퀴는 지난 상태로 시작 */
 function game(chars: string[], laps = 1): GameState {

@@ -1,3 +1,5 @@
+import {layout36} from './dangjin36.js';
+import {cityArt,cityBoard,pawnImage} from './city.js';
 /* 동네방네 당진편 · 살아 있는 판
  * 규칙은 규칙 엔진(src/engine, dn.ts가 window.DN으로 넘겨 줌)이 정하고,
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
@@ -5,7 +7,11 @@
 'use strict';
 const { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
 const PIMG = PUI.img; // 이 판의 그림 폴더 (판 바탕·칸 그림)
-const GEO = window.GEO;
+const dj36=pack.id==='dangjin' && pack.tiles.length===36;
+const fileId=i=>dj36 && +i>13 ? +i-1 : i;
+const adjusted=dj36 ? layout36(window.GEO,window.ART,window.REGIONS) : null;
+const GEO = adjusted?.geo ?? window.PACKART?.[pack.id]?.GEO ?? window.GEO;
+if(adjusted){window.ART=adjusted.art;window.REGIONS=adjusted.regions;}
 const $ = (id) => document.getElementById(id);
 const won = E.won;
 // 잠시 멈춤: 멈춰 있는 동안 기다림(sleep)이 끝나도 다음 단계로 가지 않고, 연출(Web Animations)·말 걸음·소리도 그 자리에서 선다
@@ -23,7 +29,7 @@ const TILES = GEO.tiles.map((t) => {
   const v = [(bl[0] - tl[0] + br[0] - tr[0]) / 2, (bl[1] - tl[1] + br[1] - tr[1]) / 2]; // 칸 세로(판 y축, 앞쪽 +)
   return { c: t.c, q: t.q, u, v, w: Math.hypot(u[0], u[1]), d: Math.hypot(v[0], v[1]), ang: Math.atan2(u[1], u[0]) };
 });
-const N = TILES.length; // 35
+const N = TILES.length;
 const kindAt = (k) => pack.tiles.findIndex((t) => t.kind === k);
 const I_START = 0, I_ISLAND = kindAt('island'), I_FEST = kindAt('festival'), I_TRAVEL = kindAt('travel');
 const quadPts = (i, grow = 0) => {
@@ -125,6 +131,9 @@ function layTiles() {
   world.querySelector('.room').innerHTML = tileBoxes(R).map((t) => `<img class="tl" src="img/tiles/room-${t.k}.webp" alt="" decoding="async" style="left:${(t.x / R.W * 100).toFixed(4)}%;top:${(t.y / R.H * 100).toFixed(4)}%;width:${(t.w / R.W * 100).toFixed(4)}%;height:${(t.h / R.H * 100).toFixed(4)}%">`).join('');
 }
 layTiles();
+const city = cityArt(pack,TILES);
+const board = city && cityBoard(world,stage,city,PIMG,tileBoxes(TILESETS.base));
+const boardReady = board?.init();
 // 판(마름모처럼 돌아간 네모)의 실제 꼭짓점: 위 (504,138) · 오른쪽 (1946,412) · 아래 (1690,1900) · 왼쪽 (86,1547)
 // 화면에 꽉 차게: 위·아래 꼭짓점(화면 왼쪽 위·오른쪽 아래 테두리 끝)이 살짝 잘릴 만큼 키운다
 const VB = { x: 86 + 30, y: 138 + 60, w: 1860 - 60, h: 1762 - 120 };
@@ -148,6 +157,15 @@ function camApply(ms = 0) {
   // 작은 화면(판이 작게 보일 때)에서는 깃발을 조금 더 키운다: 휴대폰에서도 누구 땅인지 보이게
   const fk = Math.min(2.2, Math.max(1, 0.4 / s)).toFixed(2);
   if (world._fk !== fk) { world.style.setProperty('--flagk', fk); world._fk = fk; }
+  if (board?.move) {
+    clearTimeout(world._wc);
+    if(ms && !lite()){
+      camHush(true);
+      world._wc=setTimeout(()=>camHush(false),ms+60);
+    }else camHush(false);
+    board.move([W/2-cx*sc,H*fy-cy*sc,sc],ms);
+    return;
+  }
   world.style.transition = ms ? `transform ${ms}ms cubic-bezier(.45,.05,.25,1)` : 'none';
   // 화려하게: 판은 늘 한 장짜리 층으로 들고 있다(camLift). 예전에는 움직일 때마다 들었다 내려놓아,
   // 그때마다 휴대폰이 판 전체를 두 번씩 새로 그리느라 확대 시작·끝에 0.2초쯤 멈췄다(2026-12-12).
@@ -172,6 +190,7 @@ function camLift() {
   world.style.willChange = 'transform';
 }
 function camRelift() {
+  if(board?.move)return;
   if (lite()) { world.style.willChange = ''; return; }
   world.style.willChange = '';
   requestAnimationFrame(() => requestAnimationFrame(() => { if (!lite() && !camZ) world.style.willChange = 'transform'; }));
@@ -236,7 +255,7 @@ function look(s, i) {
 function stageOf(i, lk) {
   const st = ART.stages && ART.stages[lk.stage];
   const box = st && st[String(i)];
-  return box ? { src: `${PIMG}t/${lk.stage}-${i}.webp`, box } : { src: `${PIMG}t/o${i}.webp`, box: null };
+  return box ? { src: `${PIMG}t/${lk.stage}-${fileId(i)}.webp`, box } : { src: `${PIMG}t/o${fileId(i)}.webp`, box: null };
 }
 const backY = (i) => Math.min(...TILES[i].q.map((p) => p[1]));
 /** 일어서는 정도 k(0 평면 ~ 1 선 모습)를 판 기울기에 맞춘 변환으로: 바닥선은 그대로 두고 세로만 접었다 편다 */
@@ -247,6 +266,7 @@ function standMatrix(a, k) {
 function pieceHtml(i, lk) {
   const a = artOf(i);
   const pips = lk.pips > 0 ? `<span class="pips" style="left:${(TILES[i].q[3][0] - a.x + 6).toFixed(1)}px;top:${(TILES[i].q[3][1] - a.y - 4).toFixed(1)}px;--c:${colorOf(lk.owner)}">${'<i></i>'.repeat(Math.min(4, lk.pips))}</span>` : '';
+  if(city?.slots[i])return pips;
   const g = stageOf(i, lk);
   const [bx, by, bw, bh] = g.box ? [g.box[0] - a.x, g.box[1] - a.y, g.box[2], g.box[3]] : [0, 0, a.w, a.h];
   return `<img class="st" src="${g.src}" alt="" width="${bw}" height="${bh}" style="left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px;transform-origin:${(a.ox - bx).toFixed(1)}px ${(a.oy - by).toFixed(1)}px">${pips}`;
@@ -257,8 +277,10 @@ const FLAG_SVG = `<svg viewBox="0 0 48 36" width="48" height="36" aria-hidden="t
 function flagHtml(i, owner) {
   const t = TILES[i], [x, y] = t.q[1];
   // 깃대 발 높이로 앞뒤를 정한다: 칸 위에 선 말(발이 더 아래)이 깃발 앞에 보인다 (예전엔 칸 맨 앞보다 위라 말을 가렸다)
-  const fy = y + 6 - POP;
-  return `<div class="flag" style="left:${(x - 10).toFixed(1)}px;top:${fy.toFixed(1)}px;--c:${colorOf(owner)};z-index:${Math.round(fy)}"><i></i><b>${FLAG_SVG}</b></div>`;
+  const north=city && i>I_ISLAND && i<I_FEST;
+  const side=city && ((i>I_START && i<I_ISLAND) || (i>I_FEST && i<I_TRAVEL));
+  const fy = y + (north ? 49 : side ? 27 : 6) - POP;
+  return `<div class="flag${north?' north-flag':side?' side-flag':''}" style="left:${(x - (north?15:10)).toFixed(1)}px;top:${fy.toFixed(1)}px;--c:${colorOf(owner)};z-index:${Math.round(fy)}"><i></i><b>${FLAG_SVG}</b></div>`;
 }
 const ents = $('ents'), nms = $('nms'), signs = $('signs');
 /** 화면의 건물을 판 상태에 맞춘다. how: 칸별 연출 이름 */
@@ -276,7 +298,12 @@ async function syncPieces(s, how = {}) {
     el.dataset.tile = String(i);
     el.style.cssText = `left:${a.x}px;top:${a.y}px;width:${a.w}px;height:${a.h}px;z-index:${Math.round(backY(i)) - 2}`; // 칸 그림은 그 칸에 선 말보다 아래
     el.innerHTML = pieceHtml(i, lk);
+    if(city?.slots[i]){
+      el.classList.add('city-piece');
+      el.append(city.node(i,lk.pips,a.x,a.y));
+    }
     const fl = document.createElement('div'); fl.innerHTML = flagHtml(i, lk.owner); const flag = fl.firstChild;
+    if(city?.slots[i])flag.hidden=true;
     ents.appendChild(el); ents.appendChild(flag);
     const kind = how[i] ?? (cur ? (lk.rank > cur.rank ? 'up' : lk.rank < cur.rank ? 'down' : 'swap') : 'rise');
     pieces.set(i, { el, flag, key: lk.key, rank: lk.rank, owner: lk.owner });
@@ -305,12 +332,39 @@ function riseFrames(a) {
 function cleanUnder(i, el) {
   const a = artOf(i);
   const c = document.createElement('img');
-  c.className = 'clean'; c.src = `${PIMG}t/c${i}.webp`; c.alt = ''; c.width = a.w; c.height = a.h;
+  c.className = 'clean'; c.src = `${PIMG}t/c${fileId(i)}.webp`; c.alt = ''; c.width = a.w; c.height = a.h;
   el.prepend(c);
   return c;
 }
+async function raiseCity(i,el,kind,old){
+  const slot=city.slots[i];
+  const img=el.querySelector('.city-model');
+  el.style.visibility='hidden';
+  await img.decode().catch(()=>{});
+  if(!el.isConnected || pieces.get(i)?.el!==el){el.remove();return}
+  if(old){old.flag.remove();old.el.remove()}
+  if(!img.naturalWidth){slot.cap.hidden=false;pieces.get(i).flag.hidden=false;return}
+  // Swap on a single paint after decoding, so there is never a second base.
+  slot.cap.hidden=true;
+  pieces.get(i).flag.hidden=false;
+  el.style.visibility='';
+  if(kind!=='rise' && kind!=='up')return;
+  if(!lite() && speed<4)dust(i,10,D(900));
+  const y=h=>'translateY('+(-POP*h)+'px)';
+  const a=artOf(i), [cx,cy]=TILES[i].c;
+  el.style.transformOrigin=(cx-a.x)+'px '+(cy-a.y+slot.tile.d*.54)+'px';
+  await el.animate([
+    {transform:y(old?1:0)+' scaleY('+(old?1:.94)+')'},
+    {transform:y(1.55),offset:.53},
+    {transform:y(.91),offset:.79},
+    {transform:y(1)}
+  ],{duration:D(kind==='rise'?560:420),easing:'ease-in-out'}).finished;
+}
 function animatePiece(i, el, kind, old, lk) {
   const a = artOf(i);
+  if(city?.slots[i]){
+    return raiseCity(i, el, kind, old);
+  }
   const img = el.querySelector('img.st');
   const fast = speed >= 4 || lite();
   const dur = D(kind === 'rise' ? 950 : 750);
@@ -347,6 +401,13 @@ function animatePiece(i, el, kind, old, lk) {
 }
 /** 땅을 잃으면 그림이 다시 칸 바닥에 눕는다 */
 function sinkPiece(i, cur) {
+  if(city?.slots[i]){
+    cur.flag.remove();
+    return cur.el.animate([{transform:'translateY(-11px)'},{transform:'translateY(0)'}],{duration:D(360)}).finished.then(()=>{
+      cur.el.remove();
+      if(!pieces.has(i))city.slots[i].cap.hidden=false;
+    });
+  }
   const a = artOf(i);
   const img = cur.el.querySelector('img.st');
   const c = cleanUnder(i, cur.el);
@@ -447,16 +508,19 @@ function landClip() {
 function drawMarks(s, pulse = null) {
   // 아직 아무도 안 산 칸은 튀어나온 모양 그대로 두고 색만 회색 톤으로 (산 칸은 원래 색)
   let g = '';
+  const mask=[];
   for (let i = 0; i < N; i += 1) {
     if (CORNER_TILES.has(i) || s.owners[i]) continue;
-    g += `<polygon points="${quadPts(i, -2)}"/>`;
+    const corners=quadPts(i,-2);
+    if(board?.mask)mask.push("M"+corners+"Z");
+    g += `<polygon points="${corners}"/>`;
   }
   // 가운데 지도: 산 땅의 구역만 컬러, 나머지(귀퉁이 칸 구역 포함)는 흑백
   const zones = mapZones(), lit = new Set();
   let zh = '';
   for (const [k, pts] of Object.entries(zones)) {
     const o = s.owners[Number(k)];
-    if (!o) { g += `<path d="${pts}" clip-rule="evenodd"/>`; continue; }
+    if (!o) { mask.push(pts); g += `<path d="${pts}" clip-rule="evenodd"/>`; continue; }
     lit.add(k);
     zh += `<path class="zone" d="${pts}" fill-rule="evenodd" stroke="${colorOf(o.owner)}"/>`;
   }
@@ -465,12 +529,13 @@ function drawMarks(s, pulse = null) {
   const fresh = [...lit].filter((k) => !zonesLit.has(k));
   if (fresh.length === 1) zoneReveal(zones[fresh[0]]);
   zonesLit = lit;
+  board?.mask?.(mask.join(' '));
   const clip = $('ungray');
   if (clip._h !== g) { clip.innerHTML = g; clip._h = g; }
   let h = zh;
   for (let i = 0; i < N; i += 1) {
     const o = s.owners[i];
-    if (!o) continue;
+    if (!o || city?.slots[i]) continue;
     const c = colorOf(o.owner);
     h += `<polygon class="ownfill" points="${quadPts(i, 8)}" fill="${c}"/><polygon class="own" points="${quadPts(i, 8)}" stroke="${c}"/>`;
   }
@@ -504,7 +569,7 @@ function splitName(t) {
 // 글자는 판 바깥에서 볼 때 바로 읽히게: 아래·왼쪽·오른쪽 줄은 글자 위쪽이 판 가운데를 향하고, 위쪽 줄은 아래에서 읽히게 바로 세운다.
 // 띠 자리(칸 바깥 변에서 떨어진 거리, 안쪽·바깥쪽)는 판 그림에서 잰 값. 바깥 변 번호: 0 위 · 1 오른쪽 · 2 아래 · 3 왼쪽
 // 왼쪽 줄은 판 가장자리가 칸에 가까워(약 80) 바깥 끝을 66으로 줄인다 (예전 82: 이름 칸이 판 밖으로 튀어나왔다)
-const BAND = { 0: [24, 62], 1: [30, 80], 2: [38, 98], 3: [22, 66] };
+const BAND = { 0: [26, 63], 1: [31, 75], 2: [35, 82], 3: [19, 60] };
 // 판 한 변에 놓인 칸은 바깥 변이 같다 (모서리 바로 옆 칸은 가장 먼 변으로 고르면 옆 변이 잡혀서 변 번호로 정한다)
 const sideOf = (i) => (i > I_START && i < I_ISLAND ? 1 : i > I_ISLAND && i < I_FEST ? 0 : i > I_FEST && i < I_TRAVEL ? 3 : 2);
 function outerEdge(i) {
@@ -517,38 +582,29 @@ function plaqueLen(i) {
   const nb = [i - 1, i + 1].filter((j) => j >= 0 && j < N && !CORNER_TILES.has(j) && sideOf(j) === k).map((j) => Math.hypot(TILES[j].c[0] - t.c[0], TILES[j].c[1] - t.c[1]));
   return (nb.length ? Math.min(...nb) : Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.3) * 0.94;
 }
-function plaqueBest(i, f) {
-  const label = pack.tiles[i].name, L = plaqueLen(i) * 0.9;
-  const one = Math.min(f, L / nameLen(label));
-  if (one >= f * 0.85) return { fs: one, lines: [label] };
-  const two = splitName(label);
-  const fs2 = Math.min(f, L / Math.max(...two.map(nameLen)));
-  return fs2 > one * 1.15 ? { fs: fs2, lines: two } : { fs: one, lines: [label] };
-}
-let plaqueF = 0;
-function plaqueFit(i, f) {
-  const b = plaqueBest(i, f);
-  return { fs: Math.min(b.fs, plaqueF || b.fs), lines: b.lines };
-}
-function plaqueHtml(i, f) {
-  const t = TILES[i], tile = pack.tiles[i];
-  const { k, a, b, m } = outerEdge(i);
-  const nx0 = m[0] - t.c[0], ny0 = m[1] - t.c[1], nl = Math.hypot(nx0, ny0) || 1, n = [nx0 / nl, ny0 / nl];
-  const [inner, outer] = BAND[k];
-  const L = plaqueLen(i); // 이웃 칸 가운데까지 거리(칸 사이 틈 포함)로 띠를 칸마다 거의 이어지게 나눈다
-  let { fs, lines } = plaqueFit(i, f);
-  // 두께: 띠 폭이 기본, 글자가 더 크면 칸 쪽(띠 안쪽 상아색 줄)으로만 넓힌다. 바깥(판 밖)으로는 넓히지 않고 그래도 모자라면 글자를 줄인다
-  const per = 1.08 * lines.length + 0.34;
-  let lo = inner, hi = outer;
-  if (fs * per > hi - lo) { lo = Math.max(k === 3 ? -8 : 6, hi - fs * per); if (fs * per > hi - lo) fs = (hi - lo) / per; } // 왼쪽 줄은 칸 테두리까지 살짝 덮어 글자 크기를 지킨다
-  const mid = (lo + hi) / 2;
-  const cx = m[0] + n[0] * mid, cy = m[1] + n[1] * mid;
-  const up = k === 0 ? n : [-n[0], -n[1]]; // 글자 위쪽 방향 (위쪽 줄만 바깥=화면 위)
-  const ang = Math.atan2(up[0], -up[1]) * 180 / Math.PI; // 글자 줄 방향 = 위쪽을 시계 방향으로 90°
+// Use the tangent of each edge, not the normal of an individual projected square.
+// Fit the complete place name, reserving room for the landmark star.
+function plaqueHtml(i,f) {
+  const tile=pack.tiles[i];
+  const {k,m}=outerEdge(i);
+  const first=[I_ISLAND+1,1,I_TRAVEL+1,I_FEST+1][k];
+  const last=[I_FEST-1,I_ISLAND-1,N-1,I_TRAVEL-1][k];
+  const A=outerEdge(first).m,B=outerEdge(last).m;
+  const dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy);
+  const ux=dx/len,uy=dy/len;
+  const d=(m[0]-A[0])*ux+(m[1]-A[1])*uy;
+  const [inner,outer]=BAND[k], mid=(inner+outer)/2;
+  const cx=A[0]+d*ux-uy*mid,cy=A[1]+d*uy+ux*mid;
+  const ang=Math.atan2(k===0?-uy:uy,k===0?-ux:ux)*180/Math.PI;
+  const L=plaqueLen(i);
+  const label=tile.name;
+  const units=nameLen(label)+(tile.kind==='spot'?.72:0);
+  const fs=Math.min(f,31,(L-8)/units*1.16);
+  const fit=Math.min(1,(L-8)/(fs*units));
   const kind = tile.kind === 'land' ? 'land' : tile.kind === 'spot' ? `spot${tile.historic ? ' old' : ''}` : 'etc';
   const g = tile.kind === 'land' ? pack.groups[tile.group]?.color : '';
   const tag = tile.kind === 'spot' ? '<i class="st" aria-hidden="true">★</i>' : '';
-  return `<div class="bp ${kind}${k === 0 ? ' tp' : ''}" data-i="${i}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:${L.toFixed(1)}px;height:${(hi - lo).toFixed(1)}px;font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${ang.toFixed(2)}deg)${g ? `;--g:${g}` : ''}"><span>${tag}${lines.map(esc).join('<br>')}</span></div>`;
+  return `<div class="bp ${kind}${k === 0 ? ' tp' : ''}" data-i="${i}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:${L.toFixed(1)}px;height:${(outer-inner).toFixed(1)}px;font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${ang.toFixed(2)}deg)${g ? `;--g:${g}` : ''}"><span style="transform:scaleX(${fit})">${tag}${esc(label)}</span></div>`;
 }
 function layoutNames() {
   const { W, s } = camFit();
@@ -607,8 +663,6 @@ function layoutNames() {
   }
   // 모서리 칸 현판: 그림이 칸을 거의 다 채워서 칸 바깥 장식 테두리 쪽으로 비킨다(글자는 줄과 나란히).
   // 무인도 칸은 위·오른쪽 바깥이 화면 밖으로 잘리고 왼쪽은 옆 칸과 겹쳐서, 칸 아래 나무 테두리(물가 쪽) 위에 둔다.
-  plaqueF = 0;
-  plaqueF = Math.min(...nameEls.filter((n) => !CORNER_TILES.has(n.i)).map((n) => plaqueBest(n.i, n.f0 * 1.12).fs));
   for (const n of nameEls) {
     const i = n.i, t = TILES[i], q = t.q;
     if (!CORNER_TILES.has(i)) { h += plaqueHtml(i, n.f0 * 1.12); continue; }
@@ -650,6 +704,8 @@ function layoutNames() {
   signs.innerHTML = '';
   nms.innerHTML = h;
   nms.querySelectorAll('.nm,.bp').forEach((el) => { nmEls[Number(el.dataset.i)] = el; });
+  // The title strip stays on the wood even when a tower is taller than the tile.
+  if(city) nms.querySelectorAll('.bp').forEach(el=>signs.append(el));
   paintNames(S);
 }
 /** 산 칸 이름표는 주인 색 테두리 */
@@ -687,7 +743,7 @@ function makePawns() {
     el.dataset.seat = String(k);
     el.style.setProperty('--c', colorOf(k));
     // 자기 색 받침과 자기 색 테두리: 비슷한 옷 색이라도 누구 말인지 바로 보이게
-    el.innerHTML = `<div class="sh"></div><div class="base"></div><img src="img/${CHARS[k]}-front.webp" alt="${NAMES[k]}">`;
+    el.innerHTML = `<div class="sh"></div><div class="base"></div><img src="${pawnImage(CHARS[k],'front')}" alt="${NAMES[k]}">`;
     ents.appendChild(el);
     pawnEls.push(el);
   }
@@ -701,7 +757,7 @@ const POSES = ['front', 'front34', 'back', 'back34', 'cheer-body', 'surprise'];
 const posePre = new Map();
 function preloadPoses() {
   for (const c of new Set(CHARS)) for (const p of POSES) {
-    const src = `img/${c}-${p}.webp`;
+    const src = pawnImage(c,p);
     if (!posePre.has(src)) { const im = new Image(); im.src = src; posePre.set(src, im); }
   }
 }
@@ -718,7 +774,7 @@ function facePawn(k, dx, dy) {
   const el = pawnEls[k];
   if (!el) return;
   if (Math.abs(dx) > 0.5) el._lr = dx < 0 ? 'L' : 'R';
-  pawnSrc(k, `img/${CHARS[k]}-${POSE[dy < -0.5 ? 'B' : 'F'][el._lr ?? 'R']}.webp`);
+  pawnSrc(k, pawnImage(CHARS[k],POSE[dy < -0.5 ? 'B' : 'F'][el._lr ?? 'R']));
 }
 /** 기쁜 자세(땅 살 때)·놀란 자세(통행료 낼 때). 끝나면 다시 앞모습 */
 function posePawn(k, pose) {
@@ -982,6 +1038,11 @@ async function tilePop(i, reduce) {
     await cur.el.animate(bounce(14), { duration: dur, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished;
     return;
   }
+  if(city?.slots[i]){
+    const cap=city.slots[i].cap;
+    await cap.animate([{translate:'0 0'},{translate:'0 -10px',offset:.45},{translate:'0 0'}],{duration:dur,easing:'ease-in-out'}).finished;
+    return;
+  }
   const xs = t.q.map((p) => p[0]), ys = t.q.map((p) => p[1]);
   const pad = 14, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad + 10;
   const poly = t.q.map(([x, y]) => { const dx = x - t.c[0], dy = y - t.c[1], l = Math.hypot(dx, dy); return `${(x + dx / l * 9 - x0).toFixed(1)}px ${(y + dy / l * 9 + 6 - y0).toFixed(1)}px`; }).join(',');
@@ -1139,7 +1200,7 @@ function makeCorners() {
     if (img) {
       // 판과 같은 구도로 그린 귀퉁이 그림을 그 자리에 그대로 얹는다 (corner-<칸>.webp, 상자 [x,y,w,h])
       const el = document.createElement('img');
-      el.className = 'corner art'; el.dataset.tile = k; el.alt = name; el.src = `${PIMG}t/corner-${k}.webp`;
+      el.className = 'corner art'; el.dataset.tile = k; el.alt = name; el.src = `${PIMG}t/corner-${fileId(k)}.webp`;
       el.style.cssText = `left:${img[0]}px;top:${img[1]}px;width:${img[2]}px;height:${img[3]}px;z-index:${Math.round(backY(i))}`;
       $('corners').appendChild(el);
       cornerEls.set(i, el);
@@ -1210,7 +1271,7 @@ function playersHtml(s) {
     const sk = SK.skillOf(p.char), ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : E.canUlt(s, k) ? ' ready' : ''}" title="${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(sk.ultText)}">필살기 ${p.ult ? '씀' : E.canUlt(s, k) ? '준비' : '대기'}</em>` : '';
     const prog = `<em class="wp${near ? ' near' : ''}" title="바로 승리까지">명소 ${w.spots}/${w.spotsNeed} · 독점 ${w.groups}/${w.groupsNeed}${w.groups >= w.groupsNeed && !w.top ? ' · 신도시 필요' : ''}${low ? ' · <span class="low">꼴찌 찬스</span>' : ''}</em>`;
     return `<div class="pc${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}">
-      <div class="ph"><img src="img/${CHARS[k]}-front.webp" alt=""></div>
+      <div class="ph"><img src="${pawnImage(CHARS[k],'front')}" alt=""></div>
       <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ` <i class="ai">AI ${esc(BOT_LEVEL_NAMES[p.botLevel ?? 2] ?? '')}</i>` : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · 땅 ${n}곳 · ${esc(st)}</small><span class="cash">${won(p.cash)}</span>${prog}${ultTag}</div></div>`;
   }).join('');
 }
@@ -1251,12 +1312,12 @@ function chipsHtml(s) {
     const lands = E.ownedBy(s, k).length;
     const mine = me >= 0 && k === me;
     return `<div class="chip ${at}${mine ? ' me' : ''}${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}">
-      ${mine ? '<em class="metag">나</em>' : ''}<span class="ph"><img src="img/${CHARS[k]}-front.webp" alt=""></span>
+      ${mine ? '<em class="metag">나</em>' : ''}<span class="ph"><img src="${pawnImage(CHARS[k],'front')}" alt=""></span>
       <span class="tx"><b>${esc(p.name)}</b><small>${p.alive ? won(p.cash) : '파산'}</small><i>땅 ${lands} · 명소 ${E.spotCount(s, k)}</i></span></div>`;
   }).join('');
 }
 
-// ---------------------------------------------------------------- 내 땅 모음 (수집 도감): 색 묶음 7쌍 + 명소 12곳. 아직 없는 칸은 그림자로
+// ---------------------------------------------------------------- 내 땅 모음 (수집 도감): 색 묶음과 명소. 아직 없는 칸은 그림자로
 let mineSeatPick = null;
 let mineByWin = false; // 기본은 '산 땅만 모아 보기', 단추를 누르면 승리 조건별로 (2026-12-11 요청)
 function mineHtml(s) {
@@ -1269,7 +1330,7 @@ function mineHtml(s) {
     const cls = mine(i) ? 'got' : o ? 'other' : 'none';
     const lv = mine(i) ? E.levelName(s, i, o.level) : o ? `${esc(s.players[o.owner].name)} 땅` : '아직 없음';
     const pips = mine(i) && o.level > 0 ? `<span class="lv">${'<i></i>'.repeat(o.level)}</span>` : '';
-    return `<div class="mc ${cls}" style="${o ? `--o:${colorOf(o.owner)}` : ''}"><span class="art"><img src="${PIMG}t/o${i}.webp" alt="" loading="lazy"></span><b>${esc(t.name)}</b><small>${lv}</small>${pips}</div>`;
+    return `<div class="mc ${cls}" style="${o ? `--o:${colorOf(o.owner)}` : ''}"><span class="art"><img src="${city?.slots[i]?.path(o?.level??-1)??PIMG+'t/o'+fileId(i)+'.webp'}" alt="" loading="lazy"></span><b>${esc(t.name)}</b><small>${lv}</small>${pips}</div>`;
   };
   const groups = pack.groups.map((g, gi) => {
     const tiles = pack.tiles.map((t, i) => (t.group === gi && t.kind === 'land' ? i : -1)).filter((i) => i >= 0);
@@ -1281,7 +1342,7 @@ function mineHtml(s) {
   const gotLand = pack.tiles.filter((t, i) => t.kind === 'land' && mine(i)).length, gotSpot = spots.filter(mine).length;
   const sets = pack.groups.filter((_, gi) => pack.tiles.every((t, i) => t.group !== gi || t.kind !== 'land' || mine(i))).length;
   const bar = (a, b) => `<span class="bar"><i style="width:${Math.round((a / b) * 100)}%"></i></span>`;
-  const pick = s.players.map((q, j) => `<button class="mp${j === k ? ' on' : ''}" data-mine="${j}" style="--c:${colorOf(j)}" title="${esc(q.name)}"><img src="img/${CHARS[j]}-front.webp" alt="${esc(q.name)}"></button>`).join('');
+  const pick = s.players.map((q, j) => `<button class="mp${j === k ? ' on' : ''}" data-mine="${j}" style="--c:${colorOf(j)}" title="${esc(q.name)}"><img src="${pawnImage(CHARS[j],'front')}" alt="${esc(q.name)}"></button>`).join('');
   const top = `<div class="mtop"><div class="mpick">${pick}</div><div class="mwho"><b>${esc(p.name)}</b>${k === me ? ' (나)' : ''}의 땅 문서함</div></div>`;
   if (!mineByWin) {
     const owned = pack.tiles.map((t, i) => ((t.kind === 'land' || t.kind === 'spot') && mine(i) ? i : -1)).filter((i) => i >= 0);
@@ -1439,7 +1500,7 @@ function voiceOfPurchase(s, plan) {
   return buyLine(s.players[plan.seat]?.char, gradeOf(plan.how, pack.tiles[plan.tile].kind, plan.level));
 }
 function talk(line) {
-  if (!line || speed >= 4) return Promise.resolve();
+  if (!line?.key || speed >= 4) return Promise.resolve();
   return audio.say(line.key);
 }
 /** 연출 시간과 음성 중 긴 쪽까지 기다린다 (1배속일 때만 음성을 끝까지 들려준다) */
@@ -1779,7 +1840,7 @@ function seasonBase() {
   const imgs = [...document.querySelectorAll('#world>.base>img')];
   const urls = imgs.map((im) => im.dataset.k).map((k) => `${PIMG}tiles/${name}-${k}.webp`);
   Promise.all(urls.map((u) => { const pre = new Image(); pre.src = u; return pre.decode().catch(() => {}); }))
-    .then(() => { if (baseWant === name) imgs.forEach((im, i) => { im.src = urls[i]; }); });
+    .then(() => { if (baseWant === name) {imgs.forEach((im, i) => { im.src = urls[i]; }); board?.season?.();} });
 }
 GFX.onGfxChange(seasonBase);
 async function showSeason(round, i) {
@@ -2015,7 +2076,7 @@ $('act').addEventListener('click', (e) => {
 
 // ---------------------------------------------------------------- 시티투어: 칸마다 이야기 · 그림엽서 · 여행 도장 수첩 · 계절 명소 · 캐릭터 한마디 · 여행 일기
 // 시티투어(AI 넷이 도는 판)에서만 켠다. 도장과 들은 이야기 차례는 이 기기에 남겨 판이 바뀌어도 이어진다.
-const TOUR_KEY = pack.id === 'dangjin' ? 'dongne-tour-v1' : `dongne-tour-v1-${pack.id}`;
+const TOUR_KEY = pack.id === 'dangjin' ? 'dongne-tour-v2-36' : `dongne-tour-v1-${pack.id}`;
 const tourOn = () => mode === 'auto' && !room;
 const TB = (() => { try { return { stamps: {}, told: {}, ...JSON.parse(localStorage.getItem(TOUR_KEY) ?? '{}') }; } catch (e) { return { stamps: {}, told: {} }; } })();
 const saveTB = () => { try { localStorage.setItem(TOUR_KEY, JSON.stringify(TB)); } catch (e) { /* 사생활 보호 모드 */ } };
@@ -2049,14 +2110,14 @@ function picStyle(tile, w = 168, h = 112) {
 function postcardHtml(s, tile, seat, v) {
   const t = pack.tiles[tile];
   const color = t.kind === 'land' ? pack.groups[t.group].color : t.kind === 'spot' ? (t.historic ? '#8a3a30' : '#2c3f6b') : '#b9ab90';
-  const bld = CORNER_TILES.has(tile) ? '' : `<img class="bld" src="${PIMG}t/c${tile}.webp" alt="" onerror="this.remove()">`;
+  const bld = CORNER_TILES.has(tile) ? '' : `<img class="bld" src="${city?.slots[tile]?.path(0)??PIMG+'t/c'+fileId(tile)+'.webp'}"  alt="" onerror="this.remove()">`;
   const kind = t.kind === 'spot' ? '명소' : t.kind === 'land' ? `땅 · ${pack.groups[t.group].name}` : '';
   const st = v.story ? `<p class="pstory"><em class="k-${v.story.k}">${TOUR.STORY_KIND_NAME[v.story.k]}</em>${esc(v.story.t)}</p>` : (t.intro ? `<p class="pstory">${esc(t.intro)}</p>` : '');
   return `<div class="pcard" style="--c:${color}" role="dialog" aria-label="${esc(t.name)} 그림엽서">
     <div class="pic" style="${picStyle(tile)}">${bld}<span class="pstamp${v.fresh ? ' new' : ''}">${v.fresh ? '도장 쾅!' : '다시 왔어요'}</span></div>
     <div class="ptx"><small class="pwho">${esc(s.players[seat].name)}님이 도착!${kind ? ` · ${esc(kind)}` : ''}</small><h4>${esc(t.name)}</h4>${st}<small class="pmeta">여행 도장 ${stampCount()}/${N}</small></div></div>`;
 }
-/** 여행 수첩: 35칸 도장 (시티투어에서 '땅문서 보기' 자리) */
+/** 여행 수첩: 칸별 도장 (시티투어에서 '땅문서 보기' 자리) */
 function passportHtml() {
   const n = stampCount(), here = new Set(trip.map((x) => x.tile));
   const cells = pack.tiles.map((t, i) => {
@@ -2067,7 +2128,7 @@ function passportHtml() {
   }).join('');
   return `<div class="pass"><div class="phead"><b>${PUI.region} 여행 수첩</b><span>도장 <em>${n}</em>/${N}</span>${n >= N ? '<strong class="dr">${PUI.region} 박사!</strong>' : ''}</div>
     <div class="pbar"><i style="width:${(n / N * 100).toFixed(1)}%"></i></div>
-    <p class="hint">시티투어에서 말이 선 칸마다 도장이 찍혀요. 35칸을 다 모으면 ${PUI.region} 박사! 이번 여행에서 들른 곳은 빛나요.</p>
+    <p class="hint">시티투어에서 말이 선 칸마다 도장이 찍혀요. ${N}칸을 다 모으면 ${PUI.region} 박사! 이번 여행에서 들른 곳은 빛나요.</p>
     <div class="pgrid">${cells}</div></div>`;
 }
 function diaryHtml() {
@@ -2342,7 +2403,7 @@ function reset(seed) {
   gen += 1; running = false;
   if (humanResolve) { humanResolve = null; }
   $('win').hidden = true;
-  ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
+  ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
   turnBannerEl?.remove(); turnBannerEl = null; bannerTurn = '';
@@ -2385,7 +2446,7 @@ function startRoom(r) {
   const my = gen;
   room = r; roomQueue = [];
   $('win').hidden = true;
-  ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); hideDock(); caption('');
+  ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
   if (coachDone) coachDone();
   const tutMode = mode === 'tutorial';
@@ -2471,10 +2532,49 @@ async function runScene(name) {
   window.__dn.rollToFn = rollTo;
   const pause = (ms) => sleep(D(ms));
   actSet('<p class="muted">장면 보기 중… (메뉴에서 새 게임을 고르면 다시 시작해요)</p>');
-  if (name === 'build') {
-    caption('<em>①</em> 주인 없는 땅은 칸 바닥에 그림이 평면으로 찍혀 있어요');
+  if (name === 'gallery' || (['steel','ami'].includes(name) && dj36)) {
+    await boardReady;
+    if(my!==gen)return;
+    // Only this review scene sets sample owners. A normal game always starts empty.
+    const lots=pack.tiles.map((t,i)=>['land','spot'].includes(t.kind)?i:null).filter(i=>i!==null);
+    const land=lots.find(i=>pack.tiles[i].kind==='land');
+    const spot=name==='steel'?13:name==='ami'?8:lots.find(i=>pack.tiles[i].kind==='spot');
+    await pause(800);
+    for(const i of (name==='gallery'?[land,spot]:[spot])){
+      if(my!==gen)return;
+      await zoomTo(i,true);
+      for(let level=0; level<=3; level++){
+        if(my!==gen)return;
+        S.owners[i]={owner:0,level};
+        caption(pack.tiles[i].name+' · '+(i===land?['땅 구매','한옥','복도식 아파트','신도시']:['명소 구매','이름난 명소','대표 명소','랜드마크'])[level]);
+        await syncPieces(S);
+        if(my!==gen)return;
+        renderSide(S);
+        await pause(920);
+      }
+      if(my!==gen)return;
+      if(name!=='gallery'){window.__dn.sceneDone=name;return}
+      await zoomOut();
+    }
+    if(my!==gen)return;
+    lots.forEach((i,n)=>{ S.owners[i]={owner:n%S.players.length,level:pack.tiles[i].kind==='spot'?3:1+n%3}; });
+    await syncPieces(S);
+    if(my!==gen)return;
+    renderSide(S);
+    caption(pack.name+' · 전체 보기',2600);
+    for(const i of lots.filter(i=>pack.tiles[i].kind==='spot')){
+      if(my!==gen)return;
+      await zoomTo(i,true);
+      if(my!==gen)return;
+      caption(pack.tiles[i].name,1800);
+      await pause(1300);
+    }
+    if(my!==gen)return;
+    await zoomOut();
+  } else if (name === 'build') {
+    caption(city?'① 구매 전에는 칸이 눌려 있어요':'① 주인 없는 땅은 칸 바닥에 그림이 평면으로 찍혀 있어요');
     await zoomTo(12); await pause(1600); await zoomOut();
-    caption('<em>②</em> 땅을 사면 그 그림이 칸 앞쪽 바닥선을 축으로 일어서요');
+    caption(city?'② 땅을 사면 칸이 올라와요':'② 땅을 사면 그 그림이 칸 앞쪽 바닥선을 축으로 일어서요');
     await rollTo(0, 9, [1, 2]); if (my !== gen) return;
     await go(0, { kind: 'buy', tile: 12 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
     const steps = ['<em>③</em> 조선시대: 한옥', '<em>④</em> 근대: 아파트', '<em>⑤</em> 현대: 신도시'];
@@ -2487,26 +2587,26 @@ async function runScene(name) {
     caption('끝! 메뉴에서 다른 장면이나 새 게임을 골라요', 4000);
   } else if (name === 'spot') {
     caption('<em>①</em> 명소 장고항을 사면 칸의 등대 그림이 일어서요');
-    await rollTo(0, 9, [2, 3]); if (my !== gen) return;
-    await go(0, { kind: 'buy', tile: 14 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
+    await rollTo(0, 9, [2, I_FEST-14]); if (my !== gen) return;
+    await go(0, { kind: 'buy', tile: I_FEST-3 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
     caption('<em>②</em> 명소를 2곳 가지면 명소 표시가 한 칸 늘어요 (통행료 = 명소 수 × 5만 원)');
     await pause(400);
-    await rollTo(0, 14, [1, 1]); if (my !== gen) return;
+    await rollTo(0, I_FEST-3, [1, 1]); if (my !== gen) return;
     S.again = false;
-    await go(0, { kind: 'buy', tile: 16 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
+    await go(0, { kind: 'buy', tile: I_FEST-1 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
     caption('<em>③</em> 3곳이면 명소 표시가 세 칸까지 차요');
     await pause(400);
     await rollTo(0, 8, [1, 2]); if (my !== gen) return;
     await go(0, { kind: 'buy', tile: 11 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
-    await zoomTo(14);
+    await zoomTo(I_FEST-3);
     caption('명소마다 그 칸에 그려져 있던 그림이 그대로 일어서요', 5000);
   } else if (name === 'corner') {
     caption(`<em>①</em> 귀퉁이 칸 축제에 도착하면 지도의 ${esc(PUI.festName)} 자리가 먼저 빛나요`);
-    await rollTo(0, 14, [1, 2]); if (my !== gen) return;
+    await rollTo(0, I_FEST-3, [1, 2]); if (my !== gen) return;
     await pause(800);
   } else if (name === 'ring9' || name === 'ring17') {
     // 검수용: 둥근 빛 하이라이트 구역(면천면 10, 합덕읍 18)에 도착
-    if (name === 'ring9') await rollTo(0, 6, [2, 2]); else await rollTo(0, 14, [2, 2]);
+    if (name === 'ring9') await rollTo(0, 6, [2, 2]); else await rollTo(0, I_FEST-3, [2, 2]);
     if (my !== gen) return;
   } else if (name === 'four') {
     // 고대면에 한옥을 미리 지어 두고 네 명이 차례로 들어온다
@@ -2589,7 +2689,7 @@ layoutNames();
 setTimeout(layoutNames, 600);
 { // 판 바탕 조각 그림이 다 받아진 뒤에 판을 보인다 (작은 조각 그림만 먼저 떠 보이지 않게)
   const ready = () => world.classList.add('ready');
-  Promise.all([...document.querySelectorAll('#world>.base>img')].map((im) => im.decode().catch(() => {}))).then(ready);
+  Promise.all([boardReady,...[...document.querySelectorAll('#world>.base>img')].map(im=>im.decode().catch(()=>{}))]).then(ready);
 }
 segOn($('modeSeg'), 'mode', mode);
 const scene = qs.get('scene');

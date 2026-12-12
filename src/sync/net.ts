@@ -14,7 +14,7 @@ export interface Net {
 
 export function wantsLocal(): boolean {
   if (typeof location === 'undefined') return false;
-  return new URLSearchParams(location.search).get('local') === '1';
+  return import.meta.env.MODE === 'tablet' || new URLSearchParams(location.search).get('local') === '1';
 }
 
 const STORE = 'dongne-localnet';

@@ -3,7 +3,7 @@ import type { RegionPack } from '../types';
 const MAN = 10_000;
 
 /**
- * 당진 지역팩. 칸 배치·땅값·색 묶음·찬스 문구는 「동네방네 기획안 (당진편)」 그대로.
+ * 당진 지역팩. 칸 배치·땅값·색 묶음·찬스 문구는 기존 기획안에 당진제철소를 더한 36칸 구성.
  * 소개글(intro)은 당진시청 누리집·당진시 문화관광·문화유산포털·디지털당진문화대전 등으로 사실을 확인했다. 칸마다 출처는 docs/소개글-출처.md 에 있다(2026-12-10 다시 확인).
  */
 export const dangjin: RegionPack = {
@@ -36,6 +36,7 @@ export const dangjin: RegionPack = {
     { kind: 'land', name: '면천면', price: 12 * MAN, group: 2, intro: '진달래꽃으로 빚는 전통술 면천두견주로 이름난 마을이에요.' },
     { kind: 'spot', name: '면천읍성', price: 20 * MAN, historic: true, intro: '1439년 세종 때 마을을 지키려고 평지에 쌓은 성이에요.' },
     { kind: 'land', name: '고대면', price: 14 * MAN, group: 2, intro: '다양한 체험과 여행, 낭만을 즐길 수 있는 마을이에요.' },
+    { kind: 'spot', name: '당진제철소', price: 20 * MAN, intro: '송산면 바닷가에 있는 제철소예요. 배로 들여온 철광석을 고로에서 녹여 쇳물을 만들어요.' },
     { kind: 'land', name: '송산면', price: 16 * MAN, group: 3, intro: '아름다운 바닷가와 철강 회사들이 모인 철강 산업 단지가 있는 마을이에요.' },
     { kind: 'spot', name: '장고항', sea: true, price: 20 * MAN, intro: '봄마다 실치 축제가 열리고, 바닷가에 촛대처럼 솟은 바위가 있어요.' },
     { kind: 'land', name: '석문면', price: 18 * MAN, group: 3, intro: '해가 뜨고 지는 모습이 아름다운 마을로, 왜목마을과 장고항이 있어요.' },
@@ -61,7 +62,7 @@ export const dangjin: RegionPack = {
     { kind: 'land', name: '당진2동', price: 60 * MAN, group: 6, intro: '채운동·대덕동·행정동 등 여섯 동네가 모인, 세 동 가운데 가장 넓은 동이에요.' },
     { kind: 'spot', name: '삼선산수목원', price: 20 * MAN, intro: '고대면에 있는 수목원으로, 귀한 식물 77종과 숲 위를 걷는 출렁다리 숲하늘길이 있어요.' },
   ],
-  chanceMoveTo: { 8: 23 },
+  chanceMoveTo: { 8: 24 },
   chance: [
     { id: 1, good: true, title: '왜목마을에서 해돋이를 봤어요!', effect: '출발칸으로 가요(월급 받기).' },
     { id: 2, good: true, title: '장고항 실치축제 대박!', effect: '은행에서 10만 원을 받아요.' },

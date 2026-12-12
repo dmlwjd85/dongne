@@ -27,6 +27,9 @@ export function gradeOf(how: string, kind: string, level: number): Grade {
 
 /** 칸 도착 안내 (안내원) */
 export function arriveLine(tile: number): { key: string; text: string } | null {
+  // The new mill has a written introduction but no recording yet.
+  if(tile===13)return {key:'',text:'당진제철소예요! 철광석을 녹여 쇳물을 만들어요.'};
+  if(tile>13)tile-=1;
   const l = GUIDE[`arrive-${tile}`];
   return l ? { key: `arrive-${tile}`, text: l.text } : null;
 }

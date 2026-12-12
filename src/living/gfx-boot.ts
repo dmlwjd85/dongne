@@ -1,8 +1,9 @@
 /* 약한 기기에서 무거운 연출을 끄는 '화면 가볍게' 모드를 화면 코드보다 먼저 켠다 (app.js는 window.GFX로 읽는다) */
-import { cycleGfx, gfxLabel, initGfx, isLite, onGfxChange } from '../gfx';
+import { setGfx, cycleGfx, gfxLabel, initGfx, isLite, onGfxChange } from '../gfx';
 
 (window as unknown as { GFX: unknown }).GFX = { isLite, cycleGfx, gfxLabel, onGfxChange };
 initGfx();
+if (new URLSearchParams(location.search).get("quality") === "full") setGfx("full");
 
 // 시험용 프레임 숫자: 주소 끝에 ?fps=1 (또는 &fps=1)을 붙이면 화면 왼쪽 아래에 1초마다 보여 준다.
 // 숫자 = 지난 1초 동안 화면이 바뀐 횟수(60이 목표), 괄호 = 그중 가장 오래 걸린 한 장(ms, 33 넘으면 눈에 띄게 끊김)

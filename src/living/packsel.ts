@@ -32,7 +32,7 @@ export const PACK_UI: Record<string, PackUi> = {
     corners: [['출발', '월급 받는 곳'], ['무인도', '난지도'], ['축제', '기지시줄다리기'], ['여행', '서해대교']],
     islandLabel: '무인도(난지도)', festName: '기지시줄다리기',
     mapNames: ['당진시청', '난지도', '기지시', null],
-    splitAt: { '대호지면': 3, '아미미술관': 2, '삼선산수목원': 3, '기지시줄다리기': 3, '무인도(난지도)': 3 },
+    splitAt: { '당진제철소': 2, '대호지면': 3, '아미미술관': 2, '삼선산수목원': 3, '기지시줄다리기': 3, '무인도(난지도)': 3 },
     voice: '',
   },
   chungnam: {
@@ -65,7 +65,9 @@ export function setPack(id: string): void {
   try { localStorage.setItem(KEY, id); } catch { /* 저장이 안 되면 주소로 넘긴다 */ }
   const u = new URL(location.href);
   const local = u.searchParams.get('local'); // 시험용 같은 브라우저 방은 그대로 둔다
+  const flags = ['render','fps','quality'].map(key => [key,u.searchParams.get(key)] as const);
   u.search = '';
+  for(const [key,value] of flags) if(value) u.searchParams.set(key,value);
   if (local) u.searchParams.set('local', local);
   let saved = false;
   try { saved = localStorage.getItem(KEY) === id; } catch { /* */ }

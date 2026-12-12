@@ -13,4 +13,4 @@ import './app.js';
 import './home';
 import { pwa } from '../pwa';
 
-pwa.start(import.meta.env.BASE_URL);
+if (import.meta.env.MODE !== 'tablet') pwa.start(import.meta.env.BASE_URL);

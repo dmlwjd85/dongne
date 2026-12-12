@@ -30,7 +30,7 @@ import {
 import { tilePct } from './board';
 
 const MAN = 10_000;
-const T = { start: 0, daehoji: 1, chance1: 4, ugang: 5, solmoe: 6, tax: 31, dj2: 33 };
+const T = { start: 0, daehoji: 1, chance1: 4, ugang: 5, solmoe: 6, tax: 32, dj2: 34 };
 
 function game(n = 2): GameState {
   const seats = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `사람${i + 1}`, bot: false }));

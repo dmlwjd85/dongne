@@ -29,19 +29,7 @@ export function seasonSpan(round: number): [number, number] {
 }
 
 // ---------------------------------------------------------------- 날씨 알갱이
-interface Bit {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  r: number;
-  a: number;
-  spin: number;
-  ph: number;
-  c: string;
-}
-
-// '화면 연출: 화려하게'에서만 보인다(가볍게에서는 캔버스를 숨김). "살짝씩 흩날리게"(2026-12-11) → 알갱이는 적게
+// '화면 연출: 화려하게'에서만 보인다. "살짝씩 흩날리게"(2026-12-11) → 알갱이는 적게
 const COUNT = { spring: 24, summer: 12, autumn: 18, winter: 46 } as const;
 const LEAF = ['#d23b1f', '#e4572e', '#c4321c', '#ef7d2d', '#e8a33a'];
 const PETAL = ['#f7c6d6', '#fbd9e4', '#f2b3c8', '#fff0f4'];
@@ -59,143 +47,136 @@ const MAPLE = (() => {
   return pts;
 })();
 
+const MAPLE_CLIP = `polygon(${MAPLE.map(([x, y]) => `${(((x + 1) / 2) * 100).toFixed(1)}% ${(((y + 1) / 2) * 100).toFixed(1)}%`).join(',')})`;
+
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+const isLite = () => document.documentElement.classList.contains('lite');
+
+/**
+ * 날씨 알갱이(꽃잎·햇살 반짝임·단풍잎·눈).
+ * 예전에는 화면 전체 캔버스를 1초에 30번 새로 그려 올렸는데, 휴대폰에서 화면 갱신 일이 3.7배로 늘었다(2026-12-12 측정).
+ * 이제 알갱이마다 작은 조각을 한 번 만들고 움직임은 브라우저 애니메이션(transform·opacity)에 맡긴다:
+ * 그리는 일은 처음 한 번뿐이고, 매 프레임 움직이는 일은 화면 합성 쪽에서 해서 판·게임 코드가 쉬는 동안에도 끊기지 않는다.
+ * 움직임(떨어지는 빠르기·좌우 흔들림·빙글 돌기·납작해졌다 넓어지기)은 예전 캔버스 값 그대로.
+ */
 export class Weather {
-  private cv: HTMLCanvasElement;
-  private g: CanvasRenderingContext2D | null;
-  private bits: Bit[] = [];
+  private box: HTMLDivElement;
   private kind: Season['key'] | null = null;
-  private raf = 0;
-  private last = 0;
   private w = 0;
   private h = 0;
   private held = false;
+  private built = '';
+  private resizeT = 0;
 
   constructor(host: HTMLElement) {
-    this.cv = document.createElement('canvas');
-    this.cv.id = 'weather';
-    this.cv.setAttribute('aria-hidden', 'true');
-    host.appendChild(this.cv);
-    this.g = this.cv.getContext('2d');
-    new ResizeObserver(() => this.size()).observe(host);
-    document.addEventListener('visibilitychange', () => (document.hidden ? this.stop() : this.go()));
-    this.size();
-  }
-
-  private size(): void {
-    const r = this.cv.parentElement!.getBoundingClientRect();
-    const dpr = Math.min(1.5, devicePixelRatio || 1);
-    this.w = r.width;
-    this.h = r.height;
-    this.cv.width = Math.max(1, Math.round(r.width * dpr));
-    this.cv.height = Math.max(1, Math.round(r.height * dpr));
-    this.g?.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  /** 잠시 멈춤 동안 날씨도 멈춘다 */
-  hold(on: boolean): void {
-    this.held = on;
-    if (on) this.stop();
-    else this.go();
+    this.box = document.createElement('div');
+    this.box.id = 'weather';
+    this.box.setAttribute('aria-hidden', 'true');
+    host.appendChild(this.box);
+    new ResizeObserver(() => {
+      clearTimeout(this.resizeT);
+      this.resizeT = window.setTimeout(() => this.build(), 250);
+    }).observe(host);
+    // 화면 연출을 바꾸면 바로 켜고 끈다
+    new MutationObserver(() => this.build()).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   set(kind: Season['key']): void {
     if (kind === this.kind) return;
     this.kind = kind;
-    const n = Math.round(COUNT[kind] * Math.min(1.3, Math.max(0.5, (this.w * this.h) / (1300 * 850))));
-    this.bits = Array.from({ length: n }, () => this.spawn(true));
-    this.go();
+    this.build(true);
   }
 
-  private spawn(anywhere: boolean): Bit {
-    const k = this.kind!;
-    const x = Math.random() * (this.w + 120) - 60;
-    const y = anywhere ? Math.random() * this.h : -20 - Math.random() * 60;
-    const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-    // 여름: 비 대신 햇살 속에 반짝이는 빛 알갱이가 천천히 떠다닌다(해는 화면 위 귀퉁이에 따로 그림)
-    if (k === 'summer') return { x, y: anywhere ? y : this.h + 20, vx: rnd(-8, 8), vy: -rnd(10, 22), r: rnd(2, 4.5), a: rnd(0.35, 0.7), spin: 0, ph: rnd(0, 6.28), c: '#fff6c8' };
-    if (k === 'winter') return { x, y, vx: rnd(-14, 14), vy: rnd(28, 70), r: rnd(1.4, 3.6), a: rnd(0.55, 0.95), spin: 0, ph: rnd(0, 6.28), c: '#ffffff' };
-    if (k === 'autumn') return { x, y, vx: rnd(-30, 10), vy: rnd(40, 80), r: rnd(9, 14), a: rnd(0.75, 0.95), spin: rnd(-2, 2), ph: rnd(0, 6.28), c: LEAF[Math.floor(Math.random() * LEAF.length)] };
-    return { x, y, vx: rnd(10, 40), vy: rnd(30, 60), r: rnd(4, 7), a: rnd(0.7, 0.95), spin: rnd(-2.5, 2.5), ph: rnd(0, 6.28), c: PETAL[Math.floor(Math.random() * PETAL.length)] };
-  }
-
-  private go(): void {
-    // 화면 가볍게: 화면 전체 캔버스를 매번 올리는 날씨는 그리지 않는다
-    if (document.documentElement.classList.contains('lite')) { this.g?.clearRect(0, 0, this.w, this.h); return; }
-    if (this.raf || this.held || !this.kind || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    this.last = performance.now();
-    const tick = (t: number) => {
-      if (document.documentElement.classList.contains('lite')) { this.stop(); this.g?.clearRect(0, 0, this.w, this.h); return; }
-      this.raf = requestAnimationFrame(tick);
-      // 날씨는 1초에 30번만 그린다: 화면 전체 캔버스를 매 프레임 올리는 값이 휴대폰에서 컸다
-      if (t - this.last < 30) return;
-      const dt = Math.min(0.05, (t - this.last) / 1000);
-      this.last = t;
-      this.step(dt, t / 1000);
-    };
-    this.raf = requestAnimationFrame(tick);
-  }
-
-  private stop(): void {
-    cancelAnimationFrame(this.raf);
-    this.raf = 0;
-  }
-
-  private step(dt: number, t: number): void {
-    const g = this.g;
-    if (!g) return;
-    g.clearRect(0, 0, this.w, this.h);
-    const k = this.kind;
-    if (k === 'summer') this.sun(g, t);
-    for (let i = 0; i < this.bits.length; i += 1) {
-      const b = this.bits[i];
-      const sway = Math.sin(t * 1.3 + b.ph) * (k === 'winter' ? 12 : k === 'summer' ? 6 : 26);
-      b.x += (b.vx + sway) * dt;
-      b.y += b.vy * dt;
-      b.ph += b.spin * dt;
-      if (b.y > this.h + 24 || b.y < -40 || b.x < -80 || b.x > this.w + 80) {
-        this.bits[i] = this.spawn(false);
-        continue;
-      }
-      g.globalAlpha = b.a;
-      if (k === 'summer') {
-        // 반짝임: 밝기가 천천히 오르내리는 작은 십자 빛
-        g.globalAlpha = b.a * (0.45 + 0.55 * Math.abs(Math.sin(t * 1.6 + b.ph)));
-        g.fillStyle = b.c;
-        g.beginPath();
-        g.arc(b.x, b.y, b.r * 0.55, 0, Math.PI * 2);
-        g.fill();
-        g.fillRect(b.x - b.r * 1.6, b.y - 0.6, b.r * 3.2, 1.2);
-        g.fillRect(b.x - 0.6, b.y - b.r * 1.6, 1.2, b.r * 3.2);
-      } else if (k === 'winter') {
-        g.fillStyle = b.c;
-        g.beginPath();
-        g.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-        g.fill();
-      } else {
-        // 꽃잎·잎사귀: 빙글 도는 타원 (돌면서 얇아졌다 넓어졌다)
-        g.save();
-        g.translate(b.x, b.y);
-        g.rotate(b.ph);
-        g.scale(1, 0.45 + 0.4 * Math.abs(Math.sin(b.ph * 1.7)));
-        g.fillStyle = b.c;
-        g.beginPath();
-        if (k === 'autumn') MAPLE.forEach(([px, py], j) => (j ? g.lineTo(px * b.r, py * b.r) : g.moveTo(px * b.r, py * b.r)));
-        else g.ellipse(0, 0, b.r, b.r * 0.62, 0, 0, Math.PI * 2);
-        g.fill();
-        g.restore();
-      }
+  /** 잠시 멈춤 동안 날씨도 멈춘다 */
+  hold(on: boolean): void {
+    this.held = on;
+    for (const a of this.box.getAnimations({ subtree: true })) {
+      if (on) a.pause();
+      else a.play();
     }
-    g.globalAlpha = 1;
   }
 
-  /** 여름 해: 화면 오른쪽 위 귀퉁이에 쨍쨍한 해와 천천히 도는 햇살 (미리 그려 둔 그림을 돌려서 얹기만 한다) */
-  private sunImg: HTMLCanvasElement | null = null;
-  private sun(g: CanvasRenderingContext2D, t: number): void {
+  private clear(): void {
+    this.box.replaceChildren();
+    this.built = '';
+  }
+
+  private build(force = false): void {
+    const off = !this.kind || isLite() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (off) {
+      if (this.built) this.clear();
+      return;
+    }
+    const r = this.box.parentElement!.getBoundingClientRect();
+    const key = `${this.kind}`;
+    // 크기가 조금 바뀐 것(주소창 접힘 등)으로는 다시 만들지 않는다
+    if (!force && this.built === key && Math.abs(r.width - this.w) < 60 && Math.abs(r.height - this.h) < 60) return;
+    this.w = r.width;
+    this.h = r.height;
+    this.clear();
+    this.built = key;
+    const k = this.kind!;
+    const n = Math.round(COUNT[k] * Math.min(1.3, Math.max(0.5, (this.w * this.h) / (1300 * 850))));
+    const frag = document.createDocumentFragment();
+    if (k === 'summer') frag.appendChild(this.sun());
+    for (let i = 0; i < n; i += 1) frag.appendChild(this.bit(k));
+    this.box.appendChild(frag);
+    if (this.held) this.hold(true);
+  }
+
+  /** 알갱이 하나: 바깥(떨어지기/떠오르기) > 흔들림 > 돌기 > 모양(납작해졌다 넓어지기·반짝임) */
+  private bit(k: Season['key']): HTMLElement {
+    const W = this.w, H = this.h;
+    const fall = document.createElement('i');
+    const sway = document.createElement('b');
+    const spin = document.createElement('s');
+    const shape = document.createElement('u');
+    fall.className = `wb ${k}`;
+    fall.append(sway);
+    sway.append(spin);
+    spin.append(shape);
+    let vx: number, vy: number, r: number, a: number, sp: number, amp: number;
+    if (k === 'summer') [vx, vy, r, a, sp, amp] = [rnd(-8, 8), -rnd(10, 22), rnd(2, 4.5), rnd(0.35, 0.7), 0, 6];
+    else if (k === 'winter') [vx, vy, r, a, sp, amp] = [rnd(-14, 14), rnd(28, 70), rnd(1.4, 3.6), rnd(0.55, 0.95), 0, 12];
+    else if (k === 'autumn') [vx, vy, r, a, sp, amp] = [rnd(-30, 10), rnd(40, 80), rnd(9, 14), rnd(0.75, 0.95), rnd(-2, 2), 26];
+    else [vx, vy, r, a, sp, amp] = [rnd(10, 40), rnd(30, 60), rnd(4, 7), rnd(0.7, 0.95), rnd(-2.5, 2.5), 26];
+    const x0 = rnd(-60, W + 60);
+    const [y0, y1] = vy > 0 ? [-30, H + 30] : [H + 20, -30];
+    const T = Math.abs(y1 - y0) / Math.abs(vy); // 초
+    const x1 = x0 + vx * T;
+    fall.style.opacity = String(a);
+    const sz = k === 'summer' ? r * 3.2 : r * 2;
+    shape.style.cssText = `width:${sz.toFixed(1)}px;height:${(k === 'spring' ? sz * 0.62 : sz).toFixed(1)}px;margin:${(-sz / 2).toFixed(1)}px 0 0 ${(-sz / 2).toFixed(1)}px`;
+    if (k === 'spring' || k === 'autumn') shape.style.background = pick(k === 'spring' ? PETAL : LEAF);
+    if (k === 'autumn') shape.style.clipPath = MAPLE_CLIP;
+    const inf = { iterations: Infinity };
+    fall.animate([{ transform: `translate(${x0.toFixed(0)}px,${y0}px)` }, { transform: `translate(${x1.toFixed(0)}px,${y1}px)` }], { ...inf, duration: T * 1000, delay: -Math.random() * T * 1000, easing: 'linear' });
+    // 좌우 흔들림: sin(1.3t) → 한 번 왕복 2π/1.3 ≈ 4.8초
+    const half = (Math.PI / 1.3) * 1000;
+    sway.animate([{ transform: `translateX(${-amp}px)` }, { transform: `translateX(${amp}px)` }], { ...inf, duration: half, direction: 'alternate', easing: 'ease-in-out', delay: -Math.random() * half * 2 });
+    if (sp) {
+      const turn = ((Math.PI * 2) / Math.abs(sp)) * 1000;
+      const d0 = Math.random() * 360, d1 = d0 + (sp > 0 ? 360 : -360);
+      spin.animate([{ transform: `rotate(${d0.toFixed(0)}deg)` }, { transform: `rotate(${d1.toFixed(0)}deg)` }], { ...inf, duration: turn, easing: 'linear' });
+      // 돌면서 얇아졌다 넓어졌다 (0.45 ~ 0.85)
+      const fl = turn / 3.4;
+      shape.animate([{ transform: 'scaleY(.85)' }, { transform: 'scaleY(.45)' }], { ...inf, duration: fl, direction: 'alternate', easing: 'ease-in-out', delay: -Math.random() * fl * 2 });
+    }
+    if (k === 'summer') {
+      const tw = (Math.PI / 1.6) * 1000;
+      shape.animate([{ opacity: 0.45 }, { opacity: 1 }], { ...inf, duration: tw, direction: 'alternate', easing: 'ease-in-out', delay: -Math.random() * tw * 2 });
+    }
+    return fall;
+  }
+
+  /** 여름 해: 화면 오른쪽 위 귀퉁이에 쨍쨍한 해와 천천히 도는 햇살 (한 번 그린 그림을 돌리기만 한다) */
+  private sun(): HTMLElement {
     const R = Math.round(Math.min(260, Math.max(150, Math.min(this.w, this.h) * 0.32)));
-    if (!this.sunImg || this.sunImg.width !== R * 2) {
-      const c = document.createElement('canvas');
-      c.width = c.height = R * 2;
-      const s = c.getContext('2d')!;
+    const c = document.createElement('canvas');
+    c.width = c.height = R * 2;
+    const s = c.getContext('2d');
+    if (s) {
       s.translate(R, R);
       for (let i = 0; i < 12; i += 1) {
         s.rotate(Math.PI / 6);
@@ -218,15 +199,16 @@ export class Weather {
       s.beginPath();
       s.arc(0, 0, R, 0, Math.PI * 2);
       s.fill();
-      this.sunImg = c;
     }
     // 오른쪽 위 귀퉁이의 상대 정보 칸을 가리지 않게 그 왼쪽, 화면 위 끝에 걸친다
     const cx = this.w - Math.min(270, this.w * 0.3), cy = R * 0.1;
-    g.save();
-    g.translate(cx, cy);
-    g.rotate(t * 0.05);
-    g.globalAlpha = 0.78 + 0.12 * Math.sin(t * 0.9);
-    g.drawImage(this.sunImg, -R, -R);
-    g.restore();
+    const el = document.createElement('i');
+    el.className = 'wsun';
+    el.style.cssText = `left:${(cx - R).toFixed(0)}px;top:${(cy - R).toFixed(0)}px;width:${R * 2}px;height:${R * 2}px`;
+    el.append(c);
+    // 0.05 라디안/초 → 한 바퀴 약 126초, 밝기 0.66~0.90 (약 7초 주기)
+    el.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 125664, iterations: Infinity, easing: 'linear' });
+    c.animate([{ opacity: 0.66 }, { opacity: 0.9 }], { duration: 3491, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+    return el;
   }
 }

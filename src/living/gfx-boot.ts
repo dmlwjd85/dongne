@@ -3,3 +3,25 @@ import { cycleGfx, gfxLabel, initGfx, isLite, onGfxChange } from '../gfx';
 
 (window as unknown as { GFX: unknown }).GFX = { isLite, cycleGfx, gfxLabel, onGfxChange };
 initGfx();
+
+// 시험용 프레임 숫자: 주소 끝에 ?fps=1 (또는 &fps=1)을 붙이면 화면 왼쪽 아래에 1초마다 보여 준다.
+// 숫자 = 지난 1초 동안 화면이 바뀐 횟수(60이 목표), 괄호 = 그중 가장 오래 걸린 한 장(ms, 33 넘으면 눈에 띄게 끊김)
+if (new URLSearchParams(location.search).has('fps')) {
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:9999;padding:2px 7px;border-radius:4px;font:700 13px/1.4 ui-monospace,monospace;color:#fff;background:rgb(0 0 0 / .7);pointer-events:none';
+  document.body.appendChild(el);
+  let n = 0, worst = 0, last = performance.now(), t0 = last;
+  const tick = (t: number) => {
+    n += 1;
+    worst = Math.max(worst, t - last);
+    last = t;
+    if (t - t0 >= 1000) {
+      const fps = Math.round((n * 1000) / (t - t0));
+      el.textContent = `${fps} fps (${Math.round(worst)}ms)`;
+      el.style.background = fps >= 55 ? 'rgb(20 110 40 / .8)' : fps >= 40 ? 'rgb(150 110 0 / .85)' : 'rgb(160 30 20 / .85)';
+      n = 0; worst = 0; t0 = t;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}

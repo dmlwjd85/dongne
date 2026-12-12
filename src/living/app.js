@@ -127,6 +127,13 @@ function camApply(ms = 0) {
   const fk = Math.min(2.2, Math.max(1, 0.4 / s)).toFixed(2);
   if (world._fk !== fk) { world.style.setProperty('--flagk', fk); world._fk = fk; }
   world.style.transition = ms ? `transform ${ms}ms cubic-bezier(.45,.05,.25,1)` : 'none';
+  // 화려하게: 다가가고 물러나는 동안만 판을 한 장짜리 층으로 들어 옮긴다(매 순간 판 전체를 다시 그리지 않게).
+  // 멈추면 층을 내려 놓아 새 크기로 선명하게 다시 그린다. 늘 켜 두면 원래 크기로 그려 두려다 메모리가 바닥난다(위 #world 주석).
+  clearTimeout(world._wc);
+  if (ms && !lite()) {
+    world.style.willChange = 'transform';
+    world._wc = setTimeout(() => { world.style.willChange = ''; }, ms + 60);
+  } else world.style.willChange = '';
   world.style.transform = `translate(${(W / 2 - cx * sc).toFixed(1)}px,${(H * fy - cy * sc).toFixed(1)}px) scale(${sc.toFixed(4)})`;
 }
 /**
@@ -1652,7 +1659,23 @@ function applySeason(i) {
   seasonNow = i;
   document.body.dataset.season = SEASONS[i].key;
   weather.set(SEASONS[i].key);
+  seasonBase();
 }
+/** 판 바탕 그림: 화려하게면 계절 색감을 미리 입힌 그림(base-봄여름가을겨울.webp), 가볍게면 원래 그림.
+ *  예전에는 2048 판 그림에 CSS 필터를 걸었는데, 칸으로 다가갈 때마다 판 전체를 다시 계산해 휴대폰에서 버벅였다.
+ *  새 그림을 다 받아 풀어 둔 뒤에 바꿔 끼워서 판이 비어 보이지 않게 한다. */
+let baseWant = '';
+function seasonBase() {
+  const img = document.querySelector('#world>img.base');
+  if (!img) return;
+  const url = !lite() && seasonNow >= 0 ? `${PIMG}base-${SEASONS[seasonNow].key}.webp` : `${PIMG}base.webp`;
+  if (url === baseWant) return;
+  baseWant = url;
+  const pre = new Image();
+  pre.src = url;
+  pre.decode().then(() => { if (baseWant === url) img.src = url; }, () => {});
+}
+GFX.onGfxChange(seasonBase);
 async function showSeason(round, i) {
   const se = SEASONS[i], [a, b] = seasonSpan(round), el = $('seasonCard');
   el.dataset.k = se.key;

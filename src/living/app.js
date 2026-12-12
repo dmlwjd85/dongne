@@ -787,6 +787,17 @@ function mapHighlight(reg) {
   fxl.appendChild(g);
   return { g, cut, shadow, lab, R: Math.max(bw, bh) / 2, glow: true };
 }
+/** 솟는 조각을 같은 자리·같은 크기의 바깥 상자에 넣는다 (움직임은 상자, 필터는 안쪽 그림) */
+function popWrap(cut) {
+  const w = document.createElement('div');
+  w.className = 'mpopw';
+  const st = cut.style;
+  w.style.cssText = `left:${st.left};top:${st.top};width:${st.width};height:${st.height};transform-origin:${st.transformOrigin || '50% 50%'}`;
+  st.left = '0px'; st.top = '0px';
+  cut.replaceWith(w);
+  w.append(cut);
+  return w;
+}
 // 오린 그림의 외곽선을 따라 번지는 금빛 (그림 알파 모양 그대로)
 const GLOW = 'drop-shadow(0 0 1.2px #fff3c4) drop-shadow(0 0 4px rgba(236,211,152,.95)) drop-shadow(0 0 11px rgba(201,165,92,.85))';
 /** 오린 그림이 없는 구역(넓은 들판 등): 둥근 빛 */
@@ -833,12 +844,15 @@ async function arriveFx(s, tile) {
       const up = -Math.min(hl.R * 0.22, 16);
       const G = hl.glow ? GLOW + ' ' : '';
       // 가벼운 화면: 번지는 빛(필터) 없이 그림만 솟고, 대신 금빛 도장이 '팡' 찍힌다
-      const F = (v) => (lite() ? {} : { filter: G + v });
-      hl.cut.animate([
-        { transform: 'translateY(0) scale(1)', ...F('drop-shadow(0 0 0 rgba(0,0,0,0))') },
-        { transform: `translateY(${(up * 1.5).toFixed(1)}px) scale(${hl.glow ? 1.1 : 1.2})`, ...F('drop-shadow(0 22px 14px rgba(0,0,0,.55))'), offset: 0.5 },
+      // 솟는 움직임은 바깥 상자(pop)에, 빛·그림자 필터는 안쪽 그림에 가만히 둔다.
+      // 예전에는 필터까지 움직여서 솟는 동안 매 순간 확대된 큰 그림의 빛 번짐을 다시 계산했다(휴대폰에서 도착할 때마다 끊김)
+      if (!lite()) hl.cut.style.filter = G + 'drop-shadow(0 16px 10px rgba(0,0,0,.5))';
+      hl.pop = popWrap(hl.cut);
+      hl.pop.animate([
+        { transform: 'translateY(0) scale(1)' },
+        { transform: `translateY(${(up * 1.5).toFixed(1)}px) scale(${hl.glow ? 1.1 : 1.2})`, offset: 0.5 },
         { transform: `translateY(${(up * 0.8).toFixed(1)}px) scale(${hl.glow ? 1.04 : 1.1})`, offset: 0.75 },
-        { transform: `translateY(${up.toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})`, ...F('drop-shadow(0 16px 10px rgba(0,0,0,.5))') },
+        { transform: `translateY(${up.toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})` },
       ], { duration: D(560), easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
       if (lite()) {
         const [sx, sy] = reg.c ?? [reg.box[0] + reg.box[2] / 2, reg.box[1] + reg.box[3] / 2];
@@ -873,7 +887,7 @@ async function arriveFx(s, tile) {
     }
     await sleep(D(reduce ? 260 : 640));
     if (!reduce && speed < 4) {
-      hl.cut.animate([{ transform: `translateY(${(-Math.min(hl.R * 0.22, 16)).toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})` }, { transform: 'none' }], { duration: D(260), fill: 'forwards', easing: 'ease-in' });
+      (hl.pop ?? hl.cut).animate([{ transform: `translateY(${(-Math.min(hl.R * 0.22, 16)).toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})` }, { transform: 'none' }], { duration: D(260), fill: 'forwards', easing: 'ease-in' });
     }
   }
   if (!reduce) await zoomTo(tile);
@@ -932,7 +946,7 @@ const BOAT_BOW = 34;
 function ambBoat(el, a) {
   const img = document.createElement('img');
   img.className = 'boat'; img.src = 'img/s/boat.webp'; img.alt = '';
-  el.appendChild(img);
+  const mv = moverOf(el, img);
   const [ax, ay] = a.a, [bx, by] = a.b, L = Math.hypot(bx - ax, by - ay);
   // 뱃머리가 가는 쪽을 보게: 그림의 배는 오른쪽 아래(약 34°)로 뱃머리를 둔다. 왼쪽으로 가면 반전하고, 남는 각도만큼 돌린다
   const ang = Math.atan2(by - ay, bx - ax) * 180 / Math.PI;
@@ -940,13 +954,27 @@ function ambBoat(el, a) {
   const run = Math.max(14000, L * 140); // 아주 천천히 (초당 7px 정도)
   const dur = run + rnd(2500, 5000), e = run / dur;
   const at = (u) => `translate(${(ax + (bx - ax) * u).toFixed(1)}px,${(ay + (by - ay) * u).toFixed(1)}px) rotate(${rot}deg) scaleX(${f})`;
-  img.animate([
+  whenDrawn([img], () => mv.animate([
     { opacity: 0, transform: at(0) },
     { opacity: 1, transform: at(0.1), offset: e * 0.1 },
     { opacity: 1, transform: at(0.9), offset: e * 0.9 },
     { opacity: 0, transform: at(1), offset: e },
     { opacity: 0, transform: at(1) },
-  ], { duration: dur, iterations: Infinity, easing: 'linear', delay: -Math.random() * dur });
+  ], { duration: dur, iterations: Infinity, easing: 'linear', delay: -Math.random() * dur }));
+}
+/** 움직일 그림을 바깥 상자(.mv)에 넣는다: 그림자 필터는 그림에, 움직임은 상자에 (화면 합성 쪽에서 돌게) */
+function moverOf(el, img) {
+  const mv = document.createElement('span');
+  mv.className = 'mv';
+  mv.style.opacity = '0'; // 움직임이 걸리기 전(그림 받는 중)에는 숨김
+  mv.append(img);
+  el.appendChild(mv);
+  return mv;
+}
+/** 그림이 다 받아져 그려질 수 있을 때 움직임을 건다.
+ *  그림이 아직 없을 때 건 움직임은 브라우저가 '보이는 변화 없음'으로 보고 끝까지 매 순간 다시 계산해서 휴대폰에서 무거웠다 */
+function whenDrawn(imgs, go) {
+  Promise.all(imgs.map((im) => im.decode().catch(() => {}))).then(() => { if (imgs[0].isConnected) go(); });
 }
 /** 바닷가: 물고기가 가끔(10~14초에 한 번) 톡 튀어 올랐다가 물보라와 함께 들어간다 */
 function ambFish(el, [x, y]) {
@@ -956,6 +984,9 @@ function ambFish(el, [x, y]) {
   el.appendChild(w);
   const dur = rnd(10000, 14000), delay = -rnd(0, dur), dir = Math.random() < 0.5 ? 1 : -1;
   const [sp, fi] = w.children;
+  whenDrawn([fi, sp], () => fishGo(fi, sp, dur, delay, dir));
+}
+function fishGo(fi, sp, dur, delay, dir) {
   fi.animate([
     { opacity: 0, transform: `translate(${-7 * dir}px,2px) scaleX(${dir}) rotate(-35deg)` },
     { opacity: 0, transform: `translate(${-7 * dir}px,2px) scaleX(${dir}) rotate(-35deg)`, offset: 0.80 },
@@ -975,16 +1006,16 @@ function ambFish(el, [x, y]) {
 function ambCar(el, a) {
   const img = document.createElement('img');
   img.className = 'car'; img.src = `img/s/${a.car}.webp`; img.alt = '';
-  el.appendChild(img);
+  const mv = moverOf(el, img);
   const [ax, ay] = a.a, [bx, by] = a.b, L = Math.hypot(bx - ax, by - ay), f = a.flip ? -1 : 1;
   const run = Math.max(7000, L * 110), dur = run + rnd(3000, 7000), e = run / dur;
-  img.animate([
+  whenDrawn([img], () => mv.animate([
     { opacity: 0, transform: `translate(${ax}px,${ay}px) scaleX(${f})` },
     { opacity: 1, transform: `translate(${ax + (bx - ax) * 0.08}px,${ay + (by - ay) * 0.08}px) scaleX(${f})`, offset: e * 0.08 },
     { opacity: 1, transform: `translate(${ax + (bx - ax) * 0.92}px,${ay + (by - ay) * 0.92}px) scaleX(${f})`, offset: e * 0.92 },
     { opacity: 0, transform: `translate(${bx}px,${by}px) scaleX(${f})`, offset: e },
     { opacity: 0, transform: `translate(${bx}px,${by}px) scaleX(${f})` },
-  ], { duration: dur, iterations: Infinity, easing: 'linear', delay: -Math.random() * dur });
+  ], { duration: dur, iterations: Infinity, easing: 'linear', delay: -Math.random() * dur }));
 }
 function ambSmoke(el, a) {
   a.pts.forEach(([x, y], n) => {

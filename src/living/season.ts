@@ -58,7 +58,7 @@ const isLite = () => document.documentElement.classList.contains('lite');
  * 예전에는 화면 전체 캔버스를 1초에 30번 새로 그려 올렸는데, 휴대폰에서 화면 갱신 일이 3.7배로 늘었다(2026-12-12 측정).
  * 이제 알갱이마다 작은 조각을 한 번 만들고 움직임은 브라우저 애니메이션(transform·opacity)에 맡긴다:
  * 그리는 일은 처음 한 번뿐이고, 매 프레임 움직이는 일은 화면 합성 쪽에서 해서 판·게임 코드가 쉬는 동안에도 끊기지 않는다.
- * 움직임(떨어지는 빠르기·좌우 흔들림·빙글 돌기·납작해졌다 넓어지기)은 예전 캔버스 값 그대로.
+ * 움직임(떨어지는 빠르기·좌우 흔들림·빙글 돌기·납작해졌다 넓어지기)은 예전 캔버스 값 그대로. 조각은 알갱이마다 1~2개.
  */
 export class Weather {
   private box: HTMLDivElement;
@@ -125,17 +125,14 @@ export class Weather {
     if (this.held) this.hold(true);
   }
 
-  /** 알갱이 하나: 바깥(떨어지기/떠오르기) > 흔들림 > 돌기 > 모양(납작해졌다 넓어지기·반짝임) */
+  /** 알갱이 하나: 바깥 조각 하나가 떨어지기·좌우 흔들림·빙글 돌기를 한 움직임으로 하고, 안쪽 모양은 납작해졌다 넓어지기(또는 반짝임)만.
+   *  흔들림은 0.4초마다 찍은 점을 이어 만든다. 움직이는 조각 수가 적을수록 휴대폰이 매 순간 챙길 일이 줄어든다 */
   private bit(k: Season['key']): HTMLElement {
     const W = this.w, H = this.h;
     const fall = document.createElement('i');
-    const sway = document.createElement('b');
-    const spin = document.createElement('s');
     const shape = document.createElement('u');
     fall.className = `wb ${k}`;
-    fall.append(sway);
-    sway.append(spin);
-    spin.append(shape);
+    fall.append(shape);
     let vx: number, vy: number, r: number, a: number, sp: number, amp: number;
     if (k === 'summer') [vx, vy, r, a, sp, amp] = [rnd(-8, 8), -rnd(10, 22), rnd(2, 4.5), rnd(0.35, 0.7), 0, 6];
     else if (k === 'winter') [vx, vy, r, a, sp, amp] = [rnd(-14, 14), rnd(28, 70), rnd(1.4, 3.6), rnd(0.55, 0.95), 0, 12];
@@ -144,23 +141,24 @@ export class Weather {
     const x0 = rnd(-60, W + 60);
     const [y0, y1] = vy > 0 ? [-30, H + 30] : [H + 20, -30];
     const T = Math.abs(y1 - y0) / Math.abs(vy); // 초
-    const x1 = x0 + vx * T;
+    const ph = rnd(0, 6.28), d0 = rnd(0, 360);
     fall.style.opacity = String(a);
     const sz = k === 'summer' ? r * 3.2 : r * 2;
     shape.style.cssText = `width:${sz.toFixed(1)}px;height:${(k === 'spring' ? sz * 0.62 : sz).toFixed(1)}px;margin:${(-sz / 2).toFixed(1)}px 0 0 ${(-sz / 2).toFixed(1)}px`;
     if (k === 'spring' || k === 'autumn') shape.style.background = pick(k === 'spring' ? PETAL : LEAF);
     if (k === 'autumn') shape.style.clipPath = MAPLE_CLIP;
+    const n = Math.max(4, Math.ceil(T / 0.4));
+    const kf: Keyframe[] = [];
+    for (let j = 0; j <= n; j += 1) {
+      const t = (j / n) * T;
+      const x = x0 + vx * t + amp * Math.sin(1.3 * t + ph), y = y0 + (y1 - y0) * (j / n);
+      kf.push({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${sp ? ` rotate(${(d0 + (sp * t * 180) / Math.PI).toFixed(1)}deg)` : ''}` });
+    }
     const inf = { iterations: Infinity };
-    fall.animate([{ transform: `translate(${x0.toFixed(0)}px,${y0}px)` }, { transform: `translate(${x1.toFixed(0)}px,${y1}px)` }], { ...inf, duration: T * 1000, delay: -Math.random() * T * 1000, easing: 'linear' });
-    // 좌우 흔들림: sin(1.3t) → 한 번 왕복 2π/1.3 ≈ 4.8초
-    const half = (Math.PI / 1.3) * 1000;
-    sway.animate([{ transform: `translateX(${-amp}px)` }, { transform: `translateX(${amp}px)` }], { ...inf, duration: half, direction: 'alternate', easing: 'ease-in-out', delay: -Math.random() * half * 2 });
+    fall.animate(kf, { ...inf, duration: T * 1000, delay: -Math.random() * T * 1000, easing: 'linear' });
     if (sp) {
-      const turn = ((Math.PI * 2) / Math.abs(sp)) * 1000;
-      const d0 = Math.random() * 360, d1 = d0 + (sp > 0 ? 360 : -360);
-      spin.animate([{ transform: `rotate(${d0.toFixed(0)}deg)` }, { transform: `rotate(${d1.toFixed(0)}deg)` }], { ...inf, duration: turn, easing: 'linear' });
       // 돌면서 얇아졌다 넓어졌다 (0.45 ~ 0.85)
-      const fl = turn / 3.4;
+      const fl = ((Math.PI * 2) / Math.abs(sp) / 3.4) * 1000;
       shape.animate([{ transform: 'scaleY(.85)' }, { transform: 'scaleY(.45)' }], { ...inf, duration: fl, direction: 'alternate', easing: 'ease-in-out', delay: -Math.random() * fl * 2 });
     }
     if (k === 'summer') {

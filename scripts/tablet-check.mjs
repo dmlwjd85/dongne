@@ -86,11 +86,14 @@ try {
   await page.evaluate(async () => {
     const dn=window.__dn;
     const flat=document.querySelector('.zoom-board');
+    const plaques=[...document.querySelectorAll('#signs .bp')];
+    if(plaques.length!==32)throw Error('테두리 지명 누락');
     function verify(moving) {
       const visible=el=>getComputedStyle(el).visibility==='visible';
       const live=document.querySelectorAll('.live-board,.raised-row');
       if (!flat || visible(flat)!==moving || [...live].some(el=>visible(el)===moving))
         throw Error('카메라와 건물 표시 전환 실패');
+      if(plaques.some(el=>visible(el)===moving))throw Error('지명판 전환 실패');
       if (moving && getComputedStyle(document.querySelector('#signs')).clipPath==='none')
         throw Error('확대 중 지붕이 지명에 가려짐');
     }
@@ -99,6 +102,10 @@ try {
       canvas.width=canvas.height=2048;
       const pen=canvas.getContext('2d',{willReadFrequently:true});
       pen.drawImage(document.querySelector('.live-board'),0,0);
+      for(const el of plaques){
+        const {canvas,l,t}=el._plaque;
+        pen.drawImage(canvas,l,t);
+      }
       for(const row of document.querySelectorAll('.raised-row'))
         pen.drawImage(row,parseInt(row.style.left),parseInt(row.style.top));
       pen.globalCompositeOperation='difference';
@@ -118,6 +125,11 @@ try {
     }
     dn.setSpeed(4);
     await dn.ownAll(1,2);
+    await new Promise(requestAnimationFrame);
+    samePixels();
+    // A small edit must also erase the previous plaque position.
+    await dn.ownAll(2,12);
+    await new Promise(requestAnimationFrame);
     samePixels();
     dn.setSpeed(1);
   });
@@ -125,7 +137,9 @@ try {
   assert.deepEqual(check.errors,[]);
   await page.evaluate(() => { window.__dn.newGame(); window.__dn.stop(); });
   assert.equal(await page.locator('.city-caps img[hidden]').count(),0);
-  assert.equal(await page.locator('.city-piece,.raised-row,.zoom-board').count(),0);
+  assert.equal(await page.locator('.city-piece,.raised-row,.zoom-board:visible').count(),0);
+  await page.waitForSelector('#world.cached-rim');
+  assert.equal(await page.locator('#signs .bp.own').count(),0);
   assert.deepEqual(errors,[]);
 } finally {
   await browser.close();

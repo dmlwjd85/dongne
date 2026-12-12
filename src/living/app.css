@@ -799,3 +799,5 @@ html.tablet .mglow{filter:none;opacity:.32}
 #world.zooming>.zoom-board{visibility:visible}
 #world.zooming>:is(.live-board,.raised-row){visibility:hidden}
 #world.zooming>:is(#signs,#marks,#pulse,#nms,#tfxl){clip-path:var(--roof-cut,none)}
+
+#world.zooming.cached-rim #signs .bp{visibility:hidden}

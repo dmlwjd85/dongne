@@ -10,10 +10,10 @@ export function modelCache(art,backdrop,ground) {
   canvas.setAttribute('aria-hidden','true');
   const ctx = canvas.getContext('2d',{alpha:false});
   if (!ctx) return;
-  // Maintain a camera texture alongside the interactive board. Allocate
-  // only once the first building settles. No copy or readback during zoom.
+  // Build the camera texture before movement. The rim sits between the
+  // original floor and the roof strips. No copies or readbacks during zoom.
   const world=art.layer.parentElement;
-  let flat=null;
+  let flat=null,rim=[];
   canvas.className='live-board';
   function makeFlat(){
     const copy=canvas.cloneNode(false);
@@ -84,6 +84,7 @@ export function modelCache(art,backdrop,ground) {
       if(w>0 && h>0)flat.drawImage(source,left-x,top-y,w,h,left,top,w,h);
     };
     copy(canvas,0,0);
+    for(const item of rim)copy(item.canvas,item.l,item.t);
     // stripFor inserts each new layer directly after art.layer, so the
     // first strip created is the last one painted by the compositor.
     for(const {pen,x,y} of [...strips.values()].reverse())copy(pen.canvas,x,y);
@@ -160,6 +161,23 @@ export function modelCache(art,backdrop,ground) {
     paint(full);
     updateFlat(full);
   };
+  function setRim(items) {
+    if(!flat && items.length)makeFlat();
+    if(!flat)return;
+    const prev=rim;
+    rim=items;
+    world.classList.toggle('cached-rim',rim.length>0);
+    // Ownership typically changes a single plaque. Redraw both its old
+    // and new bounds, including the gap an upgraded north roof opened.
+    const dirty=[];
+    for(let i=0;i<Math.max(prev.length,rim.length);i++){
+      if(prev[i]===rim[i])continue;
+      if(prev[i])dirty.push(prev[i]);
+      if(rim[i])dirty.push(rim[i]);
+    }
+    if(dirty.length>6)updateFlat({l:0,t:0,r:2048,b:2048});
+    else for(const {l,t,canvas} of dirty)updateFlat({l,t,r:l+canvas.width,b:t+canvas.height});
+  }
   function reset() {
     for(const item of cached.values())item.img.style.visibility='';
     cached.clear();
@@ -167,6 +185,8 @@ export function modelCache(art,backdrop,ground) {
     strips.clear();
     flat?.canvas.remove();
     flat=null;
+    rim=[];
+    world.classList.remove('cached-rim');
     world.classList.remove('zooming');
     world.style.removeProperty('--roof-cut');
     art.slots.forEach((slot,i)=>{
@@ -178,7 +198,7 @@ export function modelCache(art,backdrop,ground) {
   }
   reset();
   art.layer.before(canvas);
-  return {bind,release,reset,refresh,get canZoom(){return !!flat}};
+  return {bind,release,reset,refresh,setRim,get canZoom(){return !!flat}};
 }
 
 // Local map only. Boats, smoke and highlights share one texture; hold the

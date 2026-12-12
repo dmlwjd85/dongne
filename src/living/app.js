@@ -1,3 +1,4 @@
+import {plaqueCache} from './plaques.js';
 import {mapLife,sparkCanvas} from './tablet.js';
 import {layout36} from './dangjin36.js';
 import {cityArt,cityBoard,pawnImage} from './city.js';
@@ -169,7 +170,9 @@ function camApply(ms = 0) {
     board.move([W/2-cx*sc,H*fy-cy*sc,sc],ms);
     return;
   }
-  world.style.transition = ms ? `transform ${ms}ms cubic-bezier(.45,.05,.25,1)` : 'none';
+  // Mirror the tablet curves, with zero speed at both ends and a lower peak.
+  const curve=tablet && dj36 ? (camZ ? '.38,0,.72,1' : '.28,0,.62,1') : '.45,.05,.25,1';
+  world.style.transition = ms ? `transform ${ms}ms cubic-bezier(${curve})` : 'none';
   // 화려하게: 판은 늘 한 장짜리 층으로 들고 있다(camLift). 예전에는 움직일 때마다 들었다 내려놓아,
   // 그때마다 휴대폰이 판 전체를 두 번씩 새로 그리느라 확대 시작·끝에 0.2초쯤 멈췄다(2026-12-12).
   clearTimeout(world._wc);
@@ -598,6 +601,8 @@ function drawMarks(s, pulse = null) {
 const TILE_NAME = { [I_FEST]: PUI.festName };
 const MAP_NAME = Object.fromEntries([I_START, I_ISLAND, I_FEST, I_TRAVEL].map((k, j) => [k, PUI.mapNames[j]]).filter(([, v]) => v));
 const nmEls = [];
+const refreshRim=tablet && dj36 ? plaqueCache(signs,()=>city?.models) : null;
+if(refreshRim)Promise.all([document.fonts.ready,boardReady]).then(refreshRim);
 const nameLen = (t) => [...t].reduce((a, c) => a + (/[()·]/.test(c) ? 0.5 : c === ' ' ? 0.4 : 1), 0);
 // 두 줄로 나눌 때 단어 단위로 끊는다 (정해 둔 이름은 그 자리에서만)
 const SPLIT_AT = PUI.splitAt;
@@ -763,6 +768,7 @@ function layoutNames() {
   // Keep the rim lettering on the wood underneath the raised models.
   if(city) nms.querySelectorAll('.bp').forEach(el=>signs.append(el));
   paintNames(S);
+  refreshRim?.();
 }
 /** 산 칸 이름표는 주인 색 테두리 */
 function paintNames(s) {
@@ -771,6 +777,12 @@ function paintNames(s) {
     const el = nmEls[i];
     if (!el) continue;
     const o = s.owners[i];
+    if(refreshRim){
+      const state=o ? colorOf(o.owner)+'/'+o.level : '';
+      if(el._owner===state)continue;
+      el._owner=state;
+      refreshRim();
+    }
     el.classList.toggle('own', !!o);
     if (o) el.style.setProperty('--o', colorOf(o.owner)); else el.style.removeProperty('--o');
     if (el.classList.contains('bp')) {
@@ -2535,7 +2547,7 @@ function reset(seed) {
   gen += 1; running = false;
   if (humanResolve) { humanResolve = null; }
   $('win').hidden = true;
-  ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); hideDock(); caption('');
+  ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
   turnBannerEl?.remove(); turnBannerEl = null; bannerTurn = '';
@@ -2578,7 +2590,7 @@ function startRoom(r) {
   const my = gen;
   room = r; roomQueue = [];
   $('win').hidden = true;
-  ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); hideDock(); caption('');
+  ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
   if (coachDone) coachDone();
   const tutMode = mode === 'tutorial';
@@ -2817,10 +2829,10 @@ window.__dn = { pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, 
   startRoom: (r) => { mode = 'direct'; audio.setTrack('main'); startRoom(r); },
   stop: () => { setPaused(false); gen += 1; running = false; humanResolve = null; if (coachDone) coachDone(); hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
-  ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); syncAmbient(S); } };
+  ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); paintNames(S); syncAmbient(S); } };
 makeCorners();
 layoutNames();
-setTimeout(layoutNames, 600);
+if(!refreshRim)setTimeout(layoutNames, 600);
 { // 판 바탕 조각 그림이 다 받아진 뒤에 판을 보인다 (작은 조각 그림만 먼저 떠 보이지 않게)
   const ready = () => world.classList.add('ready');
   Promise.all([boardReady,...[...document.querySelectorAll('#world>.base>img')].map(im=>im.decode().catch(()=>{}))]).then(ready);

@@ -72,8 +72,9 @@ body:has(#home:not([hidden])) #main{visibility:hidden}
 /* 구매 깃발: 옻칠 나무 깃대 + 금빛 꼭지, 주인 색 그대로의 큰 비단 깃발에 흰·금 테두리 (2026-12-11 "깃발이 잘 안 보여") */
 .flag i{position:absolute;left:-3px;bottom:0;width:6px;height:70px;border-radius:3px;background:linear-gradient(90deg,#3a2414,#8a5a30 45%,#2e1c10);box-shadow:0 0 0 1.5px rgb(255 246 220 / .85),0 2px 3px rgb(0 0 0 / .5)}
 .flag i::before{content:'';position:absolute;left:-4px;top:-10px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffbe6,#f0c75e 55%,#8a6d35);box-shadow:0 0 0 1.5px #5a4020,0 0 8px rgb(255 220 130 / .9)}
-.flag b{position:absolute;left:2px;bottom:30px;width:48px;height:36px;transform-origin:0 50%;animation:flagwave 3.2s ease-in-out infinite;filter:drop-shadow(0 1px 1.5px rgb(0 0 0 / .45))}
-.flag b svg{display:block;overflow:visible}
+/* 흔들리는 깃발(b)에는 필터를 두지 않는다: 움직이는 것에 그림자 필터가 있으면 브라우저가 화면 합성 쪽에서 못 돌리고 매 순간 다시 계산한다. 그림자는 안쪽 svg에 */
+.flag b{position:absolute;left:2px;bottom:30px;width:48px;height:36px;transform-origin:0 50%;animation:flagwave 3.2s ease-in-out infinite;will-change:transform}
+.flag b svg{display:block;overflow:visible;filter:drop-shadow(0 1px 1.5px rgb(0 0 0 / .45))}
 /* 깃발 그림자 대신 바닥에 주인 색 동그라미: 깃대 자리가 멀리서도 보이게 */
 .flag::after{content:'';position:absolute;left:-9px;top:-5px;width:18px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff4cf,0 2px 4px rgb(0 0 0 / .5)}
 @keyframes flagwave{0%,100%{transform:skewY(0deg) scaleX(1)}50%{transform:skewY(-4deg) scaleX(.94)}}
@@ -216,6 +217,7 @@ body:has(#home:not([hidden])) #main{visibility:hidden}
 .mring2{fill:none;stroke:var(--gold);stroke-width:1.5;stroke-dasharray:3 7;opacity:.9}
 .mshadow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgb(0 0 0 / .55),rgb(0 0 0 / 0));transform-origin:50% 60%}
 .mpop{z-index:2}
+.mpopw{position:absolute;z-index:2;will-change:transform}
 .mlabel{position:absolute;z-index:3;transform:translate(-50%,-100%);white-space:nowrap;font-family:var(--serif);font-weight:700;font-size:30px;letter-spacing:.12em;color:var(--gold-hi);background:rgb(17 16 19 / .92);border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);padding:4px 16px 5px}
 .tring{fill:rgb(236 211 152 / .14);stroke:var(--gold-hi);stroke-width:4;stroke-linejoin:round}
 .tpop{position:absolute;left:0;top:0;width:0;height:0}
@@ -269,7 +271,9 @@ img.corner.art{position:absolute;max-width:none;border-radius:0;pointer-events:n
 #tfxl{position:absolute;inset:0;pointer-events:none}
 /* 산 땅의 지도 구역이 살아 움직이는 층 (은은하게) */
 #amb{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#amb .boat{position:absolute;left:0;top:0;width:41px;height:35px;margin:-26px 0 0 -20px;will-change:transform;filter:drop-shadow(0 2px 1px rgb(20 60 80 / .25))}
+/* 배·자동차: 움직이는 건 바깥 상자(.mv), 그림자 필터는 안쪽 그림에 (움직임을 화면 합성 쪽에서 돌리게) */
+#amb .mv{position:absolute;left:0;top:0;width:1px;height:1px;will-change:transform,opacity}
+#amb .boat{position:absolute;left:0;top:0;width:41px;height:35px;margin:-26px 0 0 -20px;filter:drop-shadow(0 2px 1px rgb(20 60 80 / .25))}
 #amb .puff{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(closest-side,rgb(255 255 255 / .75),rgb(255 255 255 / .35) 60%,rgb(255 255 255 / 0));opacity:0;animation:puff 4.2s linear infinite;will-change:transform,opacity}
 @keyframes puff{0%{opacity:0;transform:translate(0,0) scale(.5)}12%{opacity:.75}100%{opacity:0;transform:translate(10px,-34px) scale(2.3)}}
 #amb .shine{position:absolute;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
@@ -278,7 +282,7 @@ img.corner.art{position:absolute;max-width:none;border-radius:0;pointer-events:n
 @media (prefers-reduced-motion: reduce){#amb{display:none}}
 #world:not(.ready){opacity:0}
 #amb .ambk{position:absolute;left:0;top:0;width:0;height:0}
-#amb .car{position:absolute;left:0;top:0;width:38px;height:auto;margin:-22px 0 0 -19px;will-change:transform,opacity;filter:drop-shadow(0 1.5px 1px rgb(0 0 0 / .25))}
+#amb .car{position:absolute;left:0;top:0;width:38px;height:auto;margin:-22px 0 0 -19px;filter:drop-shadow(0 1.5px 1px rgb(0 0 0 / .25))}
 #amb .fishw{position:absolute;width:0;height:0}
 #amb .fishw .fish{position:absolute;left:-7px;top:-12px;width:14px;height:auto;opacity:0;will-change:transform,opacity}
 #amb .fishw .splash{position:absolute;left:-9px;top:-3px;width:18px;height:auto;opacity:0;will-change:transform,opacity}
@@ -365,7 +369,9 @@ body[data-season=autumn] #world :is(.piece img,.cut){filter:sepia(.32) saturate(
 body[data-season=winter] #world :is(.piece img,.cut){filter:saturate(.55) brightness(1.12) contrast(.93) hue-rotate(6deg)}
 #weather{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:58} /* 귀퉁이 상대 정보(#chips 60) 아래 */
 #weather{overflow:hidden;contain:strict}
-#weather :is(i,b,s,u){position:absolute;left:0;top:0;display:block;text-decoration:none;will-change:transform}
+#weather :is(i,u){position:absolute;left:0;top:0;display:block;text-decoration:none;will-change:transform}
+/* 움직이기만 하는 바깥 상자도 크기 1px: 크기가 0이면 브라우저가 '보이는 변화 없음'으로 보고 화면 합성 쪽에서 안 돌린다 */
+#weather .wb{width:1px;height:1px}
 #weather .wb u{border-radius:50%}
 #weather .wb.autumn u{border-radius:0}
 #weather .wb.winter u{background:#fff}

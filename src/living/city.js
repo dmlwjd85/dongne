@@ -1,3 +1,4 @@
+import {modelCache} from './tablet.js';
 import {northRail} from './dangjin36.js';
 // The engine owns prices, ownership and levels. Region data only selects artwork.
 const manifests = import.meta.glob('../packs/*/models.json', { eager: true, import: 'default' });
@@ -76,7 +77,10 @@ export function cityArt(pack, tiles) {
     layer.append(cap);
     await (tablet?prepareCap(cap):cap.decode()).catch(()=>{slot.missing=true});
   }));
-  function reset(){for(const slot of slots)if(slot)slot.cap.hidden=false}
+  function reset(){
+    for(const slot of slots)if(slot)slot.cap.hidden=false;
+    this.models?.reset();
+  }
   return {slots,ready,node,rail,layer,reset};
 }
 
@@ -182,11 +186,13 @@ export function cityBoard(world, stage, art, root, boxes) {
     base.width=base.height=1536;
     base.setAttribute('aria-hidden','true');
     base.style.cssText='position:absolute;inset:0;width:2048px;height:2048px;pointer-events:none';
-    renderer={update(){}};
+    renderer={update(){art.models?.refresh()}};
     compose();
-    art.layer.before(backdrop,base);
+    art.layer.before(backdrop);
     world.classList.add('city-gpu');
     stage.dataset.renderer='tablet';
+    art.models=modelCache(art,backdrop,base);
+    if(!art.models)art.layer.before(base);
   }
   async function init(){
     try{

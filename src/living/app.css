@@ -785,3 +785,5 @@ html.tablet .fx-gold2{stroke:#fff6ce!important}
 html.tablet .fx-spark.dot{box-shadow:none}
 html.tablet .build-rays{position:absolute;width:265px;height:245px;margin:-122px -132px;border-radius:50%;
  background:radial-gradient(ellipse,transparent 30%,#ffdf84c9 45%,#ffe5a332 60%,transparent 72%)}
+html.tablet #weather .wb u{will-change:auto}
+html.tablet .mglow{filter:none;opacity:.32}

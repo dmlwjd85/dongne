@@ -1,0 +1,215 @@
+// Keep one fixed-size texture for the stationary models. DOM nodes still own
+// depth, badges and animations. Exchange the pixels and node in one paint.
+export function modelCache(art,backdrop,ground) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 2048;
+  canvas.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+  canvas.setAttribute('aria-hidden','true');
+  const ctx = canvas.getContext('2d',{alpha:false});
+  if (!ctx) return;
+  const order = art.slots.map((slot,i) => {
+    if (!slot) return null;
+    const {m,tile} = slot;
+    const corners = [[0,0],[13,0],[13,16],[0,16]].map(([x,y])=>m.transformPoint({x,y}));
+    const xs = corners.map(p=>p.x), ys = corners.map(p=>p.y);
+    return {i,m,depth:Math.min(...tile.q.map(p=>p[1])),
+      l:Math.floor(Math.min(...xs))-2,r:Math.ceil(Math.max(...xs))+2,
+      t:Math.floor(Math.min(...ys))-13,b:Math.ceil(Math.max(...ys))+2};
+  });
+  const sorted = order.filter(Boolean).sort((a,b)=>a.depth-b.depth);
+  const cached = new Map();
+  function paint({l,r,t,b}) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(l,t,r-l,b-t);
+    ctx.clip();
+    // Opaque board: scrolling never blends a stack of screen-sized layers.
+    ctx.drawImage(backdrop,-1342,-313,4720,2655);
+    ctx.drawImage(ground,0,0,2048,2048);
+    for (const box of sorted) {
+      if (box.l>=r || box.r<=l || box.t>=b || box.b<=t) continue;
+      const item = cached.get(box.i);
+      if (!item) continue;
+      const {a,b:skew,c,d,e,f} = box.m;
+      ctx.setTransform(a,skew,c,d,e,f-item.lift);
+      ctx.drawImage(item.img,0,0,13,16);
+    }
+    ctx.restore();
+  }
+  function bind(i,img,lift=0) {
+    if (!img?.naturalWidth || !img.isConnected) return;
+    cached.set(i,{img,lift});
+    img.style.visibility='hidden';
+    paint(order[i]);
+  }
+  function release(i) {
+    const item=cached.get(i);
+    if (!item) return;
+    item.img.style.visibility='';
+    cached.delete(i);
+    paint(order[i]);
+  }
+  const refresh=()=>paint({l:0,t:0,r:2048,b:2048});
+  function reset() {
+    for(const item of cached.values())item.img.style.visibility='';
+    cached.clear();
+    art.slots.forEach((slot,i)=>{
+      if (!slot || slot.missing || slot.cap.hidden) return;
+      cached.set(i,{img:slot.cap,lift:0});
+      slot.cap.style.visibility='hidden';
+    });
+    refresh();
+  }
+  reset();
+  art.layer.before(canvas);
+  return {bind,release,reset,refresh};
+}
+
+// Local map only. Boats, smoke and highlights share one texture; hold the
+// last frame while the camera moves instead of pausing dozens of DOM layers.
+export function mapLife(host,regions,stopped) {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=768;
+  canvas.style.cssText='position:absolute;left:256px;top:256px;width:1536px;height:1536px';
+  const c=canvas.getContext('2d');
+  if(!c)return;
+  host.append(canvas);
+  c.scale(.5,.5);
+  c.translate(-256,-256);
+  const glint=new Path2D('M0 -16 Q2 -2 13 0 Q2 2 0 16 Q-2 2 -13 0 Q-2 -2 0 -16');
+  const images=new Map();
+  function sprite(name,x,y,w,h){
+    let image=images.get(name);
+    if(!image){
+      image=new Image();
+      image.src='img/s/'+name+'.webp';
+      images.set(name,image);
+    }
+    if(image.naturalWidth)c.drawImage(image,x,y,w,h||w*image.naturalHeight/image.naturalWidth);
+  }
+  function draw(reg,time){
+    const a=reg.amb;
+    if(a.a && a.b){
+      const boat=a.t==='boat';
+      const [x,y]=a.a,dx=a.b[0]-x,dy=a.b[1]-y;
+      const duration=Math.max(boat?14:7,Math.hypot(dx,dy)*(boat ? .14 : .11));
+      const u=(time%(duration+4))/duration;
+      if(u<1){
+        c.save();
+        c.globalAlpha=Math.min(1,u*10,(1-u)*10);
+        c.translate(x+dx*u,y+dy*u);
+        if(boat){
+          c.rotate(Math.atan2(dy,dx)-(dx<0?146:34)*Math.PI/180);
+          c.scale(dx<0?-1:1,1);
+          sprite('boat',-20,-26,41,35);
+        }else{
+          c.scale(a.flip?-1:1,1);
+          sprite(a.car,-19,-22,38);
+        }
+        c.restore();
+      }
+    }
+    if(a.fish){
+      const f=time%12;
+      if(f<1.6){
+        const [x,y]=a.fish;
+        if(f<.35||f>1.1)sprite('splash',x-9,y-3,18);
+        if(f<1.25)sprite('fish',x-14+12*f,y-12-15*Math.sin(f*Math.PI/1.25),14);
+      }
+    }
+    if(a.t==='smoke'||a.base==='smoke'){
+      c.save();
+      c.fillStyle='white';
+      for(const [x,y] of a.pts||[[1231,648],[1243,655]]){
+        for(let j=0;j<3;j++){
+          const u=((time+j*1.4+x)%4.2)/4.2;
+          c.globalAlpha=.42*Math.sin(Math.PI*u);
+          c.beginPath();
+          c.arc(x+10*u,y-34*u,3+6*u,0,2*Math.PI);
+          c.fill();
+        }
+      }
+      c.restore();
+    }
+    if(reg.box && ['glow','sway','ripple'].includes(a.t)){
+      const u=time%8;
+      if(u>=1.6)return;
+      const [x,y,w,h]=reg.box;
+      c.save();
+      c.translate(x+w*.55,y+h*.35);
+      const s=Math.sin(u*Math.PI/1.6);
+      c.scale(s,s);
+      c.fillStyle=a.t==='ripple'?'#ceffff':'#fff8ce';
+      c.fill(glint);
+      c.restore();
+    }
+  }
+  let keys=[],timer,last=0,elapsed=0;
+  function tick(){
+    const now=performance.now();
+    if(!document.hidden && !stopped()){
+      elapsed+=Math.min(70,now-last)/1000;
+      c.clearRect(256,256,1536,1536);
+      for(const key of keys)draw(regions[key],elapsed+Number(key)*5.37);
+    }
+    last=now;
+  }
+  return want=>{
+    keys=[...want];
+    clearInterval(timer);
+    c.clearRect(256,256,1536,1536);
+    if(keys.length){
+      tick();
+      timer=setInterval(tick,50);
+    }
+  };
+}
+
+// All stages use the same authored spark data, including all 82 particles
+// at the top level. One small surface, no full-screen per-particle layers.
+export function sparkCanvas(host,specs,paused) {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=448;
+  canvas.setAttribute('aria-hidden','true');
+  canvas.style.cssText='position:absolute;left:-224px;top:-224px;pointer-events:none';
+  const c=canvas.getContext('2d');
+  if(!c)return;
+  host.replaceChildren(canvas);
+  const star=new Path2D('M0 -1 Q.12 -.14 1 0 Q.12 .14 0 1 Q-.12 .14 -1 0 Q-.12 -.14 0 -1');
+  let last=performance.now(),time=0;
+  function tick(now){
+    if(!canvas.isConnected)return;
+    if(!paused()){
+      time+=Math.min(64,Math.max(0,now-last))/1000;
+      c.resetTransform();
+      c.clearRect(0,0,448,448);
+      let done=true;
+      for(const p of specs){
+        const bar=p.shape==='bar';
+        const t=(time-p.delay)/(bar?1.7:1.15);
+        if(t>=1)continue;
+        done=false;
+        if(t<0)continue;
+        const travel=1-(1-t)**3;
+        const x=224+p.dx*11.26*travel;
+        const y=224+p.dy*11.26*(bar?t*t:travel)+(bar?-45:40*t*t);
+        const r=p.size*7.17*(bar?1:.3+.7*travel);
+        c.setTransform(r,0,0,r,x,y);
+        c.rotate(p.rot*Math.PI/180*t);
+        c.globalAlpha=Math.min(1,(1-t)*(bar?5:1.6));
+        c.fillStyle=p.color;
+        if(bar)c.fillRect(-.5,-1.3,1,2.6);
+        else if(p.shape==='star')c.fill(star);
+        else{
+          c.beginPath();
+          c.arc(0,0,.62,0,2*Math.PI);
+          c.fill();
+        }
+      }
+      if(done){canvas.remove();return}
+    }
+    last=now;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}

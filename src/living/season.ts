@@ -157,7 +157,7 @@ export class Weather {
     }
     const inf = { iterations: Infinity };
     fall.animate(kf, { ...inf, duration: T * 1000, delay: -Math.random() * T * 1000, easing: 'linear' });
-    if (sp) {
+    if (sp && !tablet) {
       // 돌면서 얇아졌다 넓어졌다 (0.45 ~ 0.85)
       const fl = ((Math.PI * 2) / Math.abs(sp) / 3.4) * 1000;
       shape.animate([{ transform: 'scaleY(.85)' }, { transform: 'scaleY(.45)' }], { ...inf, duration: fl, direction: 'alternate', easing: 'ease-in-out', delay: -Math.random() * fl * 2 });

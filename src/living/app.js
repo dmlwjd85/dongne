@@ -1,3 +1,4 @@
+import {mapLife,sparkCanvas} from './tablet.js';
 import {layout36} from './dangjin36.js';
 import {cityArt,cityBoard,pawnImage} from './city.js';
 /* 동네방네 당진편 · 살아 있는 판
@@ -200,8 +201,9 @@ function camRelift() {
 GFX.onGfxChange(() => camRelift());
 /** 확대하는 동안에는 배·자동차·물고기·연기·깃발·흩날림을 잠깐 세워 둔다(사용자 "확대할 때 다 멈추고 확대만 하면?").
  *  휴대폰이 확대 한 가지만 하게 해서 덜 끊기게. 확대가 끝나면 그 자리에서 다시 움직인다 */
-let hushed = [];
+let hushed = [], cameraMoving=false;
 function camHush(on) {
+  if(tablet && dj36){cameraMoving=on;return}
   if (on) {
     if (hushed.length) return;
     hushed = document.getAnimations().filter((a) => {
@@ -346,13 +348,15 @@ async function raiseCity(i,el,kind,old){
   el.style.visibility='hidden';
   await img.decode().catch(()=>{});
   if(!el.isConnected || pieces.get(i)?.el!==el){el.remove();return}
+  city.models?.release(i);
   if(old){old.flag.remove();old.el.remove()}
   if(!img.naturalWidth){slot.cap.hidden=false;pieces.get(i).flag.hidden=false;return}
   // Swap on a single paint after decoding, so there is never a second base.
   slot.cap.hidden=true;
   pieces.get(i).flag.hidden=false;
   el.style.visibility='';
-  if(kind!=='rise' && kind!=='up')return;
+  const settle=()=>{if(pieces.get(i)?.el===el)city.models?.bind(i,img,POP)};
+  if(kind!=='rise' && kind!=='up'){settle();return}
   if(!lite() && speed<4 && !reduceMotion()){
     dust(i,tablet?6:10,D(900));
     if(tablet){
@@ -374,6 +378,7 @@ async function raiseCity(i,el,kind,old){
     {transform:y(.91),offset:.79},
     {transform:y(1)}
   ],{duration:D(kind==='rise'?560:420),easing:'ease-in-out'}).finished;
+  settle();
 }
 function animatePiece(i, el, kind, old, lk) {
   const a = artOf(i);
@@ -417,10 +422,14 @@ function animatePiece(i, el, kind, old, lk) {
 /** 땅을 잃으면 그림이 다시 칸 바닥에 눕는다 */
 function sinkPiece(i, cur) {
   if(city?.slots[i]){
+    city.models?.release(i);
     cur.flag.remove();
     return cur.el.animate([{transform:'translateY(-11px)'},{transform:'translateY(0)'}],{duration:D(360)}).finished.then(()=>{
       cur.el.remove();
-      if(!pieces.has(i))city.slots[i].cap.hidden=false;
+      if(!pieces.has(i)){
+        city.slots[i].cap.hidden=false;
+        city.models?.bind(i,city.slots[i].cap);
+      }
     });
   }
   const a = artOf(i);
@@ -1029,6 +1038,13 @@ async function arriveFx(s, tile) {
       (hl.pop ?? hl.cut).animate([{ transform: `translateY(${(-Math.min(hl.R * 0.22, 16)).toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})` }, { transform: 'none' }], { duration: D(260), fill: 'forwards', easing: 'ease-in' });
     }
   }
+  // Clear the large map dimmer before panning to the edge on a tablet.
+  if (tablet && hl && !reduce) {
+    const layers=[hl.g,hl.base].filter(Boolean);
+    await Promise.all(layers.map(el=>el.animate([{opacity:1},{opacity:0}],{duration:D(155)}).finished));
+    layers.forEach(el=>el.remove());
+    hl=null;
+  }
   if (!reduce) await zoomTo(tile);
   if (hl) { const g = hl.g; g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), fill: 'forwards' }).finished.then(() => g.remove());
     if (hl.base) { const bs = hl.base; bs.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), fill: 'forwards' }).finished.then(() => bs.remove()); } }
@@ -1041,6 +1057,7 @@ async function tilePop(i, reduce) {
   const glow = document.createElement('div');
   glow.className = 'tfx';
   glow.innerHTML = `<svg viewBox="0 0 2048 2048" aria-hidden="true"><polygon class="tring" points="${quadPts(i, 10)}"/></svg>`;
+  if(tablet) localRing(glow,t);
   $('tfxl').appendChild(glow); // 판 바닥 바로 위 층: 건물·말·귀퉁이 그림을 가리지 않는다
   glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], { duration: dur * 1.6, fill: 'forwards' }).finished.then(() => glow.remove());
   if (reduce) { await sleep(dur); return; }
@@ -1054,12 +1071,16 @@ async function tilePop(i, reduce) {
     { translate: '0 0', scale: '1' },
   ];
   if (cur) {
+    city?.models?.release(i);
     await cur.el.animate(bounce(14), { duration: dur, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished;
+    if(pieces.get(i)===cur)city?.models?.bind(i,cur.el.querySelector('.city-model'),POP);
     return;
   }
   if(city?.slots[i]){
     const cap=city.slots[i].cap;
+    city.models?.release(i);
     await cap.animate([{translate:'0 0'},{translate:'0 -10px',offset:.45},{translate:'0 0'}],{duration:dur,easing:'ease-in-out'}).finished;
+    if(!cap.hidden)city.models?.bind(i,cap);
     return;
   }
   const xs = t.q.map((p) => p[0]), ys = t.q.map((p) => p[1]);
@@ -1192,6 +1213,7 @@ function ambMake(k, reg) {
   }
   return el.childElementCount ? el : null;
 }
+const life=tablet && dj36 && mapLife($('amb'), REGIONS, ()=>cameraMoving || paused || lite() || !$('home').hidden);
 function syncAmbient(s) {
   const want = new Set();
   if (s && !reduceMotion()) {
@@ -1199,6 +1221,7 @@ function syncAmbient(s) {
     // 도로의 차는 땅 주인과 상관없이 늘 다닌다
     for (const [k, reg] of Object.entries(REGIONS)) if (reg.amb && (reg.amb.always || reg.amb.t === 'car' || s.owners[Number(k)])) want.add(k);
   }
+  if(life){life(want);return}
   for (const [k, el] of ambEls) if (!want.has(k)) { el.remove(); ambEls.delete(k); }
   for (const k of want) {
     if (ambEls.has(k)) continue;
@@ -1526,11 +1549,21 @@ function talk(line) {
 function holdWith(ms, voice) {
   return Promise.all([sleep(ms), speed === 1 ? voice : null]);
 }
+function localRing(layer,t) {
+  const [x,y]=t.c;
+  const side=Math.ceil(Math.max(...t.q.map(([a,b])=>Math.max(Math.abs(a-x),Math.abs(b-y))))*3+48);
+  const left=x-side/2,top=y-side/2;
+  layer.style.cssText+=';inset:auto;left:'+left+'px;top:'+top+'px;width:'+side+'px;height:'+side+'px';
+  const svg=layer.querySelector('svg');
+  svg.style.cssText='width:100%;height:100%';
+  svg.setAttribute('viewBox',[left,top,side,side].join(' '));
+}
 function burst(s, plan) {
   const t = TILES[plan.tile];
   const color = colorOf(plan.seat);
   const it = FX.intensity(plan.level);
-  const sparks = FX.sparkSpecs(plan.seq + plan.tile, plan.level, color).filter((_,i)=>!tablet || i%2===0).map((p) =>
+  const specs = FX.sparkSpecs(plan.seq + plan.tile, plan.level, color);
+  const sparks = specs.filter((_,i)=>!tablet || i%2===0).map((p) =>
     `<i class="fx-spark ${p.shape}" style="--dx:${(p.dx * .55).toFixed(2)}cqw;--dy:${(p.dy * .55).toFixed(2)}cqw;--sz:${(p.size * .7).toFixed(2)}cqw;--r:${p.rot}deg;--t:${p.delay.toFixed(2)}s;--k:${p.color}"></i>`).join('');
   const lk = look(s, plan.tile);
   const top = lk && artOf(plan.tile) ? t.c[1] - artOf(plan.tile).y : 80;
@@ -1542,12 +1575,14 @@ function burst(s, plan) {
   ring.className = `fx-layer buy lv${plan.level} ring-only`;
   ring.style.cssText = lay.style.cssText = `--el:0s;animation-duration:${D(1000)}ms`;
   ring.innerHTML = `<svg viewBox="0 0 2048 2048"><polygon class="fx-ring" points="${quadPts(plan.tile, 8)}"/><polygon class="fx-gold" points="${quadPts(plan.tile, 8)}" style="stroke-width:7"/><polygon class="fx-gold2" points="${quadPts(plan.tile, 16)}" style="stroke-width:3"/></svg>`;
+  if(tablet) localRing(ring,t);
   $('tfxl').appendChild(ring);
   lay._ring = ring;
   lay.innerHTML = `<div class="fx-at" style="left:${t.c[0]}px;top:${t.c[1] - 20}px">${sparks}</div>
     <div class="fx-at" style="left:${t.c[0]}px;top:${(t.c[1] - top - 6).toFixed(1)}px"><span class="fx-stamp" style="--c:${color};--z:${(it.stampSize * 1.25).toFixed(2)}">${esc(it.stamp)}</span></div>`;
   if (speed > 1) [lay, ring].forEach((l) => l.querySelectorAll('*').forEach((e) => { e.style.animationDuration = ''; }));
   $('fxl').appendChild(lay);
+  if(tablet && !lite() && !reduceMotion() && speed<4) sparkCanvas(lay.firstElementChild,specs,()=>paused);
   return lay;
 }
 function chanceHtml(id) {
@@ -2594,6 +2629,8 @@ async function runScene(name) {
     if(my!==gen)return;
     await zoomOut();
   } else if (name === 'build') {
+    await boardReady;
+    if(my!==gen)return;
     caption(city?'① 구매 전에는 칸이 눌려 있어요':'① 주인 없는 땅은 칸 바닥에 그림이 평면으로 찍혀 있어요');
     await zoomTo(12); await pause(1600); await zoomOut();
     caption(city?'② 땅을 사면 칸이 올라와요':'② 땅을 사면 그 그림이 칸 앞쪽 바닥선을 축으로 일어서요');

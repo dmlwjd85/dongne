@@ -132,9 +132,28 @@ function camApply(ms = 0) {
   clearTimeout(world._wc);
   if (ms && !lite()) {
     world.style.willChange = 'transform';
-    world._wc = setTimeout(() => { world.style.willChange = ''; }, ms + 60);
-  } else world.style.willChange = '';
+    camHush(true);
+    world._wc = setTimeout(() => { world.style.willChange = ''; camHush(false); }, ms + 60);
+  } else { world.style.willChange = ''; camHush(false); }
   world.style.transform = `translate(${(W / 2 - cx * sc).toFixed(1)}px,${(H * fy - cy * sc).toFixed(1)}px) scale(${sc.toFixed(4)})`;
+}
+/** 확대하는 동안에는 배·자동차·물고기·연기·깃발·흩날림을 잠깐 세워 둔다(사용자 "확대할 때 다 멈추고 확대만 하면?").
+ *  휴대폰이 확대 한 가지만 하게 해서 덜 끊기게. 확대가 끝나면 그 자리에서 다시 움직인다 */
+let hushed = [];
+function camHush(on) {
+  if (on) {
+    if (hushed.length) return;
+    hushed = document.getAnimations().filter((a) => {
+      const t = a.effect?.target;
+      return a.playState === 'running' && t && t.closest?.('#amb, #weather, .flag');
+    });
+    for (const a of hushed) a.pause();
+  } else {
+    const list = hushed;
+    hushed = [];
+    if (paused) return; // 잠시 멈춤 중이면 풀 때 한꺼번에 다시 움직인다
+    for (const a of list) a.play();
+  }
 }
 /**
  * 칸으로 다가간다(클로즈업). 가벼운 화면에서는 땅을 사거나 건물을 올릴 때(buy)만, 조금 덜 당겨서 한다:

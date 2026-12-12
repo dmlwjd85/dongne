@@ -1,5 +1,6 @@
-// Keep one fixed-size texture for the stationary models. DOM nodes still own
-// depth, badges and animations. Exchange the pixels and node in one paint.
+// Pressed buttons stay in the opaque board. Raised buildings sit on narrow
+// edge strips above the floor FX, below moving pieces. Only repaint the dirty
+// rectangle when an animation hands a tile to or from a strip.
 export function modelCache(art,backdrop,ground) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 2048;
@@ -18,44 +19,71 @@ export function modelCache(art,backdrop,ground) {
   });
   const sorted = order.filter(Boolean).sort((a,b)=>a.depth-b.depth);
   const cached = new Map();
-  function paint({l,r,t,b}) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(l,t,r-l,b-t);
-    ctx.clip();
-    // Opaque board: scrolling never blends a stack of screen-sized layers.
-    ctx.drawImage(backdrop,-1342,-313,4720,2655);
-    ctx.drawImage(ground,0,0,2048,2048);
+  const strips = new Map();
+  function stripFor(i) {
+    const edge = Math.floor(i / (order.length / 4));
+    if (strips.has(edge)) return strips.get(edge);
+    const boxes = sorted.filter(box=>Math.floor(box.i / (order.length / 4))===edge);
+    const x = Math.min(...boxes.map(box=>box.l)), y = Math.min(...boxes.map(box=>box.t));
+    const layer = document.createElement('canvas');
+    layer.width = Math.max(...boxes.map(box=>box.r))-x;
+    layer.height = Math.max(...boxes.map(box=>box.b))-y;
+    const pen = layer.getContext('2d');
+    if (!pen) return null; // keep the live DOM piece
+    layer.className='raised-row';
+    layer.style.cssText='left:'+x+'px;top:'+y+'px';
+    layer.setAttribute('aria-hidden','true');
+    art.layer.after(layer);
+    const strip = {pen,x,y};
+    strips.set(edge,strip);
+    return strip;
+  }
+  function paint({l,r,t,b},strip=null) {
+    const {pen,x,y} = strip || {pen:ctx,x:0,y:0};
+    pen.save();
+    pen.translate(-x,-y);
+    pen.beginPath();
+    pen.rect(l,t,r-l,b-t);
+    pen.clip();
+    if (strip) pen.clearRect(l,t,r-l,b-t);
+    else {
+      pen.drawImage(backdrop,-1342,-313,4720,2655);
+      pen.drawImage(ground,0,0,2048,2048);
+    }
     for (const box of sorted) {
       if (box.l>=r || box.r<=l || box.t>=b || box.b<=t) continue;
       const item = cached.get(box.i);
-      if (!item) continue;
+      if (!item || item.strip!==strip) continue;
       const {a,b:skew,c,d,e,f} = box.m;
-      ctx.setTransform(a,skew,c,d,e,f-item.lift);
-      ctx.drawImage(item.img,0,0,13,16);
+      pen.setTransform(a,skew,c,d,e-x,f-y-item.lift);
+      pen.drawImage(item.img,0,0,13,16);
     }
-    ctx.restore();
+    pen.restore();
   }
   function bind(i,img,lift=0) {
     if (!img?.naturalWidth || !img.isConnected) return;
-    cached.set(i,{img,lift});
+    const strip = lift ? stripFor(i) : null;
+    if (lift && !strip) return;
+    cached.set(i,{img,lift,strip});
     img.style.visibility='hidden';
-    paint(order[i]);
+    paint(order[i],strip);
   }
   function release(i) {
     const item=cached.get(i);
     if (!item) return;
     item.img.style.visibility='';
     cached.delete(i);
-    paint(order[i]);
+    paint(order[i],item.strip);
   }
   const refresh=()=>paint({l:0,t:0,r:2048,b:2048});
   function reset() {
     for(const item of cached.values())item.img.style.visibility='';
     cached.clear();
+    for(const {pen} of strips.values())pen.canvas.remove();
+    strips.clear();
     art.slots.forEach((slot,i)=>{
       if (!slot || slot.missing || slot.cap.hidden) return;
-      cached.set(i,{img:slot.cap,lift:0});
+      cached.set(i,{img:slot.cap,lift:0,strip:null});
       slot.cap.style.visibility='hidden';
     });
     refresh();

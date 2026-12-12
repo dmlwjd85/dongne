@@ -33,8 +33,22 @@ export function layout36(geo,art,regions){
   const zone=r[25].zone;
   const start=zone.indexOf('L1278,690'),end=zone.indexOf('L1150,745');
   const edge='L1174,735L1250,730';
-  r[13]={name:'당진제철소',c:[1221,689],r:48,zone:'M'+zone.slice(start+1,end)+edge+'Z',amb:{t:'smoke',pts:[[1231,648],[1243,655]]}};
-  r[25]={...r[25],zone:zone.slice(0,start)+'L1278,690L1250,730L1174,735L1172,693'+zone.slice(end),amb:{...r[25].amb,base:undefined}};
+  // The existing cutout is the steelworks. Songak now points inland,
+  // so a visit there must not lift that same factory a second time.
+  const factory=r[25];
+  r[13]={name:'당진제철소',img:factory.img,box:factory.box,r:85,
+    zone:'M'+zone.slice(start+1,end)+edge+'Z',amb:{t:'smoke',pts:[[1231,648],[1243,655]]}};
+  r[25]={name:factory.name,c:[1193,781],r:40,
+    zone:zone.slice(0,start)+'L1278,690L1250,730L1174,735L1172,693'+zone.slice(end),
+    amb:{...factory.amb,base:undefined}};
+  // Anchor the camera, stamp, map label and postcard to the same artwork.
+  for(const [i,reg] of Object.entries(r)){
+    if(!reg.img || !reg.box)continue;
+    const [x,y,w,h]=reg.box;
+    r[i]={...reg,c:[x+w/2,y+h/2]};
+  }
+  r[8]={...r[8],c:[1246,1050],r:82}; // museum and garden
+  r[35]={...r[35],c:[764,1131],r:75}; // circular flower beds
   return {geo:{tiles},art:{tiles:a,stages,corners:keys(art.corners)},regions:r};
 }
 

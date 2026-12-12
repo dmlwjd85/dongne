@@ -134,11 +134,12 @@ function layTiles() {
 }
 layTiles();
 const city = cityArt(pack,TILES);
+world.classList.toggle("raised-board",!!city);
 const board = city && cityBoard(world,stage,city,PIMG,tileBoxes(TILESETS.base));
 const boardReady = board?.init();
 // 판(마름모처럼 돌아간 네모)의 실제 꼭짓점: 위 (504,138) · 오른쪽 (1946,412) · 아래 (1690,1900) · 왼쪽 (86,1547)
 // 화면에 꽉 차게: 위·아래 꼭짓점(화면 왼쪽 위·오른쪽 아래 테두리 끝)이 살짝 잘릴 만큼 키운다
-const VB = { x: 86 + 30, y: 138 + 60, w: 1860 - 60, h: 1762 - 120 };
+const VB = dj36 ? {x:116,y:126,w:1800,h:1750} : { x: 86 + 30, y: 138 + 60, w: 1860 - 60, h: 1762 - 120 };
 let camZ = null; // null이면 판 전체
 function camFit() {
   const W = stage.clientWidth, H = stage.clientHeight;
@@ -151,10 +152,12 @@ function camApply(ms = 0) {
   if (camZ) {
     const small = W < 700;
     sc = s * (camZ.k ?? (small ? 3.4 : tablet ? 2.45 : 3.0));
-    if (camZ.pt) { [cx, cy] = camZ.pt; fy = small ? 0.42 : 0.46; } else {
+    if (camZ.pt) { [cx, cy] = camZ.pt; fy = dj36 ? 0.5 : small ? 0.42 : 0.46; } else {
       [cx, cy] = TILES[camZ.tile].c;
-      cy -= 30;
-      fy = small ? 0.34 : 0.36;
+      if (!dj36) {
+        cy -= 30;
+        fy = small ? 0.34 : 0.36;
+      }
     }
   }
   // 작은 화면(판이 작게 보일 때)에서는 깃발을 조금 더 키운다: 휴대폰에서도 누구 땅인지 보이게
@@ -226,14 +229,21 @@ async function zoomTo(tile, buy = false) {
   if (speed >= 4 || (lite() && !buy)) return;
   if (camZ && camZ.tile === tile) return;
   camZ = lite() ? { tile, k: stage.clientWidth < 700 ? 2.6 : 2.2 } : { tile };
-  camApply(D(600));
-  await sleep(D(600));
+  await moveCamera(D(600));
 }
 async function zoomOut() {
   if (!camZ) return;
   camZ = null;
-  camApply(D(450));
-  await sleep(D(450));
+  await moveCamera(D(450));
+}
+// Wait for the actual transform, including a slow first frame. A timer can
+// otherwise start the highlight while the camera is still moving.
+async function moveCamera(ms) {
+  camApply(ms);
+  if (!dj36 || board?.move) return sleep(ms);
+  const transition = world.getAnimations().find(a => a.transitionProperty === 'transform');
+  if (transition) await transition.finished.catch(()=>{}); // resize or new game
+  await untilResumed();
 }
 window.addEventListener('resize', () => camApply(0));
 
@@ -686,7 +696,7 @@ function layoutNames() {
     h += `<div class="mn" style="left:${(best.x + w / 2).toFixed(1)}px;top:${(best.y + hgt / 2).toFixed(1)}px;font-size:${mf.toFixed(1)}px">${esc(label)}</div>`;
   }
   // 모서리 칸 현판: 그림이 칸을 거의 다 채워서 칸 바깥 장식 테두리 쪽으로 비킨다(글자는 줄과 나란히).
-  // 무인도 칸은 위·오른쪽 바깥이 화면 밖으로 잘리고 왼쪽은 옆 칸과 겹쳐서, 칸 아래 나무 테두리(물가 쪽) 위에 둔다.
+
   for (const n of nameEls) {
     const i = n.i, t = TILES[i], q = t.q;
     if (!CORNER_TILES.has(i)) { h += plaqueHtml(i, n.f0 * 1.12); continue; }
@@ -703,7 +713,18 @@ function layoutNames() {
       else lines = [lab];
     }
     if (CORNER_TILES.has(i)) {
-      if (i === I_FEST || i === I_ISLAND) {
+      if (dj36 && (i === I_FEST || i === I_ISLAND)) {
+        // Use the same upper rail and tangent as the neighbouring plaques.
+        const [a,b] = q;
+        const lab = i === I_ISLAND ? PUI.islandLabel : TILE_NAME[i];
+        lines = [lab];
+        const width = Math.hypot(b[0]-a[0],b[1]-a[1]);
+        fs = Math.min(23,(width+12)/(nameLen(lab)*1.06+1.2));
+        n.ang = Math.atan2(b[1]-a[1],b[0]-a[0]);
+        const offset = i === I_FEST ? 56 : 60;
+        n.cx = (a[0]+b[0])/2 + Math.sin(n.ang)*offset;
+        n.cy = (a[1]+b[1])/2 - Math.cos(n.ang)*offset;
+      } else if (i === I_FEST || i === I_ISLAND) {
         // 위 두 귀퉁이: 아래 귀퉁이 이름처럼 칸 아래쪽 나무 테두리에 걸치되, 바로 아래 칸을 덜 가리게 테두리 안쪽에 붙인다
         const far = Math.max(...q.map((p) => (p[0] - t.c[0]) * V[0] + (p[1] - t.c[1]) * V[1]));
         const hh = fs * (1.12 * lines.length + 0.3);
@@ -728,7 +749,7 @@ function layoutNames() {
   signs.innerHTML = '';
   nms.innerHTML = h;
   nms.querySelectorAll('.nm,.bp').forEach((el) => { nmEls[Number(el.dataset.i)] = el; });
-  // The title strip stays on the wood even when a tower is taller than the tile.
+  // Keep the rim lettering on the wood underneath the raised models.
   if(city) nms.querySelectorAll('.bp').forEach(el=>signs.append(el));
   paintNames(S);
 }
@@ -742,6 +763,11 @@ function paintNames(s) {
     el.classList.toggle('own', !!o);
     if (o) el.style.setProperty('--o', colorOf(o.owner)); else el.style.removeProperty('--o');
     if (el.classList.contains('bp')) {
+      if (dj36 && el.classList.contains('tp')) {
+        const level = o?.level ?? 0;
+        const offset = pack.tiles[i].kind==='spot' ? (o ? 8 : 0) : [0,4,14,23][level];
+        el.style.setProperty('--roof-gap',(-offset)+'px');
+      }
       el.classList.toggle('built',!!o && (pack.tiles[i].kind==='spot' || o.level>0));
       continue;
     } // 테두리 이름 칸은 제자리에서 주인 색 줄만 붙는다
@@ -980,15 +1006,21 @@ function mapHighlightRing(reg) {
 }
 async function arriveFx(s, tile) {
   const reg = REGIONS[String(tile)];
+  const turn = gen;
   const reduce = reduceMotion();
   const small = stage.clientWidth < 700;
   let hl = null;
   if (reg) {
-    if (!reduce && speed < 4 && !lite()) { camZ = { pt: reg.c, k: small ? 2.5 : tablet ? 1.72 : 2.2 }; camApply(D(480)); await sleep(D(480)); }
+    if (!reduce && speed < 4 && !lite()) {
+      camZ = { pt: reg.c, k: small ? 2.5 : tablet ? 1.72 : 2.2 };
+      await moveCamera(D(480));
+    }
+    if (turn !== gen) return;
     hl = mapHighlight(reg);
+    const up = dj36 ? 0 : -Math.min(hl.R * 0.22, 16);
     hl.g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D(reduce ? 120 : 200), fill: 'backwards' });
     if (!reduce) {
-      const up = -Math.min(hl.R * 0.22, 16);
+      if (dj36) hl.cut.style.transformOrigin='50% 50%';
       const G = hl.glow ? GLOW + ' ' : '';
       // 가벼운 화면: 번지는 빛(필터) 없이 그림만 솟고, 대신 금빛 도장이 '팡' 찍힌다
       // 솟는 움직임은 바깥 상자(pop)에, 빛·그림자 필터는 안쪽 그림에 가만히 둔다.
@@ -1005,7 +1037,7 @@ async function arriveFx(s, tile) {
         const [sx, sy] = reg.c ?? [reg.box[0] + reg.box[2] / 2, reg.box[1] + reg.box[3] / 2];
         const st = document.createElement('i');
         st.className = 'mstamp';
-        st.style.cssText = `left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;width:${Math.max(330, hl.R * 3.4).toFixed(1)}px;height:${Math.max(305, hl.R * 3.15).toFixed(1)}px`;
+        st.style.cssText = `left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;width:${(dj36 ? Math.max(146,hl.R*2.8) : Math.max(330, hl.R * 3.4)).toFixed(1)}px;height:${(dj36 ? Math.max(138,hl.R*2.65) : Math.max(305, hl.R * 3.15)).toFixed(1)}px`;
         hl.g.appendChild(st);
         // 도장 쾅: 위에서 크게 내려와 꾹 눌리고, 찍히는 순간 판이 살짝 흔들리며 금빛 테가 퍼진다 (모두 크기·위치·투명도만 바꿔 가볍다)
         const hit = D(190);
@@ -1035,7 +1067,7 @@ async function arriveFx(s, tile) {
     }
     await sleep(D(reduce ? 260 : 640));
     if (!reduce && speed < 4) {
-      (hl.pop ?? hl.cut).animate([{ transform: `translateY(${(-Math.min(hl.R * 0.22, 16)).toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})` }, { transform: 'none' }], { duration: D(260), fill: 'forwards', easing: 'ease-in' });
+      (hl.pop ?? hl.cut).animate([{ transform: `translateY(${up.toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})` }, { transform: 'none' }], { duration: D(260), fill: 'forwards', easing: 'ease-in' });
     }
   }
   // Clear the large map dimmer before panning to the edge on a tablet.
@@ -1045,6 +1077,7 @@ async function arriveFx(s, tile) {
     layers.forEach(el=>el.remove());
     hl=null;
   }
+  if (turn !== gen) return;
   if (!reduce) await zoomTo(tile);
   if (hl) { const g = hl.g; g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), fill: 'forwards' }).finished.then(() => g.remove());
     if (hl.base) { const bs = hl.base; bs.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), fill: 'forwards' }).finished.then(() => bs.remove()); } }
@@ -1566,7 +1599,9 @@ function burst(s, plan) {
   const sparks = specs.filter((_,i)=>!tablet || i%2===0).map((p) =>
     `<i class="fx-spark ${p.shape}" style="--dx:${(p.dx * .55).toFixed(2)}cqw;--dy:${(p.dy * .55).toFixed(2)}cqw;--sz:${(p.size * .7).toFixed(2)}cqw;--r:${p.rot}deg;--t:${p.delay.toFixed(2)}s;--k:${p.color}"></i>`).join('');
   const lk = look(s, plan.tile);
-  const top = lk && artOf(plan.tile) ? t.c[1] - artOf(plan.tile).y : 80;
+  const slot = city?.slots[plan.tile];
+  const top = slot ? t.c[1] - Math.min(slot.m.f,slot.m.f+13*slot.m.b) + POP + 12
+    : lk && artOf(plan.tile) ? t.c[1] - artOf(plan.tile).y : 80;
   const lay = document.createElement('div');
   lay.className = `fx-layer buy lv${plan.level}`;
   lay.style.cssText = `--el:0s;animation-duration:${D(1000)}ms`;
@@ -1582,7 +1617,14 @@ function burst(s, plan) {
     <div class="fx-at" style="left:${t.c[0]}px;top:${(t.c[1] - top - 6).toFixed(1)}px"><span class="fx-stamp" style="--c:${color};--z:${(it.stampSize * 1.25).toFixed(2)}">${esc(it.stamp)}</span></div>`;
   if (speed > 1) [lay, ring].forEach((l) => l.querySelectorAll('*').forEach((e) => { e.style.animationDuration = ''; }));
   $('fxl').appendChild(lay);
-  if(tablet && !lite() && !reduceMotion() && speed<4) sparkCanvas(lay.firstElementChild,specs,()=>paused);
+  const particles=lay.firstElementChild;
+  if (city) {
+    // Local SVG rings have their own origin. Sparks use board coordinates.
+    particles.style.left=(t.c[0]-(parseFloat(ring.style.left)||0))+'px';
+    particles.style.top=(t.c[1]-20-(parseFloat(ring.style.top)||0))+'px';
+    ring.append(particles);
+  }
+  if(tablet && !lite() && !reduceMotion() && speed<4) sparkCanvas(particles,specs,()=>paused);
   return lay;
 }
 function chanceHtml(id) {

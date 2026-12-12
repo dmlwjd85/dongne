@@ -772,7 +772,7 @@ html.lite #world .piece.city-piece.lm img.city-model{filter:none}
 /* Keep the lettering visible. Only the lower lip of the north plaque yields to a roof. */
 #signs .bp.tp.built {
   mask-image:linear-gradient(to bottom,#000 70%,rgba(0,0,0,.85) 81%,transparent 100%);
-  translate:0 3px;
+  translate:0 var(--roof-gap,3px);
 }
 html.tablet .city-caps img,html.tablet #world .piece.city-piece img.city-model,
 html.tablet #world .pawn img,html.tablet #amb :is(.boat,.car),html.tablet .flag b svg,
@@ -787,3 +787,10 @@ html.tablet .build-rays{position:absolute;width:265px;height:245px;margin:-122px
  background:radial-gradient(ellipse,transparent 30%,#ffdf84c9 45%,#ffe5a332 60%,transparent 72%)}
 html.tablet #weather .wb u{will-change:auto}
 html.tablet .mglow{filter:none;opacity:.32}
+
+/* Ground markings, then rim labels, then roofs. Isolate floor animations
+   so even a child with its own z-index cannot jump over a roof or a pawn. */
+#world.raised-board :is(#tfxl,#pulse,#marks,#nms,#corners,#amb){z-index:0}
+#world.raised-board #signs{z-index:1}
+#world.raised-board .raised-row{position:absolute;pointer-events:none;z-index:2}
+#world.raised-board #ents{z-index:3}

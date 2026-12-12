@@ -2,8 +2,7 @@
 //  - img/(판)/base-{spring,summer,autumn,winter}.webp : 계절 판 색감 (app.css 의 예전 body[data-season] img.base 필터와 같은 값)
 //  - img/(판)/base-gray.webp : #grayl 흑백 층 필터(grayscale(.95) brightness(.98))를 입힌 그림 — 원본(필터 전)은 tools/art/base-gray-src-(판).webp
 //  - img/bshadow.webp : 판 밑 그림자(번짐 18px)
-// 실행: npm run build && npx vite preview --port 4173 & node scripts/bake-board.mjs && python3 scripts/tile-board.py
-//  (tile-board.py가 계절·흑백 그림을 조각 그림 img/(판)/tiles 로 나누고 통째 그림은 지운다)
+// 실행: npm run build && npx vite preview --port 4173 & node scripts/bake-board.mjs
 import { createRequire } from 'module';
 import fs from 'fs';
 const req = createRequire(import.meta.url);

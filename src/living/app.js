@@ -103,28 +103,6 @@ const lite = () => GFX.isLite();
 
 // ---------------------------------------------------------------- 카메라
 const stage = $('stage'), world = $('world');
-// ---------------------------------------------------------------- 큰 그림 = 조각 그림 (scripts/tile-board.py 와 같은 값)
-// 휴대폰은 확대가 시작될 때 판 그림을 더 큰 크기로 다시 풀어(decode) 그리느라 0.1~0.3초씩 멈췄다(2026-12-12).
-// 조각으로 깔면 화면에 보이는 조각 몇 개만 풀면 된다. 조각끼리 2px씩 겹친다.
-const TILESETS = { base: { W: 2048, H: 2048, cols: 4, rows: 4 }, room: { W: 2720, H: 1530, cols: 4, rows: 2 } };
-function tileBoxes({ W, H, cols, rows }) {
-  const tw = Math.floor(W / cols), th = Math.floor(H / rows), OV = 2, out = [];
-  for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
-    const x = Math.max(0, c * tw - OV), y = Math.max(0, r * th - OV);
-    out.push({ k: `${r}${c}`, x, y, w: Math.min(W, (c + 1) * tw + OV) - x, h: Math.min(H, (r + 1) * th + OV) - y });
-  }
-  return out;
-}
-function layTiles() {
-  // 판 바탕: 2048 좌표 그대로
-  world.querySelector('.base').innerHTML = tileBoxes(TILESETS.base).map((t) => `<img class="tl" data-k="${t.k}" src="${PIMG}tiles/base-${t.k}.webp" alt="" decoding="async" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px">`).join('');
-  // 흑백 층(svg 안)
-  $('grayT').innerHTML = tileBoxes(TILESETS.base).map((t) => `<image href="${PIMG}tiles/gray-${t.k}.webp" x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}"/>`).join('');
-  // 거실: 원본 2720×1530을 4720×2655로 늘려 깐다 → 위치·크기는 %로
-  const R = TILESETS.room;
-  world.querySelector('.room').innerHTML = tileBoxes(R).map((t) => `<img class="tl" src="img/tiles/room-${t.k}.webp" alt="" decoding="async" style="left:${(t.x / R.W * 100).toFixed(4)}%;top:${(t.y / R.H * 100).toFixed(4)}%;width:${(t.w / R.W * 100).toFixed(4)}%;height:${(t.h / R.H * 100).toFixed(4)}%">`).join('');
-}
-layTiles();
 // 판(마름모처럼 돌아간 네모)의 실제 꼭짓점: 위 (504,138) · 오른쪽 (1946,412) · 아래 (1690,1900) · 왼쪽 (86,1547)
 // 화면에 꽉 차게: 위·아래 꼭짓점(화면 왼쪽 위·오른쪽 아래 테두리 끝)이 살짝 잘릴 만큼 키운다
 const VB = { x: 86 + 30, y: 138 + 60, w: 1860 - 60, h: 1762 - 120 };
@@ -149,34 +127,16 @@ function camApply(ms = 0) {
   const fk = Math.min(2.2, Math.max(1, 0.4 / s)).toFixed(2);
   if (world._fk !== fk) { world.style.setProperty('--flagk', fk); world._fk = fk; }
   world.style.transition = ms ? `transform ${ms}ms cubic-bezier(.45,.05,.25,1)` : 'none';
-  // 화려하게: 판은 늘 한 장짜리 층으로 들고 있다(camLift). 예전에는 움직일 때마다 들었다 내려놓아,
-  // 그때마다 휴대폰이 판 전체를 두 번씩 새로 그리느라 확대 시작·끝에 0.2초쯤 멈췄다(2026-12-12).
+  // 화려하게: 다가가고 물러나는 동안만 판을 한 장짜리 층으로 들어 옮긴다(매 순간 판 전체를 다시 그리지 않게).
+  // 멈추면 층을 내려 놓아 새 크기로 선명하게 다시 그린다. 늘 켜 두면 원래 크기로 그려 두려다 메모리가 바닥난다(위 #world 주석).
   clearTimeout(world._wc);
   if (ms && !lite()) {
-    camLift();
+    world.style.willChange = 'transform';
     camHush(true);
-    world._wc = setTimeout(() => { camHush(false); if (!camZ) camRelift(); }, ms + 60);
-  } else { camHush(false); if (!lite()) camRelift(); }
+    world._wc = setTimeout(() => { world.style.willChange = ''; camHush(false); }, ms + 60);
+  } else { world.style.willChange = ''; camHush(false); }
   world.style.transform = `translate(${(W / 2 - cx * sc).toFixed(1)}px,${(H * fy - cy * sc).toFixed(1)}px) scale(${sc.toFixed(4)})`;
 }
-/**
- * 판(#world)을 한 장짜리 층으로 들고 있기(will-change).
- * 들 때 그 순간 크기로 그려 두고, 그 뒤로는 그 크기 그림을 늘이고 줄이기만 한다. 그래서:
- *  - 처음엔 판 전체가 보이는 크기가 정해진 뒤에 든다(크기가 정해지기 전 1배로 들면 거실 그림 4720px × 화소 배율로 그려 메모리가 바닥난다, 예전 #world 주석).
- *  - 확대했다가 판 전체로 돌아오면(camRelift) 내려놓았다 다시 들어, 확대 크기로 그려 둔 큰 그림을 버리고 작은 크기로 다시 그린다.
- *    판이 가만히 있을 때 한 번이라 눈에 띄지 않는다.
- * 가볍게 모드는 들지 않는다(움직일 때마다 화면을 새로 그리지만, 확대를 거의 안 한다).
- */
-function camLift() {
-  if (lite()) { world.style.willChange = ''; return; }
-  world.style.willChange = 'transform';
-}
-function camRelift() {
-  if (lite()) { world.style.willChange = ''; return; }
-  world.style.willChange = '';
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (!lite() && !camZ) world.style.willChange = 'transform'; }));
-}
-GFX.onGfxChange(() => camRelift());
 /** 확대하는 동안에는 배·자동차·물고기·연기·깃발·흩날림을 잠깐 세워 둔다(사용자 "확대할 때 다 멈추고 확대만 하면?").
  *  휴대폰이 확대 한 가지만 하게 해서 덜 끊기게. 확대가 끝나면 그 자리에서 다시 움직인다 */
 let hushed = [];
@@ -425,7 +385,7 @@ function zoneReveal(pts) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   el.setAttribute('viewBox', '0 0 2048 2048'); el.setAttribute('class', 'grayfade'); el.setAttribute('aria-hidden', 'true');
   const id = `zf${Math.random().toString(36).slice(2, 8)}`;
-  el.innerHTML = `<defs><clipPath id="${id}"><path d="${pts}" clip-rule="evenodd"/></clipPath></defs><g clip-path="url(#${id})">${$('grayT').innerHTML}</g>`;
+  el.innerHTML = `<defs><clipPath id="${id}"><path d="${pts}" clip-rule="evenodd"/></clipPath></defs><image href="${$('grayl').querySelector('image').getAttribute('href')}" x="0" y="0" width="2048" height="2048" clip-path="url(#${id})"/>`;
   $('grayl').after(el);
   el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: D(1400), easing: 'ease-out', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
 }
@@ -821,12 +781,7 @@ const fxl = $('fxl');
 function baseCut(x0, y0, w, h, clip) {
   const el = document.createElement('div');
   el.className = 'cut';
-  // 판 바탕 조각 그림 중 이 상자에 걸치는 것만 겹쳐 깐다 (통째 그림을 쓰면 확대할 때 2048 그림을 통째로 다시 푼다)
-  const bg = tileBoxes(TILESETS.base).filter((t) => t.x < x0 + w && t.x + t.w > x0 && t.y < y0 + h && t.y + t.h > y0);
-  el.style.cssText = `left:${x0.toFixed(1)}px;top:${y0.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;clip-path:${clip};`
-    + `background-image:${bg.map((t) => `url(${PIMG}tiles/base-${t.k}.webp)`).join(',')};`
-    + `background-size:${bg.map((t) => `${t.w}px ${t.h}px`).join(',')};`
-    + `background-position:${bg.map((t) => `${(t.x - x0).toFixed(1)}px ${(t.y - y0).toFixed(1)}px`).join(',')}`;
+  el.style.cssText = `left:${x0.toFixed(1)}px;top:${y0.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;background-position:${(-x0).toFixed(1)}px ${(-y0).toFixed(1)}px;clip-path:${clip}`;
   return el;
 }
 function mapHighlight(reg) {
@@ -1773,13 +1728,14 @@ function applySeason(i) {
  *  새 그림을 다 받아 풀어 둔 뒤에 바꿔 끼워서 판이 비어 보이지 않게 한다. */
 let baseWant = '';
 function seasonBase() {
-  const name = !lite() && seasonNow >= 0 ? `base-${SEASONS[seasonNow].key}` : 'base';
-  if (name === baseWant) return;
-  baseWant = name;
-  const imgs = [...document.querySelectorAll('#world>.base>img')];
-  const urls = imgs.map((im) => im.dataset.k).map((k) => `${PIMG}tiles/${name}-${k}.webp`);
-  Promise.all(urls.map((u) => { const pre = new Image(); pre.src = u; return pre.decode().catch(() => {}); }))
-    .then(() => { if (baseWant === name) imgs.forEach((im, i) => { im.src = urls[i]; }); });
+  const img = document.querySelector('#world>img.base');
+  if (!img) return;
+  const url = !lite() && seasonNow >= 0 ? `${PIMG}base-${SEASONS[seasonNow].key}.webp` : `${PIMG}base.webp`;
+  if (url === baseWant) return;
+  baseWant = url;
+  const pre = new Image();
+  pre.src = url;
+  pre.decode().then(() => { if (baseWant === url) img.src = url; }, () => {});
 }
 GFX.onGfxChange(seasonBase);
 async function showSeason(round, i) {
@@ -2587,9 +2543,10 @@ window.__dn = { pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, 
 makeCorners();
 layoutNames();
 setTimeout(layoutNames, 600);
-{ // 판 바탕 조각 그림이 다 받아진 뒤에 판을 보인다 (작은 조각 그림만 먼저 떠 보이지 않게)
+{ // 판 바탕 그림이 다 받아진 뒤에 판을 보인다 (작은 조각 그림만 먼저 떠 보이지 않게)
+  const bimg = document.querySelector('#world>img.base');
   const ready = () => world.classList.add('ready');
-  Promise.all([...document.querySelectorAll('#world>.base>img')].map((im) => im.decode().catch(() => {}))).then(ready);
+  if (bimg.complete) ready(); else { bimg.addEventListener('load', ready, { once: true }); bimg.addEventListener('error', ready, { once: true }); }
 }
 segOn($('modeSeg'), 'mode', mode);
 const scene = qs.get('scene');

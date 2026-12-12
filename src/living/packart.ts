@@ -10,13 +10,17 @@ if (packId !== 'dangjin' && pa) {
   w.REGIONS = pa.REGIONS;
   w.MAPLAND = pa.LAND;
   const base = `${import.meta.env.BASE_URL}${packUi.img}base.webp`;
-  // 판 바탕·흑백 층·솟는 조각(.cut)은 app.js가 그 판의 조각 그림(img/(판)/tiles)으로 채운다
-  document.querySelectorAll<HTMLImageElement>('img.hboard').forEach((el) => { el.src = base; });
+  document.querySelectorAll<HTMLImageElement>('img.base, img.hboard').forEach((el) => { el.src = base; });
+  // 흑백 층: 그 판의 땅만 흑백(바다·다른 지역은 투명이라 처음부터 컬러)
+  document.querySelector('#grayl image')?.setAttribute('href', `${import.meta.env.BASE_URL}${packUi.img}base-gray.webp`);
+  const st = document.createElement('style');
+  st.textContent = `.cut{background-image:url(${base})}`;
+  document.head.appendChild(st);
   const name = PACKS[packId].name;
   document.title = `동네방네 · ${name}`;
   const sub = document.querySelector('h1 .sub');
   if (sub) sub.textContent = `${name} · 살아 있는 판`;
   const kick = document.querySelector('.hkick');
   if (kick) kick.textContent = packUi.kick;
-  document.querySelector('#world>.base')?.setAttribute('aria-label', `동네방네 ${name} 판`);
+  document.querySelector('img.base')?.setAttribute('alt', `동네방네 ${name} 판`);
 }

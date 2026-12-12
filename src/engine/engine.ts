@@ -406,6 +406,39 @@ export function salaryOptions(s: GameState, seat: number): { tile: number; cost:
     .filter((o) => p.cash - o.cost >= R.SALARY_BUILD_KEEP);
 }
 
+/** 월급날 증축 화면용: 내 땅·명소 모두와 각각 키울 수 있는지, 안 되면 까닭 */
+export function salaryChoices(s: GameState, seat: number): { tile: number; ok: boolean; cost: number; next: Level; why: string }[] {
+  const p = s.players[seat];
+  const opts = new Map(salaryOptions(s, seat).map((o) => [o.tile, o]));
+  return ownedBy(s, seat)
+    .filter((i) => {
+      const k = tileOf(s, i).kind;
+      return k === 'land' || k === 'spot';
+    })
+    .map((tile) => {
+      const lv = (s.owners[tile] as Owned).level;
+      const top = topLevel(s, tile);
+      const next = Math.min(lv + 1, top) as Level;
+      const cost = roundMan(buildCost(s, tile, next) * R.SALARY_BUILD_DISCOUNT);
+      const o = opts.get(tile);
+      if (o) return { tile, ok: true, cost: o.cost, next: o.next, why: '' };
+      let why = '';
+      if (lv >= top) why = '이미 맨 위 단계';
+      else if (groupTollRate(s, tile) !== 1) why = '통행료 2배 묶음은 안 돼요';
+      else if (lv + 1 >= top && !canTop(s, seat)) why = '한 바퀴 돈 뒤부터';
+      else if (p.cash - cost < R.SALARY_BUILD_KEEP) why = `${won(R.SALARY_BUILD_KEEP)} 남아야 해요`;
+      return { tile, ok: false, cost, next, why };
+    })
+    .sort((a, b) => Number(b.ok) - Number(a.ok) || a.tile - b.tile);
+}
+
+/** 축제 칸 이름(괄호 안). 예: 축제(보령머드축제) → 보령머드축제 */
+export function festivalName(s: GameState): string {
+  const t = packOf(s).tiles.find((x) => x.kind === 'festival');
+  const m = t ? /\(([^)]+)\)/.exec(t.name) : null;
+  return m ? m[1] : '마을';
+}
+
 export function salaryOffer(s: GameState, seat: number): { tile: number; cost: number } | null {
   const o = salaryOptions(s, seat)[0];
   return o ? { tile: o.tile, cost: o.cost } : null;
@@ -947,7 +980,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       if (s.owners[a.tile]?.owner !== seat) return '내 땅에만 축제를 열 수 있어요.';
       s.festival = a.tile;
       ctx.ev({ type: 'festival', seat, tile: a.tile });
-      ctx.log(`${tileOf(s, a.tile).name}에서 기지시줄다리기 축제! 통행료 2배`);
+      ctx.log(`${tileOf(s, a.tile).name}에서 ${festivalName(s)} 축제! 통행료 2배`);
       endMove(s, ctx);
       return null;
     }

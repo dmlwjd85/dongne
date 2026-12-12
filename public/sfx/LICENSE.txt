@@ -13,3 +13,6 @@ License: Creative Commons Zero, CC0 — http://creativecommons.org/publicdomain/
 - roll(주사위 또르르): Kenney Casino Audio dice-throw-3(CC0)에 같은 소리의 작은 톡 소리를 점점 느리고 작게 이어 붙여 만듦
 - hop(말 점프 콩): 코드로 직접 만든 소리(사인파가 올라가는 짧은 '퐁'), 저작권 없음
 - myturn(내 차례 딩동): 코드로 직접 만든 두 음 종소리, 저작권 없음
+
+2026-12-12 추가
+- stamp(도장 쾅): ElevenLabs 효과음(Sound Effects)으로 만든 소리, 앞뒤를 잘라 씀. 생성 계정 소유

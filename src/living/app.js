@@ -620,6 +620,8 @@ function splitName(t) {
 // 띠 자리(칸 바깥 변에서 떨어진 거리, 안쪽·바깥쪽)는 판 그림에서 잰 값. 바깥 변 번호: 0 위 · 1 오른쪽 · 2 아래 · 3 왼쪽
 // 왼쪽 줄은 판 가장자리가 칸에 가까워(약 80) 바깥 끝을 66으로 줄인다 (예전 82: 이름 칸이 판 밖으로 튀어나왔다)
 const BAND = { 0: [26, 63], 1: [31, 75], 2: [35, 82], 3: [19, 60] };
+// 당진판 윗줄은 현판 크기와 각도를 유지한 채 판 안쪽으로 당긴다.
+const northInset = dj36 ? 12 : 0;
 // 판 한 변에 놓인 칸은 바깥 변이 같다 (모서리 바로 옆 칸은 가장 먼 변으로 고르면 옆 변이 잡혀서 변 번호로 정한다)
 const sideOf = (i) => (i > I_START && i < I_ISLAND ? 1 : i > I_ISLAND && i < I_FEST ? 0 : i > I_FEST && i < I_TRAVEL ? 3 : 2);
 function outerEdge(i) {
@@ -643,7 +645,7 @@ function plaqueHtml(i,f) {
   const dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy);
   const ux=dx/len,uy=dy/len;
   const d=(m[0]-A[0])*ux+(m[1]-A[1])*uy;
-  const [inner,outer]=BAND[k], mid=(inner+outer)/2;
+  const [inner,outer]=BAND[k], mid=(inner+outer)/2 - (k===0 ? northInset : 0);
   const cx=A[0]+d*ux-uy*mid,cy=A[1]+d*uy+ux*mid;
   const ang=Math.atan2(k===0?-uy:uy,k===0?-ux:ux)*180/Math.PI;
   const L=plaqueLen(i);
@@ -737,7 +739,8 @@ function layoutNames() {
         const width = Math.hypot(b[0]-a[0],b[1]-a[1]);
         fs = Math.min(23,(width+12)/(nameLen(lab)*1.06+1.2));
         n.ang = Math.atan2(b[1]-a[1],b[0]-a[0]);
-        const offset = i === I_FEST ? 56 : 60;
+        // 모서리는 줄과 등대 위에 남도록 4px만 내린다.
+        const offset = i === I_FEST ? 52 : 56;
         n.cx = (a[0]+b[0])/2 + Math.sin(n.ang)*offset;
         n.cy = (a[1]+b[1])/2 - Math.cos(n.ang)*offset;
       } else if (i === I_FEST || i === I_ISLAND) {

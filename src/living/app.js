@@ -20,8 +20,6 @@ let paused = false;
 let resumeWaiters = [];
 const untilResumed = () => (paused ? new Promise((r) => resumeWaiters.push(r)) : Promise.resolve());
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)).then(untilResumed);
-const lerp = (a, b, u) => a + (b - a) * u;
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 // ---------------------------------------------------------------- 칸 모양 (판 그림 위에서 찍은 칸 윗면 네 꼭짓점)
 const TILES = GEO.tiles.map((t) => {
@@ -146,7 +144,6 @@ function camFit() {
   return { W, H, s: Math.min(W / VB.w, H / VB.h) };
 }
 function camApply(ms = 0) {
-  if (ms && qs.has('fps')) window.dispatchEvent(new CustomEvent('dongne-zoom', { detail: ms }));
   const { W, H, s } = camFit();
   let cx = VB.x + VB.w / 2, cy = VB.y + VB.h / 2, sc = s, fy = 0.5;
   if (camZ) {
@@ -179,7 +176,7 @@ function camApply(ms = 0) {
   if (ms && !lite()) {
     camLift();
     camHush(true);
-    world._wc = setTimeout(() => { camHush(false); if (!camZ) camRelift(); }, ms + 60);
+    if (!tablet || !dj36) world._wc = setTimeout(() => { camHush(false); if (!camZ) camRelift(); }, ms + 60);
   } else { camHush(false); if (!lite()) camRelift(); }
   world.style.transform = `translate(${(W / 2 - cx * sc).toFixed(1)}px,${(H * fy - cy * sc).toFixed(1)}px) scale(${sc.toFixed(4)})`;
 }
@@ -241,14 +238,21 @@ async function zoomOut() {
 let cameraRun=0;
 async function moveCamera(ms) {
   const run=++cameraRun;
-  if(city?.models?.canZoom)world.classList.add('zooming');
+  const measure=ms && qs.has('fps');
+  if(measure)window.dispatchEvent(new CustomEvent('dongne-zoom',{detail:ms}));
   try {
+    // Read stage dimensions before switching layers to avoid a second style flush.
     camApply(ms);
-    if (!dj36 || board?.move) return sleep(ms);
+    if(city?.models?.canZoom)world.classList.add('zooming');
+    if (!dj36 || board?.move) { await sleep(ms); return; }
     const transition = world.getAnimations().find(a => a.transitionProperty === 'transform');
     if (transition) await transition.finished.catch(()=>{}); // resize or new game
   } finally {
-    if(run===cameraRun)world.classList.remove('zooming');
+    if(run===cameraRun){
+      world.classList.remove('zooming');
+      if(tablet && dj36)camHush(false);
+      if(measure)window.dispatchEvent(new Event('dongne-zoom-end'));
+    }
   }
   await untilResumed();
 }
@@ -795,7 +799,10 @@ let pulseTile = null;
 // ---------------------------------------------------------------- 말
 const pawnEls = [];
 function makePawns() {
-  ents.querySelectorAll('.pawn').forEach((e) => e.remove());
+  for(const el of pawnEls){
+    for(const animation of el.getAnimations({subtree:true}))animation.cancel();
+    el.remove();
+  }
   pawnEls.length = 0;
   for (let k = 0; k < NP(); k += 1) {
     const el = document.createElement('div');
@@ -882,20 +889,39 @@ function layoutPawns(s, animate = true) {
     pawnEls[k].classList.toggle('turn', !!s && s.turn === k && !s.winner);
   }
 }
-function animFrames(ms, fn) {
-  return new Promise((res) => {
-    let t0 = performance.now(), last = t0;
-    const tick = (now) => {
-      if (paused) { t0 += now - last; last = now; requestAnimationFrame(tick); return; }
-      last = now;
-      const u = clamp((now - t0) / ms);
-      fn(u);
-      if (u < 1) requestAnimationFrame(tick); else res();
-    };
-    requestAnimationFrame(tick);
-  });
+// Two quadratic halves reproduce the original travel and parabolic hop.
+// Animate only transforms so the compositor can interpolate at display speed.
+const easeInQuad='cubic-bezier(.333333,0,.666667,.333333)';
+const easeOutQuad='cubic-bezier(.333333,.666667,.666667,1)';
+async function hopPawn(k,from,to,height,ms) {
+  const el=pawnEls[k], img=el._img ?? el.querySelector('img');
+  const at=u=>`translate3d(${from[0]+u*(to[0]-from[0])}px,${from[1]+u*(to[1]-from[1])}px,0)`;
+  const timing={duration:ms,fill:'both'};
+  el.style.transition='none';
+  el.style.zIndex=String(Math.round(Math.max(from[1],to[1]))+1);
+  const travel=el.animate([
+    {transform:at(0),easing:easeInQuad},
+    {transform:at(.5),easing:easeOutQuad},
+    {transform:at(1)}
+  ],timing);
+  const ground='translate(-50%,0px)';
+  const jump=img.animate([
+    {transform:ground,easing:easeOutQuad},
+    {transform:`translate(-50%,-${height}px)`,easing:easeInQuad},
+    {transform:ground}
+  ],timing);
+  if(paused){travel.pause();jump.pause()}
+  try {
+    await Promise.allSettled([travel.finished,jump.finished]);
+    if(pawnEls[k]===el)setPawn(k,...to);
+  } finally {
+    travel.cancel();
+    jump.cancel();
+    el.style.transition='';
+  }
 }
 async function movePawn(s, k, from, to, opt = {}) {
+  const turn=gen;
   view.moving.add(k);
   layoutPawns(s, true); // 남은 사람들 자리 정리
   const q = HOME[k];
@@ -914,13 +940,12 @@ async function movePawn(s, k, from, to, opt = {}) {
     facePawn(k, target[0] - a[0], target[1] - a[1]); // 가는 쪽을 보고 걷는다
     if (st === I_START && st !== to) caption(opt.pay ? `출발을 지나요 · 월급 <em>${won(opt.pay)}</em>` : opt.island ? '출발을 지나요 · 무인도로 가는 길은 월급이 없어요' : '출발을 지나요', D(1100));
     audio.fx('hop', 0.94 + Math.random() * 0.14, quick ? 0.35 : 0.55); // 콩콩
-    await animFrames(per, (u) => {
-      const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-      setPawn(k, lerp(a[0], target[0], e), lerp(a[1], target[1], e), 4 * H * u * (1 - u));
-    });
+    await hopPawn(k,a,target,H,per);
+    if(turn!==gen)return;
     cur = target;
     view.pos[k] = st;
     if (!quick) await sleep(D(45));
+    if(turn!==gen)return;
   }
   view.moving.delete(k);
   view.pos[k] = to;
@@ -1603,7 +1628,8 @@ function burst(s, plan) {
   const color = colorOf(plan.seat);
   const it = FX.intensity(plan.level);
   const specs = FX.sparkSpecs(plan.seq + plan.tile, plan.level, color);
-  const sparks = specs.filter((_,i)=>!tablet || i%2===0).map((p) =>
+  const useCanvas=tablet && !lite() && !reduceMotion() && speed<4;
+  const makeSparks = () => specs.filter((_,i)=>!tablet || i%2===0).map((p) =>
     `<i class="fx-spark ${p.shape}" style="--dx:${(p.dx * .55).toFixed(2)}cqw;--dy:${(p.dy * .55).toFixed(2)}cqw;--sz:${(p.size * .7).toFixed(2)}cqw;--r:${p.rot}deg;--t:${p.delay.toFixed(2)}s;--k:${p.color}"></i>`).join('');
   const lk = look(s, plan.tile);
   const slot = city?.slots[plan.tile];
@@ -1620,7 +1646,7 @@ function burst(s, plan) {
   if(tablet) localRing(ring,t);
   $('tfxl').appendChild(ring);
   lay._ring = ring;
-  lay.innerHTML = `<div class="fx-at" style="left:${t.c[0]}px;top:${t.c[1] - 20}px">${sparks}</div>
+  lay.innerHTML = `<div class="fx-at" style="left:${t.c[0]}px;top:${t.c[1] - 20}px">${useCanvas?'':makeSparks()}</div>
     <div class="fx-at" style="left:${t.c[0]}px;top:${(t.c[1] - top - 6).toFixed(1)}px"><span class="fx-stamp" style="--c:${color};--z:${(it.stampSize * 1.25).toFixed(2)}">${esc(it.stamp)}</span></div>`;
   if (speed > 1) [lay, ring].forEach((l) => l.querySelectorAll('*').forEach((e) => { e.style.animationDuration = ''; }));
   $('fxl').appendChild(lay);
@@ -1631,7 +1657,7 @@ function burst(s, plan) {
     particles.style.top=(t.c[1]-20-(parseFloat(ring.style.top)||0))+'px';
     ring.append(particles);
   }
-  if(tablet && !lite() && !reduceMotion() && speed<4) sparkCanvas(particles,specs,()=>paused);
+  if(useCanvas && !sparkCanvas(particles,specs,()=>paused)) particles.innerHTML=makeSparks();
   return lay;
 }
 function chanceHtml(id) {

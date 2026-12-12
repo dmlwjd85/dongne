@@ -1,3 +1,5 @@
+import { SceneryPacer } from './frame-rate';
+
 // Pressed buttons stay in the opaque board. Raised buildings sit on narrow
 // edge strips above the floor FX, below moving pieces. Only repaint the dirty
 // rectangle when an animation hands a tile to or from a strip.
@@ -258,23 +260,31 @@ export function mapLife(host,regions,stopped) {
       c.restore();
     }
   }
-  let keys=[],timer,last=0,elapsed=0;
-  function tick(){
-    const now=performance.now();
-    if(!document.hidden && !stopped()){
-      elapsed+=Math.min(70,now-last)/1000;
-      c.clearRect(256,256,1536,1536);
-      for(const key of keys)draw(regions[key],elapsed+Number(key)*5.37);
+  let keys=[],frame,wake,last=0,elapsed=0;
+  const pacer=new SceneryPacer();
+  function tick(now){
+    if(stopped()){
+      last=0;
+      wake=setTimeout(()=>{frame=requestAnimationFrame(tick)},80);
+      return;
     }
+    frame=requestAnimationFrame(tick);
+    if(last)elapsed+=Math.max(0,Math.min(70,now-last))/1000;
     last=now;
+    if(!pacer.due(now))return;
+    c.clearRect(256,256,1536,1536);
+    for(const key of keys)draw(regions[key],elapsed+Number(key)*5.37);
   }
   return want=>{
+    if(want.size===keys.length && keys.every(k=>want.has(k)))return;
     keys=[...want];
-    clearInterval(timer);
-    c.clearRect(256,256,1536,1536);
     if(keys.length){
-      tick();
-      timer=setInterval(tick,50);
+      if(!frame)frame=requestAnimationFrame(tick);
+    }else{
+      clearTimeout(wake);
+      cancelAnimationFrame(frame);
+      frame=last=0;
+      c.clearRect(256,256,1536,1536);
     }
   };
 }
@@ -290,6 +300,12 @@ export function sparkCanvas(host,specs,paused) {
   if(!c)return;
   host.replaceChildren(canvas);
   const star=new Path2D('M0 -1 Q.12 -.14 1 0 Q.12 .14 0 1 Q-.12 .14 -1 0 Q-.12 -.14 0 -1');
+  const dot=new Path2D();
+  dot.arc(0,0,.62,0,2*Math.PI);
+  const particles=specs.map(p=>({
+    dx:p.dx*11.26,dy:p.dy*11.26,size:p.size*7.17,spin:p.rot*Math.PI/180,
+    bar:p.shape==='bar',path:p.shape==='star'?star:dot,delay:p.delay,color:p.color
+  }));
   let last=performance.now(),time=0;
   function tick(now){
     if(!canvas.isConnected)return;
@@ -298,27 +314,22 @@ export function sparkCanvas(host,specs,paused) {
       c.resetTransform();
       c.clearRect(0,0,448,448);
       let done=true;
-      for(const p of specs){
-        const bar=p.shape==='bar';
+      for(const p of particles){
+        const bar=p.bar;
         const t=(time-p.delay)/(bar?1.7:1.15);
         if(t>=1)continue;
         done=false;
         if(t<0)continue;
         const travel=1-(1-t)**3;
-        const x=224+p.dx*11.26*travel;
-        const y=224+p.dy*11.26*(bar?t*t:travel)+(bar?-45:40*t*t);
-        const r=p.size*7.17*(bar?1:.3+.7*travel);
+        const x=224+p.dx*travel;
+        const y=224+p.dy*(bar?t*t:travel)+(bar?-45:40*t*t);
+        const r=p.size*(bar?1:.3+.7*travel);
         c.setTransform(r,0,0,r,x,y);
-        c.rotate(p.rot*Math.PI/180*t);
+        c.rotate(p.spin*t);
         c.globalAlpha=Math.min(1,(1-t)*(bar?5:1.6));
         c.fillStyle=p.color;
         if(bar)c.fillRect(-.5,-1.3,1,2.6);
-        else if(p.shape==='star')c.fill(star);
-        else{
-          c.beginPath();
-          c.arc(0,0,.62,0,2*Math.PI);
-          c.fill();
-        }
+        else c.fill(p.path);
       }
       if(done){canvas.remove();return}
     }
@@ -326,4 +337,5 @@ export function sparkCanvas(host,specs,paused) {
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
+  return true;
 }

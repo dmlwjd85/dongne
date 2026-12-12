@@ -33,7 +33,7 @@ function serviceWorker(): Plugin {
     name: 'dongne-sw',
     apply: 'build',
     generateBundle(_opts, bundle) {
-      const files = ['./', ...Object.keys(bundle).filter((f) => !f.endsWith('.map')), ...publicFiles().filter((f) => !/^(voice|bgm)\//.test(f) && !/base-(spring|summer|autumn|winter)\.webp$/.test(f))]; // 음성·음악·계절 판 그림(화려하게에서만 씀)은 처음 쓸 때 받아 둔다
+      const files = ['./', ...Object.keys(bundle).filter((f) => !f.endsWith('.map')), ...publicFiles().filter((f) => !/^(voice|bgm)\//.test(f) && !/base-(spring|summer|autumn|winter)(-\d\d)?\.webp$/.test(f))]; // 음성·음악·계절 판 그림(화려하게에서만 씀)은 처음 쓸 때 받아 둔다
       const source = `// 빌드할 때 vite.config.ts가 만든 파일입니다. 손으로 고치지 마세요.
 const VERSION = ${JSON.stringify(BUILD)};
 const CACHE = 'dongne-' + VERSION;

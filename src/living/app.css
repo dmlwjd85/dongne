@@ -41,7 +41,7 @@ button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
 /* 판 무대: 따뜻한 카펫이 깔린 거실, 앉은뱅이 탁자 위에 판이 놓여 있다 (거실 그림은 판과 함께 움직인다) */
 #stage{position:relative;overflow:hidden;touch-action:manipulation;background:#5b3a22}
 #stage::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgb(30 14 4 / .5);z-index:70}
-#world>img.room{position:absolute;left:-1342px;top:-313px;width:4720px;height:2655px;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#world>.room{position:absolute;left:-1342px;top:-313px;width:4720px;height:2655px;pointer-events:none}
 /* 판 밑 그림자: 번짐(blur)을 미리 입힌 그림 (scripts/bake-board.mjs). 실시간 blur는 확대할 때마다 판 전체를 다시 계산해 휴대폰에서 무거웠다 */
 #bshadow{position:absolute;left:-256px;top:-256px;width:2560px;height:2560px;max-width:none;pointer-events:none;transform:translate(16px,30px);user-select:none}
 #world{position:absolute;left:0;top:0;width:2048px;height:2048px;transform-origin:0 0;container-type:inline-size}
@@ -49,7 +49,9 @@ button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
    태블릿 그림 메모리가 바닥나고, 첫 화면부터 그림이 조각조각 비어 보였다. */
 /* 처음 화면이 떠 있는 동안에는 그 밑의 판을 그리지 않는다 */
 body:has(#home:not([hidden])) #main{visibility:hidden}
-#world>img.base{position:absolute;inset:0;width:2048px;height:2048px;user-select:none;-webkit-user-drag:none}
+#world>.base{position:absolute;inset:0;width:2048px;height:2048px}
+/* 큰 그림은 조각 그림(tiles)으로 깐다: 확대할 때 휴대폰이 보이는 조각만 다시 풀면 된다 (scripts/tile-board.py, app.js TILESETS) */
+#world .tl{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
 #marks{position:absolute;inset:0;width:2048px;height:2048px;overflow:visible;pointer-events:none}
 #marks .own{fill:none;stroke-width:4;stroke-linejoin:round;opacity:.9}
 #marks .ownfill{stroke:none;opacity:.10}
@@ -208,7 +210,7 @@ body:has(#home:not([hidden])) #main{visibility:hidden}
   .pc .ph{width:36px;height:36px}.pc .ph img{width:58px;top:-21px}
 }
 /* ---------- 도착 연출: 지도 구역 하이라이트와 솟는 조각 ---------- */
-.cut{position:absolute;background-image:url(/img/base.webp);background-size:2048px 2048px;background-repeat:no-repeat;will-change:transform}
+.cut{position:absolute;background-repeat:no-repeat;will-change:transform} /* 바탕 조각 그림은 app.js baseCut이 넣는다 */
 .mapfx,.tfx{position:absolute;inset:0;pointer-events:none}
 .mapfx svg,.tfx svg{position:absolute;inset:0;width:2048px;height:2048px;overflow:visible}
 .mdim{fill:rgb(8 6 4 / .42)}
@@ -361,7 +363,7 @@ img.corner.art{position:absolute;max-width:none;border-radius:0;pointer-events:n
 body.finale #stage{box-shadow:inset 0 0 0 2px rgb(224 122 110 / .55)}
 body.finale #stage::before{content:'막판 대축제';position:absolute;right:16px;top:12px;z-index:71;font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.3em;color:#fff1de;background:rgb(168 50 43 / .9);border:1px solid #e9b39d;padding:3px 12px 4px 16px;pointer-events:none}
 /* ---------- 사계절 (5턴마다): 판 색감 · 판 위 빛 · 날씨 알갱이 · 바뀔 때 카드 ---------- */
-/* 판 바탕(img.base)의 계절 색감은 그림에 미리 입혀 둔 base-(계절).webp로 바꿔 끼운다 (app.js applySeason). 작은 칸 그림만 필터로 */
+/* 판 바탕(.base 조각들)의 계절 색감은 그림에 미리 입혀 둔 tiles/base-(계절)-RC.webp로 바꿔 끼운다 (app.js applySeason). 작은 칸 그림만 필터로 */
 #world .piece img,#world .cut{transition:filter 2.4s ease}
 body[data-season=spring] #world :is(.piece img,.cut){filter:saturate(1.1) brightness(1.05) hue-rotate(-8deg)}
 body[data-season=summer] #world :is(.piece img,.cut){filter:saturate(1.3) contrast(1.06) brightness(1.02)}

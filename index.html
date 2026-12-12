@@ -13,7 +13,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
-<link rel="preload" href="/img/base.webp" as="image">
 </head>
 <body>
 <header id="top">
@@ -43,10 +42,10 @@
 <main id="main">
   <section id="stage" aria-label="게임 판">
     <div id="world">
-      <img class="room" src="/img/room.webp" alt="" width="2720" height="1530" decoding="async" aria-hidden="true">
+      <div class="room" aria-hidden="true"></div>
       <img id="bshadow" src="/img/bshadow.webp" alt="" width="2560" height="2560" decoding="async" aria-hidden="true">
-      <img class="base" src="/img/base.webp" alt="동네방네 당진편 판" width="2048" height="2048" decoding="async">
-      <svg id="grayl" viewBox="0 0 2048 2048" aria-hidden="true"><defs><clipPath id="ungray"></clipPath><linearGradient id="flagShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs><image href="img/base-gray.webp" x="0" y="0" width="2048" height="2048" clip-path="url(#ungray)"/></svg>
+      <div class="base" role="img" aria-label="동네방네 당진편 판"></div>
+      <svg id="grayl" viewBox="0 0 2048 2048" aria-hidden="true"><defs><clipPath id="ungray"></clipPath><linearGradient id="flagShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs><g id="grayT" clip-path="url(#ungray)"></g></svg>
       <div id="amb" aria-hidden="true"></div>
       <div id="tfxl" aria-hidden="true"></div>
       <div id="corners"></div>

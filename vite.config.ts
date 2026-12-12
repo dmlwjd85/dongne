@@ -3,7 +3,11 @@ import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
 
 // GitHub Pages(켜면): https://dmlwjd85.github.io/dongne/
-const BUILD = new Date().toISOString().slice(0, 16).replace('T', ' ');
+// Always show Korean local time, including builds on UTC GitHub runners.
+const BUILD = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+}).format(new Date()) + ' KST';
 
 /** public 폴더 파일 목록 (오프라인에서도 열리게 미리 받아 둘 것) */
 function publicFiles(dir = 'public'): string[] {

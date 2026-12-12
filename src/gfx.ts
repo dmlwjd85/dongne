@@ -1,8 +1,4 @@
-/**
- * 화면 가볍게(lite) 모드. 기본으로 켜져 있다.
- * 휴대폰·오래된 태블릿·해상도만 높은 모니터에서도 돌아가는 것이 목표라, 그림자 번짐·날씨·확대 같은 무거운 연출은
- * 사람이 단추로 직접 켰을 때만 보여 준다. <html class="lite">가 붙어 있으면 CSS와 화면 코드가 가벼운 쪽을 고른다.
- */
+/** 대형 안드로이드 화면은 태블릿용 연출로 시작하고 사용자가 저장한 설정을 우선한다. */
 export type GfxChoice = 'lite' | 'full';
 
 const KEY = 'gfx-mode';
@@ -22,7 +18,19 @@ function read(): string | null {
 export function choiceOf(saved: string | null): GfxChoice {
   return saved === 'full' ? 'full' : 'lite';
 }
-export const gfxChoice = (): GfxChoice => choiceOf(read());
+export function tabletScreen(android: boolean, shortSide: number, longSide: number, ratio: number, touch = false) {
+  return (android && shortSide >= 600) || ((android || touch) && longSide * ratio >= 3200);
+}
+export const tablet = typeof window !== 'undefined' && (() => {
+  const render = new URLSearchParams(location.search).get('render');
+  if (render) return render === 'tablet';
+  return tabletScreen(/Android/i.test(navigator.userAgent), Math.min(screen.width, screen.height),
+    Math.max(screen.width, screen.height), devicePixelRatio || 1, navigator.maxTouchPoints > 0);
+})();
+export const gfxChoice = (): GfxChoice => {
+  const saved = read();
+  return tablet && saved === null ? 'full' : choiceOf(saved);
+};
 
 function apply(next: boolean) {
   const changed = next !== lite;
@@ -39,8 +47,7 @@ export function onGfxChange(fn: (lite: boolean) => void): () => void {
 
 export function setGfx(choice: GfxChoice) {
   try {
-    if (choice === 'full') localStorage.setItem(KEY, 'full');
-    else localStorage.removeItem(KEY);
+    localStorage.setItem(KEY, choice);
   } catch {
     /* 저장 실패여도 이번 화면은 바뀐다 */
   }
@@ -48,7 +55,7 @@ export function setGfx(choice: GfxChoice) {
 }
 
 /** 단추 글자. */
-export const gfxLabel = (): string => (lite ? '화면 연출: 가볍게' : '화면 연출: 화려하게');
+export const gfxLabel = (): string => (lite ? '화면 연출: 가볍게' : tablet ? '화면 연출: 화려하게 · 태블릿' : '화면 연출: 화려하게');
 /** 단추를 누를 때마다 가볍게 ↔ 화려하게. */
 export function cycleGfx(): GfxChoice {
   const next: GfxChoice = lite ? 'full' : 'lite';
@@ -60,5 +67,6 @@ export function cycleGfx(): GfxChoice {
 export function initGfx() {
   if (started) return;
   started = true;
+  document.documentElement.classList.toggle('tablet', tablet);
   apply(gfxChoice() !== 'full');
 }

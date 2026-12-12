@@ -106,6 +106,7 @@ const D = (ms) => (speed >= 4 ? ms / 4 : ms * SLOW);
 // 화면 가볍게(약한 기기): 확대·먼지·그림자 번짐 같은 무거운 연출을 건너뛴다
 const GFX = window.GFX || { isLite: () => false, cycleGfx() {}, gfxLabel: () => '', onGfxChange() {} };
 const lite = () => GFX.isLite();
+const tablet = GFX.tablet;
 
 // ---------------------------------------------------------------- 카메라
 const stage = $('stage'), world = $('world');
@@ -143,11 +144,12 @@ function camFit() {
   return { W, H, s: Math.min(W / VB.w, H / VB.h) };
 }
 function camApply(ms = 0) {
+  if (ms && qs.has('fps')) window.dispatchEvent(new CustomEvent('dongne-zoom', { detail: ms }));
   const { W, H, s } = camFit();
   let cx = VB.x + VB.w / 2, cy = VB.y + VB.h / 2, sc = s, fy = 0.5;
   if (camZ) {
     const small = W < 700;
-    sc = s * (camZ.k ?? (small ? 3.4 : 3.0));
+    sc = s * (camZ.k ?? (small ? 3.4 : tablet ? 2.45 : 3.0));
     if (camZ.pt) { [cx, cy] = camZ.pt; fy = small ? 0.42 : 0.46; } else {
       [cx, cy] = TILES[camZ.tile].c;
       cy -= 30;
@@ -186,12 +188,12 @@ function camApply(ms = 0) {
  * 가볍게 모드는 들지 않는다(움직일 때마다 화면을 새로 그리지만, 확대를 거의 안 한다).
  */
 function camLift() {
-  if (lite()) { world.style.willChange = ''; return; }
+  if (tablet || lite()) { world.style.willChange = ''; return; }
   world.style.willChange = 'transform';
 }
 function camRelift() {
   if(board?.move)return;
-  if (lite()) { world.style.willChange = ''; return; }
+  if (tablet || lite()) { world.style.willChange = ''; return; }
   world.style.willChange = '';
   requestAnimationFrame(() => requestAnimationFrame(() => { if (!lite() && !camZ) world.style.willChange = 'transform'; }));
 }
@@ -300,7 +302,9 @@ async function syncPieces(s, how = {}) {
     el.innerHTML = pieceHtml(i, lk);
     if(city?.slots[i]){
       el.classList.add('city-piece');
-      el.append(city.node(i,lk.pips,a.x,a.y));
+      const slot=city.slots[i];
+      el.append(slot.preload?.getAttribute('src')===slot.path(lk.pips)?slot.preload:city.node(i,lk.pips,a.x,a.y));
+      slot.preload=null;
     }
     const fl = document.createElement('div'); fl.innerHTML = flagHtml(i, lk.owner); const flag = fl.firstChild;
     if(city?.slots[i])flag.hidden=true;
@@ -349,7 +353,18 @@ async function raiseCity(i,el,kind,old){
   pieces.get(i).flag.hidden=false;
   el.style.visibility='';
   if(kind!=='rise' && kind!=='up')return;
-  if(!lite() && speed<4)dust(i,10,D(900));
+  if(!lite() && speed<4 && !reduceMotion()){
+    dust(i,tablet?6:10,D(900));
+    if(tablet){
+      const flash=document.createElement('div');
+      flash.className='build-rays';
+      const [x,y]=TILES[i].c;
+      flash.style.left=x+'px';flash.style.top=y+'px';
+      $('tfxl').append(flash);
+      flash.animate([{opacity:0,transform:'scale(.35)'},{opacity:1,offset:.32},
+        {opacity:0,transform:'scale(1.2)'}],{duration:950}).finished.then(()=>flash.remove());
+    }
+  }
   const y=h=>'translateY('+(-POP*h)+'px)';
   const a=artOf(i), [cx,cy]=TILES[i].c;
   el.style.transformOrigin=(cx-a.x)+'px '+(cy-a.y+slot.tile.d*.54)+'px';
@@ -482,7 +497,7 @@ function mapZones() {
 }
 /** 컬러로 돌아오는 구역은 흑백 조각을 한 번 덮었다가 천천히 걷어 낸다 (색 섞기 없이 투명도만) */
 function zoneReveal(pts) {
-  if (lite() || reduceMotion()) return;
+  if (tablet || lite() || reduceMotion()) return;
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   el.setAttribute('viewBox', '0 0 2048 2048'); el.setAttribute('class', 'grayfade'); el.setAttribute('aria-hidden', 'true');
   const id = `zf${Math.random().toString(36).slice(2, 8)}`;
@@ -531,7 +546,7 @@ function drawMarks(s, pulse = null) {
   zonesLit = lit;
   board?.mask?.(mask.join(' '));
   const clip = $('ungray');
-  if (clip._h !== g) { clip.innerHTML = g; clip._h = g; }
+  if (stage.dataset.renderer!=='tablet' && clip._h !== g) { clip.innerHTML = g; clip._h = g; }
   let h = zh;
   for (let i = 0; i < N; i += 1) {
     const o = s.owners[i];
@@ -717,7 +732,10 @@ function paintNames(s) {
     const o = s.owners[i];
     el.classList.toggle('own', !!o);
     if (o) el.style.setProperty('--o', colorOf(o.owner)); else el.style.removeProperty('--o');
-    if (el.classList.contains('bp')) continue; // 테두리 이름 칸은 제자리에서 주인 색 줄만 붙는다
+    if (el.classList.contains('bp')) {
+      el.classList.toggle('built',!!o && (pack.tiles[i].kind==='spot' || o.level>0));
+      continue;
+    } // 테두리 이름 칸은 제자리에서 주인 색 줄만 붙는다
     // 산 칸: 건물 그림이 이름을 가리지 않도록 칸 앞에 세운 현판으로 (말·건물보다 위 층)
     const want = o ? signs : nms;
     if (el.parentNode !== want) {
@@ -957,7 +975,7 @@ async function arriveFx(s, tile) {
   const small = stage.clientWidth < 700;
   let hl = null;
   if (reg) {
-    if (!reduce && speed < 4 && !lite()) { camZ = { pt: reg.c, k: small ? 2.5 : 2.2 }; camApply(D(480)); await sleep(D(480)); }
+    if (!reduce && speed < 4 && !lite()) { camZ = { pt: reg.c, k: small ? 2.5 : tablet ? 1.72 : 2.2 }; camApply(D(480)); await sleep(D(480)); }
     hl = mapHighlight(reg);
     hl.g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D(reduce ? 120 : 200), fill: 'backwards' });
     if (!reduce) {
@@ -966,7 +984,7 @@ async function arriveFx(s, tile) {
       // 가벼운 화면: 번지는 빛(필터) 없이 그림만 솟고, 대신 금빛 도장이 '팡' 찍힌다
       // 솟는 움직임은 바깥 상자(pop)에, 빛·그림자 필터는 안쪽 그림에 가만히 둔다.
       // 예전에는 필터까지 움직여서 솟는 동안 매 순간 확대된 큰 그림의 빛 번짐을 다시 계산했다(휴대폰에서 도착할 때마다 끊김)
-      if (!lite()) hl.cut.style.filter = G + 'drop-shadow(0 16px 10px rgba(0,0,0,.5))';
+      if (!lite() && !tablet) hl.cut.style.filter = G + 'drop-shadow(0 16px 10px rgba(0,0,0,.5))';
       hl.pop = popWrap(hl.cut);
       hl.pop.animate([
         { transform: 'translateY(0) scale(1)' },
@@ -974,7 +992,7 @@ async function arriveFx(s, tile) {
         { transform: `translateY(${(up * 0.8).toFixed(1)}px) scale(${hl.glow ? 1.04 : 1.1})`, offset: 0.75 },
         { transform: `translateY(${up.toFixed(1)}px) scale(${hl.glow ? 1.06 : 1.13})` },
       ], { duration: D(560), easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
-      if (lite()) {
+      if (lite() || tablet) {
         const [sx, sy] = reg.c ?? [reg.box[0] + reg.box[2] / 2, reg.box[1] + reg.box[3] / 2];
         const st = document.createElement('i');
         st.className = 'mstamp';
@@ -999,6 +1017,7 @@ async function arriveFx(s, tile) {
         ], { duration: D(460), delay: hit, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' });
         if (speed < 4) setTimeout(() => {
           audio.fx('stamp', 1.05, 0.85); // 쾅
+          if (tablet) return;
           stage.animate([{ transform: 'none' }, { transform: 'translate(-4px,3px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'translate(-1px,1px)' }, { transform: 'none' }], { duration: 220 });
         }, hit);
       }
@@ -1511,7 +1530,7 @@ function burst(s, plan) {
   const t = TILES[plan.tile];
   const color = colorOf(plan.seat);
   const it = FX.intensity(plan.level);
-  const sparks = FX.sparkSpecs(plan.seq + plan.tile, plan.level, color).map((p) =>
+  const sparks = FX.sparkSpecs(plan.seq + plan.tile, plan.level, color).filter((_,i)=>!tablet || i%2===0).map((p) =>
     `<i class="fx-spark ${p.shape}" style="--dx:${(p.dx * .55).toFixed(2)}cqw;--dy:${(p.dy * .55).toFixed(2)}cqw;--sz:${(p.size * .7).toFixed(2)}cqw;--r:${p.rot}deg;--t:${p.delay.toFixed(2)}s;--k:${p.color}"></i>`).join('');
   const lk = look(s, plan.tile);
   const top = lk && artOf(plan.tile) ? t.c[1] - artOf(plan.tile).y : 80;
@@ -1787,6 +1806,9 @@ async function playEvents(prev, next, myGen) {
   // 구매·짓기: 땅 조각이 솟고 건물이 자란다
   if (plan && plan.kind === 'purchase') {
     pulseTile = null;
+    const slot=city?.slots[plan.tile];
+    if(slot)slot.preload=city.node(plan.tile,plan.level,artOf(plan.tile).x,artOf(plan.tile).y);
+    slot?.preload.decode().catch(()=>{});
     await zoomTo(plan.tile, true);
     const isDeal = plan.how === 'buy' || plan.how === 'trade';
     posePawn(plan.seat, 'cheer-body');
@@ -1798,7 +1820,7 @@ async function playEvents(prev, next, myGen) {
     const said = talk(voiceOfPurchase(next, plan));
     renderSide(next);
     delta(plan.seat, next.players[plan.seat].cash - prev.players[plan.seat].cash);
-    if (plan.level >= 2 && speed < 4 && !reduceMotion()) stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'none' }], { duration: 260, iterations: 2 });
+    if (!tablet && plan.level >= 2 && speed < 4 && !reduceMotion()) stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'none' }], { duration: 260, iterations: 2 });
     await syncPieces(next, how);
     layoutPawns(next, true);
     await holdWith(D(Math.max(600, FX.purchaseMs(plan.level) - 900)), said);
@@ -1839,7 +1861,7 @@ function seasonBase() {
   baseWant = name;
   const imgs = [...document.querySelectorAll('#world>.base>img')];
   const urls = imgs.map((im) => im.dataset.k).map((k) => `${PIMG}tiles/${name}-${k}.webp`);
-  Promise.all(urls.map((u) => { const pre = new Image(); pre.src = u; return pre.decode().catch(() => {}); }))
+  Promise.all([boardReady,...urls.map((u) => { const pre = new Image(); pre.src = u; return pre.decode().catch(() => {}); })])
     .then(() => { if (baseWant === name) {imgs.forEach((im, i) => { im.src = urls[i]; }); board?.season?.();} });
 }
 GFX.onGfxChange(seasonBase);

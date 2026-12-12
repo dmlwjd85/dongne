@@ -2,6 +2,7 @@ import {northRail} from './dangjin36.js';
 // The engine owns prices, ownership and levels. Region data only selects artwork.
 const manifests = import.meta.glob('../packs/*/models.json', { eager: true, import: 'default' });
 const params = new URLSearchParams(location.search);
+const tablet=window.GFX?.tablet;
 const assets = 'img/city/';
 export const preview = params.get('render') !== 'classic';
 
@@ -52,13 +53,28 @@ export function cityArt(pack, tiles) {
   // A cap is either pressed or owned. Never bake it into the board.
   const layer=document.createElement('div');
   layer.className='city-caps';
+  const grayCaps=new Map();
+  async function prepareCap(img) {
+    await img.decode();
+    const url=img.src;
+    if(!grayCaps.has(url)){
+      const thumb=document.createElement('canvas');
+      thumb.width=208;thumb.height=256;
+      const pen=thumb.getContext('2d');
+      pen.filter='grayscale(.93) brightness(.94)';
+      pen.drawImage(img,0,0,208,256);
+      grayCaps.set(url,new Promise(resolve=>thumb.toBlob(blob=>resolve(blob?URL.createObjectURL(blob):url))));
+    }
+    img.src=await grayCaps.get(url);
+    await img.decode();
+  }
   const ready=Promise.all(slots.map(async(slot,i)=>{
     if(!slot)return;
     const cap=node(i,-1,0,0);
     cap.dataset.cap=i;
     slot.cap=cap;
     layer.append(cap);
-    await cap.decode().catch(()=>{slot.missing=true});
+    await (tablet?prepareCap(cap):cap.decode()).catch(()=>{slot.missing=true});
   }));
   function reset(){for(const slot of slots)if(slot)slot.cap.hidden=false}
   return {slots,ready,node,rail,layer,reset};
@@ -86,7 +102,8 @@ export function cityBoard(world, stage, art, root, boxes) {
     for(const slot of art.slots){
       if(!slot || slot.missing)continue;
       const {c,u,v}=slot.tile;
-      ctx.setTransform(u[0],u[1],v[0],v[1],...c);
+      ctx.save();
+      ctx.transform(u[0],u[1],v[0],v[1],...c);
       const fill=ctx.createLinearGradient(0,-.64,0,.84);
       fill.addColorStop(0,'#efdcba');
       fill.addColorStop(.48,'#faeacb');
@@ -95,6 +112,7 @@ export function cityBoard(world, stage, art, root, boxes) {
       ctx.beginPath();
       ctx.roundRect(-.65,-.62,1.3,1.46,.14);
       ctx.fill();
+      ctx.restore();
     }
     ctx.resetTransform();
   }
@@ -107,7 +125,7 @@ export function cityBoard(world, stage, art, root, boxes) {
     art.layer.before(base);
     stage.dataset.renderer='cached';
   }
-  if(params.get('render')!=='gpu'){
+  if(!tablet && params.get('render')!=='gpu'){
     return {async init(){await art.ready;cached()}};
   }
   let renderer, gray, version=0, mask='', frame=0, camera, failed=false;
@@ -124,6 +142,8 @@ export function cityBoard(world, stage, art, root, boxes) {
     if(!gray || !renderer)return;
     ctx.resetTransform();
     ctx.clearRect(0,0,2048,2048);
+    const scale=base.width/2048;
+    ctx.scale(scale,scale);
     const draw=images=>boxes.forEach((t,i)=>ctx.drawImage(images[i],t.x,t.y,t.w,t.h));
     draw(baseImgs);
     if(mask){
@@ -139,14 +159,39 @@ export function cityBoard(world, stage, art, root, boxes) {
   function fallback(){
     if(failed)return;
     failed=true;
-    renderer?.canvas.remove();
+    renderer?.canvas?.remove();
     renderer=null;
     world.classList.remove('city-gpu');
+    base.width=base.height=2048;
     cached();
+  }
+  // Static textures use a bounded pixel size independent of display density.
+  // Only a change to the season or ownership requires a board redraw.
+  function tabletBoard(){
+    const backdrop=document.createElement('canvas');
+    backdrop.width=1792;backdrop.height=1008;
+    backdrop.setAttribute('aria-hidden','true');
+    backdrop.style.cssText='position:absolute;left:-1342px;top:-313px;width:4720px;height:2655px;pointer-events:none';
+    const pen=backdrop.getContext('2d',{alpha:false});
+    for(const im of room){
+      const pct=(key,size)=>parseFloat(im.style[key])*size/100;
+      pen.drawImage(im,pct('left',1792),pct('top',1008),pct('width',1792),pct('height',1008));
+    }
+    pen.scale(1792/4720,1008/2655);
+    pen.drawImage(shadow,1342-240,313-226,2560,2560);
+    base.width=base.height=1536;
+    base.setAttribute('aria-hidden','true');
+    base.style.cssText='position:absolute;inset:0;width:2048px;height:2048px;pointer-events:none';
+    renderer={update(){}};
+    compose();
+    art.layer.before(backdrop,base);
+    world.classList.add('city-gpu');
+    stage.dataset.renderer='tablet';
   }
   async function init(){
     try{
 
+      if(tablet){await readiness;tabletBoard();return}
       const [, gpu]=await Promise.all([readiness,import('./city-gpu.js')]);
       renderer=await gpu.createBoard(base,room,shadow,fallback);
       if(failed)return;
@@ -171,7 +216,7 @@ export function cityBoard(world, stage, art, root, boxes) {
     }
     tick(begin);
   }
-  return {init,move,mask(path){if(path!==mask){mask=path;compose()}},
+  return {init,move:tablet?null:move,mask(path){if(path!==mask){mask=path;compose()}},
     season(){
       const request=++version;
       Promise.all(baseImgs.map(im=>im.decode())).then(()=>{if(request===version)compose()}).catch(()=>{});

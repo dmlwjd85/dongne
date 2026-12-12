@@ -1,3 +1,4 @@
+import { tablet } from '../gfx';
 /* 사계절: 5턴마다 한 계절 (1~5턴 봄 · 6~10 여름 · 11~15 가을 · 16~20 겨울, 그 뒤 다시 봄)
  * 규칙은 그대로이고 화면만 바뀐다: 판 색감(body[data-season]) + 날씨 알갱이(캔버스) + 바뀔 때 알림 카드. */
 
@@ -117,7 +118,7 @@ export class Weather {
     this.clear();
     this.built = key;
     const k = this.kind!;
-    const n = Math.round(COUNT[k] * Math.min(1.3, Math.max(0.5, (this.w * this.h) / (1300 * 850))));
+    const n = tablet ? ({spring:10,summer:6,autumn:8,winter:14})[k] : Math.round(COUNT[k] * Math.min(1.3, Math.max(0.5, (this.w * this.h) / (1300 * 850))));
     const frag = document.createDocumentFragment();
     if (k === 'summer') frag.appendChild(this.sun());
     for (let i = 0; i < n; i += 1) frag.appendChild(this.bit(k));
@@ -143,7 +144,7 @@ export class Weather {
     const T = Math.abs(y1 - y0) / Math.abs(vy); // 초
     const ph = rnd(0, 6.28), d0 = rnd(0, 360);
     fall.style.opacity = String(a);
-    const sz = k === 'summer' ? r * 3.2 : r * 2;
+    const sz = (k === 'summer' ? r * 3.2 : r * 2) * (tablet ? Math.min(2.5, Math.max(1.6, H / 800)) : 1);
     shape.style.cssText = `width:${sz.toFixed(1)}px;height:${(k === 'spring' ? sz * 0.62 : sz).toFixed(1)}px;margin:${(-sz / 2).toFixed(1)}px 0 0 ${(-sz / 2).toFixed(1)}px`;
     if (k === 'spring' || k === 'autumn') shape.style.background = pick(k === 'spring' ? PETAL : LEAF);
     if (k === 'autumn') shape.style.clipPath = MAPLE_CLIP;

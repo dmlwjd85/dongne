@@ -768,3 +768,20 @@ html.lite .mglow{display:none}
 html.lite #world .piece.city-piece.lm img.city-model{filter:none}
 .flag.north-flag{transform:scale(.68)}
 .flag.side-flag{transform:scale(.77)}
+
+/* Keep the lettering visible. Only the lower lip of the north plaque yields to a roof. */
+#signs .bp.tp.built {
+  mask-image:linear-gradient(to bottom,#000 70%,rgba(0,0,0,.85) 81%,transparent 100%);
+  translate:0 3px;
+}
+html.tablet .city-caps img,html.tablet #world .piece.city-piece img.city-model,
+html.tablet #world .pawn img,html.tablet #amb :is(.boat,.car),html.tablet .flag b svg,
+html.tablet .mobj,html.tablet .deed,html.tablet #dicefx .dw,html.tablet .fx-gold {filter:none!important}
+html.tablet #stage::after{box-shadow:none}
+html.tablet .flag b{animation:none;will-change:auto}
+html.tablet #pulse.on{will-change:auto;animation:none}
+html.tablet .fx-gold{stroke:#ffdb79!important;animation:none;stroke-dasharray:none}
+html.tablet .fx-gold2{stroke:#fff6ce!important}
+html.tablet .fx-spark.dot{box-shadow:none}
+html.tablet .build-rays{position:absolute;width:265px;height:245px;margin:-122px -132px;border-radius:50%;
+ background:radial-gradient(ellipse,transparent 30%,#ffdf84c9 45%,#ffe5a332 60%,transparent 72%)}

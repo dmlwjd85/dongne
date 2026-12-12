@@ -1525,6 +1525,7 @@ async function playEvents(prev, next, myGen) {
   const plan = FX.planFx(pack, next, evs);
   const lastMove = [...evs].reverse().find((x) => x.type === 'move');
   const how = {};
+  let chanceRes = null; // 찬스 카드를 뽑았으면, 이 행동의 연출이 끝난 뒤 '어떻게 됐는지' 팝업을 띄운다
   for (const e of evs) {
     if (myGen !== gen) return;
     switch (e.type) {
@@ -1555,6 +1556,7 @@ async function playEvents(prev, next, myGen) {
         dock.innerHTML = chanceHtml(e.card);
         await sleep(D(speed >= 4 ? 500 : 1500));
         hideDock();
+        chanceRes = e;
         break;
       case 'festival': caption(`축제가 <em>${esc(pack.tiles[e.tile].name)}</em>에서 열려요 (통행료 2배)`, D(1500)); break;
       case 'sell': renderSide(next); delta(e.seat, e.amount); break;
@@ -1572,6 +1574,7 @@ async function playEvents(prev, next, myGen) {
     }
   }
   if (myGen !== gen) return;
+  if (chanceRes) { await chancePopup(prev, next, chanceRes, evs); if (myGen !== gen) return; }
   // 시티투어: 찬스·귀퉁이처럼 소개 카드가 없는 칸에 서도 도장을 찍고 엽서를 잠깐 보여 준다
   if (tourOn() && lastMove && !(plan && plan.tile === lastMove.to)) {
     const tv = tourVisit(lastMove.to);
@@ -1949,6 +1952,85 @@ async function tollPopup(s, e) {
   audio.fx('coin', 1, 0.8);
   await sleep(Math.max(1500, D(2000))); // 2배속이어도 누가 누구에게 내는지 읽을 틈은 둔다
   await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished.catch(() => {});
+  el.remove();
+}
+
+// ---------------------------------------------------------------- 찬스 결과 팝업: 카드를 뽑은 뒤 실제로 무엇이 바뀌었는지(돈·이동·건물·권리) 한눈에
+// 엔진 상태를 카드 뽑기 앞(prev)과 이 행동 뒤(next)로 비교해 만든다. 카드 번호별 문구를 따로 외우지 않아 어느 판(당진·충남)에서도 맞다.
+function chanceOutcome(prev, next, e, evs) {
+  const at = evs.indexOf(e), after = evs.slice(at + 1), seat = e.seat;
+  const nm = (k) => `${esc(next.players[k].name)}${isMine(k) ? '<small>나</small>' : ''}`;
+  const tn = (i) => esc(pack.tiles[i].name);
+  const rows = []; // { ic, html }
+  // 이동
+  for (const m of after.filter((x) => x.type === 'move' && x.seat === seat)) {
+    const n = pack.tiles.length, back = m.back ? (m.from - m.to + n) % n : 0;
+    rows.push({ ic: '🚶', html: back ? `뒤로 <b>${back}칸</b> → <b>${tn(m.to)}</b>` : `<b>${tn(m.to)}</b>(으)로 이동` });
+  }
+  for (const x of after.filter((x) => x.type === 'salary')) rows.push({ ic: '🎉', html: `출발을 지나 월급 <b class="p">+${won(x.amount)}</b>` });
+  // 건물이 낮아진 칸 (태풍)
+  next.owners.forEach((o, i) => {
+    const q = prev.owners[i];
+    if (o && q && o.owner === q.owner && o.level < q.level) rows.push({ ic: '🌀', html: `${nm(o.owner)} <b>${tn(i)}</b>: ${esc(E.levelName(next, i, q.level))} → <b class="m">${esc(E.levelName(next, i, o.level))}</b>` });
+  });
+  // 권리·벌칙
+  const a = prev.players[seat], b = next.players[seat];
+  if (b.ticket && !a.ticket) rows.push({ ic: '🎫', html: '<b>무인도 탈출권</b>을 받았어요. 무인도에 가면 바로 나올 수 있어요.' });
+  if (b.coupon && !a.coupon) rows.push({ ic: '🎟️', html: '<b>통행료 반값 쿠폰</b>을 받았어요. 다음 통행료를 반만 내요.' });
+  if (b.skip > a.skip) rows.push({ ic: '💤', html: `<b>${b.skip}차례</b> 쉬어요.` });
+  if (b.oneDie && !a.oneDie) rows.push({ ic: '🎲', html: '다음 차례엔 <b>주사위 하나</b>만 굴려요.' });
+  if (b.island > a.island) rows.push({ ic: '🏝️', html: `<b>무인도</b>에 갇혔어요 (${b.island}차례).` });
+  // 돈: 카드를 뽑기 전(출발 월급까지 받은 뒤)과 비교한 사람별 변화
+  const before = prev.players.map((p) => p.cash);
+  for (const x of evs.slice(0, at)) {
+    if (x.type === 'salary' || x.type === 'taxPool' || x.type === 'sell') before[x.seat] += x.amount;
+    else if (x.type === 'pay') before[x.seat] -= x.amount;
+    else if (x.type === 'toll') { before[x.seat] -= x.amount; before[x.owner] += x.amount; }
+  }
+  const money = next.players.map((p, k) => ({ k, d: p.cash - before[k] })).filter((x) => x.d !== 0 && (next.players[x.k].alive || x.k === seat));
+  const pays = after.filter((x) => x.type === 'pay' && x.seat === seat);
+  if (pays.length) rows.push({ ic: '🧾', html: `${pays[0].to === 'pool' ? '세금' : '은행에'} <b class="m">${won(pays.reduce((t, x) => t + x.amount, 0))}</b> 냈어요` });
+  for (const x of after.filter((x) => x.type === 'toll')) rows.push({ ic: '💸', html: `${nm(x.seat)} → ${nm(x.owner)} 통행료 <b class="m">${won(x.amount)}</b>` });
+  // 엔진이 남긴 설명 중 '못 했다'는 말 (가진 땅이 없어 축제를 못 연다 등)
+  const li = next.log.map((t) => t.startsWith('찬스!')).lastIndexOf(true);
+  if (li >= 0) for (const t of next.log.slice(li + 1)) if (/없어|모자라/.test(t)) rows.push({ ic: '⚠️', html: esc(t) });
+  if (after.some((x) => x.type === 'bankrupt')) rows.push({ ic: '💥', html: `${nm(seat)} <b class="m">파산</b>` });
+  // 이어서 고를 것
+  const pend = next.pending && next.pending.actor === seat ? next.pending.kind : '';
+  if (pend === 'pickSpot') rows.push({ ic: '👉', html: '이제 <b>가고 싶은 명소</b>를 골라요.' });
+  if (pend === 'festival') rows.push({ ic: '👉', html: '이제 <b>축제를 열 내 땅</b>을 골라요.' });
+  if (!rows.length && !money.length) rows.push({ ic: '·', html: '이번엔 달라진 게 없어요.' });
+  return { rows, money };
+}
+async function chancePopup(prev, next, e, evs) {
+  const c = pack.chance.find((x) => x.id === e.card);
+  if (!c) return;
+  const { rows, money } = chanceOutcome(prev, next, e, evs);
+  const who = esc(next.players[e.seat].name);
+  if (speed >= 4) { // 빠른 진행: 한 줄 자막만
+    const m = money.map((x) => `${esc(next.players[x.k].name)} ${x.d > 0 ? '+' : '−'}${won(Math.abs(x.d))}`).join(', ');
+    caption(`찬스 · ${esc(c.title)}${m ? ` · ${m}` : ''}`, D(1600));
+    return;
+  }
+  const el = document.createElement('div');
+  el.id = 'chancePop';
+  el.setAttribute('role', 'status');
+  el.style.setProperty('--c', colorOf(e.seat));
+  const moneyHtml = money.length ? `<div class="cmoney">${money.map((x) => `<span style="--c:${colorOf(x.k)}"><i>${esc(next.players[x.k].name)}${isMine(x.k) ? '<small>나</small>' : ''}</i><b class="${x.d > 0 ? 'p' : 'm'}">${x.d > 0 ? '+' : '−'}${won(Math.abs(x.d))}</b></span>`).join('')}</div>` : '';
+  el.innerHTML = `<div class="cbox${c.good ? '' : ' bad'}"><div class="chead"><small>찬스 카드 · ${who}님</small><h4>${esc(c.title)}</h4><p>${esc(c.effect)}</p></div>
+    <h5>이렇게 됐어요</h5>${moneyHtml}<ul>${rows.map((r) => `<li><i>${r.ic}</i><span>${r.html}</span></li>`).join('')}</ul><em>눌러서 닫기</em></div>`;
+  stage.appendChild(el);
+  const reduce = reduceMotion();
+  const box = el.querySelector('.cbox');
+  box.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.75)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.03)', offset: 0.7 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: reduce ? 120 : 320, easing: 'ease-out', fill: 'backwards' });
+  if (!reduce) el.querySelectorAll('li, .cmoney span').forEach((li, i) => li.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 220 + i * 140, fill: 'backwards' }));
+  audio.fx(c.good ? 'coin' : 'bankrupt', 1, 0.6);
+  // 읽을 틈: 줄 수만큼 길게. 누르면 바로 닫힌다
+  let done;
+  const closed = new Promise((r) => { done = r; });
+  el.addEventListener('click', () => done(), { once: true });
+  await Promise.race([sleep(Math.max(2200, D(2200)) + (rows.length + money.length) * 450), closed]);
+  await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).finished.catch(() => {});
   el.remove();
 }
 

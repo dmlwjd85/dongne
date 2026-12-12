@@ -731,3 +731,19 @@ html.lite .mglow{display:none}
 #chancePop li b:not(.p):not(.m){color:#ffd77a}
 #chancePop em{display:block;margin-top:6px;text-align:center;font-size:11px;font-style:normal;opacity:.5}
 @media (max-width:760px){ #chancePop{position:fixed} }
+
+/* 캐릭터 기술 (2026-12-12) */
+#act button.ult{background:linear-gradient(180deg,#f3c65a,#b8861f);color:#2a1a05;border-color:#ffe39a;font-weight:800}
+#act button.ult b{font-family:var(--serif)}
+#act .ultHead{margin:0 0 4px;font-family:var(--serif);font-size:16px}
+#act .ultHead b{color:var(--gold-hi)}
+#act .ultHead small{display:block;font-family:var(--sans,inherit);font-size:12.5px;opacity:.85;margin-top:2px}
+#act .ultNote{display:block;font-size:12px;opacity:.75;margin-top:2px}
+#act .btns.pick button.tog.on{outline:2px solid var(--gold-hi);background:rgb(240 190 60 / .25)}
+#act .btns.pick.sums{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+#act .btns.pick.sums button b{font-size:18px}
+.pc .ultTag{display:inline-block;margin-top:2px;font-style:normal;font-size:10.5px;padding:0 6px;border-radius:3px;background:rgb(255 255 255 / .08);color:var(--dim)}
+.pc .ultTag.ready{background:linear-gradient(180deg,#f3c65a,#b8861f);color:#2a1a05;font-weight:800}
+.pc .ultTag.used{text-decoration:line-through;opacity:.6}
+#cap .ultcap{display:inline-block;margin-right:8px;padding:0 8px;background:linear-gradient(180deg,#f3c65a,#b8861f);color:#2a1a05;font-family:var(--serif);letter-spacing:.12em}
+#cap .pascap{color:var(--gold-hi);margin:0 4px}

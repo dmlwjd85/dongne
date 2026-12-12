@@ -12,6 +12,7 @@ import { PACK_LIST, packId, packUi, setPack } from './packsel';
 import { getNet } from '../sync/net';
 import { GuestRoom, HostRoom, isRoomCode, setSlowPace, type Room, type RoomMode } from '../sync/room';
 import { CHARACTERS } from '../characters';
+import { SKILLS } from '../engine/skills';
 
 type SeatKind = 'human' | 'ai' | 'off';
 interface Conf {
@@ -96,9 +97,11 @@ function cardsHtml(cur: string | null | undefined, taken: Record<string, string>
     const t = taken[c.id];
     const on = cur === c.id;
     return `<button type="button" class="ccard${on ? ' on' : ''}${t ? ' lock' : ''}" data-pick="${c.id}" style="--cc:${c.color}" ${t ? 'disabled' : ''} aria-pressed="${on}" aria-label="${c.name}${t ? `, ${esc(t)}님이 골랐어요` : on ? ', 선택됨' : ''}">
-      <span class="cimg"><img src="img/${c.id}-front.webp" alt=""></span><b>${c.name}</b><small>${BLURB[c.id] ?? ''}</small>${t ? `<em class="ctag lk">${esc(t)} 선택</em>` : on ? '<em class="ctag">내 말</em>' : ''}</button>`;
+      <span class="cimg"><img src="img/${c.id}-front.webp" alt=""></span><b>${c.name}</b><small>${BLURB[c.id] ?? ''}</small>${SKILLS[c.id] ? `<i class="cskill">필살기 ${SKILLS[c.id].ult}</i>` : ''}${t ? `<em class="ctag lk">${esc(t)} 선택</em>` : on ? '<em class="ctag">내 말</em>' : ''}</button>`;
   }).join('');
-  return `<div class="cpick"><h4>${who}</h4><div class="cgrid">${cards}</div></div>`;
+  const sk = cur ? SKILLS[cur] : undefined;
+  const info = sk ? `<div class="cskillinfo"><p><b>늘 켜짐 · ${sk.passive}</b> ${sk.passiveText}</p><p><b>필살기 · ${sk.ult}</b> ${sk.ultText} <small>(한 판에 한 번, 출발을 한 번 지난 뒤)</small></p></div>` : '';
+  return `<div class="cpick"><h4>${who}</h4><div class="cgrid">${cards}</div>${info}</div>`;
 }
 
 const seg = (name: string, cur: string | number, items: [string | number, string][]) =>

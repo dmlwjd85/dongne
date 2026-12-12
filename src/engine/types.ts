@@ -31,6 +31,16 @@ export interface Player extends Seat {
   travel: boolean;
   /** 이번 차례 연속 더블 수 */
   doubles: number;
+  /** 캐릭터 필살기를 이미 썼나 (src/engine/skills.ts) */
+  ult?: boolean;
+  /** 이 판에서 남에게 낸 통행료 합 (허준 기사회생) */
+  tollPaid?: number;
+  /** 김구 동포의 성금을 이미 받았나 */
+  rescued?: boolean;
+  /** 이번 차례에 한 번 더 굴린다 (김구 독립자금) */
+  extraRoll?: boolean;
+  /** 이번 굴림이 유관순 만세 행진인가 */
+  march?: boolean;
 }
 
 export interface Owned {
@@ -44,7 +54,7 @@ export type After = { kind: 'move' } | { kind: 'toll'; tile: number };
 export type Pending =
   | { kind: 'roll'; actor: number }
   | { kind: 'island'; actor: number }
-  | { kind: 'travel'; actor: number }
+  | { kind: 'travel'; actor: number; /** 김정호: 여행 칸에 선 그 차례에 바로 떠난다 */ now?: boolean }
   | { kind: 'buy'; actor: number; tile: number }
   | { kind: 'build'; actor: number; tile: number }
   | { kind: 'tradeOffer'; actor: number; tile: number }
@@ -53,7 +63,13 @@ export type Pending =
   | { kind: 'salaryBuild'; actor: number; tile: number; cost: number; next: 'land' | 'end' }
   | { kind: 'festival'; actor: number }
   | { kind: 'pickSpot'; actor: number }
-  | { kind: 'raise'; actor: number; amount: number; to: number | 'bank' | 'pool'; after: After };
+  | { kind: 'raise'; actor: number; amount: number; to: number | 'bank' | 'pool'; after: After }
+  /** 이순신 명량: 통행료를 낼 칸에서 필살기를 쓸지 */
+  | { kind: 'skillToll'; actor: number; tile: number }
+  /** 유관순 만세 행진: 지나온 빈 땅 중 살 곳 고르기 */
+  | { kind: 'march'; actor: number; tiles: number[]; salary: boolean }
+  /** 선덕여왕 첨성대: 찬스 카드 2장 중 고르기 */
+  | { kind: 'chancePick'; actor: number; cards: number[] };
 
 export type Action =
   | { type: 'roll'; gauge?: number }
@@ -67,7 +83,12 @@ export type Action =
   | { type: 'salaryBuild'; yes: boolean; /** 다른 칸을 고르면 그 칸 (없으면 추천 칸) */ tile?: number }
   | { type: 'festival'; tile: number | null }
   | { type: 'pick'; tile: number }
-  | { type: 'sell'; tile: number };
+  | { type: 'sell'; tile: number }
+  /** 캐릭터 필살기 (tiles: 고른 칸, sum: 선덕여왕 주사위 합, gauge: 유관순 굴림) */
+  | { type: 'skill'; tiles?: number[]; sum?: number; gauge?: number }
+  | { type: 'noSkill' }
+  | { type: 'march'; tiles: number[] }
+  | { type: 'card'; card: number };
 
 export type WinReason = 'bankrupt' | 'monopoly' | 'spots' | 'turns';
 
@@ -91,6 +112,8 @@ export type GameEvent =
   | { type: 'tradeNo'; seat: number; tile: number }
   | { type: 'bankrupt'; seat: number }
   | { type: 'finale'; seats: number[] }
+  /** 캐릭터 기술이 발동했다 (ult: 필살기) */
+  | { type: 'skill'; seat: number; char: string; ult: boolean; text: string }
   | { type: 'win'; seats: number[]; reason: WinReason };
 
 export interface GameState {

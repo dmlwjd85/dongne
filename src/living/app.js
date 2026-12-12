@@ -3,7 +3,7 @@
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
 (() => {
 'use strict';
-const { E, R, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
+const { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
 const PIMG = PUI.img; // 이 판의 그림 폴더 (판 바탕·칸 그림)
 const GEO = window.GEO;
 const $ = (id) => document.getElementById(id);
@@ -1112,10 +1112,11 @@ function playersHtml(s) {
     const st = !p.alive ? '파산' : p.island ? `무인도 ${p.island}` : `${pack.tiles[p.pos].name}`;
     const w = E.winProgress(s, k), near = p.alive && threatOf(s, k);
     const low = p.alive && E.isFinale(s) && E.lastPlace(s).includes(k);
+    const sk = SK.skillOf(p.char), ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : E.canUlt(s, k) ? ' ready' : ''}" title="${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(sk.ultText)}">필살기 ${p.ult ? '씀' : E.canUlt(s, k) ? '준비' : '대기'}</em>` : '';
     const prog = `<em class="wp${near ? ' near' : ''}" title="바로 승리까지">명소 ${w.spots}/${w.spotsNeed} · 독점 ${w.groups}/${w.groupsNeed}${w.groups >= w.groupsNeed && !w.top ? ' · 신도시 필요' : ''}${low ? ' · <span class="low">꼴찌 찬스</span>' : ''}</em>`;
     return `<div class="pc${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}">
       <div class="ph"><img src="img/${CHARS[k]}-front.webp" alt=""></div>
-      <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ` <i class="ai">AI ${esc(BOT_LEVEL_NAMES[p.botLevel ?? 2] ?? '')}</i>` : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · 땅 ${n}곳 · ${esc(st)}</small><span class="cash">${won(p.cash)}</span>${prog}</div></div>`;
+      <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ` <i class="ai">AI ${esc(BOT_LEVEL_NAMES[p.botLevel ?? 2] ?? '')}</i>` : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · 땅 ${n}곳 · ${esc(st)}</small><span class="cash">${won(p.cash)}</span>${prog}${ultTag}</div></div>`;
   }).join('');
 }
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -1565,6 +1566,17 @@ async function playEvents(prev, next, myGen) {
         hideDock();
         chanceRes = e;
         break;
+      case 'skill': {
+        const nm = esc(charById(e.char)?.name ?? next.players[e.seat].name);
+        renderSide(next);
+        if (e.ult) {
+          posePawn(e.seat, 'cheer-body'); setTimeout(() => { if (!view.moving.has(e.seat)) posePawn(e.seat, null); }, D(2200));
+          caption(`<b class="ultcap">필살기</b> ${nm} · ${esc(e.text.replace(/^[^!]*! ?/, ''))}`, D(3200));
+          $('players').querySelector(`.pc[data-seat="${e.seat}"]`)?.animate([{ boxShadow: '0 0 0 0 rgb(240 190 60 / .95)' }, { boxShadow: '0 0 0 12px rgb(240 190 60 / 0)' }], { duration: 800, iterations: 2 });
+          await sleep(D(speed >= 4 ? 600 : 1800));
+        } else { caption(`${nm} <b class="pascap">${esc(SK.skillOf(e.char)?.passive ?? '')}</b> ${esc(e.text.replace(/^[^!]*! ?/, ''))}`, D(2200)); await sleep(D(speed >= 4 ? 300 : 900)); }
+        break;
+      }
       case 'festival': caption(`축제가 <em>${esc(pack.tiles[e.tile].name)}</em>에서 열려요 (통행료 2배)`, D(1500)); break;
       case 'sell': renderSide(next); delta(e.seat, e.amount); break;
       case 'tradeDone': how[e.tile] = 'swap'; break;
@@ -1725,7 +1737,25 @@ function humanButtons(s) {
   const t = pend.tile !== undefined ? pack.tiles[pend.tile] : null;
   const B = (label, act, cls = '', dis = false) => `<button class="${cls}" data-a='${JSON.stringify(act)}' ${dis ? 'disabled' : ''}>${label}</button>`;
   switch (pend.kind) {
-    case 'roll': return `<p>${humans.size > 1 ? '주사위를 굴려요.' : '내 차례예요.'}</p><div class="btns">${B(`주사위 굴리기${p.oneDie ? ' (1개)' : ''}`, { type: 'roll' }, 'primary')}</div>`;
+    case 'roll': {
+      const sk = SK.skillOf(p.char);
+      if (sk && ultOpenSeq === s.seq && E.canUlt(s, pend.actor)) return ultPanel(s, pend, p, sk, B);
+      const ultBtn = sk && E.canUlt(s, pend.actor) ? `<button class="ult" data-open-ult="1">필살기 <b>${esc(sk.ult)}</b></button>` : '';
+      const note = sk && !p.ult && !E.canUlt(s, pend.actor) ? `<small class="ultNote">필살기 ${esc(sk.ult)}는 출발을 한 번 지나면 쓸 수 있어요.</small>` : '';
+      return `<p>${humans.size > 1 ? '주사위를 굴려요.' : '내 차례예요.'}${note}</p><div class="btns">${B(`주사위 굴리기${p.oneDie ? ' (1개)' : ''}`, { type: 'roll' }, 'primary')}${ultBtn}</div>`;
+    }
+    case 'skillToll': {
+      const amt = E.toll(s, pend.tile);
+      return `<p class="ultHead">필살기 <b>명량</b>을 쓸까요?</p><p><b>${esc(t.name)}</b> 통행료는 ${won(amt)}이에요. 명량을 쓰면 내지 않고 오히려 <b>${won(amt)}</b>을 받아요. 한 판에 한 번뿐이에요.</p><div class="btns">${B(`명량! ${won(amt)} 받기`, { type: 'skill' }, 'primary ult')}${B(`그냥 ${won(amt)} 내기`, { type: 'noSkill' }, 'ghost')}</div>`;
+    }
+    case 'march': {
+      const cells = pend.tiles.map((i) => `<button class="tog" data-tog="${i}" data-cost="${E.marchCost(s, i)}"><b>${esc(pack.tiles[i].name)}</b><small>${won(E.marchCost(s, i))} (반값)</small></button>`).join('');
+      return `<p class="ultHead">만세 행진! 지나온 빈 땅을 골라 반값에 사요.</p><p class="muted">가진 돈 ${won(p.cash)}</p><div class="btns pick" data-multi="march" data-max="99" data-cash="${p.cash}">${cells}</div><div class="btns">${B('고른 땅 사기', { type: 'march', tiles: [] }, 'primary', false).replace('<button ', '<button data-multi-go="1" ')}${B('안 사기', { type: 'march', tiles: [] }, 'ghost')}</div>`;
+    }
+    case 'chancePick': {
+      const cards = pend.cards.map((c) => { const info = pack.chance.find((x) => x.id === c); return B(`<b>${esc(info?.title ?? '')}</b><small>${esc(info?.effect ?? '')}</small>`, { type: 'card', card: c }, info?.good ? 'primary' : ''); }).join('');
+      return `<p class="ultHead">첨성대! 찬스 카드 ${pend.cards.length}장 중 하나를 골라요.</p><div class="btns pick">${cards}</div>`;
+    }
     case 'island': return `<p>무인도에 갇혔어요. 더블이 나오면 바로 나가요.</p><div class="btns">${p.ticket ? B('탈출권 쓰기', { type: 'ticket' }) : ''}${B(`뱃삯 ${won(R.ISLAND_FARE)} 내기`, { type: 'payIsland' }, '', p.cash < R.ISLAND_FARE)}${B('굴리기', { type: 'roll' }, 'primary')}</div>`;
     case 'buy': {
       const price = t.price ?? 0;
@@ -1782,9 +1812,14 @@ function pickButtons(s, pend, p, B) {
     return `<p>찬스! <b>가고 싶은 명소</b>를 골라요. 출발을 지나면 월급도 받아요.</p><div class="btns pick">${spots.map((i) => cell(i, { type: 'pick', tile: i })).join('')}</div>`;
   }
   if (pend.kind === 'travel') {
-    const can = p.cash >= R.TRAVEL_FEE;
+    const fee = p.char === 'jeongho' ? 0 : R.TRAVEL_FEE;
+    const can = p.cash >= fee;
+    if (pend.now) {
+      const dest = order(tiles.filter((i) => pack.tiles[i].kind !== 'travel'));
+      return `<p>발로 그린 지도! <b>공짜로 바로</b> 가고 싶은 칸으로 떠나요.</p><div class="btns pick">${dest.map((i) => cell(i, { type: 'pick', tile: i })).join('')}</div><div class="btns">${B('여기 머물기', { type: 'roll' }, 'ghost')}</div>`;
+    }
     const dest = order(tiles.filter((i) => pack.tiles[i].kind !== 'travel'));
-    return `<p>여행 칸! 여행비 <b>${won(R.TRAVEL_FEE)}</b>을 내고 가고 싶은 칸으로 가요. 아니면 그냥 주사위를 굴려요.</p><div class="btns pick">${can ? dest.map((i) => cell(i, { type: 'pick', tile: i })).join('') : '<p class="muted">여행비가 모자라요.</p>'}</div><div class="btns">${B('그냥 주사위 굴리기', { type: 'roll' }, can ? 'ghost' : 'primary')}</div>`;
+    return `<p>여행 칸! 여행비 <b>${won(fee)}</b>을 내고 가고 싶은 칸으로 가요. 아니면 그냥 주사위를 굴려요.</p><div class="btns pick">${can ? dest.map((i) => cell(i, { type: 'pick', tile: i })).join('') : '<p class="muted">여행비가 모자라요.</p>'}</div><div class="btns">${B('그냥 주사위 굴리기', { type: 'roll' }, can ? 'ghost' : 'primary')}</div>`;
   }
   if (pend.kind === 'festival') {
     const mine = order(E.ownedBy(s, pend.actor));
@@ -1793,6 +1828,51 @@ function pickButtons(s, pend, p, B) {
   // raise: 돈이 모자라 팔 땅 고르기
   const mine = order(E.ownedBy(s, pend.actor));
   return `<p>돈이 모자라요(<b>${won(pend.amount)}</b> 내야 해요). <b>팔 땅</b>을 골라요. 반값에 팔려요.</p><div class="btns pick">${mine.map((i) => cell(i, { type: 'sell', tile: i }, `${won(E.sellValue(s, i))}에 팔기`)).join('')}</div>`;
+}
+/** 필살기 고르기 화면 (주사위 굴릴 차례에 '필살기' 단추를 누르면) */
+let ultOpenSeq = -1;
+function ultPanel(s, pend, p, sk, B) {
+  const head = `<p class="ultHead">필살기 <b>${esc(sk.ult)}</b> <small>${esc(sk.ultText)} 한 판에 한 번!</small></p>`;
+  const back = `<button class="ghost" data-close-ult="1">돌아가기</button>`;
+  const seat = pend.actor, all = pack.tiles.map((_, i) => i);
+  const nm = (i) => esc(pack.tiles[i].name);
+  const multi = (list, sub, max, label) => `<div class="btns pick" data-multi="skill" data-max="${max}" data-cash="${p.cash}">${list.map((i) => `<button class="tog" data-tog="${i}" data-cost="${sub(i).cost}"><b>${nm(i)}</b><small>${sub(i).text}</small></button>`).join('') || '<p class="muted">고를 수 있는 칸이 없어요.</p>'}</div><div class="btns"><button class="primary ult" data-multi-go="1" data-a='${JSON.stringify({ type: 'skill', tiles: [] })}' disabled>${label}</button>${back}</div>`;
+  switch (p.char) {
+    case 'jeongho': {
+      const st = (i) => { const o = s.owners[i], t = pack.tiles[i]; return !o ? (t.price ? `빈 ${t.kind === 'spot' ? '명소' : '땅'} · ${won(t.price)}` : '') : o.owner === seat ? '내 땅' : `${esc(s.players[o.owner].name)} · 통행료 ${won(E.toll(s, i))}`; };
+      return `${head}<div class="btns pick">${all.filter((i) => i !== p.pos).map((i) => B(`<b>${nm(i)}</b><small>${st(i)}</small>`, { type: 'skill', tiles: [i] })).join('')}</div><div class="btns">${back}</div>`;
+    }
+    case 'sejong': {
+      const list = E.emptyLots(s).filter((i) => E.sejongCost(s, i) <= p.cash);
+      return head + multi(list, (i) => ({ cost: E.sejongCost(s, i), text: `${won(E.sejongCost(s, i))} (원래 ${won(pack.tiles[i].price)})` }), SK.SEJONG_TILES, '고른 땅 사기');
+    }
+    case 'yeongsil': {
+      const list = E.yeongsilTiles(s, seat);
+      return head + multi(list, (i) => ({ cost: 0, text: `${esc(E.levelName(s, i, s.owners[i].level))} → ${esc(E.levelName(s, i, s.owners[i].level + 1))}` }), SK.YEONGSIL_TILES, '공짜로 올리기');
+    }
+    case 'saimdang': {
+      const list = E.saimdangTiles(s, seat);
+      return `${head}<div class="btns pick">${list.map((i) => B(`<b>${nm(i)}</b><small>${s.owners[i] ? `내 ${esc(E.levelName(s, i, s.owners[i].level))} → 랜드마크` : `${won(pack.tiles[i].price)}에 사서 바로 랜드마크`}</small>`, { type: 'skill', tiles: [i] })).join('') || '<p class="muted">고를 명소가 없어요.</p>'}</div><div class="btns">${back}</div>`;
+    }
+    case 'seondeok': {
+      const n = pack.tiles.length;
+      const cells = [];
+      for (let k = 2; k <= 12; k += 1) { const i = (p.pos + k) % n; cells.push(B(`<b>${k}</b><small>${nm(i)}</small>`, { type: 'skill', sum: k })); }
+      return `${head}<div class="btns pick sums">${cells.join('')}</div><div class="btns">${back}</div>`;
+    }
+    case 'heojun': {
+      const back2 = E.heojunRefund(s, seat);
+      return `${head}<p>지금 쓰면 <b>${won(back2)}</b>을 받아요. (낸 통행료 ${won(p.tollPaid ?? 0)}의 ${SK.HEOJUN_REFUND_RATE}배, 최대 ${won(SK.HEOJUN_REFUND_MAX)})</p><div class="btns">${B(`기사회생! ${won(back2)} 받기`, { type: 'skill' }, 'primary ult', back2 <= 0)}${back}</div>`;
+    }
+    case 'kimgu': {
+      const got = s.players.reduce((sum, o, k) => sum + (k !== seat && o.alive ? Math.min(o.cash, SK.KIMGU_FUND) : 0), 0);
+      return `${head}<p>지금 쓰면 <b>${won(got)}</b>을 모으고 한 번 더 굴려요.</p><div class="btns">${B(`독립자금! ${won(got)} 모으기`, { type: 'skill' }, 'primary ult')}${back}</div>`;
+    }
+    case 'gwansun':
+      return `${head}<p>지금 주사위를 굴리고, 지나가는 빈 땅을 반값에 골라 사요.</p><div class="btns">${B('만세 행진하며 굴리기', { type: 'skill' }, 'primary ult')}${back}</div>`;
+    default:
+      return `${head}<p class="muted">이 필살기는 남의 땅에 걸렸을 때 쓸 수 있어요.</p><div class="btns">${back}</div>`;
+  }
 }
 function askHuman() {
   return new Promise((res) => {
@@ -1804,6 +1884,26 @@ function askHuman() {
 }
 $('act').addEventListener('click', (e) => {
   if (e.target.closest('button[data-open-trade]')) { tradeOpenSeq = S.seq; actSet(humanButtons(S)); return; }
+  if (e.target.closest('button[data-open-ult]')) { ultOpenSeq = S.seq; actSet(humanButtons(S)); return; }
+  if (e.target.closest('button[data-close-ult]')) { ultOpenSeq = -1; actSet(humanButtons(S)); return; }
+  const tog = e.target.closest('button[data-tog]');
+  if (tog) {
+    // 여러 칸 고르기 (세종·장영실 필살기, 유관순 만세 행진): 최대 개수와 가진 돈 안에서만 켜진다
+    const box = tog.closest('[data-multi]'), max = Number(box.dataset.max), cash = Number(box.dataset.cash);
+    const on = () => [...box.querySelectorAll('button.tog.on')];
+    if (!tog.classList.contains('on')) {
+      const cost = on().reduce((a, x) => a + Number(x.dataset.cost), 0) + Number(tog.dataset.cost);
+      if (on().length >= max || cost > cash) { tog.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 220 }); return; }
+    }
+    tog.classList.toggle('on');
+    const go = $('act').querySelector('button[data-multi-go]');
+    if (go) {
+      const a = JSON.parse(go.dataset.a); a.tiles = on().map((x) => Number(x.dataset.tog));
+      go.dataset.a = JSON.stringify(a);
+      if (box.dataset.multi === 'skill') go.disabled = a.tiles.length === 0;
+    }
+    return;
+  }
   const b = e.target.closest('button[data-a]');
   if (!b || !humanResolve || paused) return;
   const a = JSON.parse(b.dataset.a);

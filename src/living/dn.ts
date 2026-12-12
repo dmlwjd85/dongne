@@ -3,6 +3,7 @@
 import * as E from '../engine/engine';
 import * as R from '../engine/rules';
 import { botAction, BOT_LEVEL_NAMES } from '../engine/ai';
+import * as SK from '../engine/skills';
 import { PACKS } from '../packs';
 import * as TOUR_DJ from '../packs/dangjin/tour';
 import { packId, packUi } from './packsel';
@@ -18,4 +19,4 @@ const TOUR = packId === 'dangjin' ? TOUR_DJ : { ...TOUR_DJ, STORIES: {}, SEASON_
 // 도착 안내 음성은 판마다 따로 녹음한다: 당진편 arrive-<칸>, 다른 판은 <머리말>arrive-<칸> (예: cn-arrive-5)
 const arrive = (tile: number) => (packUi.voice === '' ? arriveLine(tile) : packUi.voice ? guideLine(`${packUi.voice}arrive-${tile}`) : null);
 
-(window as unknown as { DN: unknown }).DN = { E, R, botAction, BOT_LEVEL_NAMES, TOUR, pack: PACKS[packId], ui: packUi, FX, seatColor, esc, CHARACTERS, charById, audio, arriveLine: arrive, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather };
+(window as unknown as { DN: unknown }).DN = { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack: PACKS[packId], ui: packUi, FX, seatColor, esc, CHARACTERS, charById, audio, arriveLine: arrive, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather };

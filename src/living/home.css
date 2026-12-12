@@ -149,3 +149,10 @@
 /* 화면 가볍게: 첫 화면의 큰 판 그림은 떠다니지 않고, 넓게 번지는 그림자도 뺀다 */
 html.lite #home .hboard{animation:none;filter:none}
 html.lite #home .ccard img{filter:none}
+
+/* 캐릭터 기술 (2026-12-12) */
+#home .ccard .cskill{font-style:normal;font-size:10.5px;font-weight:700;color:#2a1a05;background:linear-gradient(180deg,#f3c65a,#b8861f);border-radius:3px;padding:0 5px;white-space:nowrap}
+#home .cskillinfo{margin-top:8px;padding:8px 10px;border:1px solid rgb(240 190 60 / .4);border-radius:6px;background:rgb(240 190 60 / .07);font-size:13px;line-height:1.45;word-break:keep-all}
+#home .cskillinfo p{margin:2px 0}
+#home .cskillinfo b{color:var(--gold-hi);margin-right:4px}
+#home .cskillinfo small{color:var(--dim)}

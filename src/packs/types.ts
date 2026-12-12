@@ -16,6 +16,8 @@ export interface PackTile {
   intro?: string;
   /** 역사 명소면 옛 그림 테두리 */
   historic?: boolean;
+  /** 바닷가 칸 (이순신 거북선) */
+  sea?: boolean;
 }
 
 export interface PackGroup {

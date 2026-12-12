@@ -69,6 +69,9 @@ const PENDING_TEXT: Record<Pending['kind'], string> = {
   festival: '축제를 열 땅을 골라요',
   pickSpot: '갈 명소를 골라요',
   raise: '땅을 팔아 돈을 마련해요',
+  skillToll: '필살기를 쓸지 고민 중이에요',
+  march: '만세 행진으로 살 땅을 골라요',
+  chancePick: '찬스 카드를 골라요',
 };
 
 /** 지금 붙잡고 있는 도착·구매 연출 */
@@ -530,6 +533,8 @@ export class App {
           .map((i) => `<button class="tilebtn" data-act="sell" data-tile="${i}" data-auto="1">${esc(tiles[i].name)} <small>${won(sellValue(s, i))}</small></button>`)
           .join('')}</div>`;
       }
+      default:
+        return '<p>새 화면에서 고를 수 있어요.</p>';
     }
   }
 

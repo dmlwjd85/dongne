@@ -1,4 +1,4 @@
-import { buildCost, topLevel, groupCount, hasGroup, ownedBy, packOf, sellValue, spotCount, tileOf, tileValue, timeoutAction, toll } from './engine';
+import { buildCost, canUlt, marchCost, emptyLots, heojunRefund, saimdangTiles, sejongCost, topLevel, groupCount, hasGroup, ownedBy, packOf, sellValue, spotCount, tileOf, tileValue, timeoutAction, toll, yeongsilTiles } from './engine';
 import * as R from './rules';
 import type { Action, GameState, Level, Owned } from './types';
 
@@ -49,6 +49,94 @@ function aimGauge(s: GameState, seat: number, keep: number): number {
   return side[1] > side[0] ? 0.25 : 0.75;
 }
 
+/** 마지막 2턴인가 (필살기를 아끼지 말고 쓴다) */
+function late(s: GameState): boolean {
+  return s.turnLimit > 0 && s.round >= s.turnLimit - 2;
+}
+
+/** 빈 땅 하나를 가지는 값어치 (돈으로 어림) */
+function lotValue(s: GameState, seat: number, i: number): number {
+  return wantScore(s, seat, i) * (tileOf(s, i).price ?? 0);
+}
+
+/** 선덕여왕 첨성대: 찬스 카드 고르는 순서 (좋은 카드 먼저, 나쁜 카드는 덜 아픈 것부터) */
+const CARD_RANK = [5, 4, 1, 2, 3, 8, 6, 7, 12, 10, 15, 9, 16, 11, 14, 13];
+/** 이순신 명량: 통행료가 이만큼은 돼야 쓴다 */
+const ULT_TOLL = 25 * R.MAN;
+
+/** 필살기를 지금 쓸지, 쓰면 무엇을 고를지 (안 쓰면 null) */
+function ultChoice(s: GameState, seat: number, keep: number, gauge: number): Action | null {
+  const me = s.players[seat];
+  const cash = me.cash;
+  const end = late(s);
+  const lots = emptyLots(s).sort((a, b) => lotValue(s, seat, b) - lotValue(s, seat, a));
+  switch (me.char) {
+    case 'jeongho': {
+      const best = lots.find((i) => cash - (tileOf(s, i).price ?? 0) >= keep * 0.5);
+      if (best !== undefined && (wantScore(s, seat, best) >= 2 || end || s.round * 2 >= s.turnLimit)) return { type: 'skill', tiles: [best] };
+      return null;
+    }
+    case 'sejong': {
+      const pick: number[] = [];
+      let left = cash;
+      for (const i of lots) {
+        if (pick.length >= 2) break;
+        if (left - sejongCost(s, i) >= keep * 0.5) {
+          pick.push(i);
+          left -= sejongCost(s, i);
+        }
+      }
+      return pick.length >= 2 || (end && pick.length) ? { type: 'skill', tiles: pick } : null;
+    }
+    case 'yeongsil': {
+      const mine = yeongsilTiles(s, seat).sort((a, b) => buildCost(s, b, nextLevel(s, b)) - buildCost(s, a, nextLevel(s, a)));
+      const pick = mine.slice(0, 2);
+      return pick.length >= 2 || (end && pick.length) ? { type: 'skill', tiles: pick } : null;
+    }
+    case 'saimdang': {
+      const ok = saimdangTiles(s, seat);
+      const own = ok.filter((i) => s.owners[i]);
+      if (own.length) return { type: 'skill', tiles: [own[0]] };
+      const free = ok.find((i) => cash - (tileOf(s, i).price ?? 0) >= keep);
+      return free !== undefined ? { type: 'skill', tiles: [free] } : null;
+    }
+    case 'kimgu':
+      return cash < keep * 2 || end ? { type: 'skill' } : null;
+    case 'heojun': {
+      const back = heojunRefund(s, seat);
+      return back >= 60 * R.MAN || (end && back > 0) ? { type: 'skill' } : null;
+    }
+    case 'gwansun': {
+      const n = packOf(s).tiles.length;
+      let ahead = 0;
+      for (let k = 2; k <= 11; k += 1) if (lots.includes((me.pos + k) % n)) ahead += 1;
+      return (ahead >= 3 && cash >= keep + 20 * R.MAN) || (end && ahead >= 1) ? { type: 'skill', gauge } : null;
+    }
+    case 'seondeok': {
+      const n = packOf(s).tiles.length;
+      let best = -1;
+      let bestV = 0;
+      for (let sum = 2; sum <= 12; sum += 1) {
+        const i = (me.pos + sum) % n;
+        const o = s.owners[i];
+        let v = 0;
+        if (!o && lots.includes(i) && cash - (tileOf(s, i).price ?? 0) >= keep * 0.5) v = wantScore(s, seat, i) >= 2 || end || s.round * 2 >= s.turnLimit ? lotValue(s, seat, i) : 0;
+        if (v > bestV) {
+          bestV = v;
+          best = sum;
+        }
+      }
+      return best > 0 ? { type: 'skill', sum: best } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+function nextLevel(s: GameState, i: number): Level {
+  return ((s.owners[i] as Owned).level + 1) as Level;
+}
+
 function nextBuildCost(s: GameState, i: number): number {
   const o = s.owners[i] as Owned;
   return buildCost(s, i, (o.level + 1) as Level);
@@ -83,8 +171,31 @@ function baseAction(s: GameState, seat: number, level: BotLevel): Action {
   const keep = reserve(s, seat) * KEEP[level];
   const big = level === 4;
   switch (pend.kind) {
-    case 'roll':
-      return { type: 'roll', gauge: big ? aimGauge(s, seat, keep) : Math.random() };
+    case 'roll': {
+      const gauge = big ? aimGauge(s, seat, keep) : Math.random();
+      const u = canUlt(s, seat) && (level > 1 || Math.random() < 0.5) ? ultChoice(s, seat, keep, gauge) : null;
+      return u ?? { type: 'roll', gauge };
+    }
+    case 'skillToll': {
+      const amount = toll(s, pend.tile);
+      return amount >= ULT_TOLL || late(s) ? { type: 'skill' } : { type: 'noSkill' };
+    }
+    case 'march': {
+      const pick: number[] = [];
+      let left = cash;
+      for (const i of [...pend.tiles].sort((a, b) => lotValue(s, seat, b) - lotValue(s, seat, a))) {
+        const price = marchCost(s, i);
+        if (left - price >= keep * 0.5) {
+          pick.push(i);
+          left -= price;
+        }
+      }
+      return { type: 'march', tiles: pick };
+    }
+    case 'chancePick': {
+      const rank = (c: number) => CARD_RANK.indexOf(c) < 0 ? 99 : CARD_RANK.indexOf(c);
+      return { type: 'card', card: [...pend.cards].sort((a, b) => rank(a) - rank(b))[0] };
+    }
     case 'island':
       if (me.ticket) return { type: 'ticket' };
       if (cash - R.ISLAND_FARE >= keep * 1.5 && (s.turnLimit === 0 || s.round <= s.turnLimit - 2)) return { type: 'payIsland' };
@@ -173,5 +284,7 @@ function baseAction(s: GameState, seat: number, level: BotLevel): Action {
       mine.sort((a, b) => keepSet(a) - keepSet(b) || sellValue(s, a) - sellValue(s, b));
       return { type: 'sell', tile: mine[0] };
     }
+    default:
+      return timeoutAction(s) ?? { type: 'roll' };
   }
 }

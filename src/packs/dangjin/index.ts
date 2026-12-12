@@ -37,9 +37,9 @@ export const dangjin: RegionPack = {
     { kind: 'spot', name: '면천읍성', price: 20 * MAN, historic: true, intro: '1439년 세종 때 마을을 지키려고 평지에 쌓은 성이에요.' },
     { kind: 'land', name: '고대면', price: 14 * MAN, group: 2, intro: '다양한 체험과 여행, 낭만을 즐길 수 있는 마을이에요.' },
     { kind: 'land', name: '송산면', price: 16 * MAN, group: 3, intro: '아름다운 바닷가와 철강 회사들이 모인 철강 산업 단지가 있는 마을이에요.' },
-    { kind: 'spot', name: '장고항', price: 20 * MAN, intro: '봄마다 실치 축제가 열리고, 바닷가에 촛대처럼 솟은 바위가 있어요.' },
+    { kind: 'spot', name: '장고항', sea: true, price: 20 * MAN, intro: '봄마다 실치 축제가 열리고, 바닷가에 촛대처럼 솟은 바위가 있어요.' },
     { kind: 'land', name: '석문면', price: 18 * MAN, group: 3, intro: '해가 뜨고 지는 모습이 아름다운 마을로, 왜목마을과 장고항이 있어요.' },
-    { kind: 'spot', name: '왜목마을', price: 20 * MAN, intro: '한곳에서 일출과 일몰, 달이 뜨는 모습까지 볼 수 있는 바닷가 마을이에요.' },
+    { kind: 'spot', name: '왜목마을', sea: true, price: 20 * MAN, intro: '한곳에서 일출과 일몰, 달이 뜨는 모습까지 볼 수 있는 바닷가 마을이에요.' },
     // 3변
     { kind: 'festival', name: '축제(기지시줄다리기)' },
     { kind: 'land', name: '합덕읍', price: 22 * MAN, group: 4, intro: '충청남도에서 가장 오래된 성당 가운데 하나인 합덕성당과 합덕수리민속박물관이 있어요.' },
@@ -47,9 +47,9 @@ export const dangjin: RegionPack = {
     { kind: 'spot', name: '합덕제', price: 20 * MAN, historic: true, intro: '견훤이 쌓았다고 전해지는 아주 오래된 둑으로, 연꽃이 피는 생태 공간이에요.' },
     { kind: 'chance', name: '찬스' },
     { kind: 'land', name: '신평면', price: 24 * MAN, group: 4, intro: '삽교호 방조제와 함상공원이 있는 마을이에요.' },
-    { kind: 'spot', name: '삽교호', price: 20 * MAN, intro: '1979년 바닷물을 막아 만든 인공 호수로, 퇴역한 군함을 둘러보는 함상공원이 있어요.' },
+    { kind: 'spot', name: '삽교호', sea: true, price: 20 * MAN, intro: '1979년 바닷물을 막아 만든 인공 호수로, 퇴역한 군함을 둘러보는 함상공원이 있어요.' },
     { kind: 'land', name: '송악읍', price: 30 * MAN, group: 5, intro: '기지시줄다리기가 열리고, 밤 풍경이 아름다운 서해대교가 있는 곳이에요.' },
-    { kind: 'spot', name: '한진포구', price: 20 * MAN, intro: '바지락이 맛있기로 이름난 송악읍의 작은 포구로, 서해대교가 한눈에 보여요.' },
+    { kind: 'spot', name: '한진포구', sea: true, price: 20 * MAN, intro: '바지락이 맛있기로 이름난 송악읍의 작은 포구로, 서해대교가 한눈에 보여요.' },
     // 4변
     { kind: 'travel', name: '여행' },
     { kind: 'spot', name: '필경사', price: 20 * MAN, historic: true, intro: '소설 「상록수」를 쓴 심훈 선생님이 살며 글을 쓴 집이에요.' },

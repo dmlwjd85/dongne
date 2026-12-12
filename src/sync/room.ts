@@ -79,6 +79,11 @@ const HEARTBEAT_MS = 8_000;
 const AWAY_MS = 25_000;
 /** 턴 맞추기: 가장 늦은 화면을 이만큼까지만 기다린다 (끊긴 사람 판단 25초와 같게) (끊기거나 아주 느린 기기 때문에 판이 서지 않게) */
 export const SYNC_MAX_MS = 25_000;
+/**
+ * 턴 맞추기: 가장 빠른 화면의 연출이 끝난 뒤, 늦는 화면을 이만큼만 더 기다린다.
+ * 느린 기기 하나 때문에 모두가 멈춰 있지 않게 한다. 늦은 화면은 다음 연출을 빠르게 넘겨 따라잡는다(app.js roomLoop).
+ */
+export const SYNC_GRACE_MS = 4_000;
 
 export function cleanName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').slice(0, NAME_MAX) || '손님';
@@ -268,6 +273,9 @@ export class HostRoom implements Room {
   private myReady = -1;
   private since = { seq: -1, t: 0 };
   private capTimer: ReturnType<typeof setTimeout> | null = null;
+  /** 지금 판에서 첫 화면의 연출이 끝난 때 */
+  private firstReady = { seq: -1, t: 0 };
+  private graceTimer: ReturnType<typeof setTimeout> | null = null;
 
   private constructor(
     private net: Net,
@@ -387,7 +395,15 @@ export class HostRoom implements Room {
       return Number(this.requests[seat.uid]?.ready ?? -1) >= s.seq;
     });
     const late = this.since.seq === s.seq && Date.now() - this.since.t >= SYNC_MAX_MS;
-    if (!done && !late) return;
+    // 한 화면이라도 끝났으면 그때부터 잠깐만 더 기다린다: 판의 빠르기는 보통 기기에 맞춘다
+    const any = this.myReady >= s.seq || this.pub.seats.some((seat) => !seat.bot && Number(this.requests[seat.uid]?.ready ?? -1) >= s.seq);
+    if (any && this.firstReady.seq !== s.seq) {
+      this.firstReady = { seq: s.seq, t: Date.now() };
+      if (this.graceTimer) clearTimeout(this.graceTimer);
+      this.graceTimer = setTimeout(() => this.checkGo(), SYNC_GRACE_MS + 30);
+    }
+    const waited = this.firstReady.seq === s.seq && Date.now() - this.firstReady.t >= SYNC_GRACE_MS;
+    if (!done && !late && !waited) return;
     this.pub.go = s.seq;
     this.ref?.refresh(); // 이제 AI가 두고, 사람 차례 시간이 흐른다
     void this.publish();
@@ -449,6 +465,7 @@ export class HostRoom implements Room {
     this.ref?.stop();
     clearInterval(this.beat);
     if (this.capTimer) clearTimeout(this.capTimer);
+    if (this.graceTimer) clearTimeout(this.graceTimer);
     for (const s of this.stops) s();
     this.pub.status = 'closed';
     void this.publish();

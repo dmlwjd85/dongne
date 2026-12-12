@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Net } from './net';
-import { GuestRoom, HostRoom, SoloRoom, SYNC_MAX_MS } from './room';
+import { GuestRoom, HostRoom, SoloRoom, SYNC_GRACE_MS, SYNC_MAX_MS } from './room';
 
 /** 테스트용 메모리 데이터베이스 (여러 기기가 같이 쓴다) */
 class MemDb {
@@ -116,7 +116,7 @@ describe('온라인 방: 턴 맞추기', () => {
     expect(guest.isGo(seq)).toBe(true);
   });
 
-  it('끝났다는 소식이 없는 화면은 25초까지만 기다린다', async () => {
+  it('한 화면이 끝나면 늦는 화면은 잠깐만 더 기다리고 다음 차례를 연다', async () => {
     vi.useFakeTimers();
     try {
       const db = new MemDb();
@@ -126,7 +126,27 @@ describe('온라인 방: 턴 맞추기', () => {
       rooms.push(guest);
       host.start();
       const seq = host.state()!.seq;
-      host.ready(seq);
+      vi.advanceTimersByTime(3000);
+      host.ready(seq); // 빠른 기기가 끝남: 이때부터 잰다
+      vi.advanceTimersByTime(SYNC_GRACE_MS - 500);
+      expect(host.isGo(seq)).toBe(false);
+      vi.advanceTimersByTime(600);
+      expect(host.isGo(seq)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('아무 화면도 끝났다고 알리지 않으면 25초까지만 기다린다', async () => {
+    vi.useFakeTimers();
+    try {
+      const db = new MemDb();
+      const host = await HostRoom.create(db.net('H'), 'home', '선생님', 20);
+      rooms.push(host);
+      const guest = await GuestRoom.join(db.net('G'), host.code, '시하');
+      rooms.push(guest);
+      host.start();
+      const seq = host.state()!.seq;
       vi.advanceTimersByTime(SYNC_MAX_MS - 1000);
       expect(host.isGo(seq)).toBe(false);
       vi.advanceTimersByTime(1100);

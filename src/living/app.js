@@ -66,6 +66,7 @@ const colorOf = (seat) => seatColor(CHARS[seat], seat);
 // seats: 자리 4개 각각 'human'(이 기기 사람) · 'ai' · 'off'(빈자리). 첫 자리는 늘 사람 또는 AI
 const cfg = { seats: ['human', 'ai', 'ai', 'ai'], names: ['하준', '서윤', '도윤', '지아'], chars: [null, null, null, null], turnLimit: 20, aiLevel: 2 };
 const humans = new Set(); // 이 기기에서 버튼을 누를 자리
+const roomArrived = new Map(); // 판 번호(seq) → 이 기기가 그 판을 받은 때
 let room = null; // 온라인 방(src/sync/room.ts). 있으면 판은 방에서 받는다
 let roomQueue = [];
 let roomWake = null;
@@ -2069,6 +2070,7 @@ function startRoom(r) {
     if (!st) return;
     const last = roomQueue.length ? roomQueue[roomQueue.length - 1] : S;
     if (st.seq > last.seq) {
+      roomArrived.set(st.seq, performance.now());
       roomQueue.push(st);
       if (humanResolve) { const res = humanResolve; humanResolve = null; res(null); } // 시간이 다 돼 자동으로 넘어간 경우
     }
@@ -2083,7 +2085,12 @@ async function roomLoop(my) {
       const prev = S; S = next;
       // 판이 많이 밀렸을 때만 그 판 연출을 빨리 넘기고, 끝나면 꼭 보통 빠르기로 돌린다
       // (예전에는 4배속으로 바꾼 채 돌려놓지 않아 "갑자기 빠르게 진행되는" 버그가 있었다)
-      speed = roomQueue.length > 2 ? 4 : baseSpeed;
+      // 따라잡기: 이 판을 받은 지 한참 됐거나(이 기기가 느려 밀림) 다른 화면들은 이미 다음으로 넘어갔으면 빠르게 넘긴다.
+      // 연출은 건너뛰어도 판의 상태는 같으므로, 느린 기기도 다른 사람과 같은 순간에 같은 판을 본다.
+      const lagMs = performance.now() - (roomArrived.get(next.seq) ?? performance.now());
+      roomArrived.delete(next.seq);
+      const behind = lagMs > 2500 || (room.isGo(next.seq) && lagMs > 800);
+      speed = roomQueue.length > 2 || behind ? 4 : baseSpeed;
       try { await playEvents(prev, next, my); } finally { speed = baseSpeed; }
       if (my !== gen) return;
       // 건너뛴 판이 있어도 말 자리·소유를 받은 판과 맞춘다

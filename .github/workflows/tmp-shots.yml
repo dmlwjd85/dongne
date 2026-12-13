@@ -1,0 +1,30 @@
+# 임시: 첫 화면 팻말 배치를 찍어 보는 작업. 확인이 끝나면 이 가지와 함께 지운다.
+name: tmp-shots
+on:
+  push:
+    branches: [claude/city-pitch-shots]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-cjk
+      - run: npm run build
+      - run: |
+          mkdir -p shots
+          npx vite preview > shots/preview.log 2>&1 &
+          sleep 5
+          node scripts/tmp-shots.mjs | tee shots/metrics.txt
+      - run: |
+          git config user.name "shots"
+          git config user.email "shots@users.noreply.github.com"
+          git add -f shots
+          git commit -m "shots [skip ci]"
+          git push

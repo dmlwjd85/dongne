@@ -8,3 +8,8 @@ playwright-report/
 .DS_Store
 .env
 .env.*
+
+# 스토어 앱 서명 열쇠 (절대 올리지 않기)
+*.jks
+*.keystore
+android/keystore.properties

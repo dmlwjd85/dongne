@@ -423,6 +423,11 @@ $('hInstall').addEventListener('click', () => {
 });
 $('hUpdate').addEventListener('click', () => void pwa.applyOrCheck());
 $('hVer').textContent = `버전 ${BUILD}`;
+// 스토어 앱에서는 설치와 업데이트를 스토어가 맡는다
+if (import.meta.env.MODE === 'app') {
+  $('hInstall').hidden = true;
+  $('hUpdate').hidden = true;
+}
 pwa.onChange(app);
 app();
 

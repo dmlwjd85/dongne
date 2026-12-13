@@ -1,0 +1,49 @@
+# 안드로이드 앱이 제대로 만들어지는지 확인한다 (스토어에 올리지는 않는다).
+# - PR에서 앱 쪽 파일이 바뀌면 자동으로 돌고, Actions 탭에서 손으로 돌릴 수도 있다.
+# - 결과물: 시험용 APK(휴대폰에 바로 깔아 볼 수 있음)와 서명 안 된 출시용 AAB. 작업 화면 아래 Artifacts에서 받는다.
+name: Android build
+
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'src/store/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run build:app
+      - run: npx cap sync android
+      - name: 시험용 APK와 출시용 AAB 만들기
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dongne-android
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          retention-days: 14

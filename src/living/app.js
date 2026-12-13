@@ -2791,8 +2791,10 @@ function showWin(s) {
   $('win').hidden = false;
   $('win').classList.toggle('withDiary', tourOn() && trip.length > 0);
   if (tut) $('toHome').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
-  if (room) { $('again').textContent = '처음 화면'; $('again').onclick = () => { $('win').hidden = true; $('homeBtn').click(); }; }
-  else $('again').onclick = () => { $('win').hidden = true; newGame(); };
+  // 스토어 앱에서는 승리 화면을 닫을 때 전면 광고가 한 번 나올 수 있다(src/store). 웹과 튜토리얼에서는 바로 넘어간다
+  const afterGame = (go) => (!tut && window.__dnAfterGame ? window.__dnAfterGame(go) : go());
+  if (room) { $('again').textContent = '처음 화면'; $('again').onclick = () => { $('win').hidden = true; afterGame(() => $('homeBtn').click()); }; }
+  else $('again').onclick = () => { $('win').hidden = true; afterGame(() => newGame()); };
   actSet('<p class="muted">판이 끝났어요.</p>');
   window.__dn.finished = true;
 }

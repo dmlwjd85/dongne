@@ -1,0 +1,31 @@
+{
+  "audience": "children",
+  "ads": {
+    "enabled": true,
+    "testAds": true,
+    "minMinutesBetween": 5,
+    "freeGamesFirst": 1,
+    "android": {
+      "appId": "ca-app-pub-3940256099942544~3347511713",
+      "interstitial": "ca-app-pub-3940256099942544/1033173712",
+      "rewarded": "ca-app-pub-3940256099942544/5224354917"
+    },
+    "ios": {
+      "appId": "",
+      "interstitial": "",
+      "rewarded": ""
+    }
+  },
+  "products": [
+    {
+      "id": "remove_ads",
+      "kind": "permanent",
+      "grants": "noAds",
+      "name": "광고 없애기",
+      "note": "판이 끝난 뒤에 나오는 광고가 사라져요."
+    }
+  ],
+  "signIn": {
+    "enabled": false
+  }
+}

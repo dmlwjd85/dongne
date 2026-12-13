@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">동네방네</string>
+    <string name="title_activity_main">동네방네</string>
+    <string name="package_name">io.github.dmlwjd85.dongne</string>
+    <string name="custom_url_scheme">io.github.dmlwjd85.dongne</string>
+</resources>

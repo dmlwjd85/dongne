@@ -156,3 +156,11 @@ html.lite #home .ccard img{filter:none}
 #home .cskillinfo p{margin:2px 0}
 #home .cskillinfo b{color:var(--gold-hi);margin-right:4px}
 #home .cskillinfo small{color:var(--dim)}
+
+.play-build #scene,.play-build #modeSeg,.play-build #hUpdate{display:none!important}
+.play-shop{color:var(--text);background:#10273a;border:3px double var(--gold);padding:22px;width:min(420px,92vw);box-sizing:border-box;text-align:center;word-break:keep-all;line-height:1.55;max-height:94svh;overflow:auto}
+.play-shop::backdrop{background:#050e1bcc}
+.play-shop p{font-size:14px;color:var(--gold-hi)}
+.play-shop h2{margin:0 0 10px;font-family:var(--serif)}
+.play-shop .primary{display:block;width:100%;margin-bottom:12px}
+.play-shop button{padding:7px 10px;margin:2px 0}

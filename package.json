@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "build:play": "tsc --noEmit && vite build --mode play --outDir android/app/build/game/dongne --emptyOutDir",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",

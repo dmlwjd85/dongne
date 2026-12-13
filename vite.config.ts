@@ -76,10 +76,13 @@ self.addEventListener('fetch', (e) => {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({mode})=>({
   base: '/dongne/',
   define: { __BUILD__: JSON.stringify(BUILD), __AUDIO__: JSON.stringify(audioFiles()) },
-  plugins: [serviceWorker()],
+  plugins: mode==='play' ? [{
+    name:'bundled-android',
+    transformIndexHtml: html=>html.replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic|manifest\.webmanifest)[^>]*>/g,''),
+  }] : [serviceWorker()],
   server: { port: 5181 },
   preview: { port: 4181 },
   test: {
@@ -87,4 +90,4 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     testTimeout: 60000,
   },
-});
+}));

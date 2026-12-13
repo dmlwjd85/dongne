@@ -1,3 +1,4 @@
+import {openStore,playBuild,unlocked,purchaseLabel} from './play-store';
 /* 홈 화면 (시안 D · 밤의 판)
  * 주소에 장면·방식이 없으면 app.js가 판을 멈춰 두고(window.__dn.atHome) 여기서 고를 때까지 기다린다.
  * 왼쪽 판에서 세 가지 중 하나를 고른다:
@@ -142,7 +143,7 @@ function hereHtml(): string {
   return `${packRow()}<div class="hseats">${rows}</div>${pick}${common()}
     <button class="go primary" data-do="play">시작하기 <small>${people ? `사람 ${people} · AI ${conf.seats.filter((k) => k === 'ai').length}` : 'AI끼리'}</small></button>
     <div class="hgo2"><button class="go" data-do="tutorial">튜토리얼 <small>처음이라면 여기부터</small></button>
-    <button class="go" data-do="watch">시티투어 <small>AI 넷과 ${packUi.region} 한 바퀴</small></button></div>`;
+    <button class="go" data-do="watch">시티투어 <small>${packUi.region} 한 바퀴 · AI 훈수</small></button></div>`;
 }
 
 function makeHtml(): string {
@@ -208,7 +209,10 @@ function render(): void {
     .map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${l}</button>`)
     .join('');
   // 방은 방장이 고른 판으로 한다(판이 몇 개가 되든). 참가자는 방의 판으로 바꿔 연다 (2026-12-11 요청)
-  const body = tab === 'here' ? hereHtml() : tab === 'make' ? makeHtml() : joinHtml();
+  const shop = tab!=='join' && !room && !unlocked();
+  const body = shop ? packRow()+`<button class="go primary" data-do="watch">무료 시티투어 <small>AI 네 명에게 훈수를 둬 보세요</small></button>
+    <button class="go" data-do="access" data-city-access>${esc(purchaseLabel())}</button>
+    <p class="hhint">직접 플레이와 방 만들기는 도시 이용권으로 열려요. 다른 사람의 방에는 무료로 참가할 수 있어요.</p>` : tab === 'here' ? hereHtml() : tab === 'make' ? makeHtml() : joinHtml();
   const focus = document.activeElement as HTMLInputElement | null;
   const keep = focus && panel.contains(focus) && focus.tagName === 'INPUT' ? { id: focus.id, i: focus.dataset.i, pos: focus.selectionStart } : null;
   panel.innerHTML = `<div class="htabs" role="tablist">${tabs}</div><div class="hbody">${body}${msg ? `<p class="hmsg" role="alert">${esc(msg)}</p>` : ''}</div>`;
@@ -230,6 +234,10 @@ let tip = '';
 function app(): void {
   // 설치 단추는 늘 보인다: 바로 설치할 수 있으면 설치 창, 아니면 기기별 방법을 알려 준다
   const ib = $('hInstall') as HTMLButtonElement;
+  if(playBuild){
+    ib.textContent='도시 이용권 · 구매 복원';
+    return;
+  }
   ib.textContent = pwa.installed ? '앱으로 설치됨' : '앱으로 설치';
   ib.disabled = pwa.installed;
   ib.classList.toggle('primary', pwa.canInstall);
@@ -357,6 +365,8 @@ panel.addEventListener('click', async (e) => {
   const b = t.closest<HTMLElement>('[data-do]');
   if (!b) return;
   const act = b.dataset.do;
+  if(act==='access')return unlocked()?render():openStore();
+  if((act==='play'||act==='make'||act==='tutorial')&&!unlocked())return openStore();
   if (act === 'play' || act === 'watch' || act === 'tutorial') {
     home.hidden = true;
     setSlowPace(false);
@@ -414,6 +424,7 @@ $('homeBtn').addEventListener('click', () => {
 $('hVoice').addEventListener('click', () => { $('voiceBtn').click(); sound(); });
 $('hBgm').addEventListener('click', () => { $('bgmBtn').click(); sound(); });
 $('hInstall').addEventListener('click', () => {
+  if(playBuild)return openStore();
   if (pwa.canInstall) {
     tip = '';
     void pwa.install();
@@ -426,6 +437,7 @@ $('hVer').textContent = `버전 ${BUILD}`;
 pwa.onChange(app);
 app();
 
+if(playBuild)document.addEventListener('city-owned',()=>{if(!home.hidden && !room)render()});
 if (w.__dn.atHome) show();
 // 방의 판으로 바꿔 다시 불러왔으면 그 방에 저절로 다시 들어간다
 try {

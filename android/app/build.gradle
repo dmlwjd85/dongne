@@ -1,0 +1,44 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'kr.dongnebangne.game'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'kr.dongnebangne.game'
+        minSdk 26
+        targetSdk 36
+        versionCode = (project.findProperty('buildNumber') ?: '1').toInteger()
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        if (System.getenv('DONGNE_KEYSTORE')) {
+            upload {
+                storeFile file(System.getenv('DONGNE_KEYSTORE'))
+                storePassword System.getenv('DONGNE_STORE_PASSWORD')
+                keyAlias System.getenv('DONGNE_KEY_ALIAS')
+                keyPassword System.getenv('DONGNE_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signingConfigs.findByName('upload')) signingConfig signingConfigs.upload
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDirs = ['build/game']
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'com.android.billingclient:billing:8.3.0'
+}
+
+tasks.register('bundleGame', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine (System.getProperty('os.name').startsWith('Windows') ? 'npm.cmd' : 'npm'), 'run', 'build:play'
+}
+tasks.named('preBuild').configure { dependsOn 'bundleGame' }

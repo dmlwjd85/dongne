@@ -1,0 +1,40 @@
+# 동네방네 Google Play 등록 안내
+
+신규 앱 ID는 `kr.dongnebangne.game`, 최초 버전은 1.0.0(1)이다. Android 8.0(API 26) 이상에서 실행하도록 빌드하며 대상은 Android 16(API 36)이다. 앱에 그림과 음성을 포함한다. 멀티플레이와 상품 조회에는 네트워크가 필요하다.
+
+## 첫 등록
+
+1. Play Console에서 무료 게임을 만들고 내부 테스트 트랙에 서명된 AAB를 올린다. Play 앱 서명을 사용하고 앱 서명 키는 Google에서 생성하도록 선택한다. 업로드 키와 배포용 앱 서명 키를 구분한다.
+2. 일회성 제품을 아래 ID로 만들고 한국에서 무제한 사용이 가능한 일반 구매 옵션을 활성화한다. 앱은 Play가 돌려준 표시 가격을 사용한다. 상품은 소비하지 않는다. 표의 2,900원은 출시 제안 가격이다.
+
+| 상품 ID | 상품 이름 | 가격 |
+|---|---|---|
+| city_chungnam | 충남편 영구 이용권 | 2,900원 |
+| city_pyeongtaek | 평택편 영구 이용권 | 2,900원 |
+| city_suncheon | 순천편 영구 이용권 | 2,900원 |
+| city_seosan | 서산편 영구 이용권 | 2,900원 |
+
+3. 내부 테스터와 라이선스 테스터를 등록하고 Play에서 설치한다. 직접 배포한 APK와 Play판의 서명은 다를 수 있다. 이 경우 직접 설치한 APK를 지운 뒤 설치한다. 삭제하면 로컬 여행 수첩이 초기화될 수 있다.
+4. 무료 당진편, 각 판의 시티투어, 미구매자의 방 참가, 구매자의 직접 플레이와 방 만들기, 대기·취소·승인·환불·재설치 후 복원을 확인한다. 코드 발행은 Play를 통한 수익 창출 → 프로모션 코드에서 해당 제품을 골라 진행한다. 앱의 코드 사용 버튼은 Play의 코드 교환 페이지를 연다. 활성화 뒤 앱으로 복귀하거나 구매 복원을 누른다. 비구독 일회용 코드 한도는 모든 상품 합계 분기당 500개다.
+5. 스토어 등록정보·스크린샷·연락처·개인정보처리방침(공개 URL과 앱 내 안내)·데이터 보안·콘텐츠 등급·대상 연령·광고 여부를 실제 운영 기준으로 완성한다. 온라인 방은 Firebase 익명 인증 및 Realtime Database로 참가자 이름과 판 상태를 처리한다. 개인 계정에 요구되는 비공개 테스트, 어린이 대상 가족 정책, 음원·음성·그림 사용 조건도 확인한 뒤 프로덕션 심사를 신청한다.
+
+## 앱과 웹의 차이
+
+- 웹은 기존 무료 영역을 유지한다. `?pack=seosan&mode=auto`는 훈수 관전, `?pack=seosan&promo=1`은 지역 홍보 연속 재생이다.
+- 앱은 Play Billing 8.3.0으로 비소모성 구매 내역을 조회하고 구매 완료 건을 승인한다. 게임 화면에 토큰을 전달하지 않는다. 권한 검사는 현재 기기의 Play 조회 결과를 사용한다. 서버에서 토큰을 재검증하거나 방 생성 권한을 서버에서 강제하지는 않는다. 대규모 유료 운영 전에는 백엔드의 Google Play Developer API 검증, 중복 방지, 승인 재시도 및 환불 알림 처리를 권장한다.
+- 웹 배포가 이미 설치한 앱을 바꾸지 않는다. 앱 업데이트마다 버전 코드를 올리고 새 AAB를 등록한다.
+
+## 재빌드
+
+JDK 17, Android SDK 36, Build Tools 35.0.0, Node.js 20 이상을 준비한다. 저장소 최상위에서 `npm ci`, `npm test`를 실행한다. Android Studio에서 android 폴더를 열거나 아래 명령을 사용한다.
+
+```sh
+cd android
+./gradlew :app:bundleRelease :app:assembleRelease -PbuildNumber=2
+```
+
+릴리스 서명에는 DONGNE_KEYSTORE(키 파일 절대 경로), DONGNE_KEY_ALIAS(별칭 dongne-upload), DONGNE_STORE_PASSWORD, DONGNE_KEY_PASSWORD 환경 변수를 사용한다. 이 PKCS12의 두 비밀번호는 같다. 키와 비밀번호는 Git, 빌드 로그, 배포 폴더에 넣지 않는다. 서명 변수가 없으면 서명되지 않은 파일이 생성된다. 출력은 app/build/outputs/bundle/release 및 app/build/outputs/apk/release에 있다.
+
+- [프로모션 코드](https://support.google.com/googleplay/android-developer/answer/6321495?hl=ko)
+- [Play 앱 서명](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ko)
+- [결제 테스트](https://developer.android.com/google/play/billing/test?hl=ko)

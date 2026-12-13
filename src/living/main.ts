@@ -14,4 +14,4 @@ import './home';
 import './empire.css';
 import { pwa } from '../pwa';
 
-if (import.meta.env.MODE !== 'tablet') pwa.start(import.meta.env.BASE_URL);
+if (!['tablet','play'].includes(import.meta.env.MODE)) pwa.start(import.meta.env.BASE_URL);

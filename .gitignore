@@ -8,3 +8,11 @@ playwright-report/
 .DS_Store
 .env
 .env.*
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.idea/
+*.jks
+*.keystore
+*.p12
+keystore.properties

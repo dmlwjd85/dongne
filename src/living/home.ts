@@ -10,6 +10,7 @@ import {openStore,playBuild,unlocked,purchaseLabel} from './play-store';
 import './home.css';
 import { pwa, BUILD } from '../pwa';
 import { PACK_LIST, packId, packUi, setPack } from './packsel';
+import { PITCH, pitchHtml } from './pitch';
 import { getNet } from '../sync/net';
 import { GuestRoom, HostRoom, isRoomCode, setSlowPace, type Room, type RoomMode } from '../sync/room';
 import { CHARACTERS } from '../characters';
@@ -41,6 +42,16 @@ const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const home = $('home');
 const panel = $('hPanel');
 const audio = w.DN.audio;
+
+/** 판 그림 오른쪽 빈자리에 고른 판의 고장 이름과 소개를 띄운다 (글은 pitch.ts, 모양은 home.css 의 .hpitch) */
+const pitch = PITCH[packId];
+if (pitch) {
+  const el = document.createElement('aside');
+  el.className = 'hpitch';
+  el.setAttribute('aria-label', `${packUi.region} 소개`);
+  el.innerHTML = pitchHtml(packUi.region, pitch);
+  home.querySelector('.hboard')?.after(el);
+}
 
 const COLORS = ['sejong', 'sunsin', 'yeongsil', 'heojun', 'jeongho', 'kimgu', 'gwansun', 'saimdang', 'seondeok'].map((id) => CHARACTERS.find((c) => c.id === id)!);
 const KEY = 'dongne-home-conf';

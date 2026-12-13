@@ -14,4 +14,7 @@ import './home';
 import './empire.css';
 import { pwa } from '../pwa';
 
-if (import.meta.env.MODE !== 'tablet') pwa.start(import.meta.env.BASE_URL);
+// 스토어 앱 빌드(npm run build:app)에서는 설치·업데이트를 스토어가 맡으므로 서비스 워커를 쓰지 않고,
+// 광고·인앱결제 같은 앱 전용 기능(src/store)을 켠다. 웹 빌드에는 그 코드가 들어가지 않는다.
+if (import.meta.env.MODE === 'app') void import('../store').then((m) => m.startStore());
+else if (import.meta.env.MODE !== 'tablet') pwa.start(import.meta.env.BASE_URL);

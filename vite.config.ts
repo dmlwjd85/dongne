@@ -76,10 +76,12 @@ self.addEventListener('fetch', (e) => {
   };
 }
 
-export default defineConfig({
-  base: '/dongne/',
+// 스토어 앱 빌드(npm run build:app, --mode app): 앱 안에서는 주소가 맨 위('/')에서 시작하고,
+// 파일이 모두 앱에 들어 있어서 오프라인용 서비스 워커를 만들지 않는다.
+export default defineConfig(({ mode }) => ({
+  base: mode === 'app' ? '/' : '/dongne/',
   define: { __BUILD__: JSON.stringify(BUILD), __AUDIO__: JSON.stringify(audioFiles()) },
-  plugins: [serviceWorker()],
+  plugins: mode === 'app' ? [] : [serviceWorker()],
   server: { port: 5181 },
   preview: { port: 4181 },
   test: {
@@ -87,4 +89,4 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     testTimeout: 60000,
   },
-});
+}));

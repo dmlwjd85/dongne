@@ -1,0 +1,17 @@
+/* 스토어 앱 전용 화면 조각: 상점 창, 뒤로 가기 안내 */
+#home .happ[hidden]{display:none}
+#shop{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:22px 20px 18px;border:1px solid rgb(201 165 92 / .55);border-radius:18px;background:#1b191d;color:#efe6d2;box-shadow:0 30px 60px rgb(0 0 0 / .6)}
+#shop::backdrop{background:rgb(10 9 12 / .72)}
+#shop h2{margin:0 0 14px;font-size:20px;letter-spacing:.3em;text-align:center;color:#ecd398}
+#shop .slist{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:10px}
+#shop .slist li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid rgb(201 165 92 / .3);border-radius:14px}
+#shop .slist b{display:block;font-size:16px}
+#shop .slist small{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:#b9ad95}
+#shop .slist button{flex:none;min-width:92px}
+#shop .sown{flex:none;font-size:13px;font-weight:700;color:#bfe3a3}
+#shop .shint{margin:0 0 12px;font-size:13px;line-height:1.5;color:#b9ad95}
+#shop .smsg{margin:0 0 12px;font-size:14px;font-weight:700;color:#ecd398}
+#shop .sbtns{display:flex;gap:8px;justify-content:flex-end}
+#shop .sbtns button{color:#2a2f3a}
+#shop .sbtns .ghost{color:#efe6d2;border-color:rgb(201 165 92 / .45)}
+#backTip{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));z-index:900;transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:rgb(17 16 19 / .92);color:#fff;font-size:14px;font-weight:700;pointer-events:none}

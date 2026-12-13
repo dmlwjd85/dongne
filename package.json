@@ -8,13 +8,22 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "play": "node scripts/play-solo.mjs"
+    "play": "node scripts/play-solo.mjs",
+    "build:app": "tsc --noEmit && vite build --mode app",
+    "android:sync": "npm run build:app && cap sync android",
+    "android:open": "cap open android"
   },
   "dependencies": {
+    "@capacitor-community/admob": "9.0.0",
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.2.0",
+    "@capgo/native-purchases": "9.0.1",
     "firebase": "^11.10.0",
     "pixi.js": "^8.14.3"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.0",
     "playwright": "^1.56.1",
     "typescript": "^5.9.3",
     "vite": "^6.4.1",

@@ -39,17 +39,19 @@ try {
     assert.equal(stats.texture,1280);
     assert.ok(stats.near>1.30 && stats.min>=0 && stats.max<=9);
     assert.deepEqual(stats.errors,[]);
+    const arrival={suncheon:'sc-arrive-9',seosan:'ss-arrive-9'}[pack];
+    if(!arrival)continue;
+    await page.mouse.click(16,130);
+    const cues=await page.evaluate(async()=>{
+      const calls=[],audio=window.DN.audio,say=audio.say.bind(audio);
+      audio.say=(key,...args)=>{calls.push(key);return say(key,...args)};
+      await window.__dn.runScene('island');
+      return calls;
+    });
+    console.log(pack,cues);
+    assert.deepEqual(cues.filter(k=>k.startsWith('island-') || k.endsWith('arrive-9')),
+      [arrival,'island-wait','island-double']);
   }
-  await page.mouse.click(16,130);
-  const cues=await page.evaluate(async()=>{
-    const calls=[],audio=window.DN.audio,say=audio.say.bind(audio);
-    audio.say=(key,...args)=>{calls.push(key);return say(key,...args)};
-    await window.__dn.runScene('island');
-    return calls;
-  });
-  console.log(cues);
-  assert.deepEqual(cues.filter(k=>k.startsWith('island-') || k==='sc-arrive-9'),
-    ['sc-arrive-9','island-wait','island-double']);
   assert.deepEqual(errors,[]);
 }finally{
   await browser.close();

@@ -2,7 +2,7 @@ import { frameStats, missedFrames, refreshHz, TARGET_FPS } from './frame-rate';
 /* 약한 기기에서 무거운 연출을 끄는 '화면 가볍게' 모드를 화면 코드보다 먼저 켠다 (app.js는 window.GFX로 읽는다) */
 import { tablet, setGfx, cycleGfx, gfxLabel, initGfx, isLite, onGfxChange, fastRes, resLabel, switchRes } from '../gfx';
 
-(window as unknown as { GFX: unknown }).GFX = { tablet, isLite, cycleGfx, gfxLabel, onGfxChange, fastRes, resLabel, switchRes };
+(window as unknown as { GFX: unknown }).GFX = { tablet: tablet || fastRes, isLite, cycleGfx, gfxLabel, onGfxChange, fastRes, resLabel, switchRes };
 initGfx();
 const quality = new URLSearchParams(location.search).get('quality');
 if (quality === 'full' || quality === 'lite') setGfx(quality);

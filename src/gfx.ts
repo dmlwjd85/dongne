@@ -66,8 +66,7 @@ export function cycleGfx(): GfxChoice {
 /**
  * 화질: 고화질(sharp) / 빠른 반응(fast).
  * - 고화질: 지금까지의 그리기 그대로. 판 그림을 기기 화소 그대로 쌓아 그린다.
- * - 빠른 반응: 거실·판 그림을 화면 크기 캔버스 한 장에 최대 1920×1080으로 그려 늘려 보인다(WebGL).
- *   글자·말·단추는 그대로 HTML이라 선명하다. 4K 화면에서 그래픽 칩이 그릴 화소가 크게 준다.
+ * - 빠른 반응: 이동 중에는 1280px 합성판 하나만 옮기고 정지하면 원본으로 돌아간다.
  * 그리는 방식이 처음 불러올 때 정해지므로, 바꾸면 화면을 다시 불러온다.
  * 주소 끝 ?res=fast 또는 ?res=sharp 가 저장된 값보다 먼저다(기기에서 비교해 볼 때).
  */
@@ -109,7 +108,7 @@ export function switchRes() {
 export function initGfx() {
   if (started) return;
   started = true;
-  document.documentElement.classList.toggle('tablet', tablet);
+  document.documentElement.classList.toggle('tablet', tablet || fastRes);
   document.documentElement.classList.toggle('fast-res', fastRes);
   apply(gfxChoice() !== 'full');
 }

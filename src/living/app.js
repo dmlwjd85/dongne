@@ -2,8 +2,8 @@ import { burstDouble, prepareDouble } from './double.js';
 import { arrivalZone, prepareArrival } from './arrival.js';
 import {plaqueCache} from './plaques.js';
 import {mapLife,sparkCanvas} from './tablet.js';
-import {layout36} from './dangjin36.js';
-import {cityArt,cityBoard,pawnImage} from './city.js';
+import {layout36,wideButtons} from './dangjin36.js';
+import {preview,cityArt,cityBoard,pawnImage} from './city.js';
 /* 동네방네 당진편 · 살아 있는 판
  * 규칙은 규칙 엔진(src/engine, dn.ts가 window.DN으로 넘겨 줌)이 정하고,
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
@@ -25,7 +25,7 @@ const untilResumed = () => (paused ? new Promise((r) => resumeWaiters.push(r)) :
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)).then(untilResumed);
 
 // ---------------------------------------------------------------- 칸 모양 (판 그림 위에서 찍은 칸 윗면 네 꼭짓점)
-const TILES = GEO.tiles.map((t) => {
+const railTiles = GEO.tiles.map((t) => {
   // The board art already has a vanishing point. Increase the apparent
   // size of each button around its fixed centre once, before caching it.
   const depth = board36 ? 1 / (1 - Math.max(0,t.c[1]-470)/20500) : 1;
@@ -35,6 +35,8 @@ const TILES = GEO.tiles.map((t) => {
   const v = [(bl[0] - tl[0] + br[0] - tr[0]) / 2, (bl[1] - tl[1] + br[1] - tr[1]) / 2]; // 칸 세로(판 y축, 앞쪽 +)
   return { c: t.c, q, depth, u, v, w: Math.hypot(u[0], u[1]), d: Math.hypot(v[0], v[1]), ang: Math.atan2(u[1], u[0]) };
 });
+const TILES = board36 && (preview || ['pyeongtaek','suncheon'].includes(pack.id))
+  ? wideButtons(railTiles) : railTiles;
 const N = TILES.length;
 const kindAt = (k) => pack.tiles.findIndex((t) => t.kind === k);
 const I_START = 0, I_ISLAND = kindAt('island'), I_FEST = kindAt('festival'), I_TRAVEL = kindAt('travel');
@@ -169,7 +171,7 @@ function camApply(ms = 0) {
   if (world._fk !== fk) { world.style.setProperty('--flagk', fk); world._fk = fk; }
   // Fit the landscape stage without cropping the rail on narrow screens.
   // Keep zoom/pan affine, so the tablet can move a single cached texture.
-  const sx = board36 && s ? sc * Math.min(1.12, W / (1860 * s)) : sc;
+  const sx = board36 && s ? sc * Math.min(1.28, W / (1860 * s)) : sc;
   const camera = [W/2-cx*sx,H*fy-cy*sc,sx,sc];
   if (board?.move) {
     clearTimeout(world._wc);
@@ -613,8 +615,7 @@ function drawMarks(s, pulse = null) {
 const TILE_NAME = { [I_FEST]: PUI.festName };
 const MAP_NAME = Object.fromEntries([I_START, I_ISLAND, I_FEST, I_TRAVEL].map((k, j) => [k, PUI.mapNames[j]]).filter(([, v]) => v));
 const nmEls = [];
-// 빠른 반응(WebGL 판)에는 이름판을 구워 둘 캔버스가 없으므로 PC처럼 HTML 이름판을 그대로 쓴다.
-const refreshRim=tablet && board36 && !GFX.fastRes ? plaqueCache(signs,()=>city?.models) : null;
+const refreshRim=tablet && board36 ? plaqueCache(signs,()=>city?.models) : null;
 if(refreshRim)Promise.all([document.fonts.ready,boardReady]).then(refreshRim);
 const nameLen = (t) => [...t].reduce((a, c) => a + (/[()·]/.test(c) ? 0.5 : c === ' ' ? 0.4 : 1), 0);
 // 두 줄로 나눌 때 단어 단위로 끊는다 (정해 둔 이름은 그 자리에서만)
@@ -638,14 +639,14 @@ const northInset = board36 ? 12 : 0;
 // 판 한 변에 놓인 칸은 바깥 변이 같다 (모서리 바로 옆 칸은 가장 먼 변으로 고르면 옆 변이 잡혀서 변 번호로 정한다)
 const sideOf = (i) => (i > I_START && i < I_ISLAND ? 1 : i > I_ISLAND && i < I_FEST ? 0 : i > I_FEST && i < I_TRAVEL ? 3 : 2);
 function outerEdge(i) {
-  const q = TILES[i].q, k = sideOf(i), a = q[k], b = q[(k + 1) % 4];
+  const q = railTiles[i].q, k = sideOf(i), a = q[k], b = q[(k + 1) % 4];
   return { k, a, b, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
 }
 /** 이름 칸 글자: 한 줄로 넉넉히 들어가면 한 줄, 아니면 두 줄. 크기는 판 전체가 같게(uniform) 맞춘다 */
 function plaqueLen(i) {
   const t = TILES[i], k = sideOf(i), q = t.q, a = q[k], b = q[(k + 1) % 4];
   const nb = [i - 1, i + 1].filter((j) => j >= 0 && j < N && !CORNER_TILES.has(j) && sideOf(j) === k).map((j) => Math.hypot(TILES[j].c[0] - t.c[0], TILES[j].c[1] - t.c[1]));
-  return (nb.length ? Math.min(...nb) : Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.3) * 0.94;
+  return (nb.length ? Math.min(...nb) : Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.3) * 0.975;
 }
 // Use the tangent of each edge, not the normal of an individual projected square.
 // Fit the complete place name, reserving room for the landmark star.
@@ -706,17 +707,21 @@ function layoutNames() {
   }
   // 가운데 지도: 장소 아래쪽에 두고, 겹치면 위·옆으로 비켜 놓는다
   const mf = Math.min(46, Math.max(20, (small ? 10 : 13) / s));
-  const placed = [];
+  // Avoid spilling the map captions across the enlarged rim, including the islands.
+  const placed = TILES.filter(t=>t.wide).map(t=>{
+    const xs=t.q.map(p=>p[0]),ys=t.q.map(p=>p[1]);
+    return {x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};
+  });
   const inter = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   const pad = mf * 0.18;
   const keys = Object.keys(REGIONS).sort((a, b) => REGIONS[a].c[1] - REGIONS[b].c[1] || REGIONS[a].c[0] - REGIONS[b].c[0]);
   for (const k of keys) {
     const r = REGIONS[k];
     const label = MAP_NAME[k] ?? r.name;
-    // 평택은 삽화 아래에 지명 자리를 확보했다. 멀리 떨어진 빈자리로 밀지 않는다.
-    if (pack.id === 'pyeongtaek') {
+    // 평택·순천은 삽화 아래에 지명 자리를 확보했다. 멀리 떨어진 빈자리로 밀지 않는다.
+    if (['pyeongtaek','suncheon'].includes(pack.id)) {
       const kind = pack.tiles[k].kind;
-      const size = Math.min(26, mf * .88) * (kind === 'spot' ? .94 : 1);
+      const size = Math.min(26, mf * .88, 138 / label.length) * (kind === 'spot' ? .94 : 1);
       const dy = kind === 'land' ? 24 : 46;
       h += `<div class="mn pt-map-name ${kind}" data-region="${k}" style="left:${r.c[0]}px;top:${r.c[1]+dy}px;font-size:${size.toFixed(1)}px">${esc(label)}</div>`;
       continue;
@@ -725,7 +730,7 @@ function layoutNames() {
     const [bx0, by0, bw, bh] = r.box ?? [r.c[0] - 25, r.c[1] - 25, 50, 50];
     const ccx = bx0 + bw / 2;
     const cand = [];
-    for (const dy of [0, hgt * 0.95, hgt * 1.9]) for (const dx of [0, -0.55, 0.55, -1.1, 1.1]) cand.push({ x: ccx - w / 2 + dx * w, y: by0 + bh + 2 + dy });
+    for (const dy of [0, hgt * 0.95, hgt * 1.9]) for (const dx of [0, -0.55, 0.55, -1.1, 1.1, -1.55, 1.55]) cand.push({ x: ccx - w / 2 + dx * w, y: by0 + bh + 2 + dy });
     for (const dx of [0, -0.55, 0.55]) cand.push({ x: ccx - w / 2 + dx * w, y: by0 - hgt - 2 });
     cand.push({ x: bx0 + bw + 4, y: by0 + bh / 2 - hgt / 2 }, { x: bx0 - w - 4, y: by0 + bh / 2 - hgt / 2 });
     const ok = (c) => c.x > 380 && c.x + w < 1670 && c.y > 395 && c.y + hgt < 1640;
@@ -766,7 +771,7 @@ function layoutNames() {
         fs = Math.min(23,(width+12)/(nameLen(lab)*1.06+1.2));
         n.ang = Math.atan2(b[1]-a[1],b[0]-a[0]);
         // Keep the lettering above each pack's corner illustration.
-        const top=ART.corners?.[i]?.[1] ?? Infinity;
+        const top=t.c[1]+((ART.corners?.[i]?.[1] ?? Infinity)-t.c[1])*t.depth;
         const clearance=((a[1]+b[1])/2-top+fs*.77+2)/Math.cos(n.ang);
         const offset=Math.max(i===I_FEST ? 52 : 56,clearance);
         n.cx = (a[0]+b[0])/2 + Math.sin(n.ang)*offset;
@@ -867,6 +872,7 @@ function makePawns() {
   audio.preloadFx(['roll', 'hop', 'myturn', 'coin', 'stamp', 'double', 'hammer']);
   audio.preload('double');
   audio.preload('salary-double');
+  audio.preload(arriveLine(I_ISLAND)?.key ?? 'arrive-9');
   preloadPoses(); // 모습을 바꿀 때 새로 불러오느라 깜빡이지 않게
 }
 /** 말이 보는 쪽 (화면 기준, 그림은 모두 좌우 반전 없이 쓴다).
@@ -1218,6 +1224,14 @@ async function tilePop(i, reduce) {
     city.models?.release(i);
     await cap.animate([{translate:'0 0'},{translate:'0 -10px',offset:.45},{translate:'0 0'}],{duration:dur,easing:'ease-in-out'}).finished;
     if(!cap.hidden)city.models?.bind(i,cap);
+    return;
+  }
+  if (t.wide && city?.actions.has(i)) {
+    // The illustrated action is already on the ground. Bounce only its matching face.
+    const face=city.actionFace(i);
+    ents.appendChild(face);
+    await face.animate(bounce(10),{duration:dur,easing:'ease-in-out'}).finished;
+    face.remove();
     return;
   }
   const xs = t.q.map((p) => p[0]), ys = t.q.map((p) => p[1]);
@@ -1785,8 +1799,16 @@ function chanceHtml(id) {
 }
 
 // ---------------------------------------------------------------- 주사위 던지기: 말 자리에서 판 가운데로 던져져 구르다 멈추고, 결과를 크게 보인다. 더블이면 큰 효과와 안내
+// A double can land on the island naturally or draw a card that sends the
+// player there. Only a third consecutive double has no ordinary move.
+function islandDouble(evs) {
+  if (evs.some(e=>e.type==='leaveIsland')) return 'double';
+  if (!evs.some(e=>e.type==='island')) return null;
+  return evs.some(e=>e.type==='chance'||(e.type==='move' && !e.jump)) ? 'land' : 'triple';
+}
 function dblText(evs) {
-  if (evs.some((x) => x.type === 'island')) return { big: '더블 세 번!', sub: '무인도로 가요', full: '더블 세 번! 무인도로' };
+  if (islandDouble(evs)==='land') return {big:'더블!',sub:'',full:'더블!'};
+  if (islandDouble(evs)==='triple') return { big: '더블 세 번!', sub: '무인도로 가요', full: '더블 세 번! 무인도로' };
   if (evs.some((x) => x.type === 'leaveIsland')) return { big: '더블!', sub: '무인도 탈출', full: '더블! 무인도 탈출' };
   return { big: '더블!', sub: '한 번 더', full: '더블! 한 번 더' };
 }
@@ -1880,7 +1902,8 @@ async function throwDice(next, e, evs) {
     const t = dblText(evs);
     audio.fx('double', fast ? 1.25 : 1, .84);
     // 무인도 탈출 / 세 번째 더블에는 추가 턴 안내를 하지 않는다.
-    if (!fast && !evs.some(x => x.type === 'leaveIsland' || x.type === 'island')) void audio.say('double');
+    const cue=islandDouble(evs);
+    if (!fast && cue!=='land') void audio.say(cue ? 'island-'+cue : 'double');
     const ban = document.createElement('div');
     ban.className = 'dban';
     ban.innerHTML = `<b>${t.big}</b><span>${esc(t.sub)}</span>`;
@@ -1921,6 +1944,15 @@ async function playEvents(prev, next, myGen) {
   const plan = FX.planFx(pack, next, evs);
   const lastMove = [...evs].reverse().find((x) => x.type === 'move');
   const how = {};
+  async function islandNotice(key,seat) {
+    const line=key==='arrival' ? arriveLine(I_ISLAND) : guideLine('island-'+key);
+    if (!line) return;
+    const left=next.players[seat].island;
+    const suffix=left ? ' · 남은 기회 '+left+'번' : '';
+    caption('<em>'+esc(next.players[seat].name)+'</em> · '+esc(line.text)+suffix);
+    try { await holdWith(D(key==='arrival'?1300:950), talk(line)); }
+    finally { if (myGen===gen) caption(''); }
+  }
   let chanceRes = null; // 찬스 카드를 뽑았으면, 이 행동의 연출이 끝난 뒤 '어떻게 됐는지' 팝업을 띄운다
   for (const e of evs) {
     if (myGen !== gen) return;
@@ -1932,7 +1964,16 @@ async function playEvents(prev, next, myGen) {
         lastDice = e.dice;
         lastDbl = e.double ? dblText(evs).full : '';
         setHtml($('turn'), turnHtml(next));
-        await sleep(D(80));
+        if (prev.pending?.kind==='island' && !e.double)
+          await islandNotice(next.players[e.seat].island?'wait':'free',e.seat);
+        else await sleep(D(80));
+        break;
+      }
+      case 'leaveIsland': {
+        if (!evs.some(x=>x.type==='dice')) {
+          renderSide(next);
+          await islandNotice(prev.players[e.seat].ticket && !next.players[e.seat].ticket ? 'ticket':'fare',e.seat);
+        }
         break;
       }
       case 'move':
@@ -1940,7 +1981,9 @@ async function playEvents(prev, next, myGen) {
           await movePawn(next, e.seat, view.pos[e.seat], e.to, { back: e.back, jump: e.jump, pay: nx && nx.type === 'salary' && nx.seat === e.seat ? nx.amount : 0, island: evs.some((x) => x.type === 'island' && x.seat === e.seat) }); }
         if (e === lastMove && myGen === gen) {
           const pay = evs.find(x => x.type === 'salary' && x.exact && x.seat === e.seat);
-          await Promise.all([arriveFx(next,e.to), pay && e.to === I_START ? paydayFx(pay.amount) : null]);
+          const island=e.to===I_ISLAND && evs.some(x=>x.type==='island');
+          await Promise.all([arriveFx(next,e.to), pay && e.to === I_START ? paydayFx(pay.amount) : null,
+            island ? islandNotice('arrival',e.seat) : null]);
         }
         break;
       case 'salary': renderSide(next); delta(e.seat, e.amount); break;
@@ -2156,7 +2199,7 @@ function humanButtons(s) {
       const cards = pend.cards.map((c) => { const info = pack.chance.find((x) => x.id === c); return B(`<b>${esc(info?.title ?? '')}</b><small>${esc(info?.effect ?? '')}</small>`, { type: 'card', card: c }, info?.good ? 'primary' : ''); }).join('');
       return `<p class="ultHead">첨성대! 찬스 카드 ${pend.cards.length}장 중 하나를 골라요.</p><div class="btns pick">${cards}</div>`;
     }
-    case 'island': return `<p>무인도에 갇혔어요. 더블이 나오면 바로 나가요.</p><div class="btns">${p.ticket ? B('탈출권 쓰기', { type: 'ticket' }) : ''}${B(`뱃삯 ${won(R.ISLAND_FARE)} 내기`, { type: 'payIsland' }, '', p.cash < R.ISLAND_FARE)}${B('굴리기', { type: 'roll' }, 'primary')}</div>`;
+    case 'island': return `<p>무인도 탈출 기회 ${p.island}번 · 더블이면 바로 나가요.</p><div class="btns">${p.ticket ? B('탈출권 쓰기', { type: 'ticket' }) : ''}${B(`뱃삯 ${won(R.ISLAND_FARE)} 내기`, { type: 'payIsland' }, '', p.cash < R.ISLAND_FARE)}${B('굴리기', { type: 'roll' }, 'primary')}</div>`;
     case 'buy': {
       const price = t.price ?? 0;
       return `<p><b>${esc(t.name)}</b>을(를) 살까요? <small>통행료 ${won(E.baseToll(s, pend.tile))}부터</small></p><div class="btns">${B(`${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}`, { type: 'buy', option: 'land' }, 'primary', p.cash < price)}${t.kind === 'land' ? B(`땅+한옥 ${won(E.houseCost(s, pend.tile))}`, { type: 'buy', option: 'house' }, '', p.cash < E.houseCost(s, pend.tile)) : ''}${B('안 사기', { type: 'buy', option: 'skip' }, 'ghost')}</div>`;
@@ -2799,6 +2842,15 @@ async function runScene(name) {
       await arriveFx(S, tile);
       if (my !== gen) return;
       await zoomOut();
+    }
+  } else if (name === 'island') {
+    await boardReady;
+    if(my!==gen)return;
+    await rollTo(0,I_ISLAND-3,[1,2]);
+    for (const dice of [[2,3],[1,1]]) {
+      if(my!==gen)return;
+      S.forced=[dice];
+      await go(0,{kind:'island'},{type:'roll'});
     }
   } else if (name === 'payday' && board36) {
     await boardReady;

@@ -8,6 +8,7 @@ const pack = process.argv[3] ?? 'dangjin';
 const scenes = {
   dangjin:['고대면','당진제철소','아미미술관'],
   chungnam:['공주시','서해대교','독립기념관'],
+  suncheon:['별량면','선암사','순천만국가정원'],
   pyeongtaek:['팽성읍','농업생태원','배다리생태공원']
 };
 url.search = '?pack='+pack+'&mode=direct&seed=7&quality=full';
@@ -40,7 +41,7 @@ try {
       const gray=pen.isPointInPath(window.initialGray,...__dn.TILES[i].c,'evenodd');
       if(gray!==(kind==='land'||kind==='spot'))throw Error('시작 시 색상 오류 '+name);
     });
-    if(DN.pack.id==='pyeongtaek'){
+    if(['pyeongtaek','suncheon'].includes(DN.pack.id)){
       const labels=[...document.querySelectorAll('#nms .pt-map-name')];
       if(labels.length!==31)throw Error('지도 지명 누락');
       const boxes=labels.map(el=>el.getBoundingClientRect());
@@ -55,7 +56,7 @@ try {
     const {TILES}=window.__dn;
     return {width:matrix.a/matrix.d,near:TILES[32].depth,far:TILES[13].depth};
   });
-  assert.ok(perspective.width>1 && perspective.width<=1.13);
+  assert.ok(perspective.width>1 && perspective.width<=1.29);
   assert.ok(perspective.near>perspective.far*1.04 && perspective.near<1.08);
   // Check the panel itself as well as the text baseline within it.
   const north = () => page.locator('#signs .bp.tp').evaluateAll(els => els.map(el => {

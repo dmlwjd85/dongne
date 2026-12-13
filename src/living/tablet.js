@@ -15,11 +15,17 @@ export function modelCache(art,backdrop,ground) {
   const world=art.layer.parentElement;
   let flat=null,rim=[];
   canvas.className='live-board';
+  const scale=window.GFX?.fastRes ? 1280/2048 : 1;
   function makeFlat(){
     const copy=canvas.cloneNode(false);
+    if(scale!==1){
+      copy.width=copy.height=2048*scale;
+      copy.style.width=copy.style.height='2048px';
+    }
     const pen=copy.getContext('2d',{alpha:false});
     if(!pen)return;
     copy.className='zoom-board';
+    pen.scale(scale,scale);
     pen.drawImage(canvas,0,0);
     canvas.after(copy);
     flat=pen;
@@ -78,6 +84,10 @@ export function modelCache(art,backdrop,ground) {
   }
   function updateFlat({l,r,t,b}){
     if(!flat)return;
+    // 8 board pixels map to 5 texture pixels. Align partial updates to avoid seams.
+    if(scale!==1){
+      l=Math.floor(l/8)*8;t=Math.floor(t/8)*8;r=Math.ceil(r/8)*8;b=Math.ceil(b/8)*8;
+    }
     const copy=(source,x,y)=>{
       const left=Math.max(l,x),top=Math.max(t,y);
       const w=Math.min(r,x+source.width)-left,h=Math.min(b,y+source.height)-top;

@@ -525,6 +525,166 @@
     "cn-season-spring": {
       "tag": "[cheerful]",
       "text": "봄이 왔어요! 벚꽃 흩날리는 충남으로 출발!"
+    },
+    "island-double": {
+      "tag": "[excited]",
+      "text": "더블! 무인도 탈출!"
+    },
+    "island-fare": {
+      "tag": "[cheerful]",
+      "text": "뱃삯을 냈어요. 배가 떠나요!"
+    },
+    "island-ticket": {
+      "tag": "[excited]",
+      "text": "탈출권으로 탈출 성공!"
+    },
+    "island-wait": {
+      "tag": "[playful]",
+      "text": "아쉽다! 다음엔 더블을 노려 봐요."
+    },
+    "island-free": {
+      "tag": "[cheerful]",
+      "text": "다음 차례엔 섬을 나가요!"
+    },
+    "island-triple": {
+      "tag": "[surprised]",
+      "text": "더블 세 번! 무인도로 가요!"
+    },
+    "sc-arrive-0": {
+      "tag": "[cheerful]",
+      "text": "순천시청에서 출발해요!"
+    },
+    "sc-arrive-1": {
+      "tag": "[cheerful]",
+      "text": "주암면이에요. 보성강을 따라가요!"
+    },
+    "sc-arrive-3": {
+      "tag": "[cheerful]",
+      "text": "송광면이에요. 조계산 숲이 깊어요."
+    },
+    "sc-arrive-4": {
+      "tag": "[cheerful]",
+      "text": "외서면이에요. 딸기 모종이 자라요!"
+    },
+    "sc-arrive-5": {
+      "tag": "[cheerful]",
+      "text": "송광사예요. 우화각 아래 물이 흘러요."
+    },
+    "sc-arrive-6": {
+      "tag": "[cheerful]",
+      "text": "낙안면이에요. 배꽃이 화사해요!"
+    },
+    "sc-arrive-7": {
+      "tag": "[cheerful]",
+      "text": "주암호예요. 산이 물에 비쳐요."
+    },
+    "sc-arrive-8": {
+      "tag": "[cheerful]",
+      "text": "상사면이에요. 상사호를 만나요."
+    },
+    "sc-arrive-9": {
+      "tag": "[cheerful]",
+      "text": "앗, 무인도예요! 솔섬에서 쉬어 가요."
+    },
+    "sc-arrive-10": {
+      "tag": "[cheerful]",
+      "text": "낙안읍성이에요. 초가집을 찾아봐요!"
+    },
+    "sc-arrive-11": {
+      "tag": "[cheerful]",
+      "text": "별량면이에요. 갯벌에 짱뚱어가 살아요."
+    },
+    "sc-arrive-12": {
+      "tag": "[cheerful]",
+      "text": "고인돌공원이에요. 옛 무덤을 살펴봐요."
+    },
+    "sc-arrive-13": {
+      "tag": "[cheerful]",
+      "text": "선암사예요. 무지개다리를 건너요!"
+    },
+    "sc-arrive-14": {
+      "tag": "[cheerful]",
+      "text": "순천만습지예요. 흑두루미가 찾아와요."
+    },
+    "sc-arrive-16": {
+      "tag": "[cheerful]",
+      "text": "승주읍이에요. 차밭이 푸르러요."
+    },
+    "sc-arrive-17": {
+      "tag": "[cheerful]",
+      "text": "월등면이에요. 복숭아 향이 나요!"
+    },
+    "sc-arrive-18": {
+      "tag": "[cheerful]",
+      "text": "순천만 갈대축제가 열렸어요!"
+    },
+    "sc-arrive-19": {
+      "tag": "[cheerful]",
+      "text": "순천향교예요. 유생들이 공부하던 곳이죠."
+    },
+    "sc-arrive-20": {
+      "tag": "[cheerful]",
+      "text": "황전면이에요. 섬진강을 바라봐요."
+    },
+    "sc-arrive-21": {
+      "tag": "[cheerful]",
+      "text": "서면이에요. 동천을 따라 걸어요."
+    },
+    "sc-arrive-22": {
+      "tag": "[cheerful]",
+      "text": "순천드라마촬영장이에요. 옛 거리를 걸어 봐요!"
+    },
+    "sc-arrive-24": {
+      "tag": "[cheerful]",
+      "text": "향동이에요. 문화의 거리를 만나요."
+    },
+    "sc-arrive-25": {
+      "tag": "[cheerful]",
+      "text": "죽도봉공원이에요. 강남정에 올라봐요!"
+    },
+    "sc-arrive-26": {
+      "tag": "[cheerful]",
+      "text": "왕조동이에요. 호수공원에서 쉬어 가요."
+    },
+    "sc-arrive-27": {
+      "tag": "[cheerful]",
+      "text": "순천역이에요. 기차 타고 떠나요!"
+    },
+    "sc-arrive-28": {
+      "tag": "[cheerful]",
+      "text": "와온해변이에요. 노을이 아름다워요!"
+    },
+    "sc-arrive-29": {
+      "tag": "[cheerful]",
+      "text": "도사동이에요. 순천만으로 향해요."
+    },
+    "sc-arrive-31": {
+      "tag": "[cheerful]",
+      "text": "해룡면이에요. 바다와 들이 만나요."
+    },
+    "sc-arrive-32": {
+      "tag": "[cheerful]",
+      "text": "순천왜성이에요. 돌로 쌓은 성이 보여요."
+    },
+    "sc-arrive-34": {
+      "tag": "[cheerful]",
+      "text": "장천동이에요. 순천시청이 있어요."
+    },
+    "sc-arrive-35": {
+      "tag": "[cheerful]",
+      "text": "순천만국가정원이에요. 호수정원을 거닐어요!"
+    },
+    "sc-arrive-2": {
+      "tag": "[cheerful]",
+      "text": "찬스 카드를 뽑아 보세요!"
+    },
+    "sc-arrive-30": {
+      "tag": "[cheerful]",
+      "text": "세금을 내는 칸이에요."
+    },
+    "sc-season-spring": {
+      "tag": "[cheerful]",
+      "text": "봄이 왔어요!"
     }
   },
   "chars": {

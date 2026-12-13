@@ -235,7 +235,7 @@ function buttonBase(i,l){
  slab(-.43,9.7,.29,8.19,1.05,rim)
  slab(-.23,9.56,.22,8.08,1,0xffda91)
  slab(-.14,9.24,.17,7.84,.88,0x75432b)
- let surface=waterSet.includes(i)?(i===7?0x587e76:0x467787):i===12?0x899080:i===2?0x85926b:l?0x899562:0xd5c29d
+ let surface=[5,18,19].includes(i)?0xe1c289:i===12?0x899080:i===2?0x85926b:l?0x899562:0xd5c29d
  slab(-.066,9.02,.14,7.64,.74,surface)
 }
 function details(i,l){
@@ -295,14 +295,7 @@ function details(i,l){
  if(i===22)for(let j=0;j<4;j++)box(0,.06+j*.107,2.7-j*.41,4.62,.13+j*.21,.46,stone)
  if(i===6){for(let j=0;j<5;j++)box(0,.48+.51*j,.96,1.08,.11,.09,stone);box(0,1.1,1,.56,1.85,.14,wood)}
  if([4,18].includes(i))for(let j=0;j<27;j++){let a=random()*PI*2,r=1+random()*.52;ball((j%2?-1.74:1.75)+Math.sin(a)*r,.07,Math.cos(a)*r,.16+random()*.25,.09,.15,white)}
- if(waterSet.includes(i)){
- for(let j=0;j<52;j++){
- let z=(random()-.5)*9.4,x=(random()-.5)*7.8+z*.175
- ball(x,.025,z,.085+random()*.37,.018,.035+random()*.061,j%3?0x96e4dc:0x2199a9)}
- if(i===8||i===19){
- box(0,.063,0,5.01,.17,2.43,0xc4905a)
- for(let j=0;j<15;j++)box(j*.323-2.26,.158,0,.29,.067,2.3,j%2?0xc38750:0xdeac70)}
- }else{
+ if(!waterSet.includes(i)){
  for(let j=0;j<55;j++){
  let z=(random()-.5)*9.9,x=(random()-.5)*8.14+z*.175
  ball(x,.014,z,.05+random()*.093,.016,.04+random()*.07,l?0x7fa047:0xcba66e)}
@@ -493,30 +486,8 @@ function grounds(i,l){
  const wet=waterSet.includes(i)
  if(i===2)return ami(l)
  if(i===12)return steel(l)
- if(wet){
-  for(let j=0;j<42;j++)ball(random()*7.89-3.92,.052,random()*9-4.5,.13+random()*.27,.032,.052,0x9bbdb7)
-  if(i===8)box(.02,.1,0,5.28,.23,2.37,0xbba183)
-  if(l>0){
-   if(i===7){
-    for(let j=0;j<17;j++)ball(Math.cos(j*2.4)*3.14,.08,Math.sin(j*2.4)*3.37,.59,.082,.53,0x637f51)
-   }else{
-    for(let j=0;j<8;j++)box(2.72,.19,4.37-j*.36,2.19,.24,.34,0x906447);
-    for(let x of [1.74,3.67])for(let z of [2,4.32])pole([x,0,z],[x,.62,z],.102,ivory);
-   }
-  }
-  if(l>1){
-   if(i===7)for(let j=0;j<6;j++)ball(3.13*Math.cos(j*2.4),.24,3.32*Math.sin(j*2.4),.26,.25,.26,0xc58187);
-   else if(i===8){lamp(1.81,2.51);lamp(3.52,2.51)}
-   else boat(-1.78,3.52)
-  }
-  if(l===3){
-   if(i===4){pole([3.35,0,-2.85],[3.35,3.6,-2.85],.57,ivory,.34);box(3.35,3.62,-2.85,1,.1,1,slate);box(3.35,4,-2.85,.61,.67,.61,gold);box(3.35,4.45,-2.85,.9,.23,.89,red)}
-   if(i===5){ball(1.53,1.74,-3,1.24,1.24,.45,0xd37b44);for(let j=0;j<5;j++)pebble(-3.3+j*.76,-2,.62,.89)}
-   if(i===7){pine(-3.3,-2.87,1.18);bed(-3.24,-2.85,1.18);for(let j=0;j<6;j++)box(2.84,.25,4.5-j*.34,1.86,.18,.31,wood)}
-   if(i===8)gardenDetail(8)
-   if(i===9){box(3,.68,3.39,.86,.75,.78,ivory);box(3,1.12,3.39,.98,.19,.96,slate);lamp(1.8,3.55);boat(-2.71,-2.38)}
-  }
- }else{
+ if(wet)return coastalGround(i,l)
+ {
   box(0,.06,0,6.77,.13,3.57,0xb6a88b)
   paving(0,1.94,1.67,.74)
   if(i===6){
@@ -559,4 +530,73 @@ function bake(i,l,progress=0,build=grounds,base=true){
  let result=renderer.domElement.toDataURL('image/webp',.94)
  group.traverse(m=>{if(m.geometry?.type==='TorusGeometry')m.geometry.dispose()})
  return result
+}
+
+// Bank follows the projection of the button. Water is a local inlet, not the entire pedestal.
+function inlet(z,depth,k=0x458d97){
+ const bank=x=>z+.28*Math.sin(x*1.33)+.12*Math.cos(3*x);
+ const shape=new T.Shape();
+ const pt=(x,v)=>[x+.175*v,-v];
+ shape.moveTo(...pt(-4.18,bank(-4.18)));
+ for(let j=1;j<=48;j++){const x=-4.18+j*8.36/48;shape.lineTo(...pt(x,bank(x)))}
+ for(let j=48;j>=0;j--){const x=-4.18+j*8.36/48;shape.lineTo(...pt(x,Math.min(5.05,bank(x)+depth)))}
+ shape.closePath();
+ const mesh=add(new T.ShapeGeometry(shape),0,.04,0,k);mesh.rotation.x=-PI/2;
+ for(let j=0;j<32;j++){
+   const x=random()*7.6-3.8,v=bank(x)+.12+random()*(Math.min(4.94,bank(x)+depth)-bank(x)-.21);
+   ball(x+.175*v,.065,v,.08+random()*.21,.019,.036,j%3?0x9ccac5:0x76aeb3)
+ }
+ for(let j=-10;j<=10;j++){
+   const x=j*.39,v=bank(x);
+   ball(x+.175*v,.055,v,.27,.043,.076,0xefe4bd)
+ }
+}
+function shoreRocks(z){
+ for(let j=0;j<9;j++){
+   let x=-3.28+j*.82;
+   pebble(x+.175*z,z+.19*Math.sin(x),.34+random()*.31,.3+random()*.36,j%2?0x90877e:0xaca79b)
+ }
+}
+function coastalGround(i,l){
+ seed=721+i;
+ if(i===7){
+   ball(0,.04,0,3.9,.12,4.23,0x548f87);
+   for(let j=0;j<23;j++){
+     let t=j*2.4,x=3.15*Math.cos(t),z=3.43*Math.sin(t);
+     ball(x,.16,z,.45,.074,.41,j%2?0x5e864d:0x779936);
+     if(j%4===0)ball(x,.36,z,.22,.25,.22,pink)
+   }
+   if(l>0)for(let j=-5;j<=5;j++)box(j*.54,.25,4.37,.52,.23,.81,wood);
+   if(l>1){bed(-3.38,-3.25,.89);pine(-3.38,-3.25,1.28)}
+   if(l===3){pine(2.69,-3.33,1.09);lamp(-2.69,4.03,1.09);lamp(2.65,4.03,1.09)}
+ }else if(i===9){
+   // Hanjin fishing quay, not a second Seohae bridge.
+   inlet(-1.09,8);
+   box(-.34,.19,-1.67,7.92,.39,1.62,stone);
+   boat(-1.42,.58);boat(1.81,1.83);
+   for(let j=-2;j<=2;j++)pole([j*1.4,0,-1],[j*1.4,.67,-1],.085,ink);
+   if(l>0)hall(-1.46,0,-3,3.21,1.69,slate,1.42);
+   if(l>1)for(let j=0;j<10;j++)box(3,.25,-1.13+j*.42,.91,.32,.39,wood);
+   if(l===3){lamp(3,2.57);pine(1.51,-3.15,1.29)}
+   return;
+ }else if(i===4){
+   inlet(-1.15,7);shoreRocks(-1.55);
+   if(l>0)for(let x of [-3,2.7])pine(x,-3.36,.87);
+   if(l>1)boat(-1.2,3.4);
+   if(l===3){pole([2.8,0,-2.55],[2.8,3.2,-2.55],.51,ivory,.34);box(2.8,3.38,-2.55,.72,.51,.72,gold);box(2.8,3.74,-2.55,.94,.18,.94,red)}
+ }else{
+   inlet(i===5?1.05:2.99,5);
+   if(i===5){
+     box(-.92,.13,0,1.75,.3,1.11,stone);
+     if(l>0)shoreRocks(-2.15);
+     if(l>1)pine(-3.33,-3.02,1.08);
+     if(l===3)ball(1.62,1.74,-3,1.24,1.24,.45,0xd37b44)
+   }else{
+     box(0,.08,0,5.32,.17,2.3,stone);
+     if(l>0)for(let j=-5;j<=5;j++)box(j*.67,.1,2.06,.65,.19,.83,0xd3b285);
+     if(l>1){lamp(-2.9,2.26);lamp(3,2.26)}
+     if(l===3){pine(-3.39,-2.42,1.23);pine(2.8,-3.11,1.46)}
+   }
+ }
+ monument(i);details(i,l)
 }

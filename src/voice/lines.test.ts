@@ -1,5 +1,6 @@
+import { suncheon } from '../packs/suncheon';
 import { pyeongtaek } from '../packs/pyeongtaek';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import L from './lines.json';
 import { arriveLine, chungnamArrival, buyLine, gradeOf, guideLine } from './audio';
@@ -16,6 +17,15 @@ describe('더빙 대본', () => {
       expect(l, `arrive-${i}`).not.toBeNull();
       expect(syllables(l!.text)).toBeLessThanOrEqual(24);
     });
+  });
+  it('순천편 36칸과 무인도 상황별 안내가 배포 파일에 있다',()=>{
+    const keys=suncheon.tiles.map((t,i)=>'sc-arrive-'+(t.kind==='chance'?2:i));
+    for(const cue of ['double','triple','fare','ticket','free','wait'])keys.push('island-'+cue);
+    keys.push('sc-season-spring');
+    for(const key of keys){
+      expect(guideLine(key),key).not.toBeNull();
+      expect(statSync('public/voice/'+key+'.mp3').size,key).toBeGreaterThan(8000);
+    }
   });
   it('평택편 36칸 안내와 더블, 건축 소리가 실제 배포 파일에 있다',()=>{
     for (const [i,t] of pyeongtaek.tiles.entries()){

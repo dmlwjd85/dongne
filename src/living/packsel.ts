@@ -51,6 +51,14 @@ export const PACK_UI: Record<string, PackUi> = {
     splitAt: { '평택호관광단지':3,'배다리생태공원':3,'웃다리문화촌':3,'진위천유원지':3 },
     voice: 'pt-',
   },
+  suncheon: {
+    img:'img/sc/', region:'순천', kick:'순 천 편',
+    corners:[['출발','순천시청'],['무인도','솔섬'],['축제','순천만갈대축제'],['여행','순천역']],
+    islandLabel:'무인도(솔섬)', festName:'순천만갈대축제',
+    mapNames:['순천시청','솔섬','갈대축제','순천역'],
+    splitAt:{'순천만국가정원':3,'순천드라마촬영장':5,'순천만갈대축제':3,'죽도봉공원':3,'고인돌공원':3},
+    voice:'sc-',
+  },
 };
 
 function pick(): string {
@@ -73,7 +81,7 @@ export function setPack(id: string): void {
   try { localStorage.setItem(KEY, id); } catch { /* 저장이 안 되면 주소로 넘긴다 */ }
   const u = new URL(location.href);
   const local = u.searchParams.get('local'); // 시험용 같은 브라우저 방은 그대로 둔다
-  const flags = ['render','fps','quality'].map(key => [key,u.searchParams.get(key)] as const);
+  const flags = ['render','fps','quality','res'].map(key => [key,u.searchParams.get(key)] as const);
   u.search = '';
   for(const [key,value] of flags) if(value) u.searchParams.set(key,value);
   if (local) u.searchParams.set('local', local);

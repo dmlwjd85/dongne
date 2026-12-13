@@ -3,12 +3,16 @@
 import fs from 'node:fs';
 import {actionEmblem} from '../src/living/dangjin36.js';
 import {chromium} from 'playwright';
-import map from '../src/living/pt/map.json' with {type:'json'};
-import icons from '../src/packs/pyeongtaek/models.json' with {type:'json'};
+import pt from '../src/living/pt/map.json' with {type:'json'};
+import ptIcons from '../src/packs/pyeongtaek/models.json' with {type:'json'};
+import suncheon from '../src/living/sc/map.json' with {type:'json'};
+import scIcons from '../src/packs/suncheon/models.json' with {type:'json'};
+const sc=process.argv[2]==='suncheon';
+const map=sc?suncheon:pt, icons=sc?scIcons:ptIcons;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
 const p=await browser.newPage();
 await p.addScriptTag({content:actionEmblem.toString()});
-const dest='public/img/pt/';
+const dest=sc?'public/img/sc/':'public/img/pt/';
 for(const dir of ['tiles','t'])fs.mkdirSync(dest+dir,{recursive:true});
 const url=f=>'data:image/webp;base64,'+fs.readFileSync(f).toString('base64');
 const save=(path,data)=>fs.writeFileSync(dest+path+'.webp',Buffer.from(data.split(',')[1],'base64'));
@@ -19,7 +23,7 @@ const mini=Object.fromEntries([5,7,10,12,13,14,19,22,25,28,32,35].map((id,n)=>[i
 // The files retain their 35-tile IDs. Only game positions are renumbered.
 const symbols={0:0,9:9,17:18,26:27};
 const corners=Object.fromEntries(Object.keys(symbols).map(id=>[id,url(dest+'t/corner-'+id+'.webp')]));
-await p.evaluate(async({map,mini,frame,symbols,corners})=>{
+await p.evaluate(async({sc,map,mini,frame,symbols,corners})=>{
  const image=async src=>{const a=new Image();a.src=src;await a.decode();return a};
  const canvas=window.board=document.createElement('canvas');
  canvas.width=canvas.height=2048;
@@ -75,11 +79,11 @@ await p.evaluate(async({map,mini,frame,symbols,corners})=>{
    const x=400+rand()*1300,y=435+rand()*1100;
    dot(x,y,14+rand()*75,10+rand()*24,'#bd95590b');
  }
- const bay='M375 966Q565 1018 701 1099Q840 1210 1030 1589L350 1600Z';
+ const bay=sc?'M950 1540Q1040 1380 1150 1350T1240 1235L1350 1240Q1400 1370 1650 1470L1650 1600Z':'M375 966Q512 1018 648 1099Q787 1210 977 1589L350 1600Z';
  path(bay,grad(970,1500,'#9dd4d1','#67aac5'),'#dfcca6',6);
  c.save();c.clip(new Path2D(bay));
  for(let j=0;j<440;j++){
-   const x=400+rand()*650,y=980+rand()*580;
+   const x=(sc?930:400)+rand()*650,y=980+rand()*580;
    path('M'+x+' '+y+'q7 3 15 -1t13 0',null,'#f4ffef75',rand()*2.2);
  }
  c.restore();
@@ -103,7 +107,7 @@ await p.evaluate(async({map,mini,frame,symbols,corners})=>{
    at(x,y,()=>path('M-13 -3Q-6 -5 0 2Q5 -5 13 -3',null,'#684c3899',2.3));
  }
  // compass rose
- at(650,570,()=>{
+ at(sc?1460:650,570,()=>{
    for(let r of [43,48])dot(0,0,r,r,'#fff6df38','#937447',1.6);
    for(let i=0;i<8;i++){c.rotate(Math.PI/4);const y=i%2?-61:-36;
      path('M-8 0L0 '+y+'L8 0Z',i===7?'#b74c31':'#385f68',dark);
@@ -133,13 +137,14 @@ await p.evaluate(async({map,mini,frame,symbols,corners})=>{
  }
  for(let i of land)path(map.regions[i].zone,null,'#616143af',1.7);
  c.save();c.transform(1,.2,-.2,1,200,-204.8);
- for(const d of ['M1422 583Q1310 648 1207 737T1129 946Q1142 1088 1076 1138','M1558 1150Q1422 1223 1330 1150T1080 1140Q992 1196 979 1320L916 1440']){
+ if(!sc)c.translate(-53,0);
+ for(const d of sc?['M1296 635Q1144 782 1239 974T1252 1330','M731 617Q651 677 709 746T693 888','M987 921Q937 1100 1120 1152T1250 1180']:['M1422 583Q1310 648 1207 737T1129 946Q1142 1088 1076 1138','M1558 1150Q1422 1223 1330 1150T1080 1140Q992 1196 979 1320L916 1440']){
    path(d,null,paper,22);path(d,null,'#70b5c7',16);path(d,null,'#afdacc',4);
  }
- for(const d of ['M663 1194Q796 1092 922 1121T1141 1070T1445 1136L1649 1145','M822 1451Q999 1230 884 1035L1041 754','M1215 1489Q1430 1195 1328 1040T1329 827L1420 553','M628 1151Q802 871 1040 900T1480 765','M1087 669L1193 858L1147 1070L1220 1244']){
+ for(const d of sc?['M633 708Q825 834 1048 798T1360 976L1520 1214','M648 878Q871 839 865 1179T1100 1324','M750 1264Q902 1088 1132 1032T1443 973','M1092 563Q1030 743 1140 918T1203 1299']:['M663 1194Q796 1092 922 1121T1141 1070T1445 1136L1649 1145','M822 1451Q999 1230 884 1035L1041 754','M1215 1489Q1430 1195 1328 1040T1329 827L1420 553','M628 1151Q802 871 1040 900T1480 765','M1087 669L1193 858L1147 1070L1220 1244']){
    path(d,null,'#a59469',11);path(d,null,paper,7);
  }
- const rail='M1509 1224Q1258 1080 1322 932T1254 701L1386 477';
+ const rail=sc?'M1110 530Q1050 650 1214 811T1323 1047Q1344 1180 1500 1260':'M1509 1224Q1258 1080 1322 932T1254 701L1386 477';
  path(rail,null,tile,7);c.setLineDash([9,6]);path(rail,null,paper,4);c.setLineDash([]);
  c.restore();c.restore();
  path(shore,null,'#84774b',2);
@@ -162,7 +167,7 @@ await p.evaluate(async({map,mini,frame,symbols,corners})=>{
    const m=await image(img),w=Math.min(97,81*m.width/m.height),h=w*m.height/m.width;
    c.drawImage(m,x-w/2,y-h/2-4,w,h);
  }
- for(const [x,y] of [[491,1140],[506,1206],[595,1374]]){
+ for(const [x,y] of sc?[[1175,1447],[1545,1480]]:[[491,1140],[506,1206],[595,1374]]){
    at(x,y,()=>{
      path('M-28 13q13 3 29 1t29 -1M-16 19q12 3 28 0',null,'#eefff7b0',2);
      path('M-19 0Q-2 5 20 0L11 10H-12Z','#8b4934',dark,1.6);
@@ -178,7 +183,7 @@ await p.evaluate(async({map,mini,frame,symbols,corners})=>{
    at(x,y,()=>{c.rotate(.2);for(const [dy,k] of [[8,'#885131'],[2,'#e8b366'],[0,paper]])rect(-57,dy-49,114,98,k,12);
      actionEmblem(c,i===29)});
  }
-},{map,mini,frame:url('public/img/cn/base.webp'),symbols,corners});
+},{sc,map,mini,frame:url('public/img/cn/base.webp'),symbols,corners});
 for(const [season,filter] of Object.entries({base:'none',gray:'grayscale(.95) brightness(.98)',
  'base-spring':'saturate(1.1) brightness(1.05) hue-rotate(-8deg)',
  'base-summer':'saturate(1.3) contrast(1.06) brightness(1.02)',
@@ -227,7 +232,7 @@ const home=await p.evaluate(async ({models,land,corners})=>{
    c.drawImage(models[i]?await im(models[i]):houses[i%3],x-w/2,y-w*.73,w,w*16/13);
  }
  return board.toDataURL('image/webp',.9);
-},{models:Object.fromEntries(Object.keys(mini).map((id,n)=>[id,url('public/img/city/pyeongtaek/'+Object.values(icons)[n]+'-2.webp')])),
+},{models:Object.fromEntries(Object.keys(mini).map((id,n)=>[id,url('public/img/city/'+(sc?'suncheon':'pyeongtaek')+'/'+Object.values(icons)[n]+'-2.webp')])),
   land:[1,2,3].map(i=>url('public/img/city/land-'+i+'.webp')),corners});
 save('home',home);
 await browser.close();

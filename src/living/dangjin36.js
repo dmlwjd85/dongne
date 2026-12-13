@@ -30,7 +30,7 @@ export function layout36(geo,art,regions,packId){
     }
   }
   const layout={geo:{tiles},art:{tiles:a,stages,corners:keys(art.corners)}};
-  if(packId==='pyeongtaek')return {...layout, regions};
+  if(packId==='pyeongtaek'||packId==='suncheon')return {...layout, regions};
   if(packId==='chungnam'){
     // The span crosses the inlet above the existing Dangjin district.
     const span='L1097,623L1077,613L1057,597L1057,578L1049,579L1042,595L1031,598L1013,591L987,575L987,546L977,546';
@@ -62,6 +62,25 @@ export function layout36(geo,art,regions,packId){
   r[8]={...r[8],c:[1246,1050],r:82}; // museum and garden
   r[35]={...r[35],c:[764,1131],r:75}; // circular flower beds
   return {...layout,regions:r};
+}
+
+// Use the local spacing along the rim and grow the other axis inward.
+// Keep the original outer edges for the nameplates, including the fixed north row.
+export function wideButtons(rail){
+  return rail.map((t,i)=>{
+    if(i%9===0)return {...t,depth:t.depth*1.105};
+    const row=Math.floor(i/9),vertical=row%2===0;
+    const steps=[-1,1].filter(j=>(i+j)%9).map(j=>
+      Math.hypot(...rail[i+j].c.map((x,k)=>x-t.c[k])));
+    const pitch=steps.reduce((a,b)=>a+b)/steps.length;
+    const w=vertical?164*t.depth:pitch-3;
+    const d=vertical?pitch-5:(row===1?149:170)*t.depth;
+    const u=t.u.map(x=>x*w/t.w),v=t.v.map(y=>y*d/t.d);
+    const inset=[-1,1,1,-1][row]*((vertical?w:d)/2-[69,52,63,72][row]);
+    const c=t.c.map((x,k)=>x+inset*(vertical?u[k]/w:v[k]/d));
+    const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>c.map((x,k)=>x+(u[k]*a+v[k]*b)/2));
+    return {...t,c,u,v,w,d,q,wide:true};
+  });
 }
 
 // Replace the old seven sockets inside the existing trim, keeping the corner artwork intact.

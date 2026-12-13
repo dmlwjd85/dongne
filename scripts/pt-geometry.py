@@ -1,6 +1,6 @@
-"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson (Shapely 2).
+"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson [suncheon] (Shapely 2).
 Source: SGIS via https://github.com/vuski/admdongkor, CC BY 4.0.
-Generalize the 25 administrative boundaries to 15 playing areas. The east
+Generalize the administrative boundaries to 15 playing areas. The east
 is expanded and crowded attractions are offset as on an illustrated map.
 """
 import sys,json,math
@@ -8,18 +8,29 @@ from pathlib import Path
 import shapely as s
 from shapely.ops import transform
 
+sc='suncheon' in sys.argv[2:]
 features=json.load(open(sys.argv[1]))['features']
 def project(lon,lat):
+    if sc:
+        # Expand the small neighbourhoods around Dongcheon for readability.
+        import numpy as np
+        return (np.interp(lon,[127.175,127.31,127.43,127.47,127.53,127.595],[568,793,1010,1120,1430,1560]),
+                np.interp(lat,[34.831,34.905,34.944,34.967,35.02,35.19],[1422,1255,1090,915,768,505]))
     u=1030+2900*(lon-126.97)
     v=1000+3760*(37.025-lat)
     return (u if u<1000 else 1000+(u-1000)*1.06),v
 def board(x,y):
+    if not sc:x-=53
     return round(x-.2*(y-1000)),round(y+.2*(x-1024))
 districts={a['properties']['adm_nm'].split()[-1]:transform(project,s.geometry.shape(a['geometry'])).buffer(0)
-    for a in features if a['properties']['sgg']=='41220'}
+    for a in features if a['properties']['sgg']==('46150' if sc else '41220')}
 groups={1:'현덕면',3:'포승읍',4:'안중읍',6:'청북읍',8:'오성면',11:'팽성읍',16:'서탄면',
         17:'진위면',20:'고덕면',21:'송북동 지산동 송탄동',24:'서정동 중앙동',26:'신장1동 신장2동',
         29:'세교동 원평동 통복동 동삭동',31:'비전1동 비전2동 용이동 신평동',34:'고덕동'}
+if sc:
+    groups={1:'주암면',3:'송광면',4:'외서면',6:'낙안면',8:'상사면',11:'별량면',16:'승주읍',17:'월등면',
+            20:'황전면',21:'서면',24:'향동 매곡동 삼산동',26:'왕조1동 왕조2동 덕연동',29:'도사동',
+            31:'해룡면',34:'장천동 저전동 남제동 중앙동 조곡동 풍덕동'}
 assert set(' '.join(groups.values()).split())==set(districts)
 def paths(geom):
     out=''
@@ -37,9 +48,44 @@ corners={0:(1514,1237),9:(618,1332),18:(1225,1371),27:(1265,1060)}
 anchor={1:(930,1275),3:(751,1092),4:(913,1121),6:(909,878),8:(1109,1073),11:(1223,1244),
         16:(1195,671),17:(1383,681),20:(1169,977),21:(1430,836),24:(1338,867),26:(1274,761),
         29:(1379,1044),31:(1491,1125),34:(1257,913)}
+if sc:
+    anchor={1:(734,667),3:(660,934),4:(717,1216),6:(878,1114),8:(976,1147),11:(987,1329),16:(887,774),
+        17:(939,620),20:(1113,621),21:(1257,738),24:(1114,860),26:(1419,899),29:(1157,1190),31:(1428,1193),34:(1192,1098)}
+    spots={5:(765,865),7:(659,814),10:(868,1237),12:(620,699),13:(854,951),14:(1313,1280),
+           19:(1129,952),22:(1480,1011),25:(1285,953),28:(1454,1360),32:(1522,1224),35:(1308,1149)}
+    corners={0:(1189,1026),9:(1312,1393),18:(1192,1302),27:(1320,1053)}
+else:
+    spots.update({7:(791,1240),10:(944,1344),12:(842,1309),19:(1095,725),22:(1329,665),
+                  25:(1440,679),28:(1235,826),35:(1480,1004)})
+    corners.update({18:(1082,1295),0:(1440,1193)})
 regs={}
 areas=s.coverage_simplify([s.union_all([districts[n] for n in names.split()]) for names in groups.values()],3.4)
 city=s.union_all(areas).buffer(1).buffer(-1).simplify(3)
+# Constrain the footprint to the shore. Only the island is in open water.
+from shapely.ops import nearest_points
+limits={i:area.buffer(-10) for i,area in zip(groups,areas)}
+inland=city.buffer(-38)
+limits.update({i:inland for i in (*spots,*corners) if i!=9})
+loc={**spots,**corners,**anchor}
+for step in range(240):
+    for i,(x,y) in list(loc.items()):
+        for j,(a,b) in list(loc.items()):
+            if i<=j:continue
+            dx,dy=x-a,y-b
+            dist=math.hypot(dx,dy) or 1
+            gap=99 if i in groups and j in groups else 114
+            if dist>=gap:continue
+            offset=.51*(gap/dist-1)
+            x+=dx*offset;y+=dy*offset
+            loc[j]=(a-dx*offset,b-dy*offset)
+        loc[i]=(x,y)
+    for i,bounds in limits.items():
+        pt=s.Point(*loc[i])
+        if not bounds.covers(pt):loc[i]=nearest_points(bounds,pt)[0].coords[0]
+for d in [anchor,spots,corners]:
+    d.update({i:loc[i] for i in d})
+for i,p in loc.items():
+    if i!=9:assert city.contains(s.Point(*p)),i
 markers=[]
 for i,(x,y) in {**spots,**corners}.items():
     r=50 if i in spots else 44
@@ -51,7 +97,7 @@ for i,(x,y) in {**spots,**corners}.items():
 for i,area in zip(groups,areas):
     p=area.difference(s.union_all(markers))
     regs[i]=dict(c=board(*anchor[i]),r=42,zone=paths(p))
-    print(i,round(p.distance(s.Point(*anchor[i]))))
-regs[5]['amb']=dict(t='boat',a=board(535,1252),b=board(706,1324),always=True)
-dest=Path('src/living/pt');dest.mkdir(exist_ok=True)
+    assert p.covers(s.Point(*anchor[i])),i
+if not sc:regs[5]['amb']=dict(t='boat',a=board(535,1252),b=board(706,1324),always=True)
+dest=Path('src/living/sc' if sc else 'src/living/pt');dest.mkdir(exist_ok=True)
 (dest/'map.json').write_text(json.dumps(dict(regions=regs,outline=paths(city)),separators=(',',':'))+'\n')

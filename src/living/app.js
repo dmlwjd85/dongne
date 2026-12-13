@@ -122,6 +122,13 @@ const D = (ms) => (speed >= 4 ? ms / 4 : ms * (visit?.promo ? .75 : visit ? .82 
 // 화면 가볍게(약한 기기): 확대·먼지·그림자 번짐 같은 무거운 연출을 건너뛴다
 const GFX = window.GFX || { isLite: () => false, cycleGfx() {}, gfxLabel: () => '', onGfxChange() {} };
 const lite = () => GFX.isLite();
+/** 덜 그리기 단계(frame-governor.ts): 약한 칩에 화소가 많은 화면에서 0 → 1 → 2로 스스로 내려간다 */
+const gfxTier = () => GFX.tier?.() ?? 0;
+/** 말 걷기·화면 이동·주사위 동안 장면 간격을 재게 한다. 1단계부터는 그동안 배경 움직임도 세워 둔다 */
+function watchMotion(run) {
+  const end = GFX.motion?.();
+  return end ? run.finally(end) : run;
+}
 const tablet = GFX.tablet;
 
 // ---------------------------------------------------------------- 카메라
@@ -262,7 +269,8 @@ async function zoomOut() {
 // Wait for the actual transform, including a slow first frame. A timer can
 // otherwise start the highlight while the camera is still moving.
 let cameraRun=0;
-async function moveCamera(ms) {
+function moveCamera(ms) { return watchMotion(moveCameraRun(ms)); }
+async function moveCameraRun(ms) {
   const run=++cameraRun;
   const measure=ms && qs.has('fps');
   if(measure)window.dispatchEvent(new CustomEvent('dongne-zoom',{detail:ms}));
@@ -414,7 +422,7 @@ async function raiseCity(i,el,kind,old,level){
   const settle=()=>{if(pieces.get(i)?.el===el)city.models?.bind(i,img,POP)};
   if(kind!=='rise' && kind!=='up'){settle();return}
   if(!lite() && speed<4 && !reduceMotion()){
-    dust(i,tablet?6:10,D(900));
+    if(gfxTier()<2)dust(i,tablet?6:10,D(900));
     if(tablet){
       const flash=document.createElement('div');
       flash.className='build-rays';
@@ -993,7 +1001,8 @@ async function clockAt(run, ms) {
   }
 }
 /** plan(pawn-walk.ts)대로 걷는다. 칸으로 뛰기 시작할 때마다 onStep. 끝까지 갔으면 true, 새 판이 시작되어 그만두었으면 false */
-async function walkPawn(k, plan, onStep, alive) {
+function walkPawn(k, plan, onStep, alive) { return watchMotion(walkPawnRun(k, plan, onStep, alive)); }
+async function walkPawnRun(k, plan, onStep, alive) {
   const el = pawnEls[k], img = el._img ?? el.querySelector('img'), sh = (el._sh ??= el.querySelector('.sh'));
   const timing = { duration: plan.duration, fill: 'both' };
   el.style.transition = 'none';
@@ -1419,7 +1428,8 @@ function ambMake(k, reg) {
   }
   return el.childElementCount ? el : null;
 }
-const life=tablet && board36 && mapLife($('amb'), REGIONS, ()=>cameraMoving || paused || lite() || !$('home').hidden);
+const life=tablet && board36 && mapLife($('amb'), REGIONS,
+  ()=>cameraMoving || paused || lite() || !$('home').hidden || (gfxTier()>=1 && !!GFX.inMotion?.()), gfxTier);
 function syncAmbient(s) {
   const want = new Set();
   if (s && !reduceMotion()) {
@@ -1818,7 +1828,8 @@ function burst(s, plan) {
   const color = colorOf(plan.seat);
   const it = FX.intensity(plan.level);
   const specs = FX.sparkSpecs(plan.seq + plan.tile, plan.level, color);
-  const useCanvas=tablet && !lite() && !reduceMotion() && speed<4;
+  const calm=tablet && gfxTier()>=2; // 2단계: 불꽃 조각은 빼고 금빛 테두리와 도장만
+  const useCanvas=tablet && !lite() && !reduceMotion() && speed<4 && !calm;
   const makeSparks = () => specs.filter((_,i)=>!tablet || i%2===0).map((p) =>
     `<i class="fx-spark ${p.shape}" style="--dx:${(p.dx * .55).toFixed(2)}cqw;--dy:${(p.dy * .55).toFixed(2)}cqw;--sz:${(p.size * .7).toFixed(2)}cqw;--r:${p.rot}deg;--t:${p.delay.toFixed(2)}s;--k:${p.color}"></i>`).join('');
   const lk = look(s, plan.tile);
@@ -1836,7 +1847,7 @@ function burst(s, plan) {
   if(tablet) localRing(ring,t);
   $('tfxl').appendChild(ring);
   lay._ring = ring;
-  lay.innerHTML = `<div class="fx-at" style="left:${t.c[0]}px;top:${t.c[1] - 20}px">${useCanvas?'':makeSparks()}</div>
+  lay.innerHTML = `<div class="fx-at" style="left:${t.c[0]}px;top:${t.c[1] - 20}px">${useCanvas||calm?'':makeSparks()}</div>
     <div class="fx-at" style="left:${t.c[0]}px;top:${(t.c[1] - top - 6).toFixed(1)}px"><span class="fx-stamp" style="--c:${color};--z:${(it.stampSize * 1.25).toFixed(2)}">${esc(it.stamp)}</span></div>`;
   if (speed > 1) [lay, ring].forEach((l) => l.querySelectorAll('*').forEach((e) => { e.style.animationDuration = ''; }));
   $('fxl').appendChild(lay);
@@ -1870,7 +1881,8 @@ function dblText(evs) {
   if (evs.some((x) => x.type === 'leaveIsland')) return { big: '더블!', sub: '무인도 탈출', full: '더블! 무인도 탈출' };
   return { big: '더블!', sub: '한 번 더', full: '더블! 한 번 더' };
 }
-async function throwDice(next, e, evs) {
+function throwDice(next, e, evs) { return watchMotion(throwDiceRun(next, e, evs)); }
+async function throwDiceRun(next, e, evs) {
   const layer = $('dicefx'), turn = gen;
   const fast = speed >= 4, reduce = reduceMotion();
   if (camZ) await zoomOut();

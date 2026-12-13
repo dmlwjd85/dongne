@@ -1,4 +1,6 @@
 /** 대형 안드로이드 화면은 태블릿용 연출로 시작하고 사용자가 저장한 설정을 우선한다. */
+import { FrameGovernor, devicePixels, startTier, tierOf, type Tier } from './living/frame-governor';
+
 export type GfxChoice = 'lite' | 'full';
 
 const KEY = 'gfx-mode';
@@ -6,9 +8,9 @@ const listeners = new Set<(lite: boolean) => void>();
 let lite = true;
 let started = false;
 
-function read(): string | null {
+function read(key = KEY): string | null {
   try {
-    return localStorage.getItem(KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
@@ -60,7 +62,81 @@ export const gfxLabel = (): string => (lite ? '화면 연출: 가볍게' : table
 export function cycleGfx(): GfxChoice {
   const next: GfxChoice = lite ? 'full' : 'lite';
   setGfx(next);
+  resetTier();
   return next;
+}
+
+/**
+ * 덜 그리기 단계 (frame-governor.ts). 약한 칩에 4K 화면처럼 화소가 많은 기기에서,
+ * 움직이는 동안 장면을 건너뛰면 게임이 스스로 한 단계씩 덜 그린다. 태블릿 그리기에서만 쓴다.
+ * - 내려간 단계는 기기에 저장한다. '화면 연출' 단추를 누르면 저장을 지우고 처음 단계부터 다시 잰다.
+ * - 주소 끝 ?tier=0|1|2 는 그 단계로 고정한다(기기에서 비교해 볼 때). 저장하지 않는다.
+ */
+const TIER_KEY = 'gfx-tier';
+const tierListeners = new Set<(tier: Tier) => void>();
+const forcedTier = typeof window === 'undefined' ? null : tierOf(new URLSearchParams(location.search).get('tier'));
+const screenPixels = () => devicePixels(screen.width, screen.height, devicePixelRatio || 1);
+const governor = new FrameGovernor(0);
+let moving = 0;
+let probe = 0;
+let lastTick = 0;
+
+export const motionTier = (): Tier => governor.tier;
+/** 말 걷기·화면 이동·주사위가 진행 중인가. */
+export const inMotion = (): boolean => moving > 0;
+export function onTierChange(fn: (tier: Tier) => void): () => void {
+  tierListeners.add(fn);
+  return () => tierListeners.delete(fn);
+}
+/** 단계를 html[data-tier]에 적어 CSS도 따라오게 하고, 듣는 쪽에 알린다. */
+function announceTier() {
+  if (typeof document !== 'undefined') document.documentElement.dataset.tier = String(governor.tier);
+  for (const fn of tierListeners) fn(governor.tier);
+}
+function resetTier() {
+  if (!tablet || forcedTier !== null) return;
+  try {
+    localStorage.removeItem(TIER_KEY);
+  } catch {
+    /* 저장소를 못 써도 이번 화면은 되돌린다 */
+  }
+  const before = governor.tier;
+  governor.reset(startTier(tablet, screenPixels(), null));
+  if (governor.tier !== before) announceTier();
+}
+function probeTick(now: number) {
+  if (!moving) {
+    probe = 0;
+    return;
+  }
+  const next = lastTick && !lite && !document.hidden ? governor.sample(now - lastTick) : null;
+  lastTick = now;
+  if (next !== null) {
+    try {
+      localStorage.setItem(TIER_KEY, String(next));
+    } catch {
+      /* 저장이 안 되면 이번 화면에서만 */
+    }
+    announceTier();
+  }
+  probe = requestAnimationFrame(probeTick);
+}
+/**
+ * 움직임 하나가 시작될 때 부르고, 끝나면 돌려받은 함수를 부른다.
+ * 그동안만 장면 간격을 잰다(가만히 있을 때는 재지 않아 기기를 깨우지 않는다).
+ */
+export function motion(): () => void {
+  moving += 1;
+  if (tablet && forcedTier === null && !probe && typeof requestAnimationFrame === 'function') {
+    lastTick = 0;
+    probe = requestAnimationFrame(probeTick);
+  }
+  let ended = false;
+  return () => {
+    if (ended) return;
+    ended = true;
+    moving = Math.max(0, moving - 1);
+  };
 }
 
 /**
@@ -110,5 +186,7 @@ export function initGfx() {
   started = true;
   document.documentElement.classList.toggle('tablet', tablet || fastRes);
   document.documentElement.classList.toggle('fast-res', fastRes);
+  governor.reset(forcedTier ?? startTier(tablet, screenPixels(), read(TIER_KEY)));
+  announceTier();
   apply(gfxChoice() !== 'full');
 }

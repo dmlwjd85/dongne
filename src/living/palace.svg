@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+ <linearGradient id="g" x2="0.24" y2="1"><stop stop-color="#bb8746"/><stop offset=".47" stop-color="#fff4ab"/><stop offset="1" stop-color="#d69946"/></linearGradient>
+ <path id="roof" d="M2 0 Q17 7 38-10 L62-10 Q83 7 98 0 L88 9 Q50 6 12 9Z"/>
+ <path id="leaf" d="M0 0 Q-8-2-9-12 Q-3-10 0 0M0 0Q0-10 7-13Q8-6 0 0"/>
+ <g id="branch"><path d="M43 94Q10 88 9 46" fill="none" stroke="#cea963" stroke-width="2"/><use href="#leaf" transform="translate(31 89) rotate(-46)"/><use href="#leaf" transform="translate(22 81) rotate(-32)"/><use href="#leaf" transform="translate(15 70) rotate(-20)"/><use href="#leaf" transform="translate(11 59) rotate(-11)"/></g>
+</defs>
+<g fill="url(#g)"><use href="#branch"/><use href="#branch" transform="translate(100 0) scale(-1 1)"/>
+<path d="M50 0L53 10 62 13 53 16 50 25 47 16 38 13 47 10Z"/>
+<use href="#roof" transform="translate(20 32) scale(.6)"/>
+<path d="M32 39H68V44H32Z"/>
+<use href="#roof" transform="translate(10 51) scale(.8)"/>
+<path d="M28 59H72V63H69V75H62V63H59V75H56V68C56 61 44 61 44 68V75H41V63H38V75H31V63H28ZM27 77H73L76 80H24ZM33 82H67V84H33ZM50 87L56 93 50 99 44 93Z"/>
+</g></svg>

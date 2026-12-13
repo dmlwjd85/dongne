@@ -20,7 +20,7 @@ export interface Skill {
 export const SKILLS: Record<string, Skill> = {
   sejong: { passive: '공법', passiveText: '세금 칸에서 세금을 내지 않아요.', ult: '4군 6진 개척', ultText: '가지 않고도 판 위 빈 땅·명소 2곳을 골라 20% 싸게 바로 사요.', pick: 'tiles' },
   sunsin: { passive: '거북선', passiveText: '바닷가 내 땅은 흥정으로 안 뺏기고 태풍에도 안전해요.', ult: '명량', ultText: '남의 땅에 걸렸을 때 통행료를 내는 대신 그만큼을 은행에서 받아요.', pick: 'toll' },
-  yeongsil: { passive: '앙부일구', passiveText: '주사위 힘 조절이 더 잘 돼요(30% → 45%).', ult: '자격루', ultText: '내 땅·명소 2곳을 골라 한 단계씩 공짜로 올려요.', pick: 'tiles' },
+  yeongsil: { passive: '앙부일구', passiveText: '주사위 홀짝을 노리면 맞힐 확률이 올라요(65% → 72.5%).', ult: '자격루', ultText: '내 땅·명소 2곳을 골라 한 단계씩 공짜로 올려요.', pick: 'tiles' },
   heojun: { passive: '동의보감', passiveText: '무인도는 1차례 짧고, 안개·매운 고추에 걸리지 않아요.', ult: '기사회생', ultText: '이 판에서 낸 통행료의 2배를 돌려받아요(최대 200만 원).', pick: 'none' },
   jeongho: { passive: '발로 그린 지도', passiveText: '여행 칸에 서면 기다리지 않고 공짜로 바로 떠나요.', ult: '대동여지도', ultText: '주사위 대신 판 위 아무 칸으로 바로 가요. 출발을 지나면 월급도 받아요.', pick: 'tile' },
   kimgu: { passive: '동포의 성금', passiveText: '파산할 처지가 되면 한 번, 다른 사람들이 3만 원씩 보태 줘요.', ult: '독립자금', ultText: '다른 사람 모두에게 20만 원씩 받고, 이번 차례에 한 번 더 굴려요.', pick: 'none' },

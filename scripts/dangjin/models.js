@@ -3,16 +3,46 @@ const T=THREE, V=(...a)=>new T.Vector3(...a), PI=Math.PI
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
 renderer.localClippingEnabled=true;renderer.setSize(520,560);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 const camera=new T.OrthographicCamera(-6.5,6.5,7,-7,.1,90)
-const scene=new T.Scene(),sun=new T.DirectionalLight(0xfff2df,1.68)
-sun.position.set(-7,16,9);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-9,right:9,top:10,bottom:-9,near:.5,far:45})
+const scene=new T.Scene(),sun=new T.DirectionalLight(0xffefd3,3.35)
+sun.position.set(-11,13,4);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-9,right:9,top:10,bottom:-9,near:.5,far:45})
 sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.022;sun.shadow.bias=-.0002
-const rim=new T.DirectionalLight(0xfff6dc,1.1);rim.position.set(4,6,-8)
-scene.add(sun,rim,new T.HemisphereLight(0xfffaff,0xb7bdd8,1.15))
+const rim=new T.DirectionalLight(0xffe4bc,2.09);rim.position.set(4,6,-8)
+scene.add(sun,rim,new T.HemisphereLight(0xe0eeff,0xdec7b8,1.06))
 const mats={},geo={},sand=0xedca88,cream=0xffe9bd,red=0x984736,wood=0x995336,ink=0x263d54,gold=0xd4a657,teal=0x39665c,leaf=0x788755,pink=0xb66f7d,sea=0x40c4ce,stone=0xc7baa1,white=0xfffaf0
 let group
-const bands=new T.DataTexture(new Uint8Array([35,35,35,255,110,110,110,255,200,200,200,255,255,255,255,255]),4,1);bands.needsUpdate=true
+// Cast resin, warm directional key and a cool, weak reflected sky.
+// AO and the fingertip-sized edge highlights are baked, never run on the device.
+function finish(k){
+ const brass=[0xffda91,0xe6a353,0xbf9254,gold].includes(k)
+ const glassy=[sea,0x458d97,0x427a88,0x48838b,0x529ea2,0x598b83].includes(k)
+ const mat=new T.MeshPhongMaterial({color:k,specular:brass?0xe6af55:glassy?0x669b9d:0x343130,
+  shininess:brass?19:glassy?36:12})
+ mat.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 worldP;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    worldP=(modelMatrix*vec4(position,1.)).xyz;
+  `)
+  shader.fragmentShader=`varying vec3 worldP;
+    float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float n2(vec2 p){
+      vec2 s=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(hash12(s),hash12(s+vec2(1,0)),f.x),mix(hash12(s+vec2(0,1)),hash12(s+vec2(1,1)),f.x),f.y);
+    }
+  `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec2 p=worldP.xz+worldP.y*vec2(.35,.86);
+    float pat=n2(p*3.)*.54+n2(p*10.)*.28+n2(p*25.)*.18;
+    float ground=1.-smoothstep(.04,.13,abs(worldP.y));
+    outgoingLight*=1.+(pat-.5)*(.28+ground*.6);
+    outgoingLight*=1.-.31*ground*smoothstep(.5,1.,length(worldP.xz/vec2(5.,6.)));
+    float fresnel=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+    outgoingLight+=vec3(.12,.09,.051)*fresnel;
+    #include <opaque_fragment>`)
+ }
+ return mat
+}
 function add(shape,x,y,z,k){
- let m=new T.Mesh(shape,mats[k]??=new T.MeshToonMaterial({color:k,gradientMap:bands}))
+ shape.userData.shared=shape.type!=='TorusGeometry' && shape.type!=='ShapeGeometry' && shape.type!=='BufferGeometry'
+ let m=new T.Mesh(shape,mats[k]??=finish(k))
  m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;group.add(m);return m
 }
 function box(x,y,z,w,h,d,k,r=.065){
@@ -27,7 +57,7 @@ function box(x,y,z,w,h,d,k,r=.065){
  }geo[key]=g}
  return add(geo[key],x,y,z,k)
 }
-function ball(x,y,z,w,h,d,k){let m=add(geo.s??=new T.SphereGeometry(1,22,16),x,y,z,k);m.scale.set(w,h,d);return m}
+function ball(x,y,z,w,h,d,k){let m=add(geo.s??=new T.SphereGeometry(1,16,12),x,y,z,k);m.scale.set(w,h,d);return m}
 function pole(a,b,r,k,r2=r){
  let v=V(...b).sub(V(...a)),key='c'+r2/r
  let m=add(geo[key]??=new T.CylinderGeometry(r2/r,1,1,16),...V(...a).addScaledVector(v,.5).toArray(),k)
@@ -40,26 +70,42 @@ function tree(x,z,s,k=leaf,y=0){
  pole([x,y,z],[x,y+1.55*s,z],.14*s,wood,.085*s)
  for(let [a,b,r] of [[0,1.8,.78],[-.47,1.45,.5],[.42,1.44,.57],[.11,2.21,.51]])ball(x+a*s,y+b*s,z,s*r,s*r*1.08,s*r,k)
 }
+// Continuous tiled roof with swept eaves and a short, raised ridge.
 function roof(x,y,z,w,d,k=ink,h=1.05){
- box(x,y-.12,z,w*.89,.3,d*.86,wood)
- box(x,y+.02,z,w*.96,.14,d*.96,teal)
- for(let i=0;i<16;i++){
- let f=i/16
- box(x,y+.18+h*f*f,z,w*(1-.29*f),.2,d*(1-f),k)
+ box(x,y-.11,z,w*.86,.27,d*.79,wood)
+ box(x,y+.005,z,w*.92,.124,d*.89,teal)
+ const n=Math.ceil(w*4.55),dark=k===ink?0x192d41:k
+ for(const s of sides){
+  const pt=(u,v)=>[x+u*w*(.5-.154*v),y+.11+h*v*v+.31*u**6*(1-v)+.135*v*u**4,z+s*d*.5*(1-v)]
+  const pos=[],idx=[],cols=n+1
+  for(let j=0;j<=6;j++)for(let i=0;i<=n;i++){
+   const a=j*cols+i
+   pos.push(...pt(2*i/n-1,j/6))
+   if(i*j)idx.push(a-cols-1,a-cols,a,a-cols-1,a,a-1)
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals()
+  const tile=add(g,0,0,0,dark)
+  tile.material.side=T.DoubleSide
+  for(let i=0;i<=n;i++){
+   const u=2*i/n-1,r=(i===0||i===n)?.115:.048
+   for(let j=0;j<5;j++)pole(pt(u,j/5),pt(u,(j+1)/5),r,k===ink?0x42576a:k)
+   const [X,Y,Z]=pt(u,0)
+   pole([X,Y-.07,Z],[X,Y-.07,Z-s*.48],.094,k)
+   if(s===1){
+    ball(X,Y-.07,Z+.022,.065,.065,.047,0x77858c)
+    box(X,Y-.216,Z-.32,.105,.11,.32,i%3?red:gold)
+   }
+  }
+  for(const u of sides){
+    const [X,Y,Z]=pt(u,0)
+    pole([X,Y,Z],[X+u*.071,Y+.187,Z],.107,k,.033)
+  }
  }
- for(let s of sides)for(let j=0;j<18;j++){
- let X=j/17-.5
- for(let i=0;i<4;i++){
- let pt=t=>[x+X*w*(1-.29*t),y+.26+h*t*t,z+s*d*.5*(1-t)]
- pole(pt(i/4),pt((i+1)/4),.046,k)
- }}
- box(x,y+h+.23,z,w*.81,.23,.3,k)
- for(let j=0;j<21;j++){
- let u=x+(j/20-.5)*w*.96
- ball(u,y+.21,z+d*.5,.093,.096,.079,0x485567)
- box(u,y-.09,z+d*.42,.108,.17,.39,j%2?red:gold)
+ for(let i=-8;i<8;i++){
+  const p=j=>[x+j*w*.047,y+.15+h+.25*(j/8)**6,z]
+  pole(p(i),p(i+1),.154,k)
  }
- for(let s of sides)ball(x+s*w*.39,y+h+.29,z,.15,.17,.15,k)
 }
 function hall(x,y,z,w,d,k=ink,tall=2.1){
  box(x,y+.16,z,w+.38,.36,d+.42,stone);box(x,y+tall/2+.23,z,w,tall-.18,d,cream)
@@ -195,21 +241,25 @@ quad.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
  vec2 pixel=vec2(1./624.,1./768.);
  vec4 c=texture2D(col,v);
  float d=texture2D(dep,v).r;
- float line=0.,ao=0.,hi=0.;
- for(int j=0;j<8;j++){
- float a=float(j)*.785398;vec2 u=pixel*vec2(cos(a),sin(a));
- float m=(texture2D(dep,v+u*1.55).r-d)*90.;
- float n=(texture2D(dep,v+u*6.).r-d)*90.;
- line=max(line,smoothstep(.085,.27,m));
- ao+=smoothstep(.12,.58,-n)*(1.-smoothstep(1.,4.,-n))*.062;
- hi=max(hi,smoothstep(.09,.36,-m)*.16);
+ // Orthographic depth is linear. Reject the far bank of a silhouette
+ // when accumulating contact shadows, especially around open arches.
+ float line=0.,ao=0.;
+ for(int j=0;j<12;j++){
+   float a=float(j)*2.39996;vec2 u=pixel*vec2(cos(a),sin(a));
+   float m=(texture2D(dep,v+u*1.25).r-d)*89.9;
+   line=max(line,smoothstep(.11,.43,m));
+   for(int i=0;i<3;i++){
+     float r=(i==0?4.:i==1?12.:29.)*(.85+.14*sin(a*3.));
+     float z=(d-texture2D(dep,v+u*r).r)*89.9;
+     ao+=smoothstep(.013,.034,z/r)*(1.-smoothstep(.8,3.5,z));
+   }
  }
  if(c.a<.01)discard;
  vec3 rgb=c.rgb/max(.01,c.a);
- rgb=mix(vec3(dot(rgb,vec3(.299,.587,.114))),rgb,.86);
- rgb*=1.-ao;
- rgb=mix(rgb,vec3(.046,.023,.032),line*.82);
- rgb+=hi*.14;
+ float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+ rgb*=exp(-ao*.080)*(.956+.088*grain);
+ rgb=mix(rgb,vec3(.034,.016,.012),line*.49);
+ rgb=pow(rgb/(.79+.27*rgb),vec3(1.07));
  gl_FragColor=vec4(rgb,c.a);
  #include <colorspace_fragment>
  }`
@@ -230,12 +280,13 @@ const waterSet=[4,5,7,8,9,18,19]
 function buttonBase(i,l){
  let rim=l===3?0xbf9254:l>=1?0x597363:0xab734a
  slab(-1.34,9.45,.4,8,.93,0x4c251e)
+ slab(-1.16,9.58,.09,8.1,.98,0xbf9254)
  slab(-.87,9.59,.84,8.12,1.01,0x955030)
  slab(-.85,9.62,.105,8.16,1.02,0xe6a353)
  slab(-.43,9.7,.29,8.19,1.05,rim)
  slab(-.23,9.56,.22,8.08,1,0xffda91)
  slab(-.14,9.24,.17,7.84,.88,0x75432b)
- let surface=[5,18,19].includes(i)?0xe1c289:i===12?0x899080:i===2?0x85926b:l?0x899562:0xd5c29d
+ let surface=[5,18,19].includes(i)?0xe1c289:i===12?0x899080:i===2?0x85926b:l?0x839450:0xa7ad74
  slab(-.066,9.02,.14,7.64,.74,surface)
 }
 function details(i,l){
@@ -320,16 +371,30 @@ function bed(x,z,s=1,k=jade){
  shrub(x-.68*s,z-.12*s,.27*s,lime)
  for(let j=0;j<5;j++)ball(x+(.13*j-.07)*s,.19,z+.46*s,.085*s,.08,.102*s,j%2?cream:stone)
 }
-function pine(x,z,s=1,k=jade){
- let p=(a,b,d)=>[x+a*s,b*s,z+d*s]
- pole(p(0,0,0),p(.18,.92,.04),.143*s,0x58351e,.11*s)
- pole(p(.18,.92,.04),p(-.19,1.65,0),.114*s,wood,.084*s)
- pole(p(-.19,1.65,0),p(.22,2.51,0),.084*s,wood,.055*s)
- for(let [a,b,d,r] of [[-.56,1.32,.21,.55],[.52,1.74,-.12,.64],[-.37,2.03,-.03,.58],[.1,2.56,.09,.76]]){
- pole(p(0,b-.46,0),p(a,b,d),.066*s,wood)
- for(let j=0;j<6;j++){let t=j*1.256
- ball(...p(a+r*.52*Math.sin(t),b+(j===5?.18:0),d+r*.44*Math.cos(t)),r*s*.61,r*s*.355,r*s*.52,j===5?(k===jade?moss:k):k)}
- }}
+// Uneven branches and fine silhouettes remain visible at game zoom.
+function crown(x,y,z,r,k){
+ const pal=k===jade?[0x184638,0x286042,0x3f7041,0x699241,0x90aa48]:
+   [k,new T.Color(k).multiplyScalar(.71).getHex(),k,new T.Color(k).multiplyScalar(1.36).getHex(),0xe4a451]
+ ball(x,y,z,r*.83,r*.41,r*.72,pal[0])
+ for(let j=0;j<23;j++){
+  const a=j*2.4,f=Math.sqrt(j/23),u=x+r*.82*f*Math.cos(a),v=z+r*.67*f*Math.sin(a)
+  const b=r*(.23+.21*random()),h=y+r*(.23-.21*f+.17*random())
+  ball(u,h,v,b,b*.74,b*.8,pal[j%3])
+  ball(u-.036,h+.14*r,v+.04,b*.69,b*.54,b*.74,pal[j%6?2:3])
+  if(j%3===0)ball(u-.11*r,h+.31*r,v,b*.42,b*.32,b*.53,pal[j%2?3:4])
+ }
+}
+function pine(x,z,s=1,k=jade,base=0){
+ const p=(a,b,d)=>[x+a*s,base+b*s,z+d*s]
+ const trunk=[p(0,0,0),p(.18,.92,.04),p(-.19,1.65,0),p(.22,2.51,0)]
+ for(let i=0;i<3;i++)pole(trunk[i],trunk[i+1],(.145-i*.032)*s,0x553825,(.117-i*.032)*s)
+ for(let [a,b,d,r] of [[-.61,1.28,.21,.55],[.62,1.73,-.12,.64],[-.44,2.03,-.03,.59],[.1,2.56,.09,.76]]){
+  const q=p(a*.84,b-.21,d)
+  pole(p(b<1.8?.14:-.12,b-.58,0),q,.074*s,0x654330,.046*s)
+  for(let u of sides)pole(q,p(a+u*r*.57,b,d),.045*s,wood,.022*s)
+  crown(...p(a,b,d),r*s,k)
+ }
+}
 function steel(stage){
  const iron=0x38506a,silver=0x94adbb,ochre=0xf89929,rust=0xb64c32,blue=0x287398;
  const stack=(x,z,h,r,k)=>pole([x,0,z],[x,h,z],r,k)
@@ -508,7 +573,7 @@ function grounds(i,l){
  }
  monument(i);details(i,l);
 }
-function bake(i,l,progress=0,build=grounds,base=true){
+function bake(i,l,progress=0,build=grounds,base=true,landscape=true){
  if(group)scene.remove(group);group=new T.Group;scene.add(group)
  let elevation=.695,az=Math.atan(.21/Math.sin(elevation))
  camera.top=8.65;camera.bottom=-7.35;camera.updateProjectionMatrix()
@@ -519,16 +584,17 @@ function bake(i,l,progress=0,build=grounds,base=true){
  if(base)buttonBase(i,l)
  let baseEnd=group.children.length
  build(i,l)
+ if(base && landscape)frameGarden(i,l,build===grounds)
  if(pressed){
  for(let [j,m] of group.children.entries()){
  m.updateMatrix()
  if(j<baseEnd)m.matrix.premultiply(new T.Matrix4().makeScale(1,.19+.81*progress,1))
- else {let t=1-progress;m.matrix.premultiply(new T.Matrix4().set(1-.12*t,-.153*t,0,.32*t,0,1-.57*t,0,0,0,-.36*t,1-.23*t,.97*t,0,0,0,1))};m.matrixAutoUpdate=false
+ else {let t=1-progress;m.matrix.premultiply(new T.Matrix4().set(1-.035*t,0,0,0,0,1-.16*t,0,0,0,0,1-.055*t,.26*t,0,0,0,1))};m.matrixAutoUpdate=false
  }}
  renderer.setRenderTarget(rt);renderer.render(scene,camera)
  renderer.setRenderTarget(null);renderer.render(quad,ortho)
  let result=renderer.domElement.toDataURL('image/webp',.94)
- group.traverse(m=>{if(m.geometry?.type==='TorusGeometry')m.geometry.dispose()})
+ group.traverse(m=>{if(m.geometry && !m.geometry.userData.shared)m.geometry.dispose()})
  return result
 }
 
@@ -599,4 +665,37 @@ function coastalGround(i,l){
    }
  }
  monument(i);details(i,l)
+}
+
+// Landscape at ground level so a building still reads clearly in its unowned state.
+function frameGarden(i,l,dj){
+ if(dj&&[2,12].includes(i))return
+ const shore = group.children.some(m=>m.geometry.type==='ShapeGeometry') || (dj && i===7)
+ if(l===0 && !shore){pine(-3.54,-3.09,.94);shrub(2.31,-3.14,.59);pebble(2.95,-3.33,.57,.76)}
+ if(shore){
+  for(let j=0;j<19;j++){
+   let x=-2.9+random()*6.95,z=3.34+random()*1.37
+   ball(x,.081,z,.088+random()*.29,.021,.037,j%4?0x97cdbe:cream)
+  }
+  return
+ }
+ if(!dj || i!==11){
+  for(let j=0;j<4;j++)for(let a of sides)
+    box(.17+a*.48+.14*j,.064,3.48+.43*j,.91,.087,.39,j%2?0xd8c5a2:0xc0aa89)
+ }
+
+ for(const side of sides){
+   const x=side*3.04,z=side===1?3.88:3.26
+   borderPlants(x+.175*z,z,.76+.09*l,side>0?0xd07772:0xefc882)
+ }
+}
+function borderPlants(x,z,s,tint){
+ ball(x,.05,z,s*1.08,.11,s*.68,0x566635)
+ pebble(x-s*.45,z,s*.53,.64*s,0x848177)
+ for(let j=0;j<15;j++){
+  const a=j*2.4,r=Math.sqrt(j/15),b=.15+.19*random()
+  const u=x+s*(.23+.72*r*Math.sin(a)),v=z+s*.59*r*Math.cos(a),h=s*(.22+.21*(1-r))
+  ball(u,h,v,b*s,b*s*.95,b*s,[jade,0x718335,0x638139,0x315e32][j%4])
+  if(j%3===0)for(let p=0;p<4;p++)ball(u+.11*Math.sin(p*2),h+b*s,v+.09*Math.cos(p*2),.09,.099,.092,p===3?cream:tint)
+ }
 }

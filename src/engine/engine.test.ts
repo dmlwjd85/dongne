@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, assets, createGame, stackDeck, timeoutAction, toll } from './engine';
+import { act, assets, createGame, diceControl, stackDeck, timeoutAction, toll } from './engine';
 import type { Action, GameState } from './types';
 
 const MAN = 10_000;
@@ -506,18 +506,28 @@ describe('승리 4가지', () => {
 });
 
 describe('주사위 힘 게이지 (운 70%, 조절 30%)', () => {
-  it('홀수 쪽에서 떼면 홀수가 더 잘 나온다', () => {
+  it('조절 확률은 장영실과 막판 꼴찌 보너스 중 큰 값을 적용한다', () => {
+    const s = game();
+    expect(diceControl(s, 0)).toBe(0.3);
+    s.players[0].char = 'yeongsil';
+    expect(diceControl(s, 0)).toBe(0.45);
+    s.round = s.turnLimit;
+    s.players[0].cash -= MAN;
+    expect(diceControl(s, 0)).toBe(0.5);
+    expect(diceControl(s, 1)).toBe(0.3);
+  });
+  it.each([0.25, 0.75])('게이지 %d에서 선택한 홀짝이 더 잘 나온다', (gauge) => {
     const s = game(1);
-    let odd = 0;
+    let matched = 0;
     const N = 3000;
     for (let i = 0; i < N; i += 1) {
-      const r = act(edit(s, (c) => (c.rng = (i * 2654435761) >>> 0)), 0, { type: 'roll', gauge: 0.1 });
+      const r = act(edit(s, (c) => (c.rng = (i * 2654435761) >>> 0)), 0, { type: 'roll', gauge });
       if (!r.ok) throw new Error(r.error);
-      if ((r.state.dice as number[]).reduce((a, b) => a + b) % 2 === 1) odd += 1;
+      if ((r.state.dice as number[]).reduce((a, b) => a + b) % 2 === (gauge < 0.5 ? 1 : 0)) matched += 1;
     }
     // 기대값: 0.7 × 0.5 + 0.3 = 0.65
-    expect(odd / N).toBeGreaterThan(0.6);
-    expect(odd / N).toBeLessThan(0.7);
+    expect(matched / N).toBeGreaterThan(0.6);
+    expect(matched / N).toBeLessThan(0.7);
   });
 });
 

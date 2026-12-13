@@ -1,3 +1,5 @@
+import {construct,prepareSite} from './construction.js';
+import {aimPanel,aimControl} from './aim.js';
 import { burstDouble, prepareDouble } from './double.js';
 import { arrivalZone, prepareArrival } from './arrival.js';
 import {plaqueCache} from './plaques.js';
@@ -378,10 +380,13 @@ function cleanUnder(i, el) {
   el.prepend(c);
   return c;
 }
-async function raiseCity(i,el,kind,old){
+async function raiseCity(i,el,kind,old,level){
   const slot=city.slots[i];
   const img=el.querySelector('.city-model');
   el.style.visibility='hidden';
+  const building=kind==='construct';
+  const prior=old?.el.querySelector('.city-model')??slot.cap;
+  if(building)await prepareSite().decode().catch(()=>{});
   await img.decode().catch(()=>{});
   if(!el.isConnected || pieces.get(i)?.el!==el){el.remove();return}
   city.models?.release(i);
@@ -389,6 +394,10 @@ async function raiseCity(i,el,kind,old){
   if(!img.naturalWidth){slot.cap.hidden=false;pieces.get(i).flag.hidden=false;return}
   // Swap on a single paint after decoding, so there is never a second base.
   slot.cap.hidden=true;
+  if(building && !reduceMotion() && speed<4 && prepareSite().naturalWidth && prior.naturalWidth){
+    await construct({slot,prior,img,level,host:ents,first:!old,audio});
+    if(!el.isConnected || pieces.get(i)?.el!==el)return;
+  }else if(building)audio.fx('hammer',1,.8);
   pieces.get(i).flag.hidden=false;
   el.style.visibility='';
   const settle=()=>{if(pieces.get(i)?.el===el)city.models?.bind(i,img,POP)};
@@ -419,7 +428,7 @@ async function raiseCity(i,el,kind,old){
 function animatePiece(i, el, kind, old, lk) {
   const a = artOf(i);
   if(city?.slots[i]){
-    return raiseCity(i, el, kind, old);
+    return raiseCity(i, el, kind, old, lk.pips);
   }
   const img = el.querySelector('img.st');
   const fast = speed >= 4 || lite();
@@ -879,7 +888,8 @@ function makePawns() {
     ents.appendChild(el);
     pawnEls.push(el);
   }
-  audio.preloadFx(['roll', 'hop', 'myturn', 'coin', 'stamp', 'double', 'hammer']);
+  prepareSite();
+  audio.preloadFx(['sweep','tick','build','step','roll', 'hop', 'myturn', 'coin', 'stamp', 'double', 'hammer']);
   audio.preload('double');
   audio.preload('salary-double');
   audio.preload(arriveLine(I_ISLAND)?.key ?? 'arrive-9');
@@ -1009,18 +1019,32 @@ async function movePawn(s, k, from, to, opt = {}) {
     facePawn(k, target[0] - a[0], target[1] - a[1]); // 가는 쪽을 보고 걷는다
     if (st === I_START && st !== to) caption(opt.pay ? `출발을 지나요 · 월급 <em>${won(opt.pay)}</em>` : opt.island ? '출발을 지나요 · 무인도로 가는 길은 월급이 없어요' : '출발을 지나요', D(1100));
     audio.fx('hop', 0.94 + Math.random() * 0.14, quick ? 0.35 : 0.55); // 콩콩
-    await hopPawn(k,a,target,H,per);
+    const landing=st===to && !quick && speed<4 && !reduceMotion();
+    await hopPawn(k,a,target,landing?H*1.5:H,per);
+    if(landing && turn===gen){
+      audio.fx('step',.84,.79);
+      const bounce=[{translate:'0 0'},{translate:'0 6px',offset:.16},{translate:'0 -5px',offset:.57},{translate:'0 0'}];
+      const timing={duration:235,easing:'ease-out'};
+      pawnEls[k].animate(bounce,timing);
+      const slot=city?.slots[st],piece=pieces.get(st)?.el;
+      if(slot){
+        const surface=piece??slot.cap;
+        city.models?.release(st);
+        await surface.animate(bounce,timing).finished.catch(()=>{});
+        if(turn===gen && surface.isConnected)city.models?.bind(st,piece?.querySelector('.city-model')??slot.cap,piece?POP:0);
+      }
+    }
     if(turn!==gen)return;
     cur = target;
     view.pos[k] = st;
-    if (!quick) await sleep(D(45));
+    if (!quick && !landing) await sleep(D(45));
     if(turn!==gen)return;
   }
   view.moving.delete(k);
   view.pos[k] = to;
   facePawn(k, 0, 1); // 도착하면 다시 앞을 본다 (왼쪽 앞/오른쪽 앞은 걸어온 쪽 그대로)
   layoutPawns(s, true);
-  await sleep(D(120));
+  if(quick || speed>=4 || reduceMotion())await sleep(D(120));
 }
 
 // ---------------------------------------------------------------- 도착 연출: 지도 구역 → 칸 (규칙 계산은 기다리기만 하고 건드리지 않는다)
@@ -1482,10 +1506,12 @@ function playersHtml(s) {
     const w = E.winProgress(s, k), near = p.alive && threatOf(s, k);
     const low = p.alive && E.isFinale(s) && E.lastPlace(s).includes(k);
     const sk = SK.skillOf(p.char), ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : E.canUlt(s, k) ? ' ready' : ''}" title="${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(sk.ultText)}">필살기 ${p.ult ? '씀' : E.canUlt(s, k) ? '준비' : '대기'}</em>` : '';
+    const rail=(n,total)=>`<i style="--count:${total};--fill:${Math.min(100,100*n/total)}%"></i>`;
+    const roads=`<span class="roads" aria-hidden="true">${rail(w.spots,w.spotsNeed)}${rail(w.groups,w.groupsNeed)}</span>`;
     const prog = `<em class="wp${near ? ' near' : ''}" title="바로 승리까지">명소 ${w.spots}/${w.spotsNeed} · 독점 ${w.groups}/${w.groupsNeed}${w.groups >= w.groupsNeed && !w.top ? ' · 신도시 필요' : ''}${low ? ' · <span class="low">꼴찌 찬스</span>' : ''}</em>`;
     return `<div class="pc${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}">
       <div class="ph"><img src="${pawnImage(CHARS[k],'front')}" alt=""></div>
-      <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ` <i class="ai">AI ${esc(BOT_LEVEL_NAMES[p.botLevel ?? 2] ?? '')}</i>` : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · 땅 ${n}곳 · ${esc(st)}</small><span class="cash">${won(p.cash)}</span>${prog}${ultTag}</div></div>`;
+      <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ` <i class="ai" title="AI ${esc(BOT_LEVEL_NAMES[p.botLevel ?? 2] ?? '')}">AI ${p.botLevel ?? 2}</i>` : ''}</b><small>땅 ${n}곳 · ${esc(st.split('(')[0])}</small><span class="cash">${won(p.cash)}</span>${prog}${ultTag}</div>${roads}</div>`;
   }).join('');
 }
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -1499,7 +1525,7 @@ function turnHtml(s, rolling = null) {
   const k = s.winner ? s.winner.seats[0] : s.turn;
   const p = s.players[k];
   const d = rolling ?? lastDice;
-  const dice = d ? d.map((v) => dieHtml(v, !!rolling)).join('') : dieHtml(0) + dieHtml(0);
+  const dice = d ? d.map((v) => dieHtml(v, !!rolling)).join('') : '<i class="turn-compass" aria-hidden="true"></i>';
   const sum = d && !rolling ? `${d.reduce((a, b) => a + b, 0)}칸` : '';
   return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit ? `${s.turnLimit}턴` : "끝까지"} · <b class="sea">${SEASONS[seasonOf(s.round)].name}</b> · 이번 차례${E.isFinale(s) ? ' · <b class="fin">막판 대축제</b>' : ''}</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}${lastDbl && !rolling ? `<em class="dbltag">${esc(lastDbl)}</em>` : ''}</div><div class="dice">${dice}</div><b>${sum}</b>`;
 }
@@ -2084,7 +2110,8 @@ async function playEvents(prev, next, myGen) {
     if (isDeal) await deedFx(next, plan, prev);
     if (myGen !== gen) return;
     if (plan.how === 'build' || (plan.how === 'buy' && plan.level > 0)) {
-      audio.fx('hammer', speed >= 4 ? 1.4 : 1, .8);
+      if(slot && speed<4 && !reduceMotion())how[plan.tile]='construct';
+      else audio.fx('hammer', speed >= 4 ? 1.4 : 1, .8);
     }
     const lay = burst(next, plan);
     if (isDeal) lay.classList.add('deal');
@@ -2097,7 +2124,7 @@ async function playEvents(prev, next, myGen) {
     if (!tablet && plan.level >= 2 && speed < 4 && !reduceMotion()) stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'none' }], { duration: 260, iterations: 2 });
     await syncPieces(next, how);
     layoutPawns(next, true);
-    const hold = D(Math.max(600, FX.purchaseMs(plan.level) - 900));
+    const hold = D(Math.max(600, FX.purchaseMs(plan.level) - (how[plan.tile]==='construct'?1500:900)));
     await holdWith(salary ? Math.max(hold, 2000) : hold, said);
     lay.remove(); lay._ring?.remove();
     posePawn(plan.seat, null);
@@ -2184,7 +2211,31 @@ async function warnThreats(s) {
 }
 
 // ---------------------------------------------------------------- 사람 차례 단추
-function actSet(html) { const a = $('act'); a.classList.remove('wait'); a.innerHTML = html; }
+// Position possible sums at the inside edge of the board only while holding.
+function showStops(odd){
+  $('rollStops')?.remove();
+  if(odd==null || !S?.pending)return;
+  turnBannerEl?.remove();
+  const origin=S.players[S.pending.actor].pos;
+  const layer=document.createElement('div');
+  layer.id='rollStops';
+  layer.setAttribute('aria-hidden','true');
+  layer.className=odd?'odd':'even';
+  for(let d=odd?3:2;d<=12;d+=2){
+    const i=(origin+d)%pack.tiles.length;
+    const {c:[x,y],u,v}=TILES[i];
+    const edge=Math.floor(i/(pack.tiles.length/4));
+    const [dx,dy]=[[-u[0],-u[1]],v,u,[-v[0],-v[1]]][edge];
+    const badge=document.createElement('span');
+    badge.textContent=d;
+    badge.style.left=(x+.39*dx)+'px';
+    badge.style.top=(y+.39*dy)+'px';
+    layer.appendChild(badge);
+  }
+  $('world').appendChild(layer);
+}
+const cancelAim=aimControl($('act'),()=>!!humanResolve && !paused,audio,showStops);
+function actSet(html) { cancelAim(); const a = $('act'); a.classList.remove('wait'); a.innerHTML = html; }
 function humanButtons(s) {
   const pend = s.pending, p = s.players[pend.actor];
   const t = pend.tile !== undefined ? pack.tiles[pend.tile] : null;
@@ -2194,7 +2245,10 @@ function humanButtons(s) {
       const sk = SK.skillOf(p.char);
       if (sk && ultOpenSeq === s.seq && E.canUlt(s, pend.actor)) return ultPanel(s, pend, p, sk, B);
       const ultBtn = sk && E.canUlt(s, pend.actor) ? `<button class="ult" data-open-ult="1">필살기 <b>${esc(sk.ult)}</b></button>` : '';
-      const note = sk && !p.ult && !E.canUlt(s, pend.actor) ? `<small class="ultNote">필살기 ${esc(sk.ult)}는 출발을 한 번 지나면 쓸 수 있어요.</small>` : '';
+      const note = sk && !p.ult && !E.canUlt(s, pend.actor) ? `<small class="ultNote">${esc(sk.ult)} · 출발을 한 번 지나면 사용 가능</small>` : '';
+      if(!p.oneDie && !tut && !s.forced?.length){
+        return aimPanel(s,pend.actor,window.DN)+`<div class="btns">${B('주사위 굴리기',{type:'roll'},'primary aim-roll')}${ultBtn}</div>${note}`;
+      }
       return `<p>${humans.size > 1 ? '주사위를 굴려요.' : '내 차례예요.'}${note}</p><div class="btns">${B(`주사위 굴리기${p.oneDie ? ' (1개)' : ''}`, { type: 'roll' }, 'primary')}${ultBtn}</div>`;
     }
     case 'skillToll': {
@@ -2360,6 +2414,7 @@ $('act').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-a]');
   if (!b || !humanResolve || paused) return;
   const a = JSON.parse(b.dataset.a);
+  if(a.type==='roll' && b.dataset.gauge)a.gauge=Number(b.dataset.gauge);
   if (a.type === 'trade') {
     const inp = $('tradePrice'), min = E.tileValue(S, S.pending.tile), cash = S.players[S.pending.actor].cash;
     const v = inp ? Math.round(Number(inp.value)) * 10000 : min;
@@ -2709,6 +2764,7 @@ function showWin(s) {
   window.__dn.finished = true;
 }
 function reset(seed) {
+  stage.querySelector('.workshop-play')?.oncancel?.();
   mineSeatPick = null;
   gen += 1; running = false;
   if (humanResolve) { humanResolve = null; }
@@ -2845,7 +2901,51 @@ async function runScene(name) {
   window.__dn.rollToFn = rollTo;
   const pause = (ms) => sleep(D(ms));
   actSet('<p class="muted">장면 보기 중… (메뉴에서 새 게임을 고르면 다시 시작해요)</p>');
-  if (name === 'arrival' && board36) {
+  if(name==='workshop' && board36){
+    await boardReady;
+    if(my!==gen)return;
+    window.__dn.sceneDone=null;
+    const lot=pack.tiles.findIndex((t,i)=>i>=28 && t.kind==='land');
+    const spot=pack.tiles.findIndex((t,i)=>pack.id==='suncheon'?t.name==='송광사':i>=28 && t.kind==='spot');
+    actSet('<div class="plan"><b>도시의 성장</b><span>주거지와 명소의 건축 과정을 살펴보세요.</span></div>');
+    const replay=()=>{
+      actSet('<div class="btns"><button class="primary" id="rebuild">다시 보기</button><button id="tryRoll">홀짝 도전</button></div>');
+      $('rebuild').onclick=()=>runScene('workshop');
+      $('tryRoll').onclick=()=>{const url=new URL(location.href);url.searchParams.delete('scene');url.searchParams.set('mode','direct');location.assign(url)};
+    };
+    const start=document.createElement('button');
+    start.className='workshop-play';
+    start.innerHTML='<i class="crest"></i><small>'+PUI.region+' · 도시의 성장</small><b>건축 시안 보기</b><span>한옥 · 복도식 아파트 · 신도시 · 랜드마크</span>';
+    stage.appendChild(start);
+    await new Promise(resolve=>{start.onclick=resolve;start.oncancel=resolve});
+    start.remove();
+    if(my!==gen)return;
+    for(const i of [lot,spot]){
+      if(my!==gen)return;
+      const land=i===lot;
+      if(!city?.slots[i])continue;
+      S.owners[i]={owner:0,level:0};
+      await syncPieces(S,{[i]:'swap'});
+      if(my!==gen)return;
+      camZ={tile:i,k:3.7};await moveCamera(620);
+      for(let level=1;level<=3;level++){
+        if(my!==gen)return;
+        const name=land?R.LEVEL_NAMES[level]:R.SPOT_LEVEL_NAMES[level];
+        const stages=land?R.LEVEL_NAMES:R.SPOT_LEVEL_NAMES;
+        actSet(`<div class="plan"><span>${land?'주거지':'명소'} · ${level}단계</span><b>${esc(pack.tiles[i].name)}</b>
+          <div>${stages.slice(1).map((v,k)=>`<span class="${k+1===level?'current':k<level?'done':''}">${esc(v)}</span>`).join('')}</div></div>`);
+        caption(esc(pack.tiles[i].name)+' · <em>'+esc(name)+'</em>');
+        S.owners[i].level=level;
+        await syncPieces(S,{[i]:'construct'});
+        if(my!==gen)return;
+        renderSide(S);
+        await sleep(760);
+      }
+    }
+    if(my!==gen)return;
+    caption('');await zoomOut();if(my!==gen)return;
+    replay();
+  } else if (name === 'arrival' && board36) {
     await boardReady;
     for (const tile of pack.id==='dangjin' ? [12,13,8] : [11,13,35]) {
       if (my !== gen) return;
@@ -3038,6 +3138,7 @@ $('scene').addEventListener('change', (e) => {
 // ---------------------------------------------------------------- 잠시 멈춤 (스페이스바·P로도)
 function setPaused(on) {
   if (on === paused) return;
+  if(on)cancelAim();
   paused = on;
   document.getAnimations().forEach((a) => { try { if (on && a.playState === 'running') a.pause(); else if (!on && a.playState === 'paused') a.play(); } catch (e) { /* 끝난 연출 */ } });
   audio.hold(on); weather.hold(on);
@@ -3060,7 +3161,7 @@ window.__dn = { deedPaper, pause: setPaused, season: (i) => applySeason(i), roll
     mode = m === 'direct' || m === 'tutorial' ? m : 'auto'; segOn($('modeSeg'), 'mode', mode); audio.setTrack('main'); newGame();
   },
   startRoom: (r) => { mode = 'direct'; audio.setTrack('main'); startRoom(r); },
-  stop: () => { setPaused(false); gen += 1; running = false; humanResolve = null; if (coachDone) coachDone(); hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, view, TILES,
+  stop: () => { stage.querySelector('.workshop-play')?.oncancel?.();setPaused(false); gen += 1; running = false; humanResolve = null; if (coachDone) coachDone(); hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
   ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); paintNames(S); syncAmbient(S); } };
 makeCorners();

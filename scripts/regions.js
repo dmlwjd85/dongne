@@ -4,7 +4,7 @@ const cnLandmarks = {gwanchok:12,ecorium:13,jeongnim:14,muryeong:15,gongsan:16,
   sudeok:17,kkotji:18,daecheon:19,triad:20,hyeonchung:21,independence:22,seohae:9};
 const waterfront = new Set(['kkotji','daecheon','seohae','port','marina','picnic','jinwi','baedari']);
 function regionBake(key,level){
-  if(scSites.has(key))return bake(1,level,0,(_,l)=>suncheon(key,l));
+  if(scSites.has(key))return bake(1,level,0,(_,l)=>suncheon(key,l),true,false);
   return bake(cnLandmarks[key]??1,level,0,(_,l)=>{
     const wet=waterfront.has(key), i=cnLandmarks[key];
     seed=407;
@@ -304,14 +304,20 @@ function suncheon(key,l){
  const slope=(x,z,r,h,k)=>ball(x,.03,z,r,h,r*.82,k);
  const pinePair=()=>{pine(-3.43,-2.73,1.24);pine(2.83,-3.12,1.07,0x9b5a31)};
  function stoneBridge(){
-   for(let i=0;i<19;i++){
-     const a=(i+.5)*PI/19;
-     box(2.39*Math.cos(a),2.39*Math.sin(a),.34,.59,.43,1.92,i%3?0xbfb19a:0x9e9886).rotation.z=a;
+   for(let i=0;i<25;i++){
+     const a=(i+.5)*PI/25;
+     box(2.43*Math.cos(a),2.43*Math.sin(a),.34,.68,.35,1.95,i%3?0xb2a994:0x998e7d).rotation.z=a;
    }
    for(let s of sides){
-     box(s*2.98,.68,.34,1.32,1.39,2.14,stone);
-     for(let j=0;j<3;j++)box(s*(2.11+j*.56),2.18-j*.35,.34,.69,.77,1.88,stone);
+     for(let i=0;i<5;i++){
+       const inner=Math.sqrt(2.75**2-((i+.5)*.44)**2);
+       const n=i<3?2:3,w=(3.9-inner)/n;
+       for(let j=0;j<n;j++)box(s*(inner+w*(j+.5)),.22+i*.44,.34,w-.018,.44,1.78,(i+j)%3?0x988c79:0xb4a995,.055);
+     }
+     for(let i=0;i<6;i++)pebble(s*(2.61+random()*.78)+.18*i,1.46+.49*i,.41+random()*.31,.56+random()*.75)
    }
+   for(let j=-10;j<=10;j++)box(j*.36,2.73-j*j*.005,.34,.37,.23,2.05,0xc4b194).rotation.z=-j*.028;
+   for(let j=0;j<12;j++)ball(random()*2.38-1.14,.09,1.46+random()*3.32,.31,.028,.049,0x9dcfc5);
  }
  switch(key){
    case 'songgwang':
@@ -319,7 +325,12 @@ function suncheon(key,l){
      box(0,2.65,.33,6.1,.26,1.61,stone);
      for(let s of sides)for(let j=-2;j<=2;j++)pole([j*1.32,2.74,.36+s*.65],[j*1.32,4.49,.36+s*.65],.115,wood);
      roof(0,4.53,.33,6.73,2.28,ink,1.02);
-     for(let s of sides)box(0,3.15,.37+s*.74,5.9,.16,.13,red);
+     for(let s of sides){
+       box(0,3.36,.37+s*.74,5.9,.14,.13,red);
+       for(let j=-13;j<=13;j++)box(j*.208,3.06,.37+s*.74,.064,.58,.077,wood)
+     }
+     box(0,4.23,1.18,1.17,.43,.11,ink);
+     for(let j=-1;j<2;j++)box(j*.28,4.23,1.25,.13,.21,.04,gold);
      break;
    case 'juam':
      inlet(-3.25,8,0x48838b);
@@ -329,42 +340,62 @@ function suncheon(key,l){
      box(0,2.72,.22,5.12,.21,1.14,stone);box(-2.93,2.75,.05,.98,1.38,1.31,ivory);
      break;
    case 'nagan':
-     for(let j=-2;j<=2;j++){
-       const x=j*1.39,z=-1.68+Math.abs(j)*.66;
-       box(x,.69,z,1.55,1.35,1.81,cream);box(x,.64,z+.91,.55,1.19,.1,wood);
-       ball(x,1.51,z,1.16,.89,1.36,0xc79449);
-       for(let i=-2;i<=2;i++)ball(x+i*.37,1.43,z+.66,.44,.46,.61,0xe0af61)
+     for(const [x,z,r] of [[-2.36,-2.61,1.05],[.13,-2.9,.85],[2.21,-2.23,.85],[-2.12,-.24,.97],[1.42,-.16,1.21]]){
+       box(x,.73*r,z,2.05*r,1.45*r,1.52*r,cream);
+       for(let i=-1;i<2;i++){
+         box(x+i*.61*r,.69*r,z+.77*r,.54*r,1.14*r,.08,wood);
+         box(x+i*.61*r,.83*r,z+.82*r,.39*r,.69*r,.03,0x50392c);
+       }
+       ball(x,1.51*r,z,1.47*r,.79*r,1.13*r,0xcf9348);
+       for(let i=-6;i<=6;i++){
+         const u=i/7,v=Math.sqrt(1-u*u);
+         ball(x+u*1.46*r,1.55*r,z,.176*r,v*.79*r,v*1.13*r,i%3?0xd8a155:0xe6b569);
+         if(i%3===0)for(let j=0;j<9;j++){
+           const p=n=>[x+u*1.46*r,(1.55+v*.81*Math.sin(n*.35))*r,z+v*1.16*r*Math.cos(n*.35)]
+           pole(p(j),p(j+1),.032,0x996535)
+         }
+       }
      }
      for(let j=-5;j<=5;j++)if(j)for(let n=0;n<3;n++)box(j*.65,.22+n*.4,1.79,.63,.41,.94,stone);
      hall(0,1.26,1.77,2.43,1.32,ink,.96);break;
    case 'dolmen':
      for(let [x,z,h] of [[-1,-.69,1],[1.91,1.78,.51]]){
-       for(let s of sides)box(x+1.26*s*h,1.17*h,z,.64*h,2.32*h,2.31*h,0x948879,.21).rotation.z=s*.09;
-       box(x,2.69*h,z,5.04*h,1.18*h,3.26*h,0x857d72,.46).rotation.z=-.06;
+       for(let s of sides){
+        const support=add(geo.rock??=new T.DodecahedronGeometry(1,0),x+1.32*s*h,1.11*h,z,0x948879);
+        support.scale.set(.71*h,1.68*h,1.23*h);support.rotation.z=s*.17;
+       }
+       const cap=add(geo.rock,x,2.53*h,z,0x817e74);
+       cap.scale.set(3.16*h,.88*h,2.09*h);cap.rotation.set(.074,.12,-.11)
        for(let n=0;n<8;n++)ball(x+Math.sin(n*4)*1.81*h,3.26*h,z+Math.cos(n*2)*h,.33*h,.11,.19,moss)
      }break;
    case 'seonam':
      inlet(-.86,5.58);
-     hall(0,0,-2.52,3.74,1.43,ink,2.87);
+     // Gangseonru seen through the wooded ravine, behind Seungseongyo.
+     hall(.15,1.39,-2.8,3.64,1.61,ink,1.72);
+     for(let x of [-1.42,0,1.42])pole([x,0,-2],[x,1.62,-2],.14,red);
+     for(let j=-4;j<=4;j++)box(.17+j*.44,2,-1.84,.07,.72,.09,red);
+     box(.14,2.32,-1.84,3.81,.09,.12,wood);
      stoneBridge();for(let s of sides)pebble(3.23*s,1.71,.96,1.27);break;
    case 'wetland':
      inlet(-2.89,6.92,0x598b83);
      for(let j=-3;j<=3;j++)for(let n=0;n<4;n++)reeds(j-.71,n*.34-2.47);
      for(let j=-10;j<=10;j++)box(j*.35,.27,2.31+.56*Math.sin(j*.27),.34,.44,1.06,wood);
-     for(let x of [-1.14,1.07]){
-       for(let s of sides)pole([x+s*.14,.04,.64],[x+s*.16,1.39,.61],.042,ink);
-       ball(x,1.52,.58,.8,.57,.42,slate);
-       pole([x+.48,1.58,.59],[x+.73,3.26,.54],.13,white);
-       ball(x+.74,3.27,.54,.29,.27,.23,white);ball(x+.73,3.47,.54,.15,.1,.13,red);
-       pole([x+.93,3.21,.54],[x+1.48,3.09,.56],.097,wood,.019)
-     }break;
+     crane(-.89,.47,.24,1.01,true);
+     crane(1.89,.18,1.12,.68,false);
+     for(let j=-5;j<=5;j++){
+       const x=j*.68,z=2.76+.56*Math.sin(j*.54);
+       pole([x,0,z],[x,1.03,z],.066,wood);
+       if(j<5)pole([x,.99,z],[x+.68,.99,2.76+.56*Math.sin((j+1)*.54)],.046,bronze);
+     }
+     break;
    case 'hyanggyo':
      hall(0,0,-1.26,5.59,2.33,slate,2.39);
      for(let s of sides)hall(s*2.49,0,1.73,1.58,1.32,ink,1.21);
      paving(0,1.93,1.54,.68);break;
    case 'drama':
      for(let j=0;j<3;j++)for(let i of [-3,-1,1,3]){
-       const x=i*.88,z=1.62-j*1.83,y=1+j*1.14;
+       const x=i*.88,z=1.62-j*1.83,y=1+j*1.14+.25*Math.sin(j*4+i);
+       box(x+.45,y+.51,z-.36,.22,.66,.27,brick);
        box(x,y*.5,z,1.72,y,1.94,[stone,brick,cream][Math.abs(i+j)%3]);
        windows(x,y-.42,z+.98,3,.37,.55);
        for(let s of sides)box(x+s*.46,y+.26,z,1.12,.14,1.96,[teal,red,slate][j]).rotation.z=-s*.33;
@@ -373,12 +404,14 @@ function suncheon(key,l){
      slope(0,-.47,3.66,1.42,leaf);
      for(let i=0;i<3;i++){
        const y=1.24+i*1.57;
+       box(0,y+.49,1.18,3.51,.11,.14,red);
+       for(let j=-5;j<6;j++)box(j*.32,y+.26,1.18,.081,.46,.091,wood);
        for(let x of sides)for(let z of sides)pole([x*1.32,y,z*.96],[x*1.32,y+1.33,z*.96],.13,wood);
        box(0,y,0,3.65,.19,2.97,stone);roof(0,y+1.28,0,4.57-i*.36,3.62-i*.24,ink,i===2?1.04:.35)
      }break;
    case 'waon':
      inlet(-2.27,5.42,0x9a8671);ball(-.4,.05,-1.47,2.29,1.51,1.23,jade);
-     for(let i=-1;i<=1;i++)pine(i-.44,-1.46,.91);
+     for(let i=-1;i<=1;i++)pine(i-.44,-1.46,.64+.19*(i===0),jade,1.13);
      ball(1.56,3.05,-3,1.33,1.33,.39,0xe98943);
      for(let j=0;j<10;j++)ball(1.67,.1,-.64+j*.42,.22+j*.073,.041,.115,0xffbf67);
      break;
@@ -387,23 +420,87 @@ function suncheon(key,l){
        const w=.69-j*.041;box(i*w,.26+j*.51,1.56-j*.24,w-.018,.52,2.33,[0x988977,stone,0xa69b88][Math.abs(i+j)%3])
      }
      for(let j=-4;j<=4;j++)shrub(j*.46,-.06,.42,j%2?moss:jade,3.61);
-     pine(1.8,-1.57,1.64);break;
+     for(let j=0;j<5;j++){
+       box(0,.38+j*.52,-1.34,6.86-j*.42,.86,3.28,0x747d3e);
+       for(let a of sides)box(a*(3.48-j*.205),.29+j*.52,-1.23,.36,.52,3.57,0x877c63)
+     }
+     pine(1.8,-1.57,.92,jade,2.88);
+     for(let j=0;j<8;j++)box(-2.6+j*.49,.1,4.6-j*.29,.9,.17,.37,stone);
+     break;
    case 'garden':
      inlet(-3.72,9,0x529ea2);
      for(let [x,z,r,h] of [[-1.08,-1.04,2.32,3.55],[2.01,1.92,1.34,1.73]]){
-       slope(x,z,r,h,0x80a339);
-       for(let i=0;i<110;i++){
-         const a=i*.196,t=i*.0141;
-         ball(x+r*Math.cos(a)*Math.cos(t),.09+h*Math.sin(t),z+.82*r*Math.sin(a)*Math.cos(t),.21,.081,.21,cream)
+       // One continuous sloping walkway follows the conical grass mound.
+       const scale=r/2.32
+       const radius=v=>r*(1-.83*v);
+       for(let j=0;j<18;j++){
+         const t=j/18
+         pole([x,.09+h*t,z],[x,.09+h*(t+1/18),z],radius(t),0x7b9e36,radius(t+1/18))
        }
+       const pos=[],idx=[]
+       for(let i=0;i<=180;i++){
+         const v=i/180,a=v*PI*5.22+1.36
+         for(const f of [-.8,1]){
+           const R=radius(v)+.23*f*scale
+           pos.push(x+R*Math.cos(a),.13+h*v,z+R*Math.sin(a))
+         }
+         const n=i*2
+         if(i)idx.push(n-2,n,n+1,n-2,n+1,n-1)
+         const edge=j=>[x+(radius(j/180)+.231*scale)*Math.cos(j/180*PI*5.22+1.36),.12+h*j/180,z+(radius(j/180)+.231*scale)*Math.sin(j/180*PI*5.22+1.36)]
+         if(i)pole(edge(i-1),edge(i),.059*scale,0xd9b384)
+       }
+       const g=new T.BufferGeometry()
+       g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals()
+       add(g,0,0,0,cream).material.side=T.DoubleSide;
+       ball(x,h+.09,z,.51*scale,.072,.51*scale,lime)
      }
      for(let j=-7;j<=7;j++)box(j*.49,.14,3.28,.53,.23,.57,wood);
      break;
+   default: throw Error('Unknown Suncheon model '+key);
  }
- if(l>=1){bed(-3.02,3.63,.82);bed(3.33,3.81,.87)}
- if(l>=2)pinePair();
+ const water=['waon','juam','garden','wetland'].includes(key)
+ const stream=['songgwang','seonam'].includes(key)
+ if(water){
+   for(let j=0;j<21;j++){
+     const x=random()*6.47-2.51,z=3.66+random()*1.1
+     ball(x,.082,z,.11+random()*.26,.026,.043,j%2?ivory:0x9cb8aa)
+   }
+   for(let a of sides)for(let j=0;j<=l;j++)reeds(a*(3.36-j*.36)+.13,3.86+.23*random())
+ }else{
+   pine(-3.56,-2.87,.99)
+   if(l>=1)pine(2.96,-2.63,1.16,0xb44a26)
+   if(l>=2){pine(-2.44,-3.75,1.32);bed(3.42,3.66,.95)}
+   if(!stream && key!=='fort')paving(.45,2.61,1.38,.59)
+ }
+ if(!water||l>=1)borderPlants(-2.38,3.81,.92,0xd87986)
+ if(!water||l>=2)borderPlants(3.6,4.08,.9,0xf1bd55)
+ if(l>=2&&!water)lamp(-1.66,3.6,1.37)
  if(l===3){
-   for(let j=-4;j<=4;j++)if(j)shrub(j*.66+.74,4.59,.39,j%3?moss:0xc47585);
-   if(!['waon','juam','garden','wetland'].includes(key))for(let s of sides)lamp(s*1.93,3.66,1.47);
+   if(!water){lamp(2.35,3.92,1.48);pine(-.7,-4.12,1.03,0xab7026)}
+   else if(key==='juam')boat(-.48,2.78)
+   else if(key==='wetland')for(let x of [-3.8,2.4])reeds(x,.42)
+   else if(key==='garden')for(let i=0;i<5;i++)shrub(-2.74+i*.5,-3.64,.59,i%2?0xbf6362:jade)
+   else bench(.48,4.01)
+ }
+}
+
+function crane(x,y,z,s,spread){
+ const p=(a,b,c)=>[x+s*a,y+s*b,z+s*c]
+ const oval=(a,b,c,w,h,d,k)=>ball(...p(a,b,c),w*s,h*s,d*s,k)
+ const dark=0x25303b
+ for(let a of sides)pole(p(a*.19,-.27,0),p(a*.13,1.44,0),.054*s,dark)
+ oval(0,1.53,0,.84,.62,.56,slate)
+ const neck=[p(.49,1.54,0),p(.9,2.37,0),p(.72,3.45,.09),p(1.1,3.94,.12)]
+ add(new T.TubeGeometry(new T.CatmullRomCurve3(neck.map(a=>V(...a))),26,.17*s,10,false),0,0,0,ivory)
+ oval(1.15,3.96,.12,.36,.29,.27,white)
+ oval(1.16,4.18,.14,.19,.12,.17,red)
+ oval(1.29,4.01,.34,.07,.067,.05,ink)
+ pole(p(1.37,3.98,.12),p(2.24,3.87,.12),.13*s,bronze,.016*s)
+ if(spread)for(let a of sides)for(let j=0;j<13;j++){
+   const t=j/12
+   const A=p(0,1.58,-a*.23),B=p(a*(1.21+.78*t),2.42+1.31*t,-a*.63+1.12-1.25*t)
+   const C=p(a*(1.84+1.11*t),1.94+2.23*t,-a*.91+1.41-1.43*t)
+   pole(A,B,.26*s,j%3?slate:dark,.152*s)
+   pole(B,C,.158*s,j%3?ivory:white,.032*s)
  }
 }

@@ -427,13 +427,17 @@ function endMove(s: GameState, ctx: Ctx) {
   nextTurn(s, ctx);
 }
 
+/** Probability of constraining the sum. The remaining fair throws are half odd. */
+export function diceControl(s: GameState, seat: number): number {
+  const base = isFinale(s) && lastPlace(s).includes(seat) ? R.FINALE_CONTROL : R.GAUGE_CONTROL;
+  return s.players[seat]?.char === 'yeongsil' ? Math.max(base, K.YEONGSIL_CONTROL) : base;
+}
+
 function rollDice(ctx: Ctx, gauge: number | undefined, one: boolean): number[] {
   const forced = ctx.s.forced?.shift();
   if (forced) return one ? [forced[0]] : forced;
   if (one) return [ctx.rng.int(6) + 1];
-  const s = ctx.s;
-  let control = isFinale(s) && lastPlace(s).includes(s.turn) ? R.FINALE_CONTROL : R.GAUGE_CONTROL;
-  if (s.players[s.turn]?.char === 'yeongsil') control = Math.max(control, K.YEONGSIL_CONTROL);
+  const control = diceControl(ctx.s, ctx.s.turn);
   if (gauge !== undefined && Number.isFinite(gauge) && ctx.rng.float() < control) {
     const wantOdd = gauge < 0.5;
     const pairs: number[][] = [];

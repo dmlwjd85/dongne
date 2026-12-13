@@ -833,3 +833,16 @@ html.tablet .mglow{filter:none;opacity:.32}
 #world.zooming.cached-rim #signs .bp{visibility:hidden}
 
 .arrival-zone .mlabel{color:#fff4d3;border-color:#e6b957;background:#201709f5;letter-spacing:.055em}
+
+/* A short tap rolls normally. The two predictions stay fixed while holding. */
+#act .aim{margin:0 0 7px;font-size:12px}
+#act .aim-track{display:grid;grid-template-columns:1fr 1fr;gap:5px;text-align:center}
+#act .aim-track>div{display:grid;align-content:center;gap:2px;padding:5px 3px;border-radius:6px;line-height:1.22;background:#fbdfae0a;border:1px solid var(--hair)}
+#act .aim-track b{font:800 16px var(--serif);color:var(--gold-hi)}
+#act .aim-track small{font-size:12px;word-break:keep-all}
+#act .aim[data-aim=odd] .aim-track>div:first-child,#act .aim[data-aim=even] .aim-track>div:last-child{
+  color:#fffbe4;background:#146050;box-shadow:inset 0 0 0 2px var(--gold-hi)}
+#act .aim[data-aim=even] .aim-track>div:last-child{background:#903829}
+#act .aim-tip{display:block;text-align:center;margin-top:6px;color:var(--dim);word-break:keep-all}
+#act .aim-roll{touch-action:none;-webkit-touch-callout:none;user-select:none;box-shadow:0 4px #7c4924}
+#act .aim-roll.pressed{transform:translateY(3px);box-shadow:inset 0 3px 5px #4f27197a}

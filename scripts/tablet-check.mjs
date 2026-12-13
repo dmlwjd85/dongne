@@ -4,7 +4,13 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
 const url = new URL(process.argv[2] || 'http://localhost:4181/dongne/');
-url.search = '?pack=dangjin&mode=direct&seed=7&quality=full';
+const pack = process.argv[3] ?? 'dangjin';
+const scenes = {
+  dangjin:['고대면','당진제철소','아미미술관'],
+  chungnam:['공주시','서해대교','독립기념관'],
+  pyeongtaek:['팽성읍','농업생태원','배다리생태공원']
+};
+url.search = '?pack='+pack+'&mode=direct&seed=7&quality=full';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
   const page = await browser.newPage({
@@ -16,6 +22,8 @@ try {
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(url.href);
   await page.waitForSelector('#world.ready');
+  assert.equal(await page.evaluate(()=>window.__dn.state().pack),pack);
+  assert.equal(await page.evaluate(()=>window.__dn.TILES.length),36);
   assert.equal(await page.getAttribute('#stage','data-renderer'), 'tablet');
   // Check the panel itself as well as the text baseline within it.
   const north = () => page.locator('#signs .bp.tp').evaluateAll(els => els.map(el => {
@@ -151,7 +159,7 @@ try {
   assert.equal(await page.locator('#signs .bp.own').count(),0);
   url.searchParams.set('scene','arrival');
   await page.goto(url.href);
-  for (const name of ['고대면','당진제철소','아미미술관']) {
+  for (const name of scenes[pack]) {
     const zone=page.locator('.arrival-zone').filter({hasText:name});
     await zone.waitFor();
     const result=await zone.evaluate(el=>{
@@ -173,7 +181,16 @@ try {
   assert.equal(await page.locator('.arrival-zone,.bp.own').count(),0);
 
   // A real double crosses Start, then the active player upgrades a house.
-  await page.evaluate(()=>{ void window.__dn.runScene('salary'); });
+  await page.mouse.click(16,130);
+  await page.evaluate(()=>{
+    window.calls=[];
+    const audio=window.DN.audio;
+    for(const fn of ['fx','say']){
+      const original=audio[fn].bind(audio);
+      audio[fn]=(name,...args)=>{window.calls.push(fn+'/'+name);return original(name,...args)};
+    }
+    void window.__dn.runScene('salary');
+  });
   await page.locator('#dicefx .dban').waitFor();
   assert.deepEqual(await page.evaluate(()=>{
     const dt=document.querySelector('#dicefx .dt');
@@ -189,10 +206,18 @@ try {
   await notice.waitFor();
   const who=await page.evaluate(()=>window.__dn.state().players[0].name);
   assert.equal((await notice.locator('p').innerText()).replace(/\s+/g,' '),
-    `${who}님이 고대면을 아파트로 업그레이드했습니다.`);
+    `${who}님이 ${scenes[pack][0]}${pack==='chungnam'?'를':'을'} 아파트로 업그레이드했습니다.`);
   await page.waitForFunction(()=>window.__dn.sceneDone==='salary');
   assert.equal(await page.locator('.salary-upgrade,#dicefx .dt').count(),0);
-  assert.equal(await page.evaluate(()=>window.__dn.state().owners[12].level),2);
+  assert.equal(await page.evaluate(i=>window.__dn.state().owners[i].level,pack==='dangjin'?12:11),2);
+  const cues=await page.evaluate(()=>window.calls.filter(key=>['fx/double','say/double','fx/hammer'].includes(key)));
+  assert.deepEqual(cues,['fx/double','say/double','fx/hammer']);
+  for(const [i,k] of ['spring','summer','autumn','winter'].entries()){
+    await page.evaluate(i=>window.__dn.season(i),i);
+    const count=await page.locator('#weather .wb.'+k).count();
+    assert.ok(count>0 && count<=20);
+    assert.equal(await page.evaluate(()=>document.querySelector('#weather').getAnimations({subtree:true}).length),count);
+  }
   assert.deepEqual(await page.evaluate(()=>window.__dn.errors),[]);
   assert.deepEqual(errors,[]);
 } finally {

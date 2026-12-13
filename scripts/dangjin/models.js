@@ -537,7 +537,7 @@ function grounds(i,l){
  }
  monument(i);details(i,l);
 }
-function bake(i,l,progress=0){
+function bake(i,l,progress=0,build=grounds,base=true){
  if(group)scene.remove(group);group=new T.Group;scene.add(group)
  let elevation=.695,az=Math.atan(.21/Math.sin(elevation))
  camera.top=8.65;camera.bottom=-7.35;camera.updateProjectionMatrix()
@@ -545,9 +545,9 @@ function bake(i,l,progress=0){
  camera.lookAt(0,1.14,0)
  let pressed=l===-1;l=Math.max(l,0)
  seed=42
- buttonBase(i,l)
+ if(base)buttonBase(i,l)
  let baseEnd=group.children.length
- grounds(i,l)
+ build(i,l)
  if(pressed){
  for(let [j,m] of group.children.entries()){
  m.updateMatrix()

@@ -11,12 +11,13 @@ import * as FX from '../ui/fx';
 import { seatColor, esc } from '../ui/text';
 import { CHARACTERS, charById } from '../characters';
 import { SEASONS, seasonOf, seasonSpan, Weather } from './season';
-import { AudioMix, arriveLine, buyLine, guideLine, gradeOf } from '../voice/audio';
+import { AudioMix, arriveLine, chungnamArrival, buyLine, guideLine, gradeOf } from '../voice/audio';
 
 const audio = new AudioMix(import.meta.env.BASE_URL, __AUDIO__);
 // 이야기·계절 명소·캐릭터 한마디가 아직 없는 판은 빈 자료로 돈다 (칸 소개글은 그대로 나온다)
 const TOUR = packId === 'dangjin' ? TOUR_DJ : { ...TOUR_DJ, STORIES: {}, SEASON_SPOTS: [[], [], [], []], CHAR_TILES: {}, charLine: () => null };
 // 도착 안내 음성은 판마다 따로 녹음한다: 당진편 arrive-<칸>, 다른 판은 <머리말>arrive-<칸> (예: cn-arrive-5)
-const arrive = (tile: number) => (packUi.voice === '' ? arriveLine(tile) : packUi.voice ? guideLine(`${packUi.voice}arrive-${tile}`) : null);
+const arrive = (tile: number) => (packUi.voice === '' ? arriveLine(tile) : packUi.voice === 'cn-' ? chungnamArrival(tile)
+  : packUi.voice ? guideLine(`${packUi.voice}arrive-${PACKS[packId].tiles[tile]?.kind==='chance'?2:tile}`) : null);
 
 (window as unknown as { DN: unknown }).DN = { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack: PACKS[packId], ui: packUi, FX, seatColor, esc, CHARACTERS, charById, audio, arriveLine: arrive, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather };

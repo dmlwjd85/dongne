@@ -8,7 +8,7 @@ const assets = 'img/city/';
 export const preview = params.get('render') !== 'classic';
 
 export function pawnImage(id, pose) {
-  const useRender = preview && window.DN.pack.id==='dangjin' && id === 'sejong' && ['front','front34','back','back34'].includes(pose);
+  const useRender = preview && id === 'sejong' && ['front','front34','back','back34'].includes(pose);
   return (useRender ? assets : 'img/') + id + '-' + pose + '.webp';
 }
 
@@ -31,10 +31,10 @@ function placement(t) {
 
 export function cityArt(pack, tiles) {
   const models = manifests['../packs/'+pack.id+'/models.json'];
-  const rail=pack.id==='dangjin' && tiles.length===36;
+  const rail=tiles.length===36;
   if ((!preview && !rail) || !models) return null;
   const slots = pack.tiles.map((tile,i) => {
-    if(!preview && (i<10 || i>17))return null;
+    if(!preview && pack.id!=='pyeongtaek' && (i<10 || i>17))return null;
     const key = tile.kind === 'land' ? 'land' :
       tile.kind === 'spot' && models[tile.name] ? pack.id+'/'+models[tile.name] : null;
     if (!key) return null;
@@ -81,7 +81,8 @@ export function cityArt(pack, tiles) {
     for(const slot of slots)if(slot)slot.cap.hidden=false;
     this.models?.reset();
   }
-  return {slots,ready,node,rail,layer,reset};
+  const chance=tiles.find((_,i)=>i>9 && i<18 && pack.tiles[i].kind==='chance');
+  return {slots,ready,node,rail,chance,layer,reset};
 }
 
 // Same cubic-bezier as the CSS camera. One timeline drives both the GPU and the text layer.
@@ -102,7 +103,7 @@ export function cityBoard(world, stage, art, root, boxes) {
   document.getElementById('grayl').after(art.layer);
   // Paint only the ivory bed. Baked wooden blocks must not peek out during a lift.
   function bed(){
-    if(art.rail)northRail(ctx);
+    if(art.rail)northRail(ctx,art.chance);
     for(const slot of art.slots){
       if(!slot || slot.missing)continue;
       const {c,u,v}=slot.tile;

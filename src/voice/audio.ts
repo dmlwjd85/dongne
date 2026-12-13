@@ -27,11 +27,16 @@ export function gradeOf(how: string, kind: string, level: number): Grade {
 
 /** 칸 도착 안내 (안내원) */
 export function arriveLine(tile: number): { key: string; text: string } | null {
-  // The new mill has a written introduction but no recording yet.
-  if(tile===13)return {key:'',text:'당진제철소예요! 철광석을 녹여 쇳물을 만들어요.'};
+  if(tile===13)return guideLine('dj-steel');
   if(tile>13)tile-=1;
   const l = GUIDE[`arrive-${tile}`];
   return l ? { key: `arrive-${tile}`, text: l.text } : null;
+}
+
+// 충남 기존 녹음의 번호는 변경하지 않는다.
+export function chungnamArrival(tile:number) {
+  if(tile===13)return guideLine('cn-seohae');
+  return guideLine(`cn-arrive-${tile>13?tile-1:tile}`);
 }
 
 /** 안내원의 그 밖의 멘트 (막판 대축제·승리 경고) */

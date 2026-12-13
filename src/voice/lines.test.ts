@@ -1,6 +1,8 @@
+import { pyeongtaek } from '../packs/pyeongtaek';
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import L from './lines.json';
-import { arriveLine, buyLine, gradeOf, guideLine } from './audio';
+import { arriveLine, chungnamArrival, buyLine, gradeOf, guideLine } from './audio';
 import { dangjin } from '../packs/dangjin';
 import { chungnam } from '../packs/chungnam';
 import { CHARACTERS } from '../characters';
@@ -15,9 +17,20 @@ describe('더빙 대본', () => {
       expect(syllables(l!.text)).toBeLessThanOrEqual(24);
     });
   });
-  it('충남편도 35칸 모두 도착 안내가 있고, 땅·명소는 칸 이름이 들어간다', () => {
+  it('평택편 36칸 안내와 더블, 건축 소리가 실제 배포 파일에 있다',()=>{
+    for (const [i,t] of pyeongtaek.tiles.entries()){
+      const l=guideLine('pt-arrive-'+(t.kind==='chance'?2:i));
+      expect(l,t.name).not.toBeNull();
+      if(t.kind==='land'||t.kind==='spot')expect(l!.text).toContain(t.name);
+      expect(existsSync('public/voice/'+l!.key+'.mp3')).toBe(true);
+    }
+    for(const cue of ['sfx/hammer','sfx/double','voice/double','voice/cn-seohae','voice/dj-steel','voice/summer-rain','voice/pt-season-spring']){
+      expect(existsSync('public/'+cue+'.mp3'),cue).toBe(true);
+    }
+  });
+  it('충남편도 36칸 모두 도착 안내가 있고, 땅·명소는 칸 이름이 들어간다', () => {
     chungnam.tiles.forEach((t, i) => {
-      const l = guideLine(`cn-arrive-${i}`);
+      const l = chungnamArrival(i);
       expect(l, `cn-arrive-${i}`).not.toBeNull();
       expect(syllables(l!.text)).toBeLessThanOrEqual(24);
       if (t.kind === 'land' || t.kind === 'spot') expect(l!.text).toContain(t.name);

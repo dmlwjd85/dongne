@@ -40,7 +40,7 @@ export interface RegionPack {
   name: string;
   /** 별명 */
   nickname?: string;
-  /** 판 칸 전체(당진편 35칸), 출발에서 시계 반대 방향 순서 */
+  /** 판 칸 전체(당진편 36칸), 출발에서 시계 반대 방향 순서 */
   tiles: PackTile[];
   groups: PackGroup[];
   /** 바로 이기는 데 필요한 같은 색 묶음 수 (없으면 규칙 기본값 3). 묶음이 3칸짜리인 판은 2로 낮춘다 */

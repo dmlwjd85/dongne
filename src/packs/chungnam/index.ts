@@ -4,10 +4,9 @@ import type { RegionPack } from '../types';
 const MAN = 10_000;
 
 /**
- * 충남 지역팩. 충청남도 15개 시·군(8시 7군)을 권역 5색 × 3칸 땅으로, 명소 11곳을 올린다(2026-12-11 선생님 확정).
- * 판은 당진편과 같은 35칸: 모서리 4 + 땅 15 + 명소 11 + 찬스 4 + 세금 1.
+ * 충남 지역팩. 충청남도 15개 시·군(8시 7군)을 권역 5색 × 3칸 땅으로, 명소 12곳을 올린다(2026-12-11 선생님 확정).
+ * 판은 당진편과 같은 36칸: 모서리 4 + 땅 15 + 명소 12 + 찬스 4 + 세금 1.
  * 소개글(intro)에 쓴 사실과 확인한 곳은 docs/소개글-출처-충남.md 에 칸마다 적었다.
- * 그림(판·지도·칸 그림)과 음성은 아직 없다 — 그래서 화면에서 고를 수는 없고, 규칙 엔진에서만 쓸 수 있다.
  */
 
 /** 찬스 16장: 효과는 당진편과 같고(엔진의 1~16번), 제목만 충남 이야기로 바꾼다 */
@@ -50,6 +49,7 @@ export const chungnam: RegionPack = {
     { kind: 'spot', name: '정림사지', price: 20 * MAN, historic: true, intro: '백제 때 절이 있던 자리로, 국보인 오층석탑이 서 있어요.' },
     { kind: 'land', name: '공주시', price: 14 * MAN, group: 1, intro: '백제의 두 번째 수도 웅진이 있던 곳이에요.' },
     { kind: 'spot', name: '무령왕릉', price: 20 * MAN, historic: true, intro: '1971년에 발견된 백제 무령왕의 무덤으로, 누구의 무덤인지 밝혀진 왕릉이에요.' },
+    { kind: 'spot', name: '서해대교', sea: true, price: 20 * MAN, intro: '충남 당진과 경기 평택 사이의 아산만을 가로지르는 다리예요. 높은 주탑과 비스듬한 케이블을 찾아보세요.' },
     { kind: 'spot', name: '공산성', price: 20 * MAN, historic: true, intro: '백제가 웅진에 도읍했을 때의 산성으로, 유네스코 세계유산이에요.' },
     { kind: 'chance', name: '찬스' },
     { kind: 'land', name: '청양군', price: 16 * MAN, group: 2, intro: '칠갑산이 있고, 고추와 구기자가 많이 나는 고장이에요.' },
@@ -78,5 +78,5 @@ export const chungnam: RegionPack = {
   // 묶음이 3칸이라 3묶음 독점은 거의 나오지 않는다(AI 300판에 1판). 2묶음 독점 + 신도시로 바로 이긴다.
   winGroups: 2,
   chanceMoveTo: { 8: 7 },
-  chance: dangjin.chance.map((c) => ({ ...c, title: CHANCE_TITLES[c.id] ?? c.title })),
+  chance: dangjin.chance.map((c) => ({ ...c, title: CHANCE_TITLES[c.id] ?? c.title, effect: c.id === 8 ? '국립생태원으로 가요.' : c.effect })),
 };

@@ -1,5 +1,5 @@
 // Keep the original illustration and recorded file numbers independent of board order.
-export function layout36(geo,art,regions){
+export function layout36(geo,art,regions,packId){
   const old=geo.tiles;
   const tiles=old.slice();
   tiles.splice(13,0,old[13]);
@@ -29,6 +29,18 @@ export function layout36(geo,art,regions){
       if(b)stage[i]=[x([b[0]+entry.x,b[1]+entry.y])-left,y([b[0]+entry.x,b[1]+entry.y])-top,b[2]*.875,b[3]];
     }
   }
+  const layout={geo:{tiles},art:{tiles:a,stages,corners:keys(art.corners)}};
+  if(packId==='pyeongtaek')return {...layout, regions};
+  if(packId==='chungnam'){
+    // The span crosses the inlet above the existing Dangjin district.
+    const span='L1097,623L1077,613L1057,597L1057,578L1049,579L1042,595L1031,598L1013,591L987,575L987,546L977,546';
+    const coast='L1097,623L1084,631L1061,620L1038,606L1009,599L974,578L977,546';
+    r[29]={...r[29],zone:r[29].zone.replace(span,coast)};
+    r[13]={name:'서해대교',c:[1014,589],r:82,
+      zone:'M970,533L1004,537L1014,570L1039,580L1046,566L1063,570L1068,602'+coast+'Z'};
+    r[9]={...r[9],zone:'M527,763L558,750L587,767L594,798L555,809L528,792Z'};
+    return {...layout,regions:r};
+  }
   // Split the industrial waterfront from the old combined illustration.
   const zone=r[25].zone;
   const start=zone.indexOf('L1278,690'),end=zone.indexOf('L1150,745');
@@ -49,11 +61,11 @@ export function layout36(geo,art,regions){
   }
   r[8]={...r[8],c:[1246,1050],r:82}; // museum and garden
   r[35]={...r[35],c:[764,1131],r:75}; // circular flower beds
-  return {geo:{tiles},art:{tiles:a,stages,corners:keys(art.corners)},regions:r};
+  return {...layout,regions:r};
 }
 
 // Replace the old seven sockets inside the existing trim, keeping the corner artwork intact.
-export function northRail(ctx){
+export function northRail(ctx,chance){
   ctx.save();
   ctx.translate(1198.3,374.9);
   ctx.rotate(Math.atan2(161.9,849.2));
@@ -61,5 +73,14 @@ export function northRail(ctx){
   bed.addColorStop(0,'#e1c199');bed.addColorStop(.55,'#fceacc');bed.addColorStop(1,'#c6a889');
   ctx.fillStyle=bed;
   ctx.fillRect(-504,-50,1008,118);
+  if(chance){
+    const dx=(chance.c[0]-1198.3)*Math.hypot(1,161.9/849.2);
+    ctx.translate(dx,0);
+    for(const [y,colour] of [[8,'#814623'],[3,'#c98f54'],[0,'#f6e2bc']]){
+      ctx.beginPath();ctx.roundRect(-54,-40+y,108,82,12);ctx.fillStyle=colour;ctx.fill();
+      ctx.strokeStyle='#a87741';ctx.lineWidth=2;ctx.stroke();
+    }
+    ctx.font='bold 62px serif';ctx.textAlign='center';ctx.fillStyle='#935535';ctx.fillText('?',0,22);
+  }
   ctx.restore();
 }

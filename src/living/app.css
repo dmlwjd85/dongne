@@ -375,17 +375,7 @@ body[data-season=autumn] #world :is(.piece img,.cut){filter:sepia(.32) saturate(
 body[data-season=winter] #world :is(.piece img,.cut){filter:saturate(.55) brightness(1.12) contrast(.93) hue-rotate(6deg)}
 #weather{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:58} /* 귀퉁이 상대 정보(#chips 60) 아래 */
 #weather{overflow:hidden;contain:strict}
-#weather :is(i,u){position:absolute;left:0;top:0;display:block;text-decoration:none;will-change:transform}
-/* 움직이기만 하는 바깥 상자도 크기 1px: 크기가 0이면 브라우저가 '보이는 변화 없음'으로 보고 화면 합성 쪽에서 안 돌린다 */
-#weather .wb{width:1px;height:1px}
-#weather .wb u{border-radius:50%}
-#weather .wb.autumn u{border-radius:0}
-#weather .wb.winter u{background:#fff}
-#weather .wb.summer u{will-change:opacity;background:radial-gradient(closest-side,#fff6c8 0 34%,transparent 36%)}
-#weather .wb.summer u::before,#weather .wb.summer u::after{content:'';position:absolute;background:#fff6c8}
-#weather .wb.summer u::before{left:0;right:0;top:calc(50% - .6px);height:1.2px}
-#weather .wb.summer u::after{top:0;bottom:0;left:calc(50% - .6px);width:1.2px}
-#weather .wsun canvas{width:100%;height:100%;display:block}
+#weather .wb{position:absolute;left:0;top:0;display:block;will-change:transform}
 #turn .sea{font-weight:700;color:var(--gold-hi)}
 body[data-season=spring] #turn .sea{color:#f4b6cb}body[data-season=summer] #turn .sea{color:#9fd3e6}
 body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn .sea{color:#dfe9f5}
@@ -790,7 +780,6 @@ html.tablet .fx-gold2{stroke:#fff6ce!important}
 html.tablet .fx-spark.dot{box-shadow:none}
 html.tablet .build-rays{position:absolute;width:265px;height:245px;margin:-122px -132px;border-radius:50%;
  background:radial-gradient(ellipse,transparent 30%,#ffdf84c9 45%,#ffe5a332 60%,transparent 72%)}
-html.tablet #weather .wb u{will-change:auto}
 html.tablet .mglow{filter:none;opacity:.32}
 
 /* Ground markings, then rim labels, then roofs. Isolate floor animations

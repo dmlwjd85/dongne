@@ -54,6 +54,158 @@
     }
   },
   "guide": {
+    "double": {
+      "tag": "[excited]",
+      "text": "더블 찬스! 한 번 더!"
+    },
+    "pt-arrive-0": {
+      "tag": "[cheerful]",
+      "text": "평택시청에서 출발해요!"
+    },
+    "pt-arrive-1": {
+      "tag": "[cheerful]",
+      "text": "현덕면이에요. 호수 바람이 시원해요!"
+    },
+    "pt-arrive-2": {
+      "tag": "[cheerful]",
+      "text": "찬스 카드를 뽑아 보세요!"
+    },
+    "pt-arrive-3": {
+      "tag": "[cheerful]",
+      "text": "포승읍이에요. 큰 배가 오가네요!"
+    },
+    "pt-arrive-4": {
+      "tag": "[cheerful]",
+      "text": "안중읍 도착! 서해선 열차가 보여요."
+    },
+    "pt-arrive-5": {
+      "tag": "[cheerful]",
+      "text": "평택항이에요. 자동차를 배에 실어요!"
+    },
+    "pt-arrive-6": {
+      "tag": "[cheerful]",
+      "text": "청북읍의 넓은 들판을 달려요!"
+    },
+    "pt-arrive-7": {
+      "tag": "[cheerful]",
+      "text": "평택호관광단지에서 산책해요!"
+    },
+    "pt-arrive-8": {
+      "tag": "[cheerful]",
+      "text": "오성면이에요. 자전거 타기 좋은 곳이죠!"
+    },
+    "pt-arrive-9": {
+      "tag": "[cheerful]",
+      "text": "앗, 무인도예요! 잠시 쉬어 가요."
+    },
+    "pt-arrive-10": {
+      "tag": "[cheerful]",
+      "text": "한국소리터에서 우리 가락을 들어요!"
+    },
+    "pt-arrive-11": {
+      "tag": "[cheerful]",
+      "text": "팽성읍이에요. 옛 객사가 남아 있어요!"
+    },
+    "pt-arrive-12": {
+      "tag": "[cheerful]",
+      "text": "평택호예술관의 유리 지붕이 빛나요!"
+    },
+    "pt-arrive-13": {
+      "tag": "[cheerful]",
+      "text": "농업생태원에서 튤립을 찾아보세요!"
+    },
+    "pt-arrive-14": {
+      "tag": "[cheerful]",
+      "text": "소풍정원이에요. 물가를 따라 걸어요!"
+    },
+    "pt-arrive-16": {
+      "tag": "[cheerful]",
+      "text": "서탄면이에요. 진위천이 흘러요!"
+    },
+    "pt-arrive-17": {
+      "tag": "[cheerful]",
+      "text": "진위면에 도착했어요!"
+    },
+    "pt-arrive-18": {
+      "tag": "[cheerful]",
+      "text": "신나는 평택농악 축제예요!"
+    },
+    "pt-arrive-19": {
+      "tag": "[cheerful]",
+      "text": "웃다리문화촌이에요. 학교가 예술 공간이 됐어요!"
+    },
+    "pt-arrive-20": {
+      "tag": "[cheerful]",
+      "text": "고덕면이에요. 소풍 가기 좋은 날이네요!"
+    },
+    "pt-arrive-21": {
+      "tag": "[cheerful]",
+      "text": "송북동이에요. 부락산 숲길로 가 볼까요?"
+    },
+    "pt-arrive-22": {
+      "tag": "[cheerful]",
+      "text": "진위천유원지에서 레일바이크를 타요!"
+    },
+    "pt-arrive-24": {
+      "tag": "[cheerful]",
+      "text": "서정동에 도착했어요!"
+    },
+    "pt-arrive-25": {
+      "tag": "[cheerful]",
+      "text": "진위향교예요. 옛날 학교를 둘러봐요!"
+    },
+    "pt-arrive-26": {
+      "tag": "[cheerful]",
+      "text": "신장동이에요. 세계 음식을 맛보세요!"
+    },
+    "pt-arrive-27": {
+      "tag": "[cheerful]",
+      "text": "평택지제역이에요! 어디로 갈까요?"
+    },
+    "pt-arrive-28": {
+      "tag": "[cheerful]",
+      "text": "신장쇼핑몰을 구경해요!"
+    },
+    "pt-arrive-29": {
+      "tag": "[cheerful]",
+      "text": "세교동이에요. 기차가 지나가네요!"
+    },
+    "pt-arrive-30": {
+      "tag": "[cheerful]",
+      "text": "세금을 내는 칸이에요."
+    },
+    "pt-arrive-31": {
+      "tag": "[cheerful]",
+      "text": "비전동에 도착했어요!"
+    },
+    "pt-arrive-32": {
+      "tag": "[cheerful]",
+      "text": "통복시장에 맛있는 간식이 가득해요!"
+    },
+    "pt-arrive-34": {
+      "tag": "[cheerful]",
+      "text": "고덕동이에요. 반도체를 만드는 곳이죠!"
+    },
+    "pt-arrive-35": {
+      "tag": "[cheerful]",
+      "text": "배다리생태공원에서 물새를 찾아보세요!"
+    },
+    "pt-season-spring": {
+      "tag": "[cheerful]",
+      "text": "봄이 왔어요! 벚꽃 흩날리는 평택으로 출발!"
+    },
+    "summer-rain": {
+      "tag": "[cheerful]",
+      "text": "여름이에요! 시원한 소나기가 내리네요!"
+    },
+    "cn-seohae": {
+      "tag": "[cheerful]",
+      "text": "서해대교예요! 당진과 평택을 이어요!"
+    },
+    "dj-steel": {
+      "tag": "[cheerful]",
+      "text": "당진제철소예요! 철광석을 녹여 쇳물을 만들어요."
+    },
     "arrive-0": {
       "tag": "[cheerful]",
       "text": "출발! 한 바퀴 돌 때마다 월급 받아 가세요~"

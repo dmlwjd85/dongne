@@ -7,18 +7,18 @@ import type { Action } from '../../engine/types';
 const MAN = 10_000;
 
 describe('충남 지역팩', () => {
-  it('35칸: 모서리 4 + 땅 15 + 명소 11 + 찬스 4 + 세금 1', () => {
+  it('36칸: 모서리 4 + 땅 15 + 명소 12 + 찬스 4 + 세금 1', () => {
     const count = (k: string) => chungnam.tiles.filter((t) => t.kind === k).length;
-    expect(chungnam.tiles).toHaveLength(35);
+    expect(chungnam.tiles).toHaveLength(36);
     expect(count('start') + count('island') + count('festival') + count('travel')).toBe(4);
     expect(count('land')).toBe(15);
-    expect(count('spot')).toBe(11);
+    expect(count('spot')).toBe(12);
     expect(count('chance')).toBe(4);
     expect(count('tax')).toBe(1);
   });
 
-  it('모서리는 당진편과 같은 0·9·17·26번 칸 (같은 판 모양을 쓴다)', () => {
-    expect([0, 9, 17, 26].map((i) => chungnam.tiles[i].kind)).toEqual(['start', 'island', 'festival', 'travel']);
+  it('모서리는 당진편과 같은 0·9·18·27번 칸 (같은 판 모양을 쓴다)', () => {
+    expect([0, 9, 18, 27].map((i) => chungnam.tiles[i].kind)).toEqual(['start', 'island', 'festival', 'travel']);
   });
 
   it('충청남도 15개 시·군(8시 7군)이 모두 땅 칸으로 있다', () => {
@@ -43,10 +43,10 @@ describe('충남 지역팩', () => {
     expect([...prices].sort((a, b) => a - b)).toEqual(prices);
   });
 
-  it('명소 11곳은 모두 20만 원 (확정안 그대로)', () => {
+  it('명소 12곳은 모두 20만 원 (확정안 그대로)', () => {
     const spots = chungnam.tiles.filter((t) => t.kind === 'spot');
     expect(spots.map((t) => t.name).sort()).toEqual(
-      ['독립기념관', '현충사', '마애여래삼존상', '꽃지해수욕장', '대천해수욕장', '수덕사', '무령왕릉', '공산성', '정림사지', '관촉사', '국립생태원'].sort(),
+      ['서해대교','독립기념관', '현충사', '마애여래삼존상', '꽃지해수욕장', '대천해수욕장', '수덕사', '무령왕릉', '공산성', '정림사지', '관촉사', '국립생태원'].sort(),
     );
     expect(spots.every((t) => t.price === 20 * MAN)).toBe(true);
   });
@@ -78,7 +78,7 @@ describe('충남편 소개글', () => {
   });
 });
 
-describe('충남편으로 판이 끝까지 돈다 (3칸 묶음·명소 11곳)', () => {
+describe('충남편으로 판이 끝까지 돈다 (3칸 묶음·명소 12곳)', () => {
   it('AI 넷이 30판을 두어도 막히지 않고 승자가 나온다', () => {
     for (let g = 0; g < 30; g += 1) {
       let s = createGame(

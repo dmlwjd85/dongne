@@ -43,6 +43,14 @@ export const PACK_UI: Record<string, PackUi> = {
     splitAt: { '국립생태원': 2, '꽃지해수욕장': 2, '대천해수욕장': 2, '마애여래삼존상': 4, '보령머드축제': 2, '무인도(격렬비열도)': 3 },
     voice: 'cn-',
   },
+  pyeongtaek: {
+    img: 'img/pt/', region: '평택', kick: '평 택 편',
+    corners: [['출발','평택시청'], ['무인도','평택호'], ['축제','평택농악'], ['여행','평택지제역']],
+    islandLabel: '무인도(평택호)', festName: '평택농악',
+    mapNames: ['평택시청','평택호','평택농악','평택지제역'],
+    splitAt: { '평택호관광단지':3,'배다리생태공원':3,'웃다리문화촌':3,'진위천유원지':3 },
+    voice: 'pt-',
+  },
 };
 
 function pick(): string {

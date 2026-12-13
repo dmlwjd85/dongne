@@ -11,9 +11,9 @@ import {cityArt,cityBoard,pawnImage} from './city.js';
 'use strict';
 const { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
 const PIMG = PUI.img; // 이 판의 그림 폴더 (판 바탕·칸 그림)
-const dj36=pack.id==='dangjin' && pack.tiles.length===36;
-const fileId=i=>dj36 && +i>13 ? +i-1 : i;
-const adjusted=dj36 ? layout36(window.GEO,window.ART,window.REGIONS) : null;
+const board36=pack.tiles.length===36;
+const fileId=i=>board36 && +i>13 ? +i-1 : i;
+const adjusted=board36 ? layout36(window.GEO,window.ART,window.REGIONS,pack.id) : null;
 const GEO = adjusted?.geo ?? window.PACKART?.[pack.id]?.GEO ?? window.GEO;
 if(adjusted){window.ART=adjusted.art;window.REGIONS=adjusted.regions;}
 const $ = (id) => document.getElementById(id);
@@ -140,7 +140,7 @@ const board = city && cityBoard(world,stage,city,PIMG,tileBoxes(TILESETS.base));
 const boardReady = board?.init();
 // 판(마름모처럼 돌아간 네모)의 실제 꼭짓점: 위 (504,138) · 오른쪽 (1946,412) · 아래 (1690,1900) · 왼쪽 (86,1547)
 // 화면에 꽉 차게: 위·아래 꼭짓점(화면 왼쪽 위·오른쪽 아래 테두리 끝)이 살짝 잘릴 만큼 키운다
-const VB = dj36 ? {x:116,y:126,w:1800,h:1750} : { x: 86 + 30, y: 138 + 60, w: 1860 - 60, h: 1762 - 120 };
+const VB = board36 ? {x:116,y:126,w:1800,h:1750} : { x: 86 + 30, y: 138 + 60, w: 1860 - 60, h: 1762 - 120 };
 let camZ = null; // null이면 판 전체
 function camFit() {
   const W = stage.clientWidth, H = stage.clientHeight;
@@ -152,9 +152,9 @@ function camApply(ms = 0) {
   if (camZ) {
     const small = W < 700;
     sc = s * (camZ.k ?? (small ? 3.4 : tablet ? 2.45 : 3.0));
-    if (camZ.pt) { [cx, cy] = camZ.pt; fy = dj36 ? 0.5 : small ? 0.42 : 0.46; } else {
+    if (camZ.pt) { [cx, cy] = camZ.pt; fy = board36 ? 0.5 : small ? 0.42 : 0.46; } else {
       [cx, cy] = TILES[camZ.tile].c;
-      if (!dj36) {
+      if (!board36) {
         cy -= 30;
         fy = small ? 0.34 : 0.36;
       }
@@ -173,7 +173,7 @@ function camApply(ms = 0) {
     return;
   }
   // Mirror the tablet curves, with zero speed at both ends and a lower peak.
-  const curve=tablet && dj36 ? (camZ ? '.38,0,.72,1' : '.28,0,.62,1') : '.45,.05,.25,1';
+  const curve=tablet && board36 ? (camZ ? '.38,0,.72,1' : '.28,0,.62,1') : '.45,.05,.25,1';
   world.style.transition = ms ? `transform ${ms}ms cubic-bezier(${curve})` : 'none';
   // 화려하게: 판은 늘 한 장짜리 층으로 들고 있다(camLift). 예전에는 움직일 때마다 들었다 내려놓아,
   // 그때마다 휴대폰이 판 전체를 두 번씩 새로 그리느라 확대 시작·끝에 0.2초쯤 멈췄다(2026-12-12).
@@ -181,7 +181,7 @@ function camApply(ms = 0) {
   if (ms && !lite()) {
     camLift();
     camHush(true);
-    if (!tablet || !dj36) world._wc = setTimeout(() => { camHush(false); if (!camZ) camRelift(); }, ms + 60);
+    if (!tablet || !board36) world._wc = setTimeout(() => { camHush(false); if (!camZ) camRelift(); }, ms + 60);
   } else { camHush(false); if (!lite()) camRelift(); }
   world.style.transform = `translate(${(W / 2 - cx * sc).toFixed(1)}px,${(H * fy - cy * sc).toFixed(1)}px) scale(${sc.toFixed(4)})`;
 }
@@ -208,7 +208,7 @@ GFX.onGfxChange(() => camRelift());
  *  휴대폰이 확대 한 가지만 하게 해서 덜 끊기게. 확대가 끝나면 그 자리에서 다시 움직인다 */
 let hushed = [], cameraMoving=false;
 function camHush(on) {
-  if(tablet && dj36){cameraMoving=on;return}
+  if(tablet && board36){cameraMoving=on;return}
   if (on) {
     if (hushed.length) return;
     hushed = document.getAnimations().filter((a) => {
@@ -249,13 +249,13 @@ async function moveCamera(ms) {
     // Read stage dimensions before switching layers to avoid a second style flush.
     camApply(ms);
     if(city?.models?.canZoom)world.classList.add('zooming');
-    if (!dj36 || board?.move) { await sleep(ms); return; }
+    if (!board36 || board?.move) { await sleep(ms); return; }
     const transition = world.getAnimations().find(a => a.transitionProperty === 'transform');
     if (transition) await transition.finished.catch(()=>{}); // resize or new game
   } finally {
     if(run===cameraRun){
       world.classList.remove('zooming');
-      if(tablet && dj36)camHush(false);
+      if(tablet && board36)camHush(false);
       if(measure)window.dispatchEvent(new Event('dongne-zoom-end'));
     }
   }
@@ -603,7 +603,7 @@ function drawMarks(s, pulse = null) {
 const TILE_NAME = { [I_FEST]: PUI.festName };
 const MAP_NAME = Object.fromEntries([I_START, I_ISLAND, I_FEST, I_TRAVEL].map((k, j) => [k, PUI.mapNames[j]]).filter(([, v]) => v));
 const nmEls = [];
-const refreshRim=tablet && dj36 ? plaqueCache(signs,()=>city?.models) : null;
+const refreshRim=tablet && board36 ? plaqueCache(signs,()=>city?.models) : null;
 if(refreshRim)Promise.all([document.fonts.ready,boardReady]).then(refreshRim);
 const nameLen = (t) => [...t].reduce((a, c) => a + (/[()·]/.test(c) ? 0.5 : c === ' ' ? 0.4 : 1), 0);
 // 두 줄로 나눌 때 단어 단위로 끊는다 (정해 둔 이름은 그 자리에서만)
@@ -623,7 +623,7 @@ function splitName(t) {
 // 왼쪽 줄은 판 가장자리가 칸에 가까워(약 80) 바깥 끝을 66으로 줄인다 (예전 82: 이름 칸이 판 밖으로 튀어나왔다)
 const BAND = { 0: [26, 63], 1: [31, 75], 2: [35, 82], 3: [19, 60] };
 // 당진판 윗줄은 현판 크기와 각도를 유지한 채 판 안쪽으로 당긴다.
-const northInset = dj36 ? 12 : 0;
+const northInset = board36 ? 12 : 0;
 // 판 한 변에 놓인 칸은 바깥 변이 같다 (모서리 바로 옆 칸은 가장 먼 변으로 고르면 옆 변이 잡혀서 변 번호로 정한다)
 const sideOf = (i) => (i > I_START && i < I_ISLAND ? 1 : i > I_ISLAND && i < I_FEST ? 0 : i > I_FEST && i < I_TRAVEL ? 3 : 2);
 function outerEdge(i) {
@@ -659,7 +659,7 @@ function plaqueHtml(i,f) {
   const g = tile.kind === 'land' ? pack.groups[tile.group]?.color : '';
   // Reserve the right end of the fixed plaque for the name when the
   // apartment or tower covers its centre. Keep the original fit elsewhere.
-  const textTransform=dj36 && k===0 && tile.kind==='land'
+  const textTransform=board36 && k===0 && tile.kind==='land'
     ? `translateX(var(--name-x,0px)) scaleX(var(--name-fit,${fit}))`
     : `scaleX(${fit})`;
   const tag = tile.kind === 'spot' ? '<i class="st" aria-hidden="true">★</i>' : '';
@@ -738,7 +738,7 @@ function layoutNames() {
       else lines = [lab];
     }
     if (CORNER_TILES.has(i)) {
-      if (dj36 && (i === I_FEST || i === I_ISLAND)) {
+      if (board36 && (i === I_FEST || i === I_ISLAND)) {
         // Use the same upper rail and tangent as the neighbouring plaques.
         const [a,b] = q;
         const lab = i === I_ISLAND ? PUI.islandLabel : TILE_NAME[i];
@@ -746,8 +746,10 @@ function layoutNames() {
         const width = Math.hypot(b[0]-a[0],b[1]-a[1]);
         fs = Math.min(23,(width+12)/(nameLen(lab)*1.06+1.2));
         n.ang = Math.atan2(b[1]-a[1],b[0]-a[0]);
-        // 모서리는 줄과 등대 위에 남도록 4px만 내린다.
-        const offset = i === I_FEST ? 52 : 56;
+        // Keep the lettering above each pack's corner illustration.
+        const top=ART.corners?.[i]?.[1] ?? Infinity;
+        const clearance=((a[1]+b[1])/2-top+fs*.77+2)/Math.cos(n.ang);
+        const offset=Math.max(i===I_FEST ? 52 : 56,clearance);
         n.cx = (a[0]+b[0])/2 + Math.sin(n.ang)*offset;
         n.cy = (a[1]+b[1])/2 - Math.cos(n.ang)*offset;
       } else if (i === I_FEST || i === I_ISLAND) {
@@ -796,7 +798,7 @@ function paintNames(s) {
     el.classList.toggle('own', !!o);
     if (o) el.style.setProperty('--o', colorOf(o.owner)); else el.style.removeProperty('--o');
     if (el.classList.contains('bp')) {
-      if (dj36 && el.matches('.tp.land')) {
+      if (board36 && el.matches('.tp.land')) {
         if (o?.level >= 2) {
           const width = parseFloat(el.style.width);
           const space = width * (o.level === 2 ? .27 : .39);
@@ -843,7 +845,8 @@ function makePawns() {
     ents.appendChild(el);
     pawnEls.push(el);
   }
-  audio.preloadFx(['roll', 'hop', 'myturn', 'coin', 'stamp']);
+  audio.preloadFx(['roll', 'hop', 'myturn', 'coin', 'stamp', 'double', 'hammer']);
+  audio.preload('double');
   preloadPoses(); // 모습을 바꿀 때 새로 불러오느라 깜빡이지 않게
 }
 /** 말이 보는 쪽 (화면 기준, 그림은 모두 좌우 반전 없이 쓴다).
@@ -950,7 +953,7 @@ async function hopPawn(k,from,to,height,ms) {
   }
 }
 async function movePawn(s, k, from, to, opt = {}) {
-  if (dj36) prepareArrival(REGIONS[to]);
+  if (board36) prepareArrival(REGIONS[to]);
   const turn=gen;
   view.moving.add(k);
   layoutPawns(s, true); // 남은 사람들 자리 정리
@@ -1067,7 +1070,7 @@ function mapHighlightRing(reg) {
   return { g, cut, shadow, lab, R, base };
 }
 async function arriveFx(s, tile) {
-  if (dj36) prepareArrival(REGIONS[tile]);
+  if (board36) prepareArrival(REGIONS[tile]);
   const reg = REGIONS[String(tile)];
   const turn = gen;
   const reduce = reduceMotion();
@@ -1080,7 +1083,7 @@ async function arriveFx(s, tile) {
     }
     if (turn !== gen) return;
   }
-  const zone = dj36 && reg?.zone && arrivalZone(reg);
+  const zone = board36 && reg?.zone && arrivalZone(reg);
   if (zone) {
     fxl.append(zone.layer);
     try {
@@ -1097,7 +1100,7 @@ async function arriveFx(s, tile) {
     } finally {
       zone.layer.remove();
     }
-  } else if (reg && !dj36) {
+  } else if (reg && !board36) {
     hl = mapHighlight(reg);
     const up = -Math.min(hl.R * 0.22, 16);
     hl.g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D(reduce ? 120 : 200), fill: 'backwards' });
@@ -1118,7 +1121,7 @@ async function arriveFx(s, tile) {
         const [sx, sy] = reg.c ?? [reg.box[0] + reg.box[2] / 2, reg.box[1] + reg.box[3] / 2];
         const st = document.createElement('i');
         st.className = 'mstamp';
-        st.style.cssText = `left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;width:${(dj36 ? Math.max(146,hl.R*2.8) : Math.max(330, hl.R * 3.4)).toFixed(1)}px;height:${(dj36 ? Math.max(138,hl.R*2.65) : Math.max(305, hl.R * 3.15)).toFixed(1)}px`;
+        st.style.cssText = `left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;width:${(board36 ? Math.max(146,hl.R*2.8) : Math.max(330, hl.R * 3.4)).toFixed(1)}px;height:${(board36 ? Math.max(138,hl.R*2.65) : Math.max(305, hl.R * 3.15)).toFixed(1)}px`;
         hl.g.appendChild(st);
         // 도장 쾅: 위에서 크게 내려와 꾹 눌리고, 찍히는 순간 판이 살짝 흔들리며 금빛 테가 퍼진다 (모두 크기·위치·투명도만 바꿔 가볍다)
         const hit = D(190);
@@ -1327,7 +1330,7 @@ function ambMake(k, reg) {
   }
   return el.childElementCount ? el : null;
 }
-const life=tablet && dj36 && mapLife($('amb'), REGIONS, ()=>cameraMoving || paused || lite() || !$('home').hidden);
+const life=tablet && board36 && mapLife($('amb'), REGIONS, ()=>cameraMoving || paused || lite() || !$('home').hidden);
 function syncAmbient(s) {
   const want = new Set();
   if (s && !reduceMotion()) {
@@ -1822,6 +1825,9 @@ async function throwDice(next, e, evs) {
   let hold = fast ? 300 : Math.max(650, D(780));
   if (e.double) {
     const t = dblText(evs);
+    audio.fx('double', fast ? 1.25 : 1, .84);
+    // 무인도 탈출 / 세 번째 더블에는 추가 턴 안내를 하지 않는다.
+    if (!fast && !evs.some(x => x.type === 'leaveIsland' || x.type === 'island')) void audio.say('double');
     const ban = document.createElement('div');
     ban.className = 'dban';
     ban.innerHTML = `<b>${t.big}</b><span>${esc(t.sub)}</span>`;
@@ -1968,6 +1974,9 @@ async function playEvents(prev, next, myGen) {
     posePawn(plan.seat, 'cheer-body');
     if (isDeal) await deedFx(next, plan, prev);
     if (myGen !== gen) return;
+    if (plan.how === 'build' || (plan.how === 'buy' && plan.level > 0)) {
+      audio.fx('hammer', speed >= 4 ? 1.4 : 1, .8);
+    }
     const lay = burst(next, plan);
     if (isDeal) lay.classList.add('deal');
     const salary = evs.find(e => e.type === 'build' && e.salary && e.seat === plan.seat && e.tile === plan.tile);
@@ -2030,7 +2039,8 @@ async function showSeason(round, i) {
   el.hidden = false;
   const fast = speed >= 4;
   el.animate([{ opacity: 0, transform: 'translate(-50%,-46%) scale(.92)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: fast ? 160 : 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
-  await holdWith(D(fast ? 900 : spots.length ? 4200 : 2200), talk((PUI.voice ? guideLine(`${PUI.voice}season-${se.key}`) : null) ?? guideLine(`season-${se.key}`)));
+  await holdWith(D(fast ? 900 : spots.length ? 4200 : 2200), talk(se.key==='summer' ? guideLine('summer-rain') :
+    (PUI.voice ? guideLine(`${PUI.voice}season-${se.key}`) : null) ?? guideLine(`season-${se.key}`)));
   await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 160 : 500, fill: 'both' }).finished;
   el.hidden = true;
 }
@@ -2255,9 +2265,21 @@ $('act').addEventListener('click', (e) => {
 
 // ---------------------------------------------------------------- 시티투어: 칸마다 이야기 · 그림엽서 · 여행 도장 수첩 · 계절 명소 · 캐릭터 한마디 · 여행 일기
 // 시티투어(AI 넷이 도는 판)에서만 켠다. 도장과 들은 이야기 차례는 이 기기에 남겨 판이 바뀌어도 이어진다.
-const TOUR_KEY = pack.id === 'dangjin' ? 'dongne-tour-v2-36' : `dongne-tour-v1-${pack.id}`;
+const TOUR_KEY = pack.id === 'dangjin' ? 'dongne-tour-v2-36' : `dongne-tour-v2-36-${pack.id}`;
 const tourOn = () => mode === 'auto' && !room;
-const TB = (() => { try { return { stamps: {}, told: {}, ...JSON.parse(localStorage.getItem(TOUR_KEY) ?? '{}') }; } catch (e) { return { stamps: {}, told: {} }; } })();
+const TB = (() => {
+  const empty = { stamps: {}, told: {} };
+  try {
+    const current = localStorage.getItem(TOUR_KEY);
+    if (current) return { ...empty, ...JSON.parse(current) };
+    if (pack.id !== 'chungnam') return empty;
+    // 35칸 충남편에 서해대교(13번)를 끼워 넣어 공산성부터 한 칸씩 옮긴다.
+    const old = JSON.parse(localStorage.getItem('dongne-tour-v1-chungnam') ?? '{}');
+    const shift = entries => Object.fromEntries(Object.entries(entries ?? {}).map(([i, v]) =>
+      [Number(i) >= 13 ? Number(i) + 1 : i, v]));
+    return { stamps: shift(old.stamps), told: shift(old.told) };
+  } catch (e) { return empty; }
+})();
 const saveTB = () => { try { localStorage.setItem(TOUR_KEY, JSON.stringify(TB)); } catch (e) { /* 사생활 보호 모드 */ } };
 let trip = []; // 이번 판에 들른 곳 (처음 들른 차례대로) { tile, story }
 const stampCount = () => Object.keys(TB.stamps).length;
@@ -2289,7 +2311,7 @@ function picStyle(tile, w = 168, h = 112) {
 function postcardHtml(s, tile, seat, v) {
   const t = pack.tiles[tile];
   const color = t.kind === 'land' ? pack.groups[t.group].color : t.kind === 'spot' ? (t.historic ? '#8a3a30' : '#2c3f6b') : '#b9ab90';
-  const bld = CORNER_TILES.has(tile) ? '' : `<img class="bld" src="${city?.slots[tile]?.path(0)??PIMG+'t/c'+fileId(tile)+'.webp'}"  alt="" onerror="this.remove()">`;
+  const bld = !['land','spot'].includes(t.kind) ? '' : `<img class="bld" src="${city?.slots[tile]?.path(0)??PIMG+'t/c'+fileId(tile)+'.webp'}"  alt="" onerror="this.remove()">`;
   const kind = t.kind === 'spot' ? '명소' : t.kind === 'land' ? `땅 · ${pack.groups[t.group].name}` : '';
   const st = v.story ? `<p class="pstory"><em class="k-${v.story.k}">${TOUR.STORY_KIND_NAME[v.story.k]}</em>${esc(v.story.t)}</p>` : (t.intro ? `<p class="pstory">${esc(t.intro)}</p>` : '');
   return `<div class="pcard" style="--c:${color}" role="dialog" aria-label="${esc(t.name)} 그림엽서">
@@ -2713,24 +2735,25 @@ async function runScene(name) {
   window.__dn.rollToFn = rollTo;
   const pause = (ms) => sleep(D(ms));
   actSet('<p class="muted">장면 보기 중… (메뉴에서 새 게임을 고르면 다시 시작해요)</p>');
-  if (name === 'arrival' && dj36) {
+  if (name === 'arrival' && board36) {
     await boardReady;
-    for (const tile of [12, 13, 8]) {
+    for (const tile of pack.id==='dangjin' ? [12,13,8] : [11,13,35]) {
       if (my !== gen) return;
       await arriveFx(S, tile);
       if (my !== gen) return;
       await zoomOut();
     }
-  } else if (name === 'salary' && dj36) {
+  } else if (name === 'salary' && board36) {
     await boardReady;
     if (my !== gen) return;
-    S.owners[12] = { owner: 0, level: 1 };
+    const tile = pack.tiles[12].kind==='land' ? 12 : 11;
+    S.owners[tile] = { owner: 0, level: 1 };
     await syncPieces(S);
     if (my !== gen) return;
     await rollTo(0, N - 2, [1, 1]);
     if (my !== gen) return;
-    if (S.pending?.kind === 'salaryBuild') await go(0, S.pending, { type: 'salaryBuild', yes: true, tile: 12 });
-  } else if (name === 'gallery' || (['steel','ami'].includes(name) && dj36)) {
+    if (S.pending?.kind === 'salaryBuild') await go(0, S.pending, { type: 'salaryBuild', yes: true, tile });
+  } else if (name === 'gallery' || (['steel','ami'].includes(name) && pack.id==='dangjin')) {
     await boardReady;
     if(my!==gen)return;
     // Only this review scene sets sample owners. A normal game always starts empty.
@@ -2769,37 +2792,38 @@ async function runScene(name) {
     }
     if(my!==gen)return;
     await zoomOut();
+  } else if (name === 'weather') {
+    await boardReady;
+    for(let i=0;i<4 && my===gen;i++){
+      applySeason(i);
+      await sleep(5200);
+    }
   } else if (name === 'build') {
+    const lot = pack.tiles[12].kind==='land' ? 12 : 11;
     await boardReady;
     if(my!==gen)return;
     caption(city?'① 구매 전에는 칸이 눌려 있어요':'① 주인 없는 땅은 칸 바닥에 그림이 평면으로 찍혀 있어요');
-    await zoomTo(12); await pause(1600); await zoomOut();
+    await zoomTo(lot); await pause(1600); await zoomOut();
     caption(city?'② 땅을 사면 칸이 올라와요':'② 땅을 사면 그 그림이 칸 앞쪽 바닥선을 축으로 일어서요');
-    await rollTo(0, 9, [1, 2]); if (my !== gen) return;
-    await go(0, { kind: 'buy', tile: 12 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
+    await rollTo(0, lot-3, [1, 2]); if (my !== gen) return;
+    await go(0, { kind: 'buy', tile: lot }, { type: 'buy', option: 'land' }); if (my !== gen) return;
     const steps = ['<em>③</em> 조선시대: 한옥', '<em>④</em> 근대: 아파트', '<em>⑤</em> 현대: 신도시'];
     for (let k = 0; k < 3; k += 1) {
       caption(steps[k]); await pause(500);
       S.players[0].laps = Math.max(1, S.players[0].laps);
-      await go(0, { kind: 'build', tile: 12 }, { type: 'build', yes: true }); if (my !== gen) return;
+      await go(0, { kind: 'build', tile: lot }, { type: 'build', yes: true }); if (my !== gen) return;
       await pause(500);
     }
     caption('끝! 메뉴에서 다른 장면이나 새 게임을 골라요', 4000);
   } else if (name === 'spot') {
-    caption('<em>①</em> 명소 장고항을 사면 칸의 등대 그림이 일어서요');
-    await rollTo(0, 9, [2, I_FEST-14]); if (my !== gen) return;
-    await go(0, { kind: 'buy', tile: I_FEST-3 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
-    caption('<em>②</em> 명소를 2곳 가지면 명소 표시가 한 칸 늘어요 (통행료 = 명소 수 × 5만 원)');
-    await pause(400);
-    await rollTo(0, I_FEST-3, [1, 1]); if (my !== gen) return;
-    S.again = false;
-    await go(0, { kind: 'buy', tile: I_FEST-1 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
-    caption('<em>③</em> 3곳이면 명소 표시가 세 칸까지 차요');
-    await pause(400);
-    await rollTo(0, 8, [1, 2]); if (my !== gen) return;
-    await go(0, { kind: 'buy', tile: 11 }, { type: 'buy', option: 'land' }); if (my !== gen) return;
-    await zoomTo(I_FEST-3);
-    caption('명소마다 그 칸에 그려져 있던 그림이 그대로 일어서요', 5000);
+    const spots = pack.tiles.flatMap((t,i)=>t.kind==='spot'?[i]:[]).slice(0,3);
+    for(const [j,tile] of spots.entries()){
+      caption(`<em>${j+1}</em> ${esc(pack.tiles[tile].name)} 구매 · 보유 명소 ${j+1}곳`);
+      await rollTo(0,tile-3,[1,2]); if(my!==gen)return;
+      await go(0,{kind:'buy',tile},{type:'buy',option:'land'}); if(my!==gen)return;
+    }
+    await zoomTo(spots[0]);
+    caption('명소를 많이 가질수록 통행료가 올라가요',5000);
   } else if (name === 'corner') {
     caption(`<em>①</em> 귀퉁이 칸 축제에 도착하면 지도의 ${esc(PUI.festName)} 자리가 먼저 빛나요`);
     await rollTo(0, I_FEST-3, [1, 2]); if (my !== gen) return;
@@ -2809,18 +2833,19 @@ async function runScene(name) {
     if (name === 'ring9') await rollTo(0, 6, [2, 2]); else await rollTo(0, I_FEST-3, [2, 2]);
     if (my !== gen) return;
   } else if (name === 'four') {
-    // 고대면에 한옥을 미리 지어 두고 네 명이 차례로 들어온다
-    S.owners[12] = { owner: 0, level: 1 };
-    await syncPieces(S, { 12: 'rise' });
+    // 일반 땅에 한옥을 미리 지어 두고 네 명이 차례로 들어온다
+    const tile = pack.tiles[12].kind==='land' ? 12 : 11;
+    S.owners[tile] = { owner: 0, level: 1 };
+    await syncPieces(S, { [tile]: 'rise' });
     caption('<em>①</em> 네 명이 한 칸에 서도 칸을 4분면으로 나눠 겹치지 않아요');
-    await zoomTo(12);
+    await zoomTo(tile);
     for (const k of [0, 1, 2, 3]) {
-      await rollTo(k, 9, [1, 2]); if (my !== gen) return;
+      await rollTo(k, tile-3, [1, 2]); if (my !== gen) return;
       while (S.pending && S.pending.actor === k && S.pending.kind !== 'roll') {
         const a = S.pending.kind === 'tradeOffer' ? { type: 'noTrade' } : botAction(S, k);
         await apply(k, a, my); if (my !== gen) return;
       }
-      await zoomTo(12);
+      await zoomTo(tile);
       await pause(300);
     }
     caption('<em>②</em> 건물이 선 칸에서도 네 명이 각자 자기 분면에서 건물을 비켜 서요', 6000);

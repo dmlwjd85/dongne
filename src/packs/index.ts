@@ -1,9 +1,10 @@
+import { pyeongtaek } from './pyeongtaek';
 import { chungnam } from './chungnam';
 import { dangjin } from './dangjin';
 import type { RegionPack } from './types';
 
 /** 화면에서 고를 수 있는 판과 그 판의 화면 문구는 src/living/packsel.ts 의 PACK_UI 에 적는다. */
-export const PACKS: Record<string, RegionPack> = { dangjin, chungnam };
+export const PACKS: Record<string, RegionPack> = { dangjin, chungnam, pyeongtaek };
 
 export function getPack(id: string): RegionPack {
   const pack = PACKS[id];

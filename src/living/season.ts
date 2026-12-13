@@ -12,10 +12,10 @@ export interface Season {
 }
 
 export const SEASONS: Season[] = [
-  { key: 'spring', name: '봄', han: '春', note: '면천 진달래가 피고 벚꽃이 흩날려요' },
-  { key: 'summer', name: '여름', han: '夏', note: '쨍쨍한 햇살에 바다가 반짝여요' },
-  { key: 'autumn', name: '가을', han: '秋', note: '해나루쌀 들판이 황금빛으로 물들어요' },
-  { key: 'winter', name: '겨울', han: '冬', note: '하얀 눈이 소복이, 왜목 해돋이 보러 가요' },
+  { key: 'spring', name: '봄', han: '春', note: '바람을 타고 벚꽃잎이 흩날려요' },
+  { key: 'summer', name: '여름', han: '夏', note: '한여름 소나기가 시원하게 쏟아져요' },
+  { key: 'autumn', name: '가을', han: '秋', note: '들판은 황금빛, 산은 단풍으로 물들어요' },
+  { key: 'winter', name: '겨울', han: '冬', note: '마을 지붕 위로 눈송이가 내려와요' },
 ];
 
 /** 몇 번째 턴(1부터)이 어느 계절인가 */
@@ -30,37 +30,71 @@ export function seasonSpan(round: number): [number, number] {
 }
 
 // ---------------------------------------------------------------- 날씨 알갱이
-// '화면 연출: 화려하게'에서만 보인다. "살짝씩 흩날리게"(2026-12-11) → 알갱이는 적게
-const COUNT = { spring: 24, summer: 12, autumn: 18, winter: 46 } as const;
-const LEAF = ['#d23b1f', '#e4572e', '#c4321c', '#ef7d2d', '#e8a33a'];
-const PETAL = ['#f7c6d6', '#fbd9e4', '#f2b3c8', '#fff0f4'];
-
-/** 단풍잎 모양(반지름 1): 잎 다섯 갈래에 작은 톱니, 아래에 잎자루 */
-const MAPLE = (() => {
-  const pt = (deg: number, r: number) => [Math.sin((deg * Math.PI) / 180) * r, -Math.cos((deg * Math.PI) / 180) * r];
-  const lobes: [number, number][] = [[-118, 0.62], [-58, 0.92], [0, 1], [58, 0.92], [118, 0.62]];
-  const pts: number[][] = [pt(-160, 0.22)];
-  lobes.forEach(([a, len], k) => {
-    pts.push(pt(a - 16, len * 0.55), pt(a - 7, len * 0.72), pt(a, len), pt(a + 7, len * 0.72), pt(a + 16, len * 0.55));
-    if (k < lobes.length - 1) pts.push(pt((a + lobes[k + 1][0]) / 2, 0.3));
-  });
-  pts.push(pt(160, 0.22), [0.05, 0.25], [0.05, 0.62], [-0.05, 0.62], [-0.05, 0.25]);
-  return pts;
-})();
-
-const MAPLE_CLIP = `polygon(${MAPLE.map(([x, y]) => `${(((x + 1) / 2) * 100).toFixed(1)}% ${(((y + 1) / 2) * 100).toFixed(1)}%`).join(',')})`;
-
-const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+// Each variant is drawn once. Only transform and opacity animate, outside #world.
+const COUNT = { spring: 26, summer: 36, autumn: 21, winter: 42 };
+const TABLET_COUNT = { spring: 14, summer: 18, autumn: 12, winter: 20 };
+const rnd = (a:number,b:number) => a+Math.random()*(b-a);
 const isLite = () => document.documentElement.classList.contains('lite');
+const sprites=new Map<string,string>();
 
-/**
- * 날씨 알갱이(꽃잎·햇살 반짝임·단풍잎·눈).
- * 예전에는 화면 전체 캔버스를 1초에 30번 새로 그려 올렸는데, 휴대폰에서 화면 갱신 일이 3.7배로 늘었다(2026-12-12 측정).
- * 이제 알갱이마다 작은 조각을 한 번 만들고 움직임은 브라우저 애니메이션(transform·opacity)에 맡긴다:
- * 그리는 일은 처음 한 번뿐이고, 매 프레임 움직이는 일은 화면 합성 쪽에서 해서 판·게임 코드가 쉬는 동안에도 끊기지 않는다.
- * 움직임(떨어지는 빠르기·좌우 흔들림·빙글 돌기·납작해졌다 넓어지기)은 예전 캔버스 값 그대로. 조각은 알갱이마다 1~2개.
- */
+function sprite(kind:Season['key'],variant:number):string {
+  const key=kind+variant;
+  if(sprites.has(key))return sprites.get(key)!;
+  const el=document.createElement('canvas');
+  el.width=el.height=kind==='summer'?192:96;
+  const c=el.getContext('2d')!;
+  c.scale(el.width/96,el.height/96);
+  c.lineJoin='round';c.lineCap='round';
+  function stroke(path:string,ink:string,width:number){
+    c.strokeStyle=ink;c.lineWidth=width;c.stroke(new Path2D(path));
+  }
+  function gradient(top:string,middle:string,bottom:string){
+    const g=c.createLinearGradient(28,8,61,86);
+    g.addColorStop(0,top);g.addColorStop(.55,middle);g.addColorStop(1,bottom);
+    return g;
+  }
+  if(kind==='spring'){
+    // A split tip, a translucent fold and branching pink veins.
+    const outline='M49 87 C39 77 6 51 17 23 Q24 5 43 9 L49 22 Q59 3 71 13 C92 33 67 76 49 87Z';
+    c.fillStyle=gradient('#fffaf7',['#ffcddd','#ffddea','#f9b3c9'][variant],'#d97092');
+    c.fill(new Path2D(outline));stroke(outline,'#cf628281',1.8);
+    c.fillStyle='#ffffff75';c.fill(new Path2D('M49 22Q20 29 49 84Q36 38 49 22Z'));
+    stroke('M50 82 Q46 57 62 32 M47 73Q43 46 29 35 M49 78Q61 68 67 50','#c551774a',1.7);
+    stroke('M22 32Q22 19 34 16','#ffffffe0',4);
+  }else if(kind==='autumn'){
+    // Seven lobes, raised midrib, amber edge and a curved stem.
+    const leaf='M49 74L19 78L23 69L5 56L17 54L4 28L21 34L22 25L36 44L32 16L40 21L49 3L57 22L66 17L60 43L76 25L76 36L93 31L80 54L91 58L73 68L76 78Z';
+    stroke('M48 72Q50 85 42 92','#803518',3.6);
+    c.fillStyle=gradient('#ffd881',['#d8421f','#ec7b1c','#bc2b20'][variant],'#913321');
+    c.fill(new Path2D(leaf));stroke(leaf,'#95351f',1.55);
+    c.fillStyle='#ffce6344';c.fill(new Path2D('M49 74L49 3L57 22L66 17L60 43Z'));
+    stroke('M49 74V14 M49 69L14 37 M49 67L85 38 M48 72L16 60 M48 72L79 63 M49 58L38 32 M49 58L60 32','#ffe09bb0',2);
+  }else if(kind==='winter'){
+    const glow=c.createRadialGradient(48,48,0,48,48,47);
+    glow.addColorStop(0,'#fff');glow.addColorStop(.43,variant===2?'#ffffffea':'#b6def784');glow.addColorStop(1,'#ecfbff00');
+    c.fillStyle=glow;c.fillRect(0,0,96,96);
+    if(variant!==2){
+      c.translate(48,48);
+      for(let j=0;j<6;j++){
+        c.rotate(Math.PI/3);
+        const branch='M0 0V-39 M-10 -32L0 -22L10 -32 M0 -13L11 -7L11 0';
+        stroke(branch,'#68a3c86e',6.2);stroke(branch,'white',3.9);
+        if(variant===1)stroke('M-6 -38L0 -33L6 -38','#f1fbff',3.3);
+      }
+    }
+  }else{
+    // Several long and short drops travel in one small texture.
+    for(let j=0;j<6;j++){
+      const x=6+j*16,y=5+(j*29+variant*17)%58,h=12+(j*7+variant*11)%21;
+      const g=c.createLinearGradient(x,y,x,y+h);
+      g.addColorStop(0,'#abdafb00');g.addColorStop(.75,'#ccecffbd');g.addColorStop(1,'#ffffffef');
+      c.fillStyle=g;c.beginPath();c.roundRect(x,y,1.1+(j%2)*.55,h,1);c.fill();
+      stroke(`M${x+.5} ${y+h-2}v2`,'#e5fbff',1.7);
+    }
+  }
+  const data=el.toDataURL();sprites.set(key,data);return data;
+}
+
 export class Weather {
   private box: HTMLDivElement;
   private kind: Season['key'] | null = null;
@@ -118,96 +152,39 @@ export class Weather {
     this.clear();
     this.built = key;
     const k = this.kind!;
-    const n = tablet ? ({spring:10,summer:6,autumn:8,winter:14})[k] : Math.round(COUNT[k] * Math.min(1.3, Math.max(0.5, (this.w * this.h) / (1300 * 850))));
-    const frag = document.createDocumentFragment();
-    if (k === 'summer') frag.appendChild(this.sun());
-    for (let i = 0; i < n; i += 1) frag.appendChild(this.bit(k));
+    const n=tablet ? TABLET_COUNT[k] : Math.round(COUNT[k]*Math.min(1.3,Math.max(.5,this.w*this.h/1105000)));
+    const frag=document.createDocumentFragment();
+    for(let i=0;i<n;i++)frag.appendChild(this.bit(k,i,n));
     this.box.appendChild(frag);
-    if (this.held) this.hold(true);
+    if(this.held)this.hold(true);
   }
 
-  /** 알갱이 하나: 바깥 조각 하나가 떨어지기·좌우 흔들림·빙글 돌기를 한 움직임으로 하고, 안쪽 모양은 납작해졌다 넓어지기(또는 반짝임)만.
-   *  흔들림은 0.4초마다 찍은 점을 이어 만든다. 움직이는 조각 수가 적을수록 휴대폰이 매 순간 챙길 일이 줄어든다 */
-  private bit(k: Season['key']): HTMLElement {
-    const W = this.w, H = this.h;
-    const fall = document.createElement('i');
-    const shape = document.createElement('u');
-    fall.className = `wb ${k}`;
-    fall.append(shape);
-    let vx: number, vy: number, r: number, a: number, sp: number, amp: number;
-    if (k === 'summer') [vx, vy, r, a, sp, amp] = [rnd(-8, 8), -rnd(10, 22), rnd(2, 4.5), rnd(0.35, 0.7), 0, 6];
-    else if (k === 'winter') [vx, vy, r, a, sp, amp] = [rnd(-14, 14), rnd(28, 70), rnd(1.4, 3.6), rnd(0.55, 0.95), 0, 12];
-    else if (k === 'autumn') [vx, vy, r, a, sp, amp] = [rnd(-30, 10), rnd(40, 80), rnd(9, 14), rnd(0.75, 0.95), rnd(-2, 2), 26];
-    else [vx, vy, r, a, sp, amp] = [rnd(10, 40), rnd(30, 60), rnd(4, 7), rnd(0.7, 0.95), rnd(-2.5, 2.5), 26];
-    const x0 = rnd(-60, W + 60);
-    const [y0, y1] = vy > 0 ? [-30, H + 30] : [H + 20, -30];
-    const T = Math.abs(y1 - y0) / Math.abs(vy); // 초
-    const ph = rnd(0, 6.28), d0 = rnd(0, 360);
-    fall.style.opacity = String(a);
-    const sz = (k === 'summer' ? r * 3.2 : r * 2) * (tablet ? Math.min(2.5, Math.max(1.6, H / 800)) : 1);
-    shape.style.cssText = `width:${sz.toFixed(1)}px;height:${(k === 'spring' ? sz * 0.62 : sz).toFixed(1)}px;margin:${(-sz / 2).toFixed(1)}px 0 0 ${(-sz / 2).toFixed(1)}px`;
-    if (k === 'spring' || k === 'autumn') shape.style.background = pick(k === 'spring' ? PETAL : LEAF);
-    if (k === 'autumn') shape.style.clipPath = MAPLE_CLIP;
-    const n = Math.max(4, Math.ceil(T / 0.4));
-    const kf: Keyframe[] = [];
-    for (let j = 0; j <= n; j += 1) {
-      const t = (j / n) * T;
-      const x = x0 + vx * t + amp * Math.sin(1.3 * t + ph), y = y0 + (y1 - y0) * (j / n);
-      kf.push({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${sp ? ` rotate(${(d0 + (sp * t * 180) / Math.PI).toFixed(1)}deg)` : ''}` });
+  private bit(k:Season['key'],i:number,n:number):HTMLElement {
+    const fall=document.createElement('i');
+    fall.className='wb '+k;
+    const rain=k==='summer', snow=k==='winter';
+    const depth=(i%3)*.33+rnd(.16,.32);
+    const scale=Math.min(1.7,Math.max(.68,this.h/850));
+    const size=scale*(rain?85+depth*46:snow?8+depth*17:k==='spring'?13+depth*16:15+depth*20);
+    const variant=snow ? (i%3===2 ? i%2 : 2) : i%3;
+    fall.style.cssText=`width:${size}px;height:${size}px;background:center/contain no-repeat url(${sprite(k,variant)})`;
+    const distance=this.h+size*2;
+    const seconds=rain?rnd(.87,1.4):distance/(scale*(snow?29+depth*42:39+depth*52));
+    const wind=rain?-distance*.21:(k==='autumn'?-1:1)*rnd(.07,.19)*distance;
+    const start=(i+Math.random())/n*this.w - wind*.5;
+    const phase=rnd(0,Math.PI*2), twist=rnd(.44,1.03)*(i%2?-1:1);
+    const steps=rain?1:Math.min(64,Math.ceil(seconds*3.5));
+    const frames:Keyframe[]=[];
+    for(let j=0;j<=steps;j++){
+      const u=j/steps,t=seconds*u, sway=Math.sin(phase+t*1.34);
+      const x=start+wind*u+(rain?0:sway*(snow?18:37)*scale);
+      const y=-size+distance*u+(rain||snow?0:Math.sin(phase+t*2.68)*6);
+      const angle=rain ? .207 : phase+t*twist+(snow?0:sway*.67);
+      const tilt=rain||snow?1:.36+.64*Math.abs(Math.sin(phase+t*1.68));
+      frames.push({transform:`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${angle.toFixed(3)}rad) scaleY(${tilt.toFixed(2)})`});
     }
-    const inf = { iterations: Infinity };
-    fall.animate(kf, { ...inf, duration: T * 1000, delay: -Math.random() * T * 1000, easing: 'linear' });
-    if (sp && !tablet) {
-      // 돌면서 얇아졌다 넓어졌다 (0.45 ~ 0.85)
-      const fl = ((Math.PI * 2) / Math.abs(sp) / 3.4) * 1000;
-      shape.animate([{ transform: 'scaleY(.85)' }, { transform: 'scaleY(.45)' }], { ...inf, duration: fl, direction: 'alternate', easing: 'ease-in-out', delay: -Math.random() * fl * 2 });
-    }
-    if (k === 'summer') {
-      const tw = (Math.PI / 1.6) * 1000;
-      shape.animate([{ opacity: 0.45 }, { opacity: 1 }], { ...inf, duration: tw, direction: 'alternate', easing: 'ease-in-out', delay: -Math.random() * tw * 2 });
-    }
+    fall.style.opacity=String((rain ? .28 : .48)+depth*.46);
+    fall.animate(frames,{duration:seconds*1000,delay:-seconds*1000*((i*.618+Math.random()*.11)%1),iterations:Infinity});
     return fall;
-  }
-
-  /** 여름 해: 화면 오른쪽 위 귀퉁이에 쨍쨍한 해와 천천히 도는 햇살 (한 번 그린 그림을 돌리기만 한다) */
-  private sun(): HTMLElement {
-    const R = Math.round(Math.min(260, Math.max(150, Math.min(this.w, this.h) * 0.32)));
-    const c = document.createElement('canvas');
-    c.width = c.height = R * 2;
-    const s = c.getContext('2d');
-    if (s) {
-      s.translate(R, R);
-      for (let i = 0; i < 12; i += 1) {
-        s.rotate(Math.PI / 6);
-        const gr = s.createLinearGradient(0, 0, R, 0);
-        gr.addColorStop(0, 'rgba(255,236,160,.55)');
-        gr.addColorStop(1, 'rgba(255,236,160,0)');
-        s.fillStyle = gr;
-        s.beginPath();
-        s.moveTo(0, 0);
-        s.lineTo(R, -R * (i % 2 ? 0.07 : 0.11));
-        s.lineTo(R, R * (i % 2 ? 0.07 : 0.11));
-        s.fill();
-      }
-      const glow = s.createRadialGradient(0, 0, 0, 0, 0, R);
-      glow.addColorStop(0, 'rgba(255,250,220,.95)');
-      glow.addColorStop(0.16, 'rgba(255,226,120,.9)');
-      glow.addColorStop(0.34, 'rgba(255,205,90,.32)');
-      glow.addColorStop(1, 'rgba(255,200,90,0)');
-      s.fillStyle = glow;
-      s.beginPath();
-      s.arc(0, 0, R, 0, Math.PI * 2);
-      s.fill();
-    }
-    // 오른쪽 위 귀퉁이의 상대 정보 칸을 가리지 않게 그 왼쪽, 화면 위 끝에 걸친다
-    const cx = this.w - Math.min(270, this.w * 0.3), cy = R * 0.1;
-    const el = document.createElement('i');
-    el.className = 'wsun';
-    el.style.cssText = `left:${(cx - R).toFixed(0)}px;top:${(cy - R).toFixed(0)}px;width:${R * 2}px;height:${R * 2}px`;
-    el.append(c);
-    // 0.05 라디안/초 → 한 바퀴 약 126초, 밝기 0.66~0.90 (약 7초 주기)
-    el.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 125664, iterations: Infinity, easing: 'linear' });
-    c.animate([{ opacity: 0.66 }, { opacity: 0.9 }], { duration: 3491, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
-    return el;
   }
 }

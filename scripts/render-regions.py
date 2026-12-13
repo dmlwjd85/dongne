@@ -13,6 +13,10 @@ with sync_playwright() as pw:
     page = browser.new_page()
     for script in [three, 'scripts/dangjin/models.js', 'scripts/regions.js','scripts/seosan.js']:
         page.add_script_tag(path=script)
+    if pack == "seosan":
+        art = {p.stem: "data:image/webp;base64," + base64.b64encode(p.read_bytes()).decode()
+               for p in Path("scripts/seosan-art").glob("*.webp")}
+        page.evaluate("sources=>loadSeosan(sources)", art)
     for key in selected or keys:
         assert key in keys
         if pack in ("pyeongtaek","suncheon","seosan"):
@@ -22,7 +26,7 @@ with sync_playwright() as pw:
             if "--icons" in sys.argv: continue
         for level in [-1,0,1,2,3]:
             data = page.evaluate('([key,level])=>regionBake(key,level)',[key,level])
-            subprocess.run(['convert','webp:-','-resize','468x576','-quality','94',str(out/f'{key}-{level}.webp')],
+            subprocess.run(['convert','-','-resize','468x576','-quality','94',str(out/f'{key}-{level}.webp')],
                            input=base64.b64decode(data.split(',')[1]), check=True)
         print(key,flush=True)
     browser.close()

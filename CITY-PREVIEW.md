@@ -15,3 +15,34 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 2. src/packs/<id>/models.json에 명소의 게임 내 이름과 그림 파일 접두사(예: spot-1)를 짝지어 넣는다. 명소 그림은 public/img/city/<id>/ 아래에 둔다. 주거는 공통 land 그림을 사용한다.
 3. 접두사에 --1.webp(구매 전), -0.webp(구매), -1.webp, -2.webp, -3.webp를 붙인다. 13:16 비율의 투명 WebP에 같은 시점과 바닥 기준점을 유지한다. 구매할 때는 기존 버튼과 새 버튼을 한 프레임에 교체하고 하나만 움직인다. 칸 윗면과의 정렬은 src/living/city.js의 placement가 담당한다.
 4. npm test로 이름과 누락 파일을 확인한 뒤 gallery에서 단계별 위치, 깃발, 말, 지명을 확인한다. 이 패키지에는 게임용으로 렌더링한 결과물이 들어 있다. 새 지역의 원본 모델과 지도는 따로 제작해야 한다.
+
+## 명소 검수 기준
+
+도시를 추가하거나 명소를 바꿀 때에는 전체 칸을 실제 게임 크기와 확대 화면에서 확인한다. 자동 검사는 파일과 겹침 오류를 찾는 데 사용하고, 명소의 고증과 완성도는 그림을 직접 보고 판단한다.
+
+- 이름을 가리고도 장소를 구분할 수 있도록 지형, 재료, 지붕 형태와 층수, 조형물의 자세를 확인한다. 원기둥이나 육면체를 그대로 조합한 임시 모형을 완성본으로 사용하지 않는다.
+- 물은 실제 해안과 수변에만 배치한다. 육지에는 주변 경관과 어울리는 접지 그림자, 길, 조경을 사용한다. 바닥과 입구, 길과 계단이 연결되는지 확인한다.
+- 구매 전 → 구매 → 이름난 명소 → 대표 명소 → 랜드마크 순으로 대표 구조물을 유지하면서 주변 경관을 추가한다. 버튼은 한 번만 그린다. 윗줄 지명은 고정하고 건물이 글자를 과하게 가리지 않는지 살핀다.
+- 도시 선택 화면과 중앙 지도, 계절별 지도, 확대 및 축소 장면에서 이전 그림이 남아 있지 않은지 확인한다. 태블릿용 그림은 한 장으로 미리 합성한다.
+
+### 서산편 다시 만들기
+
+서산은 `scripts/seosan-art`의 고정 시점 원화와 `scripts/seosan.js`의 조경을 공통 3D 버튼에 합성한다. 원화는 게임에 따로 전송되지 않는다. Three.js r160, Python Playwright, Chromium, ImageMagick이 있는 환경에서 실행한다.
+
+```sh
+python scripts/render-regions.py /path/to/three.min.js seosan
+node scripts/pt-board.mjs seosan
+npm test
+npm run build
+npm run preview -- --port 4181
+```
+
+다른 터미널에서 다음을 실행한다. 검수 그림은 `test-results/landmarks/`에 저장된다. 태블릿 테스트는 Chromium의 화면 설정을 이용하며 실제 기기의 프레임 측정은 별도로 한다.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node scripts/landmark-check.mjs http://localhost:4181/dongne/ seosan
+node scripts/tablet-check.mjs http://localhost:4181/dongne/ seosan
+```
+
+[서산판 게임 화면](docs/seosan-board.webp) · [서산 명소 12곳](docs/seosan-landmarks.webp) · [구매 전부터 랜드마크까지](docs/seosan-levels.webp)

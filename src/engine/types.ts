@@ -49,7 +49,7 @@ export interface Owned {
 }
 
 /** 빚을 다 갚은 뒤 이어서 할 일 */
-export type After = { kind: 'move' } | { kind: 'toll'; tile: number };
+export type After = { kind: 'move' } | { kind: 'toll'; tile: number; coupon?: boolean };
 
 export type Pending =
   | { kind: 'roll'; actor: number }
@@ -98,7 +98,9 @@ export type GameEvent =
   | { type: 'salary'; seat: number; amount: number; exact?: true }
   | { type: 'buy'; seat: number; tile: number; level: Level }
   | { type: 'build'; seat: number; tile: number; level: Level; salary?: boolean }
-  | { type: 'toll'; seat: number; owner: number; tile: number; amount: number }
+  | { type: 'toll'; seat: number; owner: number; tile: number; amount: number;
+      /** 이체 직전 잔액. 이전 버전 방에서 받은 이벤트에는 없을 수 있다. */
+      before?: { payer: number; owner: number }; coupon?: boolean; liquidation?: number }
   | { type: 'pay'; seat: number; amount: number; to: 'bank' | 'pool' }
   | { type: 'chance'; seat: number; card: number }
   | { type: 'festival'; seat: number; tile: number }

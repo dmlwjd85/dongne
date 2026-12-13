@@ -197,6 +197,30 @@ describe('더블과 무인도', () => {
   });
 });
 
+describe('통행료 이체', () => {
+  it('출발을 지난 월급과 반값 쿠폰을 반영한 금액을 기록한다', () => {
+    const s = game();
+    s.players[0].pos = 34;
+    s.players[0].coupon = true;
+    s.owners[T.ugang] = { owner: 1, level: 3 };
+    const paid = roll(s, [3, 4]);
+    expect(paid.events.find(e => e.type === 'toll')).toMatchObject({
+      before: { payer: 220 * MAN, owner: 200 * MAN }, amount: 16 * MAN, coupon: true,
+    });
+    expect(paid.players.map(p => p.cash)).toEqual([204 * MAN, 216 * MAN]);
+  });
+  it('전액을 지불해도 잔액이 0원이고 파산으로 처리되지 않는다', () => {
+    const s = game();
+    s.players[0].cash = 32 * MAN;
+    s.owners[T.ugang] = { owner: 1, level: 3 };
+    const paid = roll(s, [2, 3]);
+    expect(paid.players[0]).toMatchObject({ cash: 0, alive: true });
+    expect(paid.events.find(e => e.type === 'toll')).toMatchObject({
+      before: { payer: 32 * MAN, owner: 200 * MAN }, amount: 32 * MAN,
+    });
+  });
+});
+
 describe('파산·반값 매각', () => {
   it('돈이 모자라면 내 땅을 반값에 팔아서 낸다', () => {
     let s = edit(game(), (c) => {
@@ -208,6 +232,9 @@ describe('파산·반값 매각', () => {
     expect(s.pending).toMatchObject({ kind: 'raise', amount: 32 * MAN });
     s = go(s, 0, { type: 'sell', tile: T.dj2 });
     expect(s.owners[T.dj2]).toBeNull();
+    expect(s.events.find(e => e.type === 'toll')).toMatchObject({
+      before: { payer: 50 * MAN, owner: 200 * MAN }, amount: 32 * MAN,
+    });
     expect(s.players[0].cash).toBe(5 * MAN + 45 * MAN - 32 * MAN);
     expect(s.players[1].cash).toBe(232 * MAN);
   });
@@ -225,6 +252,10 @@ describe('파산·반값 매각', () => {
     expect(s.festival).toBeNull();
     expect(s.turn).toBe(1);
     expect(s.events.some((e) => e.type === 'bankrupt')).toBe(true);
+    expect(s.events.find(e => e.type === 'toll')).toMatchObject({
+      before: { payer: 4 * MAN, owner: 200 * MAN }, amount: 4 * MAN, liquidation: 3 * MAN,
+    });
+    expect(s.players[1].cash).toBe(204 * MAN);
   });
 });
 

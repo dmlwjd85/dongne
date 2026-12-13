@@ -663,13 +663,14 @@ function payToll(s: GameState, ctx: Ctx, seat: number, i: number) {
   const p = s.players[seat];
   const own = s.owners[i] as Owned;
   let amount = toll(s, i);
-  if (p.coupon && amount > 0) {
+  const coupon = p.coupon && amount > 0;
+  if (coupon) {
     amount = roundMan(amount / 2);
     p.coupon = false;
     s.discard.push(7);
     ctx.log(`${p.name}님이 통행료 반값 쿠폰을 썼어요.`);
   }
-  return charge(s, ctx, seat, amount, own.owner, { kind: 'toll', tile: i });
+  return charge(s, ctx, seat, amount, own.owner, { kind: 'toll', tile: i, ...(coupon ? { coupon: true } : {}) });
 }
 
 function skillEv(s: GameState, ctx: Ctx, seat: number, ult: boolean, text: string) {
@@ -708,14 +709,16 @@ function charge(s: GameState, ctx: Ctx, seat: number, amount: number, to: number
 
 function transfer(s: GameState, ctx: Ctx, seat: number, amount: number, to: number | 'bank' | 'pool', after: After) {
   const p = s.players[seat];
-  p.cash -= amount;
   if (typeof to === 'number') {
+    const before = { payer: p.cash, owner: s.players[to].cash };
+    p.cash -= amount;
     s.players[to].cash += amount;
     p.tollPaid = (p.tollPaid ?? 0) + amount;
     const tile = after.kind === 'toll' ? after.tile : p.pos;
-    ctx.ev({ type: 'toll', seat, owner: to, tile, amount });
+    ctx.ev({ type: 'toll', seat, owner: to, tile, amount, before, ...(after.kind === 'toll' && after.coupon ? { coupon: true } : {}) });
     ctx.log(`${p.name}님이 ${name(s, to)}님에게 통행료 ${won(amount)}을 냈어요.`);
   } else {
+    p.cash -= amount;
     if (to === 'pool') s.taxPool += amount;
     ctx.ev({ type: 'pay', seat, amount, to });
     ctx.log(`${p.name}님이 ${to === 'pool' ? '세금' : '은행에'} ${won(amount)}을 냈어요.`);
@@ -748,8 +751,12 @@ function bankrupt(s: GameState, ctx: Ctx, seat: number, to: number | 'bank' | 'p
     cash += sellValue(s, i);
     releaseTile(s, i);
   }
-  if (typeof to === 'number') s.players[to].cash += cash;
-  else if (to === 'pool') s.taxPool += cash;
+  if (typeof to === 'number') {
+    // 파산 시에도 땅 주인이 실제로 받은 현금만 표시한다.
+    const before = { payer: cash, owner: s.players[to].cash };
+    s.players[to].cash += cash;
+    if (cash > 0) ctx.ev({ type: 'toll', seat, owner: to, tile: p.pos, amount: cash, before, liquidation: cash - p.cash });
+  } else if (to === 'pool') s.taxPool += cash;
   p.cash = 0;
   p.alive = false;
   p.island = 0;

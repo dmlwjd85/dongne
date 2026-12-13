@@ -2572,31 +2572,62 @@ async function tutAfter(next, evs, plan) {
   if (plan && plan.kind === 'purchase' && isMine(plan.seat)) await coach('deed');
 }
 
-// ---------------------------------------------------------------- 통행료 팝업: 내는 사람(놀란 얼굴) → 받는 사람(기쁜 얼굴), 가운데 금액과 엽전이 건너간다
-async function tollPopup(s, e) {
-  const from = s.players[e.seat], to = s.players[e.owner];
-  // 내는 사람 = 놀란 자세 그림의 얼굴 부분, 받는 사람 = 기쁜 얼굴 조각(cheer)
-  const card = (k, pose, cls) => `<div class="tp ${cls}" style="--c:${colorOf(k)}"><span class="ph">${pose === 'surprise' ? `<img src="img/${CHARS[k]}-surprise.webp" alt="">` : `<i class="face" style="background-image:url(img/${CHARS[k]}-cheer.webp)"></i>`}</span><b>${esc(s.players[k].name)}${isMine(k) ? ' <small>나</small>' : ''}</b><small>${esc(charById(CHARS[k])?.name ?? '')}</small></div>`;
+// 실제 이체 시점의 잔액을 쓴다. 월급·매각·캐릭터 기술은 통행료와 따로 계산한다.
+async function tollPopup(s, e, demo = false) {
+  const money = n => n === 0 ? '0원' : won(n);
+  // 이전 버전 방에서 올라온 이벤트는 이체 직후의 잔액으로 복원한다.
+  const payer = e.before?.payer ?? s.players[e.seat].cash + e.amount;
+  const owner = e.before?.owner ?? s.players[e.owner].cash - e.amount;
+  const card = (k, before, paying) => {
+    const portrait = paying ? `<img src="img/${CHARS[k]}-surprise.webp" alt="">`
+      : `<i class="face" style="background-image:url(img/${CHARS[k]}-cheer.webp)"></i>`;
+    const after = before + (paying ? -e.amount : e.amount);
+    return `<div class="tp ${paying ? 'pay' : 'get'}" style="--c:${colorOf(k)}">
+      <span class="ph">${portrait}</span>
+      <b class="tname">${esc(s.players[k].name)}${isMine(k) ? ' <small>나</small>' : ''}</b>
+      <span class="trole">${paying ? '내는 사람' : '받는 사람'}</span>
+      <div class="tledger">
+        <div class="tbefore"><small>보유액</small><span>${money(before)}</span></div>
+        <div class="tchange">${paying ? '−' : '+'} ${money(e.amount)}</div>
+        <div class="tafter"><small>잔액</small><strong>${money(after)}</strong></div>
+      </div>
+    </div>`;
+  };
+  const note = e.liquidation != null
+    ? '파산 정산 · ' + (e.liquidation ? '땅 매각액 ' + money(e.liquidation) + ' 포함' : '남은 현금 전액 지급')
+    : e.coupon ? '반값 쿠폰 적용' : '';
   const el = document.createElement('div');
   el.id = 'tollPop';
   el.setAttribute('role', 'status');
-  el.innerHTML = `<div class="tbox"><h4>통행료</h4><div class="trow">${card(e.seat, 'surprise', 'pay')}<div class="tmid"><b>${won(e.amount)}</b><span class="arrow">→</span><i class="coin c1"></i><i class="coin c2"></i><i class="coin c3"></i></div>${card(e.owner, 'cheer', 'get')}</div><p>${esc(from.name)}님이 ${esc(to.name)}님 땅에 내요</p></div>`;
+  el.innerHTML = `<div class="tbox">
+    <h4>${esc(pack.tiles[e.tile].name)} 통행료</h4>
+    <div class="trow">${card(e.seat, payer, true)}
+      <div class="tmid"><b>${money(e.amount)}</b>
+        <svg viewBox="0 0 120 24" aria-hidden="true"><path fill="currentColor" d="M0 10H96L92 1 120 12 92 23 96 14H0Z"/></svg>
+        <i class="coin"></i><i class="coin"></i><i class="coin"></i>
+      </div>${card(e.owner, owner, false)}
+    </div>${note ? `<p>${note}</p>` : ''}
+  </div>`;
   stage.appendChild(el);
   const reduce = reduceMotion();
-  const box = el.querySelector('.tbox');
-  box.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.7)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.04)', offset: 0.7 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: reduce ? 120 : 320, easing: 'ease-out', fill: 'backwards' });
   if (!reduce) {
-    el.querySelectorAll('.coin').forEach((c, i) => c.animate([
-      { opacity: 0, transform: 'translate(-70px,0) scale(.6)' },
-      { opacity: 1, transform: 'translate(-30px,-26px) scale(1)', offset: 0.35 },
-      { opacity: 1, transform: 'translate(30px,-10px) scale(1)', offset: 0.75 },
-      { opacity: 0, transform: 'translate(70px,6px) scale(.7)' },
-    ], { duration: 700, delay: 250 + i * 180, iterations: 2, easing: 'ease-in-out', fill: 'both' }));
-    el.querySelector('.get .ph .face').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }], { duration: 480, iterations: 3, delay: 500 });
+    el.querySelector('.tbox').animate([{opacity:0,transform:'scale(.94)'},{opacity:1,transform:'scale(1)'}],
+      {duration:210,easing:'ease-out'});
+    const reach=Math.min(60,el.querySelector('.tmid').clientWidth/2-10);
+    el.querySelectorAll('.coin').forEach((c,i)=>c.animate([
+      {opacity:0,transform:`translate(-${reach}px,0) scale(.6)`},
+      {opacity:1,transform:`translate(-${reach*.45}px,-21px)`,offset:.35},
+      {opacity:1,transform:`translate(${reach*.45}px,-17px)`,offset:.75},
+      {opacity:0,transform:`translate(${reach}px,0) scale(.8)`},
+    ],{duration:570,delay:300+i*125,easing:'ease-in-out',fill:'backwards'}));
+    el.querySelectorAll('.tafter strong').forEach((balance,i)=>balance.animate([
+      {transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}
+    ],{duration:350,delay:i ? 820 : 230,easing:'ease-out'}));
   }
-  audio.fx('coin', 1, 0.8);
-  await sleep(Math.max(1500, D(2000))); // 2배속이어도 누가 누구에게 내는지 읽을 틈은 둔다
-  await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished.catch(() => {});
+  audio.fx('coin', 1, .8);
+  if (demo) return;
+  await sleep(D(note ? 2600 : 2300));
+  if (!reduce && el.isConnected) await el.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'}).finished.catch(()=>{});
   el.remove();
 }
 
@@ -2772,7 +2803,7 @@ function reset(seed) {
   if (humanResolve) { humanResolve = null; }
   $('win').hidden = true;
   $('dicefx').replaceChildren();
-  stage.querySelectorAll('.payday,.deed').forEach(el=>el.remove());
+  stage.querySelectorAll('.payday,.deed,#tollPop').forEach(el=>el.remove());
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
@@ -2947,6 +2978,26 @@ async function runScene(name) {
     if(my!==gen)return;
     caption('');await zoomOut();if(my!==gen)return;
     replay();
+  } else if (name === 'toll') {
+    await boardReady;
+    if(my!==gen)return;
+    // 샘플 판도 규칙 엔진을 거쳐 정산한다. 결과는 다음 장면을 고를 때까지 유지한다.
+    const tile=pack.tiles.findIndex((t,i)=>i>=5 && t.kind==='land');
+    S.owners[tile]={owner:1,level:3};
+    S.players[0].pos=tile-5;
+    S.forced=[[2,3]];
+    const result=E.act(S,0,{type:'roll'});
+    if(!result.ok)return;
+    S=result.state;
+    const paid=S.events.find(e=>e.type==='toll');
+    if(!paid)return;
+    view.pos[0]=tile;
+    await syncPieces(S,{[tile]:'swap'});
+    if(my!==gen)return;
+    layoutPawns(S,false);renderSide(S);drawMarks(S);
+    actSet('<div class="btns"><button class="primary" id="tollReplay">통행료 다시 보기</button></div>');
+    $('tollReplay').onclick=()=>runScene('toll');
+    await tollPopup(S,paid,true);
   } else if (name === 'arrival' && board36) {
     await boardReady;
     for (const tile of pack.id==='dangjin' ? [12,13,8] : [11,13,35]) {

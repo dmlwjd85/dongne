@@ -7,12 +7,15 @@ import pt from '../src/living/pt/map.json' with {type:'json'};
 import ptIcons from '../src/packs/pyeongtaek/models.json' with {type:'json'};
 import suncheon from '../src/living/sc/map.json' with {type:'json'};
 import scIcons from '../src/packs/suncheon/models.json' with {type:'json'};
+import seosan from '../src/living/ss/map.json' with {type:'json'};
+import ssIcons from '../src/packs/seosan/models.json' with {type:'json'};
+const ss=process.argv[2]==='seosan';
 const sc=process.argv[2]==='suncheon';
-const map=sc?suncheon:pt, icons=sc?scIcons:ptIcons;
+const map=ss?seosan:sc?suncheon:pt, icons=ss?ssIcons:sc?scIcons:ptIcons;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
 const p=await browser.newPage();
 await p.addScriptTag({content:actionEmblem.toString()});
-const dest=sc?'public/img/sc/':'public/img/pt/';
+const dest=ss?'public/img/ss/':sc?'public/img/sc/':'public/img/pt/';
 for(const dir of ['tiles','t'])fs.mkdirSync(dest+dir,{recursive:true});
 const url=f=>'data:image/webp;base64,'+fs.readFileSync(f).toString('base64');
 const save=(path,data)=>fs.writeFileSync(dest+path+'.webp',Buffer.from(data.split(',')[1],'base64'));
@@ -23,7 +26,7 @@ const mini=Object.fromEntries([5,7,10,12,13,14,19,22,25,28,32,35].map((id,n)=>[i
 // The files retain their 35-tile IDs. Only game positions are renumbered.
 const symbols={0:0,9:9,17:18,26:27};
 const corners=Object.fromEntries(Object.keys(symbols).map(id=>[id,url(dest+'t/corner-'+id+'.webp')]));
-await p.evaluate(async({sc,map,mini,frame,symbols,corners})=>{
+await p.evaluate(async({sc,ss,map,mini,frame,symbols,corners})=>{
  const image=async src=>{const a=new Image();a.src=src;await a.decode();return a};
  const canvas=window.board=document.createElement('canvas');
  canvas.width=canvas.height=2048;
@@ -79,18 +82,18 @@ await p.evaluate(async({sc,map,mini,frame,symbols,corners})=>{
    const x=400+rand()*1300,y=435+rand()*1100;
    dot(x,y,14+rand()*75,10+rand()*24,'#bd95590b');
  }
- const bay=sc?'M950 1540Q1040 1380 1150 1350T1240 1235L1350 1240Q1400 1370 1650 1470L1650 1600Z':'M375 966Q512 1018 648 1099Q787 1210 977 1589L350 1600Z';
+ const bay=ss?'M412 397H1138Q1087 505 1097 628L970 804 646 856 640 1082 Q735 1120 761 1258L930 1273 1141 1419 1282 1531H385Z':sc?'M950 1540Q1040 1380 1150 1350T1240 1235L1350 1240Q1400 1370 1650 1470L1650 1600Z':'M375 966Q512 1018 648 1099Q787 1210 977 1589L350 1600Z';
  path(bay,grad(970,1500,'#9dd4d1','#67aac5'),'#dfcca6',6);
  c.save();c.clip(new Path2D(bay));
  for(let j=0;j<440;j++){
-   const x=(sc?930:400)+rand()*650,y=980+rand()*580;
+   const x=(sc?930:400)+rand()*650,y=ss?420+rand()*1100:980+rand()*580;
    path('M'+x+' '+y+'q7 3 15 -1t13 0',null,'#f4ffef75',rand()*2.2);
  }
  c.restore();
  // Overlapping ridges recede into the paper. Keep the rose clear of the tree line.
  for(let row=0;row<3;row++){
    for(let j=0;j<5;j++){
-     const x=774+j*69+rand()*26-row*37, y=546+row*72+rand()*47;
+     const x=(ss?1130:774)+j*69+rand()*26-row*37, y=546+row*72+rand()*47;
      at(x,y,()=>{
        const ridge='M-93 6Q-59 -7 -40 -32L-31 -36Q-12 -67 1 -64L22 -39L29 -38Q49 -10 84 1Z';
        path(ridge,grad(-66,0,['#b7b8a66b','#96a58297','#798f69b0'][row],'#e7dcb100'));
@@ -100,14 +103,14 @@ await p.evaluate(async({sc,map,mini,frame,symbols,corners})=>{
    }
  }
  for(let j=0;j<13;j++){
-   const x=610+rand()*397,y=676+rand()*77;
+   const x=(ss?1075:610)+rand()*397,y=676+rand()*77;
    for(let n=0;n<5;n++)tree(x+rand()*44,y+rand()*27,.42+rand()*.6);
  }
  for(const [x,y] of [[858,507],[921,477],[974,490],[655,800]]){
    at(x,y,()=>path('M-13 -3Q-6 -5 0 2Q5 -5 13 -3',null,'#684c3899',2.3));
  }
  // compass rose
- at(sc?1460:650,570,()=>{
+ at(ss?1491:sc?1460:650,570,()=>{
    for(let r of [43,48])dot(0,0,r,r,'#fff6df38','#937447',1.6);
    for(let i=0;i<8;i++){c.rotate(Math.PI/4);const y=i%2?-61:-36;
      path('M-8 0L0 '+y+'L8 0Z',i===7?'#b74c31':'#385f68',dark);
@@ -137,15 +140,18 @@ await p.evaluate(async({sc,map,mini,frame,symbols,corners})=>{
  }
  for(let i of land)path(map.regions[i].zone,null,'#616143af',1.7);
  c.save();c.transform(1,.2,-.2,1,200,-204.8);
- if(!sc)c.translate(-53,0);
- for(const d of sc?['M1296 635Q1144 782 1239 974T1252 1330','M731 617Q651 677 709 746T693 888','M987 921Q937 1100 1120 1152T1250 1180']:['M1422 583Q1310 648 1207 737T1129 946Q1142 1088 1076 1138','M1558 1150Q1422 1223 1330 1150T1080 1140Q992 1196 979 1320L916 1440']){
+ if(!sc&&!ss)c.translate(-53,0);
+ for(const d of ss?['M1068 813Q1009 877 1030 947T995 1150L911 1320','M1467 1042Q1365 1010 1301 921T1203 847','M825 1227Q914 1224 941 1329']:sc?['M1296 635Q1144 782 1239 974T1252 1330','M731 617Q651 677 709 746T693 888','M987 921Q937 1100 1120 1152T1250 1180']:['M1422 583Q1310 648 1207 737T1129 946Q1142 1088 1076 1138','M1558 1150Q1422 1223 1330 1150T1080 1140Q992 1196 979 1320L916 1440']){
    path(d,null,paper,22);path(d,null,'#70b5c7',16);path(d,null,'#afdacc',4);
  }
- for(const d of sc?['M633 708Q825 834 1048 798T1360 976L1520 1214','M648 878Q871 839 865 1179T1100 1324','M750 1264Q902 1088 1132 1032T1443 973','M1092 563Q1030 743 1140 918T1203 1299']:['M663 1194Q796 1092 922 1121T1141 1070T1445 1136L1649 1145','M822 1451Q999 1230 884 1035L1041 754','M1215 1489Q1430 1195 1328 1040T1329 827L1420 553','M628 1151Q802 871 1040 900T1480 765','M1087 669L1193 858L1147 1070L1220 1244']){
+ for(const d of ss?['M718 551Q853 636 842 716T948 979Q935 1087 851 1130L680 1234','M643 821Q754 969 972 973T1451 938','M926 937Q1163 1138 1281 1183T1239 1392','M821 1338Q1035 1283 1335 1140']:sc?['M633 708Q825 834 1048 798T1360 976L1520 1214','M648 878Q871 839 865 1179T1100 1324','M750 1264Q902 1088 1132 1032T1443 973','M1092 563Q1030 743 1140 918T1203 1299']:['M663 1194Q796 1092 922 1121T1141 1070T1445 1136L1649 1145','M822 1451Q999 1230 884 1035L1041 754','M1215 1489Q1430 1195 1328 1040T1329 827L1420 553','M628 1151Q802 871 1040 900T1480 765','M1087 669L1193 858L1147 1070L1220 1244']){
    path(d,null,'#a59469',11);path(d,null,paper,7);
  }
- const rail=sc?'M1110 530Q1050 650 1214 811T1323 1047Q1344 1180 1500 1260':'M1509 1224Q1258 1080 1322 932T1254 701L1386 477';
- path(rail,null,tile,7);c.setLineDash([9,6]);path(rail,null,paper,4);c.setLineDash([]);
+ const rail=ss?'M1332 1411Q1193 1201 1249 1123T1352 938L1411 761':sc?'M1110 530Q1050 650 1214 811T1323 1047Q1344 1180 1500 1260':'M1509 1224Q1258 1080 1322 932T1254 701L1386 477';
+ if(ss){
+   // West Coast Expressway passes through the east of Seosan.
+   path(rail,null,'#a78249',14);path(rail,null,'#f9df96',10);path(rail,null,'#bb854c',2);
+ }else{path(rail,null,tile,7);c.setLineDash([9,6]);path(rail,null,paper,4);c.setLineDash([]);}
  c.restore();c.restore();
  path(shore,null,'#84774b',2);
  for(const i of land){
@@ -167,7 +173,7 @@ await p.evaluate(async({sc,map,mini,frame,symbols,corners})=>{
    const m=await image(img),w=Math.min(97,81*m.width/m.height),h=w*m.height/m.width;
    c.drawImage(m,x-w/2,y-h/2-4,w,h);
  }
- for(const [x,y] of sc?[[1175,1447],[1545,1480]]:[[491,1140],[506,1206],[595,1374]]){
+ for(const [x,y] of ss?[[1072,487],[510,1234]]:sc?[[1175,1447],[1545,1480]]:[[491,1140],[506,1206],[595,1374]]){
    at(x,y,()=>{
      path('M-28 13q13 3 29 1t29 -1M-16 19q12 3 28 0',null,'#eefff7b0',2);
      path('M-19 0Q-2 5 20 0L11 10H-12Z','#8b4934',dark,1.6);
@@ -183,7 +189,7 @@ await p.evaluate(async({sc,map,mini,frame,symbols,corners})=>{
    at(x,y,()=>{c.rotate(.2);for(const [dy,k] of [[8,'#885131'],[2,'#e8b366'],[0,paper]])rect(-57,dy-49,114,98,k,12);
      actionEmblem(c,i===29)});
  }
-},{sc,map,mini,frame:url('public/img/cn/base.webp'),symbols,corners});
+},{sc,ss,map,mini,frame:url('public/img/cn/base.webp'),symbols,corners});
 for(const [season,filter] of Object.entries({base:'none',gray:'grayscale(.95) brightness(.98)',
  'base-spring':'saturate(1.1) brightness(1.05) hue-rotate(-8deg)',
  'base-summer':'saturate(1.3) contrast(1.06) brightness(1.02)',
@@ -232,7 +238,7 @@ const home=await p.evaluate(async ({models,land,corners})=>{
    c.drawImage(models[i]?await im(models[i]):houses[i%3],x-w/2,y-w*.73,w,w*16/13);
  }
  return board.toDataURL('image/webp',.9);
-},{models:Object.fromEntries(Object.keys(mini).map((id,n)=>[id,url('public/img/city/'+(sc?'suncheon':'pyeongtaek')+'/'+Object.values(icons)[n]+'-2.webp')])),
+},{models:Object.fromEntries(Object.keys(mini).map((id,n)=>[id,url('public/img/city/'+(ss?'seosan':sc?'suncheon':'pyeongtaek')+'/'+Object.values(icons)[n]+'-2.webp')])),
   land:[1,2,3].map(i=>url('public/img/city/land-'+i+'.webp')),corners});
 save('home',home);
 await browser.close();

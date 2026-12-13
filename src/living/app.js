@@ -4,7 +4,7 @@ import { burstDouble, prepareDouble } from './double.js';
 import { arrivalZone, prepareArrival } from './arrival.js';
 import {plaqueCache} from './plaques.js';
 import {mapLife,sparkCanvas} from './tablet.js';
-import {layout36,wideButtons} from './dangjin36.js';
+import {layout36,wideButtons,hasCityMap} from './dangjin36.js';
 import {preview,cityArt,cityBoard,pawnImage} from './city.js';
 /* 동네방네 당진편 · 살아 있는 판
  * 규칙은 규칙 엔진(src/engine, dn.ts가 window.DN으로 넘겨 줌)이 정하고,
@@ -37,7 +37,7 @@ const railTiles = GEO.tiles.map((t) => {
   const v = [(bl[0] - tl[0] + br[0] - tr[0]) / 2, (bl[1] - tl[1] + br[1] - tr[1]) / 2]; // 칸 세로(판 y축, 앞쪽 +)
   return { c: t.c, q, depth, u, v, w: Math.hypot(u[0], u[1]), d: Math.hypot(v[0], v[1]), ang: Math.atan2(u[1], u[0]) };
 });
-const TILES = board36 && (preview || ['pyeongtaek','suncheon'].includes(pack.id))
+const TILES = board36 && (preview || hasCityMap(pack.id))
   ? wideButtons(railTiles) : railTiles;
 const N = TILES.length;
 const kindAt = (k) => pack.tiles.findIndex((t) => t.kind === k);
@@ -728,7 +728,7 @@ function layoutNames() {
   const keys = Object.keys(REGIONS).sort((a, b) => REGIONS[a].c[1] - REGIONS[b].c[1] || REGIONS[a].c[0] - REGIONS[b].c[0]);
   // Keep each caption with its illustration. Share tight gaps between the
   // labels on either side, without changing the POI or camera coordinates.
-  const illustrated=['pyeongtaek','suncheon'].includes(pack.id);
+  const illustrated=hasCityMap(pack.id);
   const labels=illustrated ? keys.map(k=>{
     const r=REGIONS[k],kind=pack.tiles[k].kind,label=MAP_NAME[k] ?? r.name;
     const size=Math.min(26,mf*.88,138/label.length)*(kind==='spot' ? .94 : 1);
@@ -2939,7 +2939,7 @@ async function runScene(name) {
     if(my!==gen)return;
     window.__dn.sceneDone=null;
     const lot=pack.tiles.findIndex((t,i)=>i>=28 && t.kind==='land');
-    const spot=pack.tiles.findIndex((t,i)=>pack.id==='suncheon'?t.name==='송광사':i>=28 && t.kind==='spot');
+    const spot=pack.tiles.findIndex((t,i)=>pack.id==='seosan'?t.name==='해미읍성':pack.id==='suncheon'?t.name==='송광사':i>=28 && t.kind==='spot');
     actSet('<div class="plan"><b>도시의 성장</b><span>주거지와 명소의 건축 과정을 살펴보세요.</span></div>');
     const replay=()=>{
       actSet('<div class="btns"><button class="primary" id="rebuild">다시 보기</button><button id="tryRoll">홀짝 도전</button></div>');

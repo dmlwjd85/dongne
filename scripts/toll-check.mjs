@@ -8,7 +8,7 @@ try {
   page.on('pageerror',e=>errors.push(String(e)));
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
   const url=new URL(process.argv[2]||'http://localhost:4181/dongne/');
-  for(const [pack,width,height] of [['dangjin',1366,768],['chungnam',1920,1080],['pyeongtaek',390,844],['suncheon',854,393]]){
+  for(const [pack,width,height] of [['dangjin',1366,768],['chungnam',1920,1080],['pyeongtaek',390,844],['suncheon',854,393],['seosan',1280,720]]){
     await page.setViewportSize({width,height});
     url.search='?pack='+pack+'&scene=toll&quality=full&render=tablet&res=fast';
     await page.goto(url.href,{waitUntil:'domcontentloaded'});

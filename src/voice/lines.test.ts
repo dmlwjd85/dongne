@@ -1,3 +1,4 @@
+import { seosan } from '../packs/seosan';
 import { suncheon } from '../packs/suncheon';
 import { pyeongtaek } from '../packs/pyeongtaek';
 import { existsSync, statSync } from 'node:fs';
@@ -17,6 +18,14 @@ describe('더빙 대본', () => {
       expect(l, `arrive-${i}`).not.toBeNull();
       expect(syllables(l!.text)).toBeLessThanOrEqual(24);
     });
+  });
+  it('서산편의 봄 시작과 36칸 안내 음성을 모두 재생할 수 있다',()=>{
+    const keys=seosan.tiles.map((t,i)=>'ss-arrive-'+(t.kind==='chance'?2:i));
+    keys.push('ss-season-spring');
+    for(const key of keys){
+      expect(guideLine(key)?.text,key).toBeTruthy();
+      expect(statSync('public/voice/'+key+'.mp3').size,key).toBeGreaterThan(8000);
+    }
   });
   it('순천편 36칸과 무인도 상황별 안내가 배포 파일에 있다',()=>{
     const keys=suncheon.tiles.map((t,i)=>'sc-arrive-'+(t.kind==='chance'?2:i));

@@ -11,13 +11,13 @@ out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox','--enable-unsafe-swiftshader'])
     page = browser.new_page()
-    for script in [three, 'scripts/dangjin/models.js', 'scripts/regions.js']:
+    for script in [three, 'scripts/dangjin/models.js', 'scripts/regions.js','scripts/seosan.js']:
         page.add_script_tag(path=script)
     for key in selected or keys:
         assert key in keys
-        if pack in ("pyeongtaek","suncheon"):
+        if pack in ("pyeongtaek","suncheon","seosan"):
             data = page.evaluate("key=>mapIcon(key)",key)
-            icons=Path("public/img", "sc" if pack=="suncheon" else "pt", "r"); icons.mkdir(parents=True,exist_ok=True)
+            icons=Path("public/img", "ss" if pack=="seosan" else "sc" if pack=="suncheon" else "pt", "r"); icons.mkdir(parents=True,exist_ok=True)
             subprocess.run(["convert","webp:-","-trim","+repage","-resize","252x208","-quality","91",str(icons/(key+".webp"))], input=base64.b64decode(data.split(",")[1]),check=True)
             if "--icons" in sys.argv: continue
         for level in [-1,0,1,2,3]:

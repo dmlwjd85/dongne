@@ -4,6 +4,7 @@ const cnLandmarks = {gwanchok:12,ecorium:13,jeongnim:14,muryeong:15,gongsan:16,
   sudeok:17,kkotji:18,daecheon:19,triad:20,hyeonchung:21,independence:22,seohae:9};
 const waterfront = new Set(['kkotji','daecheon','seohae','port','marina','picnic','jinwi','baedari']);
 function regionBake(key,level){
+  if(typeof ssSites!=='undefined' && ssSites.has(key))return bake(1,level,0,(_,l)=>seosan(key,l),true,false);
   if(scSites.has(key))return bake(1,level,0,(_,l)=>suncheon(key,l),true,false);
   return bake(cnLandmarks[key]??1,level,0,(_,l)=>{
     const wet=waterfront.has(key), i=cnLandmarks[key];
@@ -294,6 +295,7 @@ function pyeongtaek(key,l){
 
 // Unmounted miniatures for the illustrated map.
 function mapIcon(key){
+  if(typeof ssSites!=='undefined' && ssSites.has(key))return bake(1,0,0,()=>seosan(key,0),false);
   return bake(1,0,0,()=>scSites.has(key)?suncheon(key,0):pyeongtaek(key,0),false);
 }
 

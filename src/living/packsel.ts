@@ -51,6 +51,14 @@ export const PACK_UI: Record<string, PackUi> = {
     splitAt: { '평택호관광단지':3,'배다리생태공원':3,'웃다리문화촌':3,'진위천유원지':3 },
     voice: 'pt-',
   },
+  seosan: {
+    img:'img/ss/', region:'서산', kick:'서 산 편',
+    corners:[['출발','서산시청'],['무인도','가로림만'],['축제','서산국화축제'],['여행','대산항']],
+    islandLabel:'무인도(가로림만)', festName:'서산국화축제',
+    mapNames:['서산시청','가로림만','국화축제','대산항'],
+    splitAt:{'서산버드랜드':2,'마애여래삼존상':4,'서산한우목장':2,'유기방가옥':3,'서산동부시장':2},
+    voice:'ss-',
+  },
   suncheon: {
     img:'img/sc/', region:'순천', kick:'순 천 편',
     corners:[['출발','순천시청'],['무인도','솔섬'],['축제','순천만갈대축제'],['여행','순천역']],
@@ -81,7 +89,7 @@ export function setPack(id: string): void {
   try { localStorage.setItem(KEY, id); } catch { /* 저장이 안 되면 주소로 넘긴다 */ }
   const u = new URL(location.href);
   const local = u.searchParams.get('local'); // 시험용 같은 브라우저 방은 그대로 둔다
-  const flags = ['render','fps','quality','res'].map(key => [key,u.searchParams.get(key)] as const);
+  const flags = ['render','fps','quality','res','construction'].map(key => [key,u.searchParams.get(key)] as const);
   u.search = '';
   for(const [key,value] of flags) if(value) u.searchParams.set(key,value);
   if (local) u.searchParams.set('local', local);

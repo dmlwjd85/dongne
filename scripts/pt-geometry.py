@@ -1,4 +1,4 @@
-"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson [suncheon] (Shapely 2).
+"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson [suncheon|seosan] (Shapely 2).
 Source: SGIS via https://github.com/vuski/admdongkor, CC BY 4.0.
 Generalize the administrative boundaries to 15 playing areas. The east
 is expanded and crowded attractions are offset as on an illustrated map.
@@ -9,8 +9,14 @@ import shapely as s
 from shapely.ops import transform
 
 sc='suncheon' in sys.argv[2:]
+ss='seosan' in sys.argv[2:]
 features=json.load(open(sys.argv[1]))['features']
 def project(lon,lat):
+    if ss:
+        # Stretch the five small urban neighbourhoods. Keep both bays open.
+        import numpy as np
+        return (np.interp(lon,[126.31,126.4,126.44,126.472,126.524,126.655],[519,761,900,1070,1240,1570]),
+                np.interp(lat,[36.59,36.693,36.745,36.79,36.826,36.913,37.03],[1450,1280,1120,955,821,705,495]))
     if sc:
         # Expand the small neighbourhoods around Dongcheon for readability.
         import numpy as np
@@ -20,10 +26,10 @@ def project(lon,lat):
     v=1000+3760*(37.025-lat)
     return (u if u<1000 else 1000+(u-1000)*1.06),v
 def board(x,y):
-    if not sc:x-=53
+    if not (ss or sc):x-=53
     return round(x-.2*(y-1000)),round(y+.2*(x-1024))
 districts={a['properties']['adm_nm'].split()[-1]:transform(project,s.geometry.shape(a['geometry'])).buffer(0)
-    for a in features if a['properties']['sgg']==('46150' if sc else '41220')}
+    for a in features if a['properties']['sgg']==('44210' if ss else '46150' if sc else '41220')}
 groups={1:'현덕면',3:'포승읍',4:'안중읍',6:'청북읍',8:'오성면',11:'팽성읍',16:'서탄면',
         17:'진위면',20:'고덕면',21:'송북동 지산동 송탄동',24:'서정동 중앙동',26:'신장1동 신장2동',
         29:'세교동 원평동 통복동 동삭동',31:'비전1동 비전2동 용이동 신평동',34:'고덕동'}
@@ -31,6 +37,9 @@ if sc:
     groups={1:'주암면',3:'송광면',4:'외서면',6:'낙안면',8:'상사면',11:'별량면',16:'승주읍',17:'월등면',
             20:'황전면',21:'서면',24:'향동 매곡동 삼산동',26:'왕조1동 왕조2동 덕연동',29:'도사동',
             31:'해룡면',34:'장천동 저전동 남제동 중앙동 조곡동 풍덕동'}
+if ss:
+    groups={1:'팔봉면',3:'지곡면',4:'대산읍',6:'부석면',8:'인지면',11:'고북면',16:'운산면',17:'해미면',
+            20:'음암면',21:'성연면',24:'동문1동',26:'수석동',29:'석남동',31:'부춘동',34:'동문2동'}
 assert set(' '.join(groups.values()).split())==set(districts)
 def paths(geom):
     out=''
@@ -48,7 +57,14 @@ corners={0:(1514,1237),9:(618,1332),18:(1225,1371),27:(1265,1060)}
 anchor={1:(930,1275),3:(751,1092),4:(913,1121),6:(909,878),8:(1109,1073),11:(1223,1244),
         16:(1195,671),17:(1383,681),20:(1169,977),21:(1430,836),24:(1338,867),26:(1274,761),
         29:(1379,1044),31:(1491,1125),34:(1257,913)}
-if sc:
+if ss:
+    anchor={1:(681,864),3:(831,754),4:(815,631),6:(707,1221),8:(837,1102),11:(1240,1340),
+            16:(1410,1030),17:(1289,1192),20:(1208,939),21:(978,811),24:(1074,927),26:(1148,1055),
+            29:(1032,1164),31:(874,932),34:(994,1007)}
+    spots={5:(601,535),7:(942,531),10:(678,964),12:(773,1422),13:(1320,1164),14:(847,1312),
+           19:(1510,975),22:(1464,1168),25:(1536,1065),28:(1396,940),32:(1361,844),35:(1008,1036)}
+    corners={0:(928,974),9:(603,730),18:(1171,1365),27:(722,516)}
+elif sc:
     anchor={1:(734,667),3:(660,934),4:(717,1216),6:(878,1114),8:(976,1147),11:(987,1329),16:(887,774),
         17:(939,620),20:(1113,621),21:(1257,738),24:(1114,860),26:(1419,899),29:(1157,1190),31:(1428,1193),34:(1192,1098)}
     spots={5:(765,865),7:(659,814),10:(868,1237),12:(620,699),13:(854,951),14:(1313,1280),
@@ -98,6 +114,6 @@ for i,area in zip(groups,areas):
     p=area.difference(s.union_all(markers))
     regs[i]=dict(c=board(*anchor[i]),r=42,zone=paths(p))
     assert p.covers(s.Point(*anchor[i])),i
-if not sc:regs[5]['amb']=dict(t='boat',a=board(535,1252),b=board(706,1324),always=True)
-dest=Path('src/living/sc' if sc else 'src/living/pt');dest.mkdir(exist_ok=True)
+if not (sc or ss):regs[5]['amb']=dict(t='boat',a=board(535,1252),b=board(706,1324),always=True)
+dest=Path('src/living/ss' if ss else 'src/living/sc' if sc else 'src/living/pt');dest.mkdir(exist_ok=True)
 (dest/'map.json').write_text(json.dumps(dict(regions=regs,outline=paths(city)),separators=(',',':'))+'\n')

@@ -7,6 +7,7 @@ try{
   const page=await browser.newPage({hasTouch:!pc,reducedMotion:pc?'reduce':'no-preference',serviceWorkers:'block',viewport:{width:1366,height:768}});
   const url=new URL(process.argv[2]||'http://localhost:4181/dongne/');
   url.search='?scene=workshop&pack=suncheon&render=tablet&quality=full&res=fast&seed=7';
+  if(process.env.PACK)url.searchParams.set('pack',process.env.PACK);
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
   page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});

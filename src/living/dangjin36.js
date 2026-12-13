@@ -1,3 +1,6 @@
+// These maps have their own 36 regions and use the full-width illustrated tiles.
+export const hasCityMap = id => ['pyeongtaek','suncheon','seosan'].includes(id);
+
 // Keep the original illustration and recorded file numbers independent of board order.
 export function layout36(geo,art,regions,packId){
   const old=geo.tiles;
@@ -30,7 +33,7 @@ export function layout36(geo,art,regions,packId){
     }
   }
   const layout={geo:{tiles},art:{tiles:a,stages,corners:keys(art.corners)}};
-  if(packId==='pyeongtaek'||packId==='suncheon')return {...layout, regions};
+  if(hasCityMap(packId))return {...layout, regions};
   if(packId==='chungnam'){
     // The span crosses the inlet above the existing Dangjin district.
     const span='L1097,623L1077,613L1057,597L1057,578L1049,579L1042,595L1031,598L1013,591L987,575L987,546L977,546';

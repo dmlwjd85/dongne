@@ -9,7 +9,7 @@ try {
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('response',res=>{if(res.status()>=400)errors.push(res.url())});
-  for(const pack of ['dangjin','chungnam','pyeongtaek','suncheon']){
+  for(const pack of ['dangjin','chungnam','pyeongtaek','suncheon','seosan']){
     url.search='?pack='+pack+'&mode=direct&quality=full&res=fast&seed=7';
     await page.goto(url.href);
     await page.waitForSelector('#world.ready');

@@ -685,6 +685,142 @@
     "sc-season-spring": {
       "tag": "[cheerful]",
       "text": "봄이 왔어요!"
+    },
+    "ss-arrive-0": {
+      "tag": "[cheerful]",
+      "text": "서산시청에서 출발해요!"
+    },
+    "ss-arrive-1": {
+      "tag": "[cheerful]",
+      "text": "팔봉면이에요. 햇감자를 캐 볼까요?"
+    },
+    "ss-arrive-2": {
+      "tag": "[cheerful]",
+      "text": "찬스 카드를 뽑아 보세요!"
+    },
+    "ss-arrive-3": {
+      "tag": "[cheerful]",
+      "text": "지곡면이에요. 갯벌에 게가 보여요!"
+    },
+    "ss-arrive-4": {
+      "tag": "[cheerful]",
+      "text": "대산읍이에요. 큰 배들이 오가요."
+    },
+    "ss-arrive-5": {
+      "tag": "[cheerful]",
+      "text": "황금산이에요. 코끼리바위를 찾아봐요!"
+    },
+    "ss-arrive-6": {
+      "tag": "[cheerful]",
+      "text": "부석면이에요. 너른 들판이 펼쳐져요."
+    },
+    "ss-arrive-7": {
+      "tag": "[cheerful]",
+      "text": "삼길포항이에요. 빨간 등대가 보여요!"
+    },
+    "ss-arrive-8": {
+      "tag": "[cheerful]",
+      "text": "인지면이에요. 들길을 걸어 봐요."
+    },
+    "ss-arrive-9": {
+      "tag": "[cheerful]",
+      "text": "무인도예요! 가로림만에서 잠시 쉬어요."
+    },
+    "ss-arrive-10": {
+      "tag": "[cheerful]",
+      "text": "팔봉산이에요. 봉우리가 여덟 개예요!"
+    },
+    "ss-arrive-11": {
+      "tag": "[cheerful]",
+      "text": "고북면이에요. 국화 향기가 가득해요."
+    },
+    "ss-arrive-12": {
+      "tag": "[cheerful]",
+      "text": "간월암이에요. 썰물에 길이 열려요!"
+    },
+    "ss-arrive-13": {
+      "tag": "[cheerful]",
+      "text": "해미읍성이에요. 진남문을 지나가요."
+    },
+    "ss-arrive-14": {
+      "tag": "[cheerful]",
+      "text": "서산 버드랜드예요. 철새를 만나 봐요!"
+    },
+    "ss-arrive-16": {
+      "tag": "[cheerful]",
+      "text": "운산면이에요. 푸른 언덕이 이어져요."
+    },
+    "ss-arrive-17": {
+      "tag": "[cheerful]",
+      "text": "해미면이에요. 벚꽃길을 걸어 봐요."
+    },
+    "ss-arrive-18": {
+      "tag": "[cheerful]",
+      "text": "서산 국화 축제예요! 꽃구경 가요!"
+    },
+    "ss-arrive-19": {
+      "tag": "[cheerful]",
+      "text": "마애여래삼존상이에요. 백제의 미소가 보여요!"
+    },
+    "ss-arrive-20": {
+      "tag": "[cheerful]",
+      "text": "음암면이에요. 옛집을 둘러봐요."
+    },
+    "ss-arrive-21": {
+      "tag": "[cheerful]",
+      "text": "성연면이에요. 새 도시가 자라나요!"
+    },
+    "ss-arrive-22": {
+      "tag": "[cheerful]",
+      "text": "개심사예요. 연못 위 다리를 건너요."
+    },
+    "ss-arrive-24": {
+      "tag": "[cheerful]",
+      "text": "동문 일동이에요. 마을을 둘러봐요."
+    },
+    "ss-arrive-25": {
+      "tag": "[cheerful]",
+      "text": "보원사지예요. 오층석탑을 찾아봐요!"
+    },
+    "ss-arrive-26": {
+      "tag": "[cheerful]",
+      "text": "수석동이에요. 해미로 가는 길목이에요."
+    },
+    "ss-arrive-27": {
+      "tag": "[cheerful]",
+      "text": "대산항이에요. 어디로 여행을 갈까요?"
+    },
+    "ss-arrive-28": {
+      "tag": "[cheerful]",
+      "text": "서산 한우 목장이에요. 초원이 펼쳐져요!"
+    },
+    "ss-arrive-29": {
+      "tag": "[cheerful]",
+      "text": "석남동이에요. 아파트가 늘어섰어요."
+    },
+    "ss-arrive-30": {
+      "tag": "[cheerful]",
+      "text": "세금을 내는 칸이에요."
+    },
+    "ss-arrive-31": {
+      "tag": "[cheerful]",
+      "text": "부춘동이에요. 부춘산이 보여요!"
+    },
+    "ss-arrive-32": {
+      "tag": "[cheerful]",
+      "text": "유기방 가옥이에요. 수선화가 활짝 폈어요!"
+    },
+    "ss-arrive-34": {
+      "tag": "[cheerful]",
+      "text": "동문 이동이에요. 터미널로 가요."
+    },
+    "ss-arrive-35": {
+      "tag": "[cheerful]",
+      "text": "서산 동부 시장이에요. 어리굴젓을 맛봐요!"
+    },
+    "ss-season-spring": {
+      "tag": "[cheerful]",
+      "text": "봄이 왔어요. 수선화 피는 서산으로 출발!"
     }
   },
   "chars": {

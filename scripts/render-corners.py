@@ -2,11 +2,11 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import base64,sys
-folders={'suncheon':'sc','pyeongtaek':'pt','chungnam':'cn','dangjin':''}
+folders={'seosan':'ss','suncheon':'sc','pyeongtaek':'pt','chungnam':'cn','dangjin':''}
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader'])
     p=b.new_page()
-    for f in [sys.argv[1],'scripts/dangjin/models.js','scripts/regions.js','scripts/corners.js','src/living/geo.js','src/living/art.js','src/living/cn/art.js']:
+    for f in [sys.argv[1],'scripts/dangjin/models.js','scripts/regions.js','scripts/seosan.js','scripts/corners.js','src/living/geo.js','src/living/art.js','src/living/cn/art.js']:
         p.add_script_tag(path=f)
     for pack in sys.argv[2:] or folders:
         for j,i in enumerate([0,9,17,26]):

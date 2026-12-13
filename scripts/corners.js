@@ -180,5 +180,6 @@ function station(pack){
  borderPlants(-1.91,3.8,1,pink);borderPlants(3.81,4.38,.63,pink);lamp(1.86,3.92,1.95)
 }
 function cornerBake(pack,id){
+ if(pack==='seosan')return bake(1,3,0,()=>seosanCorner(id),true,false)
  return bake(1,3,0,()=>[townHall,island,festival,station][id](pack),true,false)
 }

@@ -1,5 +1,5 @@
 import {modelCache} from './tablet.js';
-import {northRail,actionEmblem} from './dangjin36.js';
+import {northRail,actionEmblem,hasCityMap} from './dangjin36.js';
 // The engine owns prices, ownership and levels. Region data only selects artwork.
 const manifests = import.meta.glob('../packs/*/models.json', { eager: true, import: 'default' });
 const params = new URLSearchParams(location.search);
@@ -34,7 +34,7 @@ function placement(t) {
 export function cityArt(pack, tiles) {
   const models = manifests['../packs/'+pack.id+'/models.json'];
   const rail=tiles.length===36;
-  const illustrated=['pyeongtaek','suncheon'].includes(pack.id);
+  const illustrated=hasCityMap(pack.id);
   if ((!preview && !rail) || !models) return null;
   const slots = pack.tiles.map((tile,i) => {
     if(!preview && !illustrated && (i<10 || i>17))return null;

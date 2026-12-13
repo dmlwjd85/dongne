@@ -1,6 +1,17 @@
 # 동네방네 Google Play 등록 안내
 
-신규 앱 ID는 `kr.dongnebangne.game`, 최초 버전은 1.0.0(1)이다. Android 8.0(API 26) 이상에서 실행하도록 빌드하며 대상은 Android 16(API 36)이다. 앱에 그림과 음성을 포함한다. 멀티플레이와 상품 조회에는 네트워크가 필요하다.
+신규 앱 ID는 `com.jjaem.dongne`, 최초 버전은 1.0.0(1)이다. Android 8.0(API 26) 이상에서 실행하도록 빌드하며 대상은 Android 16(API 36)이다. 앱에 그림과 음성을 포함한다. 멀티플레이와 상품 조회에는 네트워크가 필요하다.
+
+## 앱 식별자와 제출 파일
+
+| 항목 | 동네방네 |
+|---|---|
+| 앱 이름 | 동네방네 |
+| Application ID와 Java 네임스페이스 | `com.jjaem.dongne` |
+| Google Play 결제 상품을 등록할 앱 | `com.jjaem.dongne` |
+| Play 제출 형식 | Android App Bundle (AAB) |
+
+동네방네와 보드게임월드는 별도 앱이다. 동네방네 상품과 프로모션 코드는 동네방네의 Play Console에서 관리한다. 구매 내역은 설치된 앱의 패키지명과 일치할 때만 인정한다. 최초 업로드 전에 AAB의 최종 매니페스트에서 패키지명을 확인한다. 다른 패키지로 만든 기존 파일은 제출하지 않는다.
 
 ## 첫 등록
 
@@ -30,10 +41,10 @@ JDK 17, Android SDK 36, Build Tools 35.0.0, Node.js 20 이상을 준비한다. �
 
 ```sh
 cd android
-./gradlew :app:bundleRelease :app:assembleRelease -PbuildNumber=2
+./gradlew :app:bundleRelease -PbuildNumber=2
 ```
 
-릴리스 서명에는 DONGNE_KEYSTORE(키 파일 절대 경로), DONGNE_KEY_ALIAS(별칭 dongne-upload), DONGNE_STORE_PASSWORD, DONGNE_KEY_PASSWORD 환경 변수를 사용한다. 이 PKCS12의 두 비밀번호는 같다. 키와 비밀번호는 Git, 빌드 로그, 배포 폴더에 넣지 않는다. 서명 변수가 없으면 서명되지 않은 파일이 생성된다. 출력은 app/build/outputs/bundle/release 및 app/build/outputs/apk/release에 있다.
+릴리스 서명에는 DONGNE_KEYSTORE(키 파일 절대 경로), DONGNE_KEY_ALIAS(별칭 dongne-upload), DONGNE_STORE_PASSWORD, DONGNE_KEY_PASSWORD 환경 변수를 사용한다. 이 PKCS12의 두 비밀번호는 같다. 키와 비밀번호는 Git, 빌드 로그, 배포 폴더에 넣지 않는다. 서명 변수가 없으면 서명되지 않은 파일이 생성된다. 제출 파일은 `app/build/outputs/bundle/release/app-release.aab`이다.
 
 - [프로모션 코드](https://support.google.com/googleplay/android-developer/answer/6321495?hl=ko)
 - [Play 앱 서명](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ko)

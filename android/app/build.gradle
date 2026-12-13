@@ -1,10 +1,10 @@
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'kr.dongnebangne.game'
+    namespace 'com.jjaem.dongne'
     compileSdk 36
     defaultConfig {
-        applicationId 'kr.dongnebangne.game'
+        applicationId 'com.jjaem.dongne'
         minSdk 26
         targetSdk 36
         versionCode = (project.findProperty('buildNumber') ?: '1').toInteger()

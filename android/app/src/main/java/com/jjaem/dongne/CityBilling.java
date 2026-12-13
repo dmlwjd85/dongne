@@ -1,4 +1,4 @@
-package kr.dongnebangne.game;
+package com.jjaem.dongne;
 
 import android.app.Activity;
 import android.content.Intent;

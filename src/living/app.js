@@ -394,10 +394,12 @@ async function raiseCity(i,el,kind,old,level){
   if(!img.naturalWidth){slot.cap.hidden=false;pieces.get(i).flag.hidden=false;return}
   // Swap on a single paint after decoding, so there is never a second base.
   slot.cap.hidden=true;
-  if(building && !reduceMotion() && speed<4 && prepareSite().naturalWidth && prior.naturalWidth){
-    await construct({slot,prior,img,level,host:ents,first:!old,audio});
+  // The game decides whether to request construction at purchase time. A click
+  // on the dedicated animation preview is always an explicit playback request.
+  if(building){
+    await construct({slot,prior:prior.naturalWidth?prior:img,img,level,host:ents,first:!old,audio});
     if(!el.isConnected || pieces.get(i)?.el!==el)return;
-  }else if(building)audio.fx('hammer',1,.8);
+  }
   pieces.get(i).flag.hidden=false;
   el.style.visibility='';
   const settle=()=>{if(pieces.get(i)?.el===el)city.models?.bind(i,img,POP)};
@@ -2110,7 +2112,7 @@ async function playEvents(prev, next, myGen) {
     if (isDeal) await deedFx(next, plan, prev);
     if (myGen !== gen) return;
     if (plan.how === 'build' || (plan.how === 'buy' && plan.level > 0)) {
-      if(slot && speed<4 && !reduceMotion())how[plan.tile]='construct';
+      if(slot && speed<4 && (!reduceMotion() || qs.get('construction')==='on'))how[plan.tile]='construct';
       else audio.fx('hammer', speed >= 4 ? 1.4 : 1, .8);
     }
     const lay = burst(next, plan);
@@ -2911,7 +2913,7 @@ async function runScene(name) {
     const replay=()=>{
       actSet('<div class="btns"><button class="primary" id="rebuild">다시 보기</button><button id="tryRoll">홀짝 도전</button></div>');
       $('rebuild').onclick=()=>runScene('workshop');
-      $('tryRoll').onclick=()=>{const url=new URL(location.href);url.searchParams.delete('scene');url.searchParams.set('mode','direct');location.assign(url)};
+      $('tryRoll').onclick=()=>{const url=new URL(location.href);url.searchParams.delete('scene');url.searchParams.set('mode','direct');url.searchParams.set('construction','on');location.assign(url)};
     };
     const start=document.createElement('button');
     start.className='workshop-play';

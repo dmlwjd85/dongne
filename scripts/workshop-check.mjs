@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try{
-  const page=await browser.newPage({hasTouch:true,serviceWorkers:'block',viewport:{width:1366,height:768}});
+  const pc=process.argv.includes('--pc');
+  const page=await browser.newPage({hasTouch:!pc,reducedMotion:pc?'reduce':'no-preference',serviceWorkers:'block',viewport:{width:1366,height:768}});
   const url=new URL(process.argv[2]||'http://localhost:4181/dongne/');
   url.search='?scene=workshop&pack=suncheon&render=tablet&quality=full&res=fast&seed=7';
   const errors=[];
@@ -23,7 +24,8 @@ try{
     }
   });
   await capture('city-start');
-  await page.tap('.workshop-play');
+  if(pc)await page.click('.workshop-play');
+  else await page.tap('.workshop-play');
   await page.waitForSelector('.construction',{timeout:6500});
   await page.waitForTimeout(372);
   await capture('city-work');
@@ -40,36 +42,44 @@ try{
   assert.equal(await page.locator('.construction').count(),0);
   assert.deepEqual(await page.evaluate(()=>sounds),Array(6).fill(['sweep','hammer','build']).flat());
   console.log('All six stages and audio cues complete.');
-  await page.tap('#tryRoll');
+  if(pc)await page.click('#tryRoll');
+  else await page.tap('#tryRoll');
   await page.waitForSelector('.aim-roll');
   await page.waitForTimeout(650);
   await capture('city-roll');
-  const cdp=await page.context().newCDPSession(page);
-  for(const [target,gauge] of [['odd','0.25'],['even','0.75'],['tap',null]]){
-    if(target!=='odd'){await page.reload();await page.waitForSelector('.aim-roll')}
-    await page.evaluate(()=>{
-      window.rolls=[];
-      document.addEventListener('click',e=>{
-        if(e.target.matches('.aim-roll') && !e.detail)rolls.push(e.target.dataset.gauge||null);
-      },true);
-    });
-    const {x,y}=await page.locator('.aim-roll').boundingBox();
-    const touch=(type,dx=20)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+dx,y:y+12}]});
-    if(target==='odd'){
-      await touch('touchStart');await touch('touchMove',-40);await touch('touchEnd');
-      assert.deepEqual(await page.evaluate(()=>rolls),[]);
+  assert.equal(new URL(page.url()).searchParams.get('construction'),'on');
+  if(pc) {
+    assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true);
+    assert.deepEqual(errors,[]);
+    console.log('PC mouse and reduced motion OK');
+  } else {
+    const cdp=await page.context().newCDPSession(page);
+    for(const [target,gauge] of [['odd','0.25'],['even','0.75'],['tap',null]]){
+      if(target!=='odd'){await page.reload();await page.waitForSelector('.aim-roll')}
+      await page.evaluate(()=>{
+        window.rolls=[];
+        document.addEventListener('click',e=>{
+          if(e.target.matches('.aim-roll') && !e.detail)rolls.push(e.target.dataset.gauge||null);
+        },true);
+      });
+      const {x,y}=await page.locator('.aim-roll').boundingBox();
+      const touch=(type,dx=20)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+dx,y:y+12}]});
+      if(target==='odd'){
+        await touch('touchStart');await touch('touchMove',-40);await touch('touchEnd');
+        assert.deepEqual(await page.evaluate(()=>rolls),[]);
+      }
+      await touch('touchStart');
+      if(gauge)await page.waitForSelector('[data-aim='+target+']',{timeout:2600});
+      if(gauge){
+        assert.equal(await page.locator('#rollStops span').count(),target==='odd'?5:6);
+        if(target==='even')await capture('city-aim');
+      }
+      await touch('touchEnd');
+      await page.waitForTimeout(250);
+      assert.equal(await page.locator('#rollStops').count(),0);
+      assert.deepEqual(await page.evaluate(()=>rolls),[gauge]);
+      console.log(target,'ok');
     }
-    await touch('touchStart');
-    if(gauge)await page.waitForSelector('[data-aim='+target+']',{timeout:2600});
-    if(gauge){
-      assert.equal(await page.locator('#rollStops span').count(),target==='odd'?5:6);
-      if(target==='even')await capture('city-aim');
-    }
-    await touch('touchEnd');
-    await page.waitForTimeout(250);
-    assert.equal(await page.locator('#rollStops').count(),0);
-    assert.deepEqual(await page.evaluate(()=>rolls),[gauge]);
-    console.log(target,'ok');
+    assert.deepEqual(errors,[]);
   }
-  assert.deepEqual(errors,[]);
 }finally{await browser.close()}

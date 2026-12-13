@@ -50,7 +50,7 @@ function paintSite(c,slot,prior,img,site,level,t,first){
   };
   if(t<262){
     slab(prior,1-.53*sink,1-clamp((sink-.48)/.5),first?11:0);
-  }else if(emerge<.4)plate(site);
+  }else if(emerge<.4 && site.naturalWidth)plate(site);
   if(emerge>0){
     // Let the roof emerge first. Finish with a short spring and a firm landing.
     const k=emerge*emerge*(3-2*emerge);

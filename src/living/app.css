@@ -385,7 +385,7 @@ img.corner.art{position:absolute;max-width:none;border-radius:0;pointer-events:n
 #act .fastai{display:inline-block;margin-left:6px;font-size:11px;color:var(--gold);border:1px solid var(--hair);padding:0 6px}
 body.finale #stage{box-shadow:inset 0 0 0 2px rgb(224 122 110 / .55)}
 body.finale #stage::before{content:'막판 대축제';position:absolute;right:16px;top:12px;z-index:71;font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.3em;color:#fff1de;background:rgb(168 50 43 / .9);border:1px solid #e9b39d;padding:3px 12px 4px 16px;pointer-events:none}
-/* ---------- 사계절 (5턴마다): 판 색감 · 판 위 빛 · 날씨 알갱이 · 바뀔 때 카드 ---------- */
+/* ---------- 사계절 (완주 기준): 판 색감 · 판 위 빛 · 날씨 알갱이 · 바뀔 때 카드 ---------- */
 /* 판 바탕(.base 조각들)의 계절 색감은 그림에 미리 입혀 둔 tiles/base-(계절)-RC.webp로 바꿔 끼운다 (app.js applySeason). 작은 칸 그림만 필터로 */
 #world .piece img,#world .cut{transition:filter 2.4s ease}
 body[data-season=spring] #world :is(.piece img,.cut){filter:saturate(1.1) brightness(1.05) hue-rotate(-8deg)}
@@ -873,3 +873,16 @@ html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 #act .aim-tip{display:block;text-align:center;margin-top:6px;color:var(--dim);word-break:keep-all}
 #act .aim-roll{touch-action:none;-webkit-touch-callout:none;user-select:none;box-shadow:0 4px #7c4924}
 #act .aim-roll.pressed{transform:translateY(3px);box-shadow:inset 0 3px 5px #4f27197a}
+
+/* Seasonal forecast lives inside the existing parity controls and dice result. */
+#act .aim .forecast{color:#aadecb;font-size:13px;font-weight:700;word-break:keep-all}
+#dicefx .dsum.with-weather{align-items:center;white-space:nowrap;gap:.25em;font-size:clamp(24px,5vw,48px)}
+#dicefx .weather-result{font:700 clamp(14px,1.8vw,24px)/1.35 var(--serif);color:#b0f2d0;padding-right:.65em;border-right:1px solid #dec49370}
+#act .aim .forecast.loss,#dicefx .weather-result.loss{color:#ffbe98}
+#seasonCard p{max-width:25em;word-break:keep-all;line-height:1.5}
+#seasonCard small{display:block;letter-spacing:.03em;word-break:keep-all}
+@media(max-width:740px){
+  #dicefx .dsum.with-weather{font-size:22px}
+  #dicefx .weather-result{font-size:12px}
+  #seasonCard{min-width:min(320px,95%);padding:14px 16px}
+}

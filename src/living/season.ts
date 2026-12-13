@@ -1,8 +1,4 @@
 import { tablet } from '../gfx';
-/* 사계절: 5턴마다 한 계절 (1~5턴 봄 · 6~10 여름 · 11~15 가을 · 16~20 겨울, 그 뒤 다시 봄)
- * 규칙은 그대로이고 화면만 바뀐다: 판 색감(body[data-season]) + 날씨 알갱이(캔버스) + 바뀔 때 알림 카드. */
-
-export const SEASON_TURNS = 5;
 
 export interface Season {
   key: 'spring' | 'summer' | 'autumn' | 'winter';
@@ -17,17 +13,6 @@ export const SEASONS: Season[] = [
   { key: 'autumn', name: '가을', han: '秋', note: '들판은 황금빛, 산은 단풍으로 물들어요' },
   { key: 'winter', name: '겨울', han: '冬', note: '마을 지붕 위로 눈송이가 내려와요' },
 ];
-
-/** 몇 번째 턴(1부터)이 어느 계절인가 */
-export function seasonOf(round: number): number {
-  return Math.floor((Math.max(1, round) - 1) / SEASON_TURNS) % SEASONS.length;
-}
-
-/** 그 계절이 이번 판에서 몇 턴부터 몇 턴까지인가 */
-export function seasonSpan(round: number): [number, number] {
-  const a = Math.floor((Math.max(1, round) - 1) / SEASON_TURNS) * SEASON_TURNS + 1;
-  return [a, a + SEASON_TURNS - 1];
-}
 
 // ---------------------------------------------------------------- 날씨 알갱이
 // Each variant is drawn once. Only transform and opacity animate, outside #world.

@@ -27,10 +27,10 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 
 ### 서산편 다시 만들기
 
-서산은 `scripts/seosan-art`의 고정 시점 원화와 `scripts/seosan.js`의 조경을 공통 3D 버튼에 합성한다. 원화는 게임에 따로 전송되지 않는다. Three.js r160, Python Playwright, Chromium, ImageMagick이 있는 환경에서 실행한다.
+서산은 `scripts/seosan-art`의 고정 시점 원화와 `scripts/seosan.js`의 조경을 공통 3D 버튼에 합성한다. 원화는 게임에 따로 전송되지 않는다. Three.js r160, Node.js 24, Playwright, Chromium, ImageMagick이 있는 환경에서 실행한다.
 
 ```sh
-python scripts/render-regions.py /path/to/three.min.js seosan
+node scripts/bake-landmarks.mjs /path/to/three.min.js seosan
 node scripts/pt-board.mjs seosan
 npm test
 npm run build
@@ -63,3 +63,22 @@ done
 ```
 
 검수할 때는 구매 전 흑백 화면과 구매 후 컬러 화면, 확대 화면을 비교한다. 지명과 명소의 짝, 해안선과 칠해지는 영역의 경계, 축제와 여행 칸의 상징을 확인한다.
+
+## 사계절 대전과 명소 입체감
+
+일반 대전에서는 두 번째로 많이 완주한 사람의 바퀴 수에 따라 봄, 여름, 가을, 겨울이 반복된다. 첫 턴에는 사건이 없고, 이후 계절마다 각자 처음으로 주사위 두 개를 평소대로 굴릴 때 한 번 적용된다. 주사위 눈 자체는 그대로 두고 최종 이동 거리나 현금만 바꾼다. 무인도 탈출, 한 개만 굴리는 찬스, 필살기 전용 이동, 시티투어와 연습 게임은 제외된다.
+
+| 계절 | 홀수 | 짝수 |
+| --- | --- | --- |
+| 봄 | 황사로 한 칸 감소 | 꽃가루 알레르기 약값 3만 원 |
+| 여름 | 홍수 수해 복구비 6만 원 | 둑 지킴 포상금 2만 원 |
+| 가을 | 대풍 10만 원 | 풍년 6만 원 |
+| 겨울 | 혹한으로 한 칸 감소 | 난방비 지원 2만 원 |
+
+강한 계절은 피해를 막거나 가을 보너스를 4만 원 늘린다. 약한 계절에는 이동 감소가 두 칸, 약값은 5만 원, 복구비는 9만 원이 된다. 가을에 약하면 보너스가 3만 원 줄어든다. 비용은 가진 현금까지만 낸다. 특성 조합은 `src/engine/seasons.ts`에 있다.
+
+[계절별 주사위 결과](docs/weather-dice.webp) · [명소 높이와 그림자 비교](docs/landmark-light.webp)
+
+명소 비교는 위가 변경 전이고 아래가 변경 후다. 전체 명소는 `node scripts/bake-landmarks.mjs /path/to/three.min.js`로 다시 만든다. 도시 이름과 명소 키를 뒤에 붙이면 해당 그림만 교체한다. 입체 모델은 바닥을 고정한 채 위쪽 여백 안에서 높이를 조절한다. 서산은 고정 시점 원화에 빛과 그림자를 합성한다. 게임 중에는 완성된 WebP 한 장만 불러온다.
+
+빌드한 게임을 띄우고 `node scripts/season-check.mjs http://localhost:4181/dongne/`로 홀짝 조준, 이동 미리보기, 특성과 실제 도착 칸을 함께 확인한다.

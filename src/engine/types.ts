@@ -17,6 +17,8 @@ export interface Player extends Seat {
   alive: boolean;
   /** 출발칸을 지난 횟수 (0이면 첫 바퀴) */
   laps: number;
+  /** 마지막으로 계절 사건을 겪은 완주 구간 */
+  weatherLap?: number;
   /** 무인도에서 남은 쉬는 차례 (0이면 무인도 아님) */
   island: number;
   /** 쉬어야 할 차례 수 (찬스 9번) */
@@ -93,7 +95,7 @@ export type Action =
 export type WinReason = 'bankrupt' | 'monopoly' | 'spots' | 'turns';
 
 export type GameEvent =
-  | { type: 'dice'; seat: number; dice: number[]; double: boolean }
+  | { type: 'dice'; seat: number; dice: number[]; double: boolean; weather?: import('./seasons').WeatherEffect }
   | { type: 'move'; seat: number; from: number; to: number; back?: boolean; jump?: boolean }
   | { type: 'salary'; seat: number; amount: number; exact?: true }
   | { type: 'buy'; seat: number; tile: number; level: Level }
@@ -121,6 +123,7 @@ export type GameEvent =
 export interface GameState {
   pack: string;
   rng: number;
+  seasonEvents?: boolean;
   players: Player[];
   /** 칸마다 주인 (없으면 null) */
   owners: (Owned | null)[];

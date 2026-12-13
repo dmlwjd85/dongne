@@ -1,6 +1,6 @@
 import {playBuild,unlocked,openStore,purchaseLabel} from './play-store';
 import {createTour} from './tour-view.js';
-import {cast,complete,styles} from './tour';
+import {cast,complete,styles,tourRules} from './tour';
 import {construct,prepareSite} from './construction.js';
 import {aimPanel,aimControl} from './aim.js';
 import { burstDouble, prepareDouble } from './double.js';
@@ -15,7 +15,7 @@ import {walkPlan} from './pawn-walk';
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
 (() => {
 'use strict';
-const { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
+const { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, Seasons, Weather } = window.DN;
 const PIMG = PUI.img; // 이 판의 그림 폴더 (판 바탕·칸 그림)
 const board36=pack.tiles.length===36;
 const fileId=i=>board36 && +i>13 ? +i-1 : i;
@@ -1536,7 +1536,7 @@ function playersHtml(s) {
     const st = !p.alive ? '파산' : p.island ? `무인도 ${p.island}` : `${pack.tiles[p.pos].name}`;
     const w = E.winProgress(s, k), near = p.alive && threatOf(s, k);
     const low = p.alive && E.isFinale(s) && E.lastPlace(s).includes(k);
-    const sk = SK.skillOf(p.char), ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : E.canUlt(s, k) ? ' ready' : ''}" title="${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(sk.ultText)}">필살기 ${p.ult ? '씀' : E.canUlt(s, k) ? '준비' : '대기'}</em>` : '';
+    const sk = SK.skillOf(p.char), ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : E.canUlt(s, k) ? ' ready' : ''}" title="${Seasons.affinityText(p.char)} · ${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(sk.ultText)}">필살기 ${p.ult ? '씀' : E.canUlt(s, k) ? '준비' : '대기'}</em>` : '';
     const rail=(n,total)=>`<i style="--count:${total};--fill:${Math.min(100,100*n/total)}%"></i>`;
     const roads=`<span class="roads" aria-hidden="true">${rail(w.spots,w.spotsNeed)}${rail(w.groups,w.groupsNeed)}</span>`;
     const prog = `<em class="wp${near ? ' near' : ''}" title="바로 승리까지">명소 ${w.spots}/${w.spotsNeed} · 독점 ${w.groups}/${w.groupsNeed}${w.groups >= w.groupsNeed && !w.top ? ' · 신도시 필요' : ''}${low ? ' · <span class="low">꼴찌 찬스</span>' : ''}</em>`;
@@ -1551,15 +1551,18 @@ const CUBE_FACES = [['front', 1], ['back', 6], ['right', 2], ['left', 5], ['top'
 // 속심(core): 둥근 모서리 틈이나 돌 때 면이 잠깐 비어 보여도 속이 꽉 찬 주사위로 보이게 세 장을 십자로 넣는다 ("주사위가 투명해진다")
 const cubeHtml = () => `<div class="cube3"><div class="cube"><i class="core cx"></i><i class="core cy"></i><i class="core cz"></i>${CUBE_FACES.map(([f, v]) => `<div class="cf ${f}">${dieHtml(v, false, ' big')}</div>`).join('')}</div></div>`;
 const dieHtml = (v, roll = false, extra = '') => `<div class="die${roll ? ' roll' : ''}${extra}">${pipsHtml(v)}</div>`;
-let lastDice = null, lastDbl = '';
+let lastSteps = 0, lastDice = null, lastDbl = '';
 function turnHtml(s, rolling = null) {
   const k = s.winner ? s.winner.seats[0] : s.turn;
   const p = s.players[k];
   const d = rolling ?? lastDice;
   const dice = d ? d.map((v) => dieHtml(v, !!rolling)).join('') : '<i class="turn-compass" aria-hidden="true"></i>';
-  const sum = d && !rolling ? `${d.reduce((a, b) => a + b, 0)}칸` : '';
+  const sum = d && !rolling ? `${lastSteps}칸` : '';
   if(visit)return `<div class="who"><small>${PUI.region} 시티투어 · 완주 ${s.players.filter(x=>x.laps).length}/4 · ${SEASONS[visit.season()].name}</small>${esc(p.name)} · ${styles[p.char]}</div><div class="dice">${dice}</div><b>${sum}</b>`;
-  return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit ? `${s.turnLimit}턴` : "끝까지"} · <b class="sea">${SEASONS[seasonOf(s.round)].name}</b> · 이번 차례${E.isFinale(s) ? ' · <b class="fin">막판 대축제</b>' : ''}</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}${lastDbl && !rolling ? `<em class="dbltag">${esc(lastDbl)}</em>` : ''}</div><div class="dice">${dice}</div><b>${sum}</b>`;
+  const lap=Seasons.seasonLap(s);
+  const ahead=s.players.filter(x=>x.laps>lap).length;
+  const progress=s.seasonEvents?`완주 ${ahead}/${Math.min(2,s.players.length)}명`:'연습';
+  return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit ? `${s.turnLimit}턴` : "끝까지"} · <b class="sea">${SEASONS[Seasons.seasonOf(s)].name}</b> · ${progress}${E.isFinale(s) ? ' · <b class="fin">막판 대축제</b>' : ''}</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}${lastDbl && !rolling ? `<em class="dbltag">${esc(lastDbl)}</em>` : ''}</div><div class="dice">${dice}</div><b>${sum}</b>`;
 }
 function renderSide(s) {
   setHtml($('players'), playersHtml(s));
@@ -1974,6 +1977,17 @@ async function throwDiceRun(next, e, evs) {
   res.className = 'dsum';
   res.style.cssText = `left:${cx}px;top:${cy + ds * 0.95}px`;
   res.innerHTML = `<b>${sum}</b><small>칸</small>`;
+  if(e.weather){
+    const {steps,affinity,text,cash}=e.weather;
+    const tag=document.createElement('span');
+    tag.className='weather-result'+(steps<0||cash<0?' loss':'');
+    const hero=charById(next.players[e.seat].char)?.name;
+    tag.textContent=(affinity&&hero?hero+' '+affinity+' · ':'')+text;
+    res.prepend(tag);
+    if(steps)res.querySelector('b').textContent=sum+' → '+(sum+steps);
+    res.setAttribute('role','status');
+    res.classList.add('with-weather');
+  }
   dt.appendChild(res);
   if (!reduce) res.animate([{ transform: 'translate(-50%,0) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1.18)', opacity: 1, offset: 0.55 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], { duration: fast ? 140 : 340, fill: 'forwards' });
   let hold = fast ? 300 : Math.max(650, D(780));
@@ -1999,7 +2013,7 @@ async function throwDiceRun(next, e, evs) {
       hold = D(1500);
     } else hold = 260;
   }
-  await sleep(hold);
+  await sleep(e.weather ? Math.max(hold,fast?520:D(1500)) : hold);
   if (!dt.isConnected) return;
   await dt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 80 : 240, fill: 'forwards' }).finished.catch(() => {});
   dt.remove();
@@ -2042,6 +2056,8 @@ async function playEvents(prev, next, myGen) {
         await throwDice(next, e, evs);
         if (myGen !== gen) return;
         lastDice = e.dice;
+        if(e.weather?.cash)delta(e.seat,e.weather.cash);
+        lastSteps = e.dice.reduce((a,b)=>a+b,0)+(e.weather?.steps??0);
         lastDbl = e.double ? dblText(evs).full : '';
         setHtml($('turn'), turnHtml(next));
         if (prev.pending?.kind==='island' && !e.double)
@@ -2192,7 +2208,7 @@ async function playEvents(prev, next, myGen) {
   if (myGen === gen && !next.winner) await warnThreats(next);
 }
 
-// ---------------------------------------------------------------- 사계절: 5턴마다 한 계절 (화면만 바뀐다)
+// ---------------------------------------------------------------- 사계절: 두 명이 같은 바퀴를 완주할 때마다 다음 계절
 const weather = new Weather($('stage'));
 let seasonNow = -1;
 let seasonIntro = false; // 새 판 첫 차례 전에 봄 카드를 한 번 보여 준다
@@ -2216,25 +2232,30 @@ function seasonBase() {
     .then(() => { if (baseWant === name) {imgs.forEach((im, i) => { im.src = urls[i]; }); board?.season?.();} });
 }
 GFX.onGfxChange(seasonBase);
-async function showSeason(round, i) {
-  const se = SEASONS[i], [a, b] = seasonSpan(round), el = $('seasonCard');
+async function showSeason(s, i) {
+  const se = SEASONS[i], el = $('seasonCard');
   el.dataset.k = se.key;
   const spots = tourOn() ? TOUR.SEASON_SPOTS[i] ?? [] : [];
-  el.innerHTML = `<b>${se.han}</b><h3>${se.name}</h3><p>${esc(se.note)}</p>${spots.length ? `<ul class="sspots"><li class="h">이 계절에 가 볼 곳</li>${spots.map((x) => `<li>${esc(x.text)}</li>`).join('')}</ul>` : ''}<small>${visit ? PUI.region+' 시티투어' : a+'~'+b+'턴'}</small>`;
+  const play = s.seasonEvents && !visit;
+  const goal = Seasons.seasonLap(s)+1;
+  const rule = play ? Seasons.seasonRules[i] : se.note;
+  const when = !play ? (visit ? PUI.region+' 시티투어' : '연습 게임') :
+    (s.round===1 ? '두 번째 턴부터 · ' : '')+'한 사람당 한 번 · '+Math.min(2,s.players.length)+'명이 '+goal+'바퀴를 돌면 '+SEASONS[(i+1)%4].name;
+  el.innerHTML = `<b>${se.han}</b><h3>${se.name}</h3><p>${esc(rule)}</p>${spots.length ? `<ul class="sspots"><li class="h">이 계절에 가 볼 곳</li>${spots.map((x) => `<li>${esc(x.text)}</li>`).join('')}</ul>` : ''}<small>${esc(when)}</small>`;
   el.hidden = false;
   const fast = speed >= 4;
   el.animate([{ opacity: 0, transform: 'translate(-50%,-46%) scale(.92)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: fast ? 160 : 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
-  await holdWith(D(fast ? 900 : spots.length ? 4200 : 2200), talk(se.key==='summer' ? guideLine('summer-rain') :
+  await holdWith(D(fast ? 900 : spots.length ? 4200 : play ? 3200 : 2200), talk(se.key==='summer' ? guideLine('summer-rain') :
     (PUI.voice ? guideLine(`${PUI.voice}season-${se.key}`) : null) ?? guideLine(`season-${se.key}`)));
   await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 160 : 500, fill: 'both' }).finished;
   el.hidden = true;
 }
 async function seasonCheck(s) {
-  const i = visit ? visit.season() : seasonOf(s.round);
+  const i = visit ? visit.season() : Seasons.seasonOf(s);
   if (i === seasonNow) return;
   applySeason(i);
   renderSide(s);
-  await showSeason(s.round, i);
+  await showSeason(s, i);
 }
 
 // ---------------------------------------------------------------- 바로 승리 경고: 한 걸음 남은 사람이 생기면 한 번씩 알린다
@@ -2266,17 +2287,18 @@ function showStops(odd){
   if(odd==null || !S?.pending)return;
   turnBannerEl?.remove();
   const origin=S.players[S.pending.actor].pos;
+  const delta=Seasons.forecast(S,S.pending.actor,odd)?.steps??0;
   const layer=document.createElement('div');
   layer.id='rollStops';
   layer.setAttribute('aria-hidden','true');
   layer.className=odd?'odd':'even';
   for(let d=odd?3:2;d<=12;d+=2){
-    const i=(origin+d)%pack.tiles.length;
+    const i=(origin+d+delta)%pack.tiles.length;
     const {c:[x,y],u,v}=TILES[i];
     const edge=Math.floor(i/(pack.tiles.length/4));
     const [dx,dy]=[[-u[0],-u[1]],v,u,[-v[0],-v[1]]][edge];
     const badge=document.createElement('span');
-    badge.textContent=d;
+    badge.textContent=d+delta;
     badge.style.left=(x+.39*dx)+'px';
     badge.style.top=(y+.39*dy)+'px';
     layer.appendChild(badge);
@@ -2805,7 +2827,7 @@ async function loop() {
   running = true;
   try {
     let n = 0;
-    if (seasonIntro && S && S.round === 1) { seasonIntro = false; await showSeason(S.round, seasonNow); }
+    if (seasonIntro && S && S.round === 1) { seasonIntro = false; await showSeason(S, seasonNow); }
     if (tut) await coach('intro');
     while (my === gen && S && !S.winner && S.pending) {
       if(visit && complete(S))break;
@@ -2894,11 +2916,12 @@ function reset(seed,watch=false) {
     if (kind === 'human') humans.add(k);
     return { id: `p${k}`, name: kind === 'human' ? (cfg.names[i] || NAMES[k]) : (charById(CHARS[k])?.name ?? NAMES[k]), bot: kind !== 'human', char: CHARS[k], ...(kind !== 'human' ? { botLevel: visit ? 4 : tutMode ? 1 : cfg.aiLevel } : {}) };
   });
-  S = E.createGame(seats, { pack: pack.id, seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: mode === 'direct' ? cfg.turnLimit : tutMode ? TUT_TURNS : 20 });
+  const rules = visit ? tourRules : { seasonEvents: !tutMode, turnLimit: tutMode ? TUT_TURNS : cfg.turnLimit };
+  S = E.createGame(seats, { pack: pack.id, seed: seed ?? (Date.now() & 0x7fffffff), ...rules });
   visit?.feature(S);
   if (tutMode) { S = E.stackDeck(S, TUT_CARD); S.forced = TUT_DICE.map((d) => [...d]); S.turnLimit = TUT_TURNS; } // 엔진은 15·20·30턴만 받아서 연습 판 턴 수는 따로 넣는다
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
-  applySeason(seasonOf(S.round)); seasonIntro = true;
+  applySeason(Seasons.seasonOf(S)); seasonIntro = true;
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S);
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.actions = 0;
 }
@@ -2932,7 +2955,7 @@ function startRoom(r) {
   const me = r.mySeat();
   if (me !== null && me !== undefined) humans.add(me);
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
-  applySeason(seasonOf(S.round));
+  applySeason(Seasons.seasonOf(S));
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S); void syncPieces(S);
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.room = r;
   roomUnwatch = r.watch(() => {

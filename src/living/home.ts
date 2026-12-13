@@ -14,6 +14,7 @@ import { PITCH, pitchHtml } from './pitch';
 import { getNet } from '../sync/net';
 import { GuestRoom, HostRoom, isRoomCode, setSlowPace, type Room, type RoomMode } from '../sync/room';
 import { CHARACTERS } from '../characters';
+import { affinityText } from '../engine/seasons';
 import { SKILLS } from '../engine/skills';
 
 type SeatKind = 'human' | 'ai' | 'off';
@@ -112,7 +113,7 @@ function cardsHtml(cur: string | null | undefined, taken: Record<string, string>
       <span class="cimg"><img src="img/${c.id}-front.webp" alt=""></span><b>${c.name}</b><small>${BLURB[c.id] ?? ''}</small>${SKILLS[c.id] ? `<i class="cskill">필살기 ${SKILLS[c.id].ult}</i>` : ''}${t ? `<em class="ctag lk">${esc(t)} 선택</em>` : on ? '<em class="ctag">내 말</em>' : ''}</button>`;
   }).join('');
   const sk = cur ? SKILLS[cur] : undefined;
-  const info = sk ? `<div class="cskillinfo"><p><b>늘 켜짐 · ${sk.passive}</b> ${sk.passiveText}</p><p><b>필살기 · ${sk.ult}</b> ${sk.ultText} <small>(한 판에 한 번, 출발을 한 번 지난 뒤)</small></p></div>` : '';
+  const info = sk ? `<div class="cskillinfo"><p><b>계절 특성</b> ${affinityText(cur!)}</p><p><b>늘 켜짐 · ${sk.passive}</b> ${sk.passiveText}</p><p><b>필살기 · ${sk.ult}</b> ${sk.ultText} <small>(한 판에 한 번, 출발을 한 번 지난 뒤)</small></p></div>` : '';
   return `<div class="cpick"><h4>${who}</h4><div class="cgrid">${cards}</div>${info}</div>`;
 }
 

@@ -10,7 +10,8 @@ import { packId, packUi } from './packsel';
 import * as FX from '../ui/fx';
 import { seatColor, esc } from '../ui/text';
 import { CHARACTERS, charById } from '../characters';
-import { SEASONS, seasonOf, seasonSpan, Weather } from './season';
+import * as Seasons from '../engine/seasons';
+import { SEASONS, Weather } from './season';
 import { AudioMix, arriveLine, chungnamArrival, buyLine, guideLine, gradeOf } from '../voice/audio';
 
 const audio = new AudioMix(import.meta.env.BASE_URL, __AUDIO__);
@@ -20,4 +21,4 @@ const TOUR = packId === 'dangjin' ? TOUR_DJ : { ...TOUR_DJ, STORIES: {}, SEASON_
 const arrive = (tile: number) => (packUi.voice === '' ? arriveLine(tile) : packUi.voice === 'cn-' ? chungnamArrival(tile)
   : packUi.voice ? guideLine(`${packUi.voice}arrive-${PACKS[packId].tiles[tile]?.kind==='chance'?2:tile}`) : null);
 
-(window as unknown as { DN: unknown }).DN = { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack: PACKS[packId], ui: packUi, FX, seatColor, esc, CHARACTERS, charById, audio, arriveLine: arrive, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather };
+(window as unknown as { DN: unknown }).DN = { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack: PACKS[packId], ui: packUi, FX, seatColor, esc, CHARACTERS, charById, audio, arriveLine: arrive, buyLine, guideLine, gradeOf, SEASONS, Seasons, Weather };

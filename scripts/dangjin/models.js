@@ -233,10 +233,11 @@ const rt=new T.WebGLRenderTarget(W,H,{depthTexture:new T.DepthTexture(W,H),sampl
 rt.texture.colorSpace=T.SRGBColorSpace
 const quad=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
 quad.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
- uniforms:{col:{value:rt.texture},dep:{value:rt.depthTexture}},
+ uniforms:{relief:{value:0},col:{value:rt.texture},dep:{value:rt.depthTexture}},
  vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
  fragmentShader:`varying vec2 v;
  uniform sampler2D col,dep;
+ uniform float relief;
  void main(){
  vec2 pixel=vec2(1./624.,1./768.);
  vec4 c=texture2D(col,v);
@@ -258,7 +259,21 @@ quad.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
  vec3 rgb=c.rgb/max(.01,c.a);
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
  rgb*=exp(-ao*.080)*(.956+.088*grain);
- rgb=mix(rgb,vec3(.034,.016,.012),line*.49);
+ if(relief>.5){
+   // A cool, wider contact penumbra and a narrow warm bevel on lit edges.
+   vec2 key=pixel*vec2(-.78,.63);
+   float shade=0.,glint=0.;
+   for(int i=1;i<=6;i++){
+     float r=float(i)*3.;
+     float dz=(d-texture2D(dep,v+key*r).r)*89.9;
+     shade+=smoothstep(.02,.065,dz/r)*(1.-smoothstep(1.3,4.,dz));
+     float drop=(texture2D(dep,v+key*r*.45).r-d)*89.9;
+     glint+=smoothstep(.09,.42,drop)*(1.-smoothstep(2.,6.,drop));
+   }
+   rgb*=exp(-shade*vec3(.070,.056,.038));
+   rgb+=vec3(.24,.177,.086)*glint/6.;
+   rgb=mix(rgb,vec3(.018,.015,.021),line*.37);
+ }else rgb=mix(rgb,vec3(.034,.016,.012),line*.49);
  rgb=pow(rgb/(.79+.27*rgb),vec3(1.07));
  gl_FragColor=vec4(rgb,c.a);
  #include <colorspace_fragment>
@@ -573,6 +588,33 @@ function grounds(i,l){
  }
  monument(i);details(i,l);
 }
+// Only the landmark pass changes the light rig. Keep the board, plinth and
+// pressed button in the original projection, even on tall monuments.
+let relief=false
+function landmarkLighting(){
+ relief=true
+ sun.position.set(-12,14,8);sun.intensity=4.05
+ rim.position.set(6,6,-10);rim.color.set(0xffedc9);rim.intensity=2.55
+ scene.children.find(m=>m.isHemisphereLight).intensity=.92
+ quad.children[0].material.uniforms.relief.value=1
+}
+function liftLandmark(start,amount){
+ // Limit vertical extrusion using projected bounding boxes, leaving a 6 px gutter.
+ camera.updateMatrixWorld()
+ const projection=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+ const pieces=group.children.slice(start)
+ for(const m of pieces){
+  m.updateMatrix()
+  const g=m.geometry
+  if(!g)continue
+  if(!g.boundingBox)g.computeBoundingBox()
+  const b=g.boundingBox.clone().applyMatrix4(m.matrix)
+  const top=V(b.min.x,b.max.y,b.min.z).applyMatrix4(projection).y
+  if(b.max.y>0)amount=Math.min(amount,(.984-top)/(projection.elements[5]*b.max.y))
+ }
+ const stretch=new T.Matrix4().makeScale(1,1+Math.max(0,amount),1)
+ for(const m of pieces){m.matrix.premultiply(stretch);m.matrixAutoUpdate=false}
+}
 function bake(i,l,progress=0,build=grounds,base=true,landscape=true){
  if(group)scene.remove(group);group=new T.Group;scene.add(group)
  let elevation=.695,az=Math.atan(.21/Math.sin(elevation))
@@ -585,6 +627,7 @@ function bake(i,l,progress=0,build=grounds,base=true,landscape=true){
  let baseEnd=group.children.length
  build(i,l)
  if(base && landscape)frameGarden(i,l,build===grounds)
+ if(relief && !pressed)liftLandmark(baseEnd,.105+.038*l)
  if(pressed){
  for(let [j,m] of group.children.entries()){
  m.updateMatrix()

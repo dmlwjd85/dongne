@@ -9,7 +9,7 @@ describe('관전 시티투어',()=>{
   it(pack.name+' 네 코스에서 명소 전체를 방문하고, 매번 네 사람 모두 월급 정산까지 마친다',()=>{
     const places=new Set<number>();
     for(const seed of T.routes(pack.id)){
-      let s=createGame(seats,{pack:pack.id,seed,turnLimit:20});
+      let s=createGame(seats,{pack:pack.id,seed,...T.tourRules});
       const v=T.newVisit(),questions=[],tips=new Set<string>(),seen=new Set<string>();
       while(!T.complete(s) && s.seq<100){
         const actor=s.pending!.actor;
@@ -22,6 +22,7 @@ describe('관전 시티투어',()=>{
         s=r.state;
         T.record(v,s);
         for(const e of s.events){
+          if(e.type==='dice')expect(e.weather).toBeUndefined();
           seen.add(e.type);
           if(e.type==='move')places.add(e.to);
           if(e.type==='build' && e.salary)seen.add('upgrade');

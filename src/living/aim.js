@@ -1,15 +1,17 @@
 // One opportunity or risk per parity. These are possible stops, never a promise.
 export function aimPanel(s,seat,DN) {
   const {pack,E,esc}=DN, p=s.players[seat], best=[null,null];
+  const weather=[DN.Seasons.forecast(s,seat,false),DN.Seasons.forecast(s,seat,true)];
   const probability=Number((50+50*E.diceControl(s,seat)).toFixed(1));
   for(let d=2;d<=12;d++){
-    const i=(p.pos+d)%pack.tiles.length,t=pack.tiles[i],o=s.owners[i];
+    const effect=weather[d%2],steps=d+(effect?.steps??0);
+    const i=(p.pos+steps)%pack.tiles.length,t=pack.tiles[i],o=s.owners[i];
     let priority=0,hint='';
     if(o && o.owner!==seat){
       const fee=E.toll(s,i);
       priority=fee>=300000?8:3;
       hint='통행료 '+E.won(fee);
-    }else if(!o && t.price && t.price<=p.cash){
+    }else if(!o && t.price && t.price<=p.cash+(effect?.cash??0)){
       if(t.kind==='spot'){
         priority=E.spotCount(s,seat)>=DN.R.WIN_SPOTS-1?12:5;
         hint='명소 확보';
@@ -25,12 +27,18 @@ export function aimPanel(s,seat,DN) {
     else if(t.kind==='chance'){priority=2;hint='찬스'}
     const score=priority*10+6-Math.abs(7-d);
     if(priority && score>(best[d%2]?.score??0)){
-      best[d%2]={score,text:d+'칸 · '+(t.price?t.name+' ':'')+hint};
+      best[d%2]={score,text:steps+'칸 · '+(t.price?t.name+' ':'')+hint};
     }
   }
-  return `<div class="aim"><div class="aim-track">${[1,0].map(k=>
-    `<div><b>${k?'홀수':'짝수'}</b><small>${esc(best[k]?.text??(k?'3 · 5 · 7 · 9 · 11':'2 · 4 · 6 · 8 · 10 · 12'))}</small></div>`).join('')}</div>
-    <span class="aim-tip">꾹 눌러 홀짝 선택 · 적중 확률 ${probability}%</span></div>`;
+  const choice=k=>{
+    const effect=weather[k];
+    const stops=(k?[3,5,7,9,11]:[2,4,6,8,10,12]).map(n=>n+(effect?.steps??0));
+    const loss=effect && (effect.steps<0 || effect.cash<0);
+    const info=effect?`<strong class="forecast${loss?' loss':''}">${esc(effect.text)}</strong>`:'';
+    return `<div><b>${k?'홀수':'짝수'}</b>${info}<small>${esc(best[k]?.text??stops.join(' · '))}</small></div>`;
+  };
+  return `<div class="aim"><div class="aim-track">${[1,0].map(choice).join('')}</div>
+    <span class="aim-tip">${weather[1]?.affinity?weather[1].affinity+' · ':''}꾹 눌러 홀짝 선택 · ${probability}%</span></div>`;
 }
 
 // Preserve click/keyboard activation. A quick tap never sends a gauge.

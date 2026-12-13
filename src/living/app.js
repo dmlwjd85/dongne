@@ -715,17 +715,27 @@ function layoutNames() {
   const inter = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   const pad = mf * 0.18;
   const keys = Object.keys(REGIONS).sort((a, b) => REGIONS[a].c[1] - REGIONS[b].c[1] || REGIONS[a].c[0] - REGIONS[b].c[0]);
-  for (const k of keys) {
+  // Keep each caption with its illustration. Share tight gaps between the
+  // labels on either side, without changing the POI or camera coordinates.
+  const illustrated=['pyeongtaek','suncheon'].includes(pack.id);
+  const labels=illustrated ? keys.map(k=>{
+    const r=REGIONS[k],kind=pack.tiles[k].kind,label=MAP_NAME[k] ?? r.name;
+    const size=Math.min(26,mf*.88,138/label.length)*(kind==='spot' ? .94 : 1);
+    return {k,kind,label,size,x:r.c[0],y:r.c[1]+(kind==='land'?24:46),width:size*label.length};
+  }).sort((a,b)=>a.x-b.x) : [];
+  for(const [i,a] of labels.entries()){
+    for(const b of labels.slice(i+1)){
+      if(Math.abs(a.y-b.y)>(a.size+b.size)*.55+6)continue;
+      const gap=(a.width+b.width)/2+10-(b.x-a.x);
+      if(gap>0){a.x-=gap/2;b.x+=gap/2}
+    }
+  }
+  for(const {k,kind,label,x,y,size} of labels){
+    h += `<div class="mn pt-map-name ${kind}" data-region="${k}" style="left:${x}px;top:${y}px;font-size:${size.toFixed(1)}px">${esc(label)}</div>`;
+  }
+  for (const k of illustrated ? [] : keys) {
     const r = REGIONS[k];
     const label = MAP_NAME[k] ?? r.name;
-    // 평택·순천은 삽화 아래에 지명 자리를 확보했다. 멀리 떨어진 빈자리로 밀지 않는다.
-    if (['pyeongtaek','suncheon'].includes(pack.id)) {
-      const kind = pack.tiles[k].kind;
-      const size = Math.min(26, mf * .88, 138 / label.length) * (kind === 'spot' ? .94 : 1);
-      const dy = kind === 'land' ? 24 : 46;
-      h += `<div class="mn pt-map-name ${kind}" data-region="${k}" style="left:${r.c[0]}px;top:${r.c[1]+dy}px;font-size:${size.toFixed(1)}px">${esc(label)}</div>`;
-      continue;
-    }
     const w = nameLen(label) * mf + mf * 0.7, hgt = mf * 1.3;
     const [bx0, by0, bw, bh] = r.box ?? [r.c[0] - 25, r.c[1] - 25, 50, 50];
     const ccx = bx0 + bw / 2;

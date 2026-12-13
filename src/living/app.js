@@ -1,3 +1,4 @@
+import { burstDouble, prepareDouble } from './double.js';
 import { arrivalZone, prepareArrival } from './arrival.js';
 import {plaqueCache} from './plaques.js';
 import {mapLife,sparkCanvas} from './tablet.js';
@@ -1079,7 +1080,7 @@ async function arriveFx(s, tile) {
     }
     if (turn !== gen) return;
   }
-  const zone = dj36 && reg?.zone && arrivalZone(reg, world, tileBoxes(TILESETS.base));
+  const zone = dj36 && reg?.zone && arrivalZone(reg);
   if (zone) {
     fxl.append(zone.layer);
     try {
@@ -1096,12 +1097,11 @@ async function arriveFx(s, tile) {
     } finally {
       zone.layer.remove();
     }
-  } else if (reg) {
+  } else if (reg && !dj36) {
     hl = mapHighlight(reg);
-    const up = dj36 ? 0 : -Math.min(hl.R * 0.22, 16);
+    const up = -Math.min(hl.R * 0.22, 16);
     hl.g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D(reduce ? 120 : 200), fill: 'backwards' });
     if (!reduce) {
-      if (dj36) hl.cut.style.transformOrigin='50% 50%';
       const G = hl.glow ? GLOW + ' ' : '';
       // 가벼운 화면: 번지는 빛(필터) 없이 그림만 솟고, 대신 금빛 도장이 '팡' 찍힌다
       // 솟는 움직임은 바깥 상자(pop)에, 빛·그림자 필터는 안쪽 그림에 가만히 둔다.
@@ -1648,6 +1648,19 @@ function showPurchase(s, plan) {
   const card = FX.cardHtml(FX.cardInfo(pack, s, plan.tile), { banner: esc(FX.purchaseBanner(plan, s.players[plan.seat].name, pack.tiles[plan.tile].kind === 'spot')), gold: true, closable: false });
   dock.innerHTML = (faceFix(FX.bubbleHtml(c.char, c.name, c.text, color), CHARS[plan.seat]) + card).replace(/🎉\s*/g, '');
 }
+// 실제 월급날 증축 사건이 있을 때만 일반 구매 카드 대신 결과를 알린다.
+function showSalaryUpgrade(s, { seat, tile, level }) {
+  const place = pack.tiles[tile].name;
+  const result = E.levelName(s, tile, level);
+  const final = text => /[가-힣]$/.test(text) ? (text.charCodeAt(text.length - 1) - 0xac00) % 28 : 0;
+  const object = final(place) ? '을' : '를';
+  const to = final(result) && final(result) !== 8 ? '으로' : '로';
+  dock.innerHTML = `<div class="salary-upgrade" role="status" style="--c:${colorOf(seat)}">
+    <img src="img/${CHARS[seat]}-cheer.webp" alt="">
+    <div><h4>월급날 증축</h4><p><b>${esc(s.players[seat].name)}</b>님이 <b>${esc(place)}</b>${object}
+    <strong>${esc(result)}</strong>${to} 업그레이드했습니다.</p></div>
+  </div>`;
+}
 function hideDock() { dock.innerHTML = ''; }
 
 // ---------------------------------------------------------------- 더빙 음성 (안내원 도착 멘트 · 내 캐릭터 구매 멘트)
@@ -1722,9 +1735,10 @@ function dblText(evs) {
   return { big: '더블!', sub: '한 번 더', full: '더블! 한 번 더' };
 }
 async function throwDice(next, e, evs) {
-  const layer = $('dicefx');
+  const layer = $('dicefx'), turn = gen;
   const fast = speed >= 4, reduce = reduceMotion();
   if (camZ) await zoomOut();
+  if (turn !== gen) return;
   const sr = stage.getBoundingClientRect();
   // 주사위·더블 연출은 화면(판) 한가운데에: 예전에는 #world 상자(방 배경 그림까지 포함) 가운데를 써서 오른쪽 아래로 치우쳤다
   const cx = sr.width / 2, cy = sr.height / 2;
@@ -1737,39 +1751,39 @@ async function throwDice(next, e, evs) {
   const n = e.dice.length;
   const gap = ds * 0.72;
   const offs = n === 2 ? [-gap, gap] : [0];
-  layer.innerHTML = `<div class="dt" style="--ds:${ds}px"><div class="dglow"></div>${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(cx + o).toFixed(1)}px;top:${cy.toFixed(1)}px">${flat ? dieHtml(1, false, ' big') : cubeHtml()}</div>`).join('')}</div>`;
+  layer.innerHTML = `<div class="dt" style="--ds:${ds}px">${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(cx + o).toFixed(1)}px;top:${cy.toFixed(1)}px">${flat ? dieHtml(1, false, ' big') : cubeHtml()}</div>`).join('')}</div>`;
   const dt = layer.firstChild, dws = [...layer.querySelectorAll('.dw')];
   dt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fast ? 80 : 220, fill: 'backwards' }); // 어둠막이 한 번에 덮이면 화면이 깜빡여 보인다
   const cubes = flat ? [] : dws.map((d) => d.querySelector('.cube'));
   // 입체 주사위: 앞 1 · 뒤 6 · 오른쪽 2 · 왼쪽 5 · 위 3 · 아래 4. 결과 눈이 앞(보는 쪽)에 오도록 돌림
   const SHOW = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] };
   const TILT = 'rotateX(-16deg) rotateY(20deg)'; // 멈췄을 때 세 면이 보이게 살짝 기울임
-  const pose = (v, extra = '') => `${TILT} rotateX(${SHOW[v][0]}deg) rotateY(${SHOW[v][1]}deg)${extra}`;
-  const faces = (vals) => (flat ? dws.forEach((d, k) => { d.firstElementChild.innerHTML = pipsHtml(vals[k] || 1); }) : cubes.forEach((c, k) => { c.style.transform = pose(vals[k] || 1); }));
+  // 착지 직전 누적 회전을 0으로 되돌리면 마지막 순간 두 바퀴를 역회전한다.
+  const pose = (v, turns) => `${TILT} rotateX(${SHOW[v][0] + turns}deg) rotateY(${SHOW[v][1] + turns}deg) rotateZ(0deg)`;
+  const faces = (vals) => dws.forEach((d, k) => { d.firstElementChild.innerHTML = pipsHtml(vals[k] || 1); });
+  const fireworks = e.double && !fast && !reduce;
+  if (fireworks) prepareDouble();
   const rnd = () => e.dice.map(() => 1 + Math.floor(Math.random() * 6));
   setHtml($('turn'), turnHtml(next, rnd()));
   audio.fx('roll', fast ? 1.25 : 1); // 또르르
   // 주사위가 구르는 모습은 빠르기와 상관없이 1초 가까이 꼭 보이게 (설치판에서 "주사위 도는 게 안 보인다")
   const T = fast ? 520 : Math.max(950, D(1350));
-  let tick = null;
   if (flat) {
     dws.forEach((d) => d.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.12)', offset: 0.2 }, { opacity: 1, transform: 'scale(1)' }], { duration: T, fill: 'forwards' }));
-    tick = setInterval(() => faces(rnd()), 90);
+    const tick = setInterval(() => { if (!paused) faces(rnd()); }, 90);
     await sleep(T * 0.8);
-    clearInterval(tick); tick = null; faces(e.dice);
+    clearInterval(tick); faces(e.dice);
     await sleep(T * 0.2);
   } else if (reduce) {
     // 컴퓨터에서 '애니메이션 효과'를 꺼 두어도 주사위는 제자리에서 굴러 보인다 (날아오는 움직임만 뺌)
     dws.forEach((d, k) => {
-      const v = e.dice[k] || 1, [ex, ey] = SHOW[v];
+      const v = e.dice[k] || 1;
       d.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1 }], { duration: T, fill: 'forwards' });
       cubes[k].animate([
         { transform: `${TILT} rotateX(0deg) rotateY(0deg)` },
-        { transform: `${TILT} rotateX(${ex + 360}deg) rotateY(${ey + 360}deg)`, offset: 0.8 },
-        { transform: pose(v) },
+        { transform: pose(v, 360) },
       ], { duration: T, fill: 'forwards', easing: 'cubic-bezier(.25,.4,.5,1)' });
     });
-    await sleep(T);
   } else {
     dws.forEach((d, k) => {
       const o = offs[k], dir = k ? 1 : -1, sdx = sx - (cx + o), sdy = sy - cy;
@@ -1789,16 +1803,14 @@ async function throwDice(next, e, evs) {
         { transform: `${TILT} rotateX(0deg) rotateY(0deg) rotateZ(${-ez * 3}deg)` },
         { transform: `${TILT} rotateX(${ex + 540}deg) rotateY(${ey + 360}deg) rotateZ(${-ez}deg)`, offset: 0.62 },
         { transform: `${TILT} rotateX(${ex + 720 - 14}deg) rotateY(${ey + 720 + 10}deg) rotateZ(${ez * 0.4}deg)`, offset: 0.86 },
-        { transform: pose(v) },
+        { transform: pose(v, 720) },
       ], { duration: T, fill: 'forwards', easing: 'cubic-bezier(.25,.4,.5,1)' });
     });
-    await sleep(T * 0.64);
-    clearInterval(tick); faces(e.dice);
-    await sleep(T * 0.36);
   }
-  if (tick) clearInterval(tick);
-  faces(e.dice);
-  if (e.double) layer.classList.add('dbl');
+  // 느린 기기나 일시 정지 후에도 두 주사위가 실제로 멈춘 다음 결과를 띄운다.
+  await Promise.all(dt.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})));
+  if (turn !== gen || !dt.isConnected) return;
+  if (e.double) dt.classList.add('dbl');
   // 결과를 크게
   const sum = e.dice.reduce((a, b) => a + b, 0);
   const res = document.createElement('div');
@@ -1807,46 +1819,29 @@ async function throwDice(next, e, evs) {
   res.innerHTML = `<b>${sum}</b><small>칸</small>`;
   dt.appendChild(res);
   if (!reduce) res.animate([{ transform: 'translate(-50%,0) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1.18)', opacity: 1, offset: 0.55 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], { duration: fast ? 140 : 340, fill: 'forwards' });
-  dws.forEach((d) => d.classList.add('landed'));
   let hold = fast ? 300 : Math.max(650, D(780));
   if (e.double) {
     const t = dblText(evs);
     const ban = document.createElement('div');
     ban.className = 'dban';
     ban.innerHTML = `<b>${t.big}</b><span>${esc(t.sub)}</span>`;
+    ban.style.cssText = `left:${cx}px;top:${Math.max(ds * 1.15, cy - ds * 1.7)}px`;
     dt.appendChild(ban);
-    const bh = ban.offsetHeight || ds * 1.6;
-    ban.style.cssText = `left:${cx}px;top:${Math.max(bh / 2 + 8, ds * 1.15, cy - ds * 1.7)}px`;
     if (!fast) {
-      burstDouble(dt, cx, cy, ds, reduce);
-      if (!reduce) {
-        ban.animate([{ transform: 'translate(-50%,-50%) scale(.2) rotate(-8deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.3) rotate(2deg)', opacity: 1, offset: 0.5 }, { transform: 'translate(-50%,-50%) scale(1) rotate(0)', opacity: 1 }], { duration: 420, fill: 'forwards', easing: 'cubic-bezier(.2,.9,.3,1)' });
-        stage.animate([{ transform: 'none' }, { transform: 'translate(-5px,3px)' }, { transform: 'translate(5px,-3px)' }, { transform: 'translate(-3px,-2px)' }, { transform: 'none' }], { duration: 380 });
+      if (fireworks) {
+        burstDouble(dt, Math.min(ds * 6, sr.width * .98, sr.height), D(1180));
+        ban.animate([
+          { transform: 'translate(-50%,-42%) scale(.86)', opacity: 0 },
+          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }
+        ], { duration: D(260), easing: 'ease-out' });
       }
       hold = D(1500);
     } else hold = 260;
   }
   await sleep(hold);
-  const gone = layer.animate ? dt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 80 : 240, fill: 'forwards' }) : null;
-  await sleep(fast ? 80 : 240);
-  void gone;
-  layer.innerHTML = ''; layer.classList.remove('dbl');
-}
-function burstDouble(dt, cx, cy, ds, reduce) {
-  const b = document.createElement('div');
-  b.className = 'dburst';
-  b.style.cssText = `left:${cx}px;top:${cy}px`;
-  let h = '<span class="rays"></span><span class="ring"></span><span class="ring r2"></span>';
-  for (let k = 0; k < 22; k += 1) h += `<i style="--a:${(k / 22) * 360}deg;--d:${(ds * (1.8 + (k % 3) * 0.5)).toFixed(0)}px;--z:${(5 + (k % 4) * 3)}px"></i>`;
-  b.innerHTML = h;
-  dt.prepend(b);
-  if (reduce) return;
-  b.querySelector('.rays').animate([{ transform: 'translate(-50%,-50%) scale(.3) rotate(0)', opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'translate(-50%,-50%) scale(1.5) rotate(40deg)', opacity: 0 }], { duration: 1300, fill: 'forwards' });
-  b.querySelectorAll('.ring').forEach((r, k) => r.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 0.95 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], { duration: 900, delay: k * 220, fill: 'both', easing: 'ease-out' }));
-  b.querySelectorAll('i').forEach((el) => {
-    const a = parseFloat(el.style.getPropertyValue('--a')) * Math.PI / 180, d = parseFloat(el.style.getPropertyValue('--d'));
-    el.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 }, { transform: `translate(calc(-50% + ${(Math.cos(a) * d).toFixed(0)}px),calc(-50% + ${(Math.sin(a) * d * 0.8).toFixed(0)}px)) scale(1.1)`, opacity: 0 }], { duration: 1000, delay: Math.random() * 140, fill: 'both', easing: 'cubic-bezier(.1,.7,.3,1)' });
-  });
+  if (!dt.isConnected) return;
+  await dt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 80 : 240, fill: 'forwards' }).finished.catch(() => {});
+  dt.remove();
 }
 
 // ---------------------------------------------------------------- 한 행동 적용 + 화면 연출
@@ -1975,14 +1970,17 @@ async function playEvents(prev, next, myGen) {
     if (myGen !== gen) return;
     const lay = burst(next, plan);
     if (isDeal) lay.classList.add('deal');
-    showPurchase(next, plan);
+    const salary = evs.find(e => e.type === 'build' && e.salary && e.seat === plan.seat && e.tile === plan.tile);
+    if (salary) showSalaryUpgrade(next, salary);
+    else showPurchase(next, plan);
     const said = talk(voiceOfPurchase(next, plan));
     renderSide(next);
     delta(plan.seat, next.players[plan.seat].cash - prev.players[plan.seat].cash);
     if (!tablet && plan.level >= 2 && speed < 4 && !reduceMotion()) stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'none' }], { duration: 260, iterations: 2 });
     await syncPieces(next, how);
     layoutPawns(next, true);
-    await holdWith(D(Math.max(600, FX.purchaseMs(plan.level) - 900)), said);
+    const hold = D(Math.max(600, FX.purchaseMs(plan.level) - 900));
+    await holdWith(salary ? Math.max(hold, 2000) : hold, said);
     lay.remove(); lay._ring?.remove();
     posePawn(plan.seat, null);
     hideDock();
@@ -2584,6 +2582,7 @@ function reset(seed) {
   gen += 1; running = false;
   if (humanResolve) { humanResolve = null; }
   $('win').hidden = true;
+  $('dicefx').replaceChildren();
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
@@ -2627,6 +2626,7 @@ function startRoom(r) {
   const my = gen;
   room = r; roomQueue = [];
   $('win').hidden = true;
+  $('dicefx').replaceChildren();
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
   if (coachDone) coachDone();
@@ -2721,6 +2721,15 @@ async function runScene(name) {
       if (my !== gen) return;
       await zoomOut();
     }
+  } else if (name === 'salary' && dj36) {
+    await boardReady;
+    if (my !== gen) return;
+    S.owners[12] = { owner: 0, level: 1 };
+    await syncPieces(S);
+    if (my !== gen) return;
+    await rollTo(0, N - 2, [1, 1]);
+    if (my !== gen) return;
+    if (S.pending?.kind === 'salaryBuild') await go(0, S.pending, { type: 'salaryBuild', yes: true, tile: 12 });
   } else if (name === 'gallery' || (['steel','ami'].includes(name) && dj36)) {
     await boardReady;
     if(my!==gen)return;
@@ -2851,7 +2860,7 @@ $('scene').addEventListener('change', (e) => {
 function setPaused(on) {
   if (on === paused) return;
   paused = on;
-  document.getAnimations().forEach((a) => { try { on ? a.pause() : a.play(); } catch (e) { /* 끝난 연출 */ } });
+  document.getAnimations().forEach((a) => { try { if (on && a.playState === 'running') a.pause(); else if (!on && a.playState === 'paused') a.play(); } catch (e) { /* 끝난 연출 */ } });
   audio.hold(on); weather.hold(on);
   $('pauseBtn').textContent = on ? '이어서 하기' : '잠시 멈춤';
   $('pauseBtn').setAttribute('aria-pressed', String(on));

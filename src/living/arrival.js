@@ -12,7 +12,7 @@ export function prepareArrival(reg) {
 // The Dangjin boundaries use absolute M/L/Z coordinates, including islands.
 // Only rasterize the local patch. Neither the whole board nor the ownership
 // masks change when visiting a place.
-export function arrivalZone(reg, world, tiles) {
+export function arrivalZone(reg) {
   const points = [...reg.zone.matchAll(/([\d.]+),([\d.]+)/g)];
   if (!points.length) return null;
   const xs = points.map(p => +p[1]), ys = points.map(p => +p[2]);
@@ -37,19 +37,8 @@ export function arrivalZone(reg, world, tiles) {
     ctx.translate(-x, -y);
     return ctx;
   }
-  const colour = surface('arrival-colour');
   const edge = surface('arrival-edge');
-  if (!colour || !edge) return null;
-  colour.save();
-  colour.clip(path, 'evenodd');
-  const images = world.querySelectorAll(':scope > .base img');
-  for (const [i,t] of tiles.entries()) {
-    if (t.x >= x+w || t.x+t.w <= x || t.y >= y+h || t.y+t.h <= y) continue;
-    if (!images[i]?.naturalWidth) return null;
-    colour.drawImage(images[i], t.x, t.y, t.w, t.h);
-  }
-  colour.restore();
-  if (box) colour.drawImage(image, ...box);
+  if (!edge) return null;
 
   // Extend the perimeter around artwork that projects beyond the zone
   // (steelworks, lighthouse). Stamp its alpha at a few offsets only once.
@@ -84,31 +73,25 @@ export function arrivalZone(reg, world, tiles) {
   outline(7,gold);
   outline(2,'#fff9d8');
   edge.globalCompositeOperation = 'destination-out';
-  edge.drawImage(colour.canvas,x,y,w,h);
+  // Punch out the interior instead of repainting it. Only ownership changes
+  // the map's colour, including on parts of a landmark outside its boundary.
+  edge.fill(path, 'evenodd');
+  if (box) edge.drawImage(image, ...box);
 
   const layer = document.createElement('div');
   layer.className = 'mapfx arrival-zone';
-  const dim = document.createElement('div');
-  dim.className = 'mdimall';
   const label = document.createElement('div');
   label.className = 'mlabel';
   label.textContent = reg.name.replace(/\(.*\)/, '');
   label.style.left = reg.c[0]+'px';
   label.style.top = y+'px';
-  layer.append(dim, edge.canvas, colour.canvas, label);
+  layer.append(edge.canvas, label);
   return {
     layer,
     show(reduce, duration) {
       if (reduce) return;
-      const fadeIn = (el, ms) => el.animate([{opacity:0},{opacity:1}],
-        {duration:duration(ms), fill:'backwards', easing:'ease-out'});
-      fadeIn(dim, 145);
-      fadeIn(edge.canvas, 115);
-      colour.canvas.animate([
-        {opacity:0, transform:'scale(.98)'},
-        {opacity:1, transform:'scale(1.035)', offset:.38},
-        {opacity:1, transform:'none'}
-      ], {duration:duration(315), delay:duration(150), easing:'ease-out', fill:'backwards'});
+      edge.canvas.animate([{opacity:0},{opacity:1}],
+        {duration:duration(115), fill:'backwards', easing:'ease-out'});
       label.animate([
         {opacity:0, transform:'translate(-50%,-75%)'},
         {opacity:1, transform:'translate(-50%,-100%)'}

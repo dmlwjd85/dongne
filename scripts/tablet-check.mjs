@@ -155,24 +155,44 @@ try {
     const zone=page.locator('.arrival-zone').filter({hasText:name});
     await zone.waitFor();
     const result=await zone.evaluate(el=>{
-      const painted=(selector,match)=>{
-        const canvas=el.querySelector(selector);
-        const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-        for(let i=0;i<data.length;i+=4)
-          if(data[i+3]>220 && match(data[i],data[i+1],data[i+2]))return true;
-        return false;
-      };
+      const canvas=el.querySelector('.arrival-edge');
+      const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+      let gold=0;
+      for(let i=0;i<data.length;i+=4)
+        if(data[i+3]>220 && data[i]>215 && data[i+1]>140 && data[i]-data[i+2]>40)gold++;
       return {
         settled:!document.querySelector('#world.zooming'),
-        outline:painted('.arrival-edge',(r,g,b)=>r>215 && g>140 && r-b>40),
-        colour:painted('.arrival-colour',(r,g,b)=>Math.max(r,g,b)-Math.min(r,g,b)>25)
+        outline:gold>100,
+        layers:[...el.children].map(child=>child.className)
       };
     });
-    assert.deepEqual(result,{settled:true,outline:true,colour:true},name);
+    assert.deepEqual(result,{settled:true,outline:true,layers:['arrival-edge','mlabel']},name);
     await zone.waitFor({state:'detached'});
   }
   await page.waitForFunction(()=>window.__dn.sceneDone==='arrival');
   assert.equal(await page.locator('.arrival-zone,.bp.own').count(),0);
+
+  // A real double crosses Start, then the active player upgrades a house.
+  await page.evaluate(()=>{ void window.__dn.runScene('salary'); });
+  await page.locator('#dicefx .dban').waitFor();
+  assert.deepEqual(await page.evaluate(()=>{
+    const dt=document.querySelector('#dicefx .dt');
+    return {
+      banner:dt.querySelector('.dban').textContent,
+      bursts:dt.querySelectorAll('canvas.dburst').length,
+      shaking:document.querySelector('#stage').getAnimations().length,
+      faceAnimations:dt.querySelectorAll('.die.big').length &&
+        [...dt.querySelectorAll('.die.big')].some(el=>el.getAnimations().length>0),
+    };
+  }),{banner:'더블!한 번 더',bursts:1,shaking:0,faceAnimations:false});
+  const notice=page.locator('.salary-upgrade[role="status"]');
+  await notice.waitFor();
+  const who=await page.evaluate(()=>window.__dn.state().players[0].name);
+  assert.equal((await notice.locator('p').innerText()).replace(/\s+/g,' '),
+    `${who}님이 고대면을 아파트로 업그레이드했습니다.`);
+  await page.waitForFunction(()=>window.__dn.sceneDone==='salary');
+  assert.equal(await page.locator('.salary-upgrade,#dicefx .dt').count(),0);
+  assert.equal(await page.evaluate(()=>window.__dn.state().owners[12].level),2);
   assert.deepEqual(await page.evaluate(()=>window.__dn.errors),[]);
   assert.deepEqual(errors,[]);
 } finally {

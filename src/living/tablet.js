@@ -1,4 +1,5 @@
 import { SceneryPacer } from './frame-rate';
+import { SCENERY_GAP_MS } from './frame-governor';
 
 // Pressed buttons stay in the opaque board. Raised buildings sit on narrow
 // edge strips above the floor FX, below moving pieces. Only repaint the dirty
@@ -212,7 +213,9 @@ export function modelCache(art,backdrop,ground) {
 
 // Local map only. Boats, smoke and highlights share one texture; hold the
 // last frame while the camera moves instead of pausing dozens of DOM layers.
-export function mapLife(host,regions,stopped) {
+// tier()는 덜 그리기 단계(frame-governor.ts). 화소가 많은 화면에서는 이 층 하나가 화면 한 장 값이라,
+// 1단계는 새로 그리는 횟수를 줄이고 2단계는 층을 아예 치운다.
+export function mapLife(host,regions,stopped,tier=()=>0) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=768;
   canvas.style.cssText='position:absolute;left:256px;top:256px;width:1536px;height:1536px';
@@ -289,18 +292,26 @@ export function mapLife(host,regions,stopped) {
       c.restore();
     }
   }
-  let keys=[],frame,wake,last=0,elapsed=0;
+  let keys=[],frame,wake,last=0,elapsed=0,drawn=0,hidden=false;
   const pacer=new SceneryPacer();
   function tick(now){
-    if(stopped()){
+    const level=tier();
+    if((level>=2)!==hidden){
+      hidden=level>=2;
+      canvas.style.display=hidden?'none':'';
+    }
+    if(hidden || stopped()){
       last=0;
-      wake=setTimeout(()=>{frame=requestAnimationFrame(tick)},80);
+      wake=setTimeout(()=>{frame=requestAnimationFrame(tick)},hidden?400:80);
       return;
     }
     frame=requestAnimationFrame(tick);
     if(last)elapsed+=Math.max(0,Math.min(70,now-last))/1000;
     last=now;
     if(!pacer.due(now))return;
+    // 1단계: 1초에 30번쯤만 새로 그린다. 움직임은 시간으로 계산하므로 빠르기는 그대로다.
+    if(level>=1 && now-drawn<SCENERY_GAP_MS)return;
+    drawn=now;
     c.clearRect(256,256,1536,1536);
     for(const key of keys)draw(regions[key],elapsed+Number(key)*5.37);
   }

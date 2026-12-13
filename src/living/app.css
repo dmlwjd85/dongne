@@ -841,6 +841,9 @@ html.tablet .fx-spark.dot{box-shadow:none}
 html.tablet .build-rays{position:absolute;width:265px;height:245px;margin:-122px -132px;border-radius:50%;
  background:radial-gradient(ellipse,transparent 30%,#ffdf84c9 45%,#ffe5a332 60%,transparent 72%)}
 html.tablet .mglow{filter:none;opacity:.32}
+/* 덜 그리기 1단계부터(frame-governor.ts): 주사위가 구르는 동안 화면 전체를 덮는 옅은 어둠막을 뺀다.
+   4K에서는 이 한 겹이 화면 한 장(830만 화소)을 한 번 더 칠하는 값이다. 주사위와 결과 글자는 그대로. */
+html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 
 /* Ground markings, then rim labels, then roofs. Isolate floor animations
    so even a child with its own z-index cannot jump over a roof or a pawn. */

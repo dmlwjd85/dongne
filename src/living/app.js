@@ -9,6 +9,7 @@ import {plaqueCache} from './plaques.js';
 import {mapLife,sparkCanvas} from './tablet.js';
 import {layout36,wideButtons,hasCityMap} from './dangjin36.js';
 import {preview,cityArt,cityBoard,pawnImage} from './city.js';
+import {walkPlan} from './pawn-walk';
 /* 동네방네 당진편 · 살아 있는 판
  * 규칙은 규칙 엔진(src/engine, dn.ts가 window.DN으로 넘겨 줌)이 정하고,
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
@@ -155,6 +156,7 @@ const boardReady = board?.init();
 // 화면에 꽉 차게: 위·아래 꼭짓점(화면 왼쪽 위·오른쪽 아래 테두리 끝)이 살짝 잘릴 만큼 키운다
 const VB = board36 ? {x:116,y:126,w:1800,h:1750} : { x: 86 + 30, y: 138 + 60, w: 1860 - 60, h: 1762 - 120 };
 let camZ = null; // null이면 판 전체
+const CAM_CURVE = '.37,0,.63,1'; // city.js easing()과 같은 곡선
 function camFit() {
   const W = stage.clientWidth, H = stage.clientHeight;
   return { W, H, s: Math.min(W / VB.w, H / VB.h) };
@@ -189,8 +191,10 @@ function camApply(ms = 0) {
     board.move(camera,ms);
     return;
   }
-  // Mirror the tablet curves, with zero speed at both ends and a lower peak.
-  const curve=tablet && board36 ? (camZ ? '.38,0,.72,1' : '.28,0,.62,1') : '.45,.05,.25,1';
+  // 화면 이동 곡선: 양 끝에서 속도가 0이고 가운데도 완만하다(가장 빠를 때가 평균의 1.6배).
+  // 예전 곡선(.45,.05,.25,1)은 시작하자마자 평균의 2.6배까지 빨라졌다가 길게 느려져서,
+  // 한 장면에 옮기는 거리가 커지는 앞부분이 뚝뚝 끊겨 보였다(2026-12-13 "일정한 속도로 부드럽게").
+  const curve=tablet && board36 ? (camZ ? '.38,0,.72,1' : '.28,0,.62,1') : CAM_CURVE;
   world.style.transition = ms ? `transform ${ms}ms cubic-bezier(${curve})` : 'none';
   // 화려하게: 판은 늘 한 장짜리 층으로 들고 있다(camLift). 예전에는 움직일 때마다 들었다 내려놓아,
   // 그때마다 휴대폰이 판 전체를 두 번씩 새로 그리느라 확대 시작·끝에 0.2초쯤 멈췄다(2026-12-12).
@@ -974,35 +978,44 @@ function layoutPawns(s, animate = true) {
     pawnEls[k].classList.toggle('turn', !!s && s.turn === k && !s.winner);
   }
 }
-// Two quadratic halves reproduce the original travel and parabolic hop.
-// Animate only transforms so the compositor can interpolate at display speed.
-const easeInQuad='cubic-bezier(.333333,0,.666667,.333333)';
-const easeOutQuad='cubic-bezier(.333333,.666667,.666667,1)';
-async function hopPawn(k,from,to,height,ms) {
-  const el=pawnEls[k], img=el._img ?? el.querySelector('img');
-  const at=u=>`translate3d(${from[0]+u*(to[0]-from[0])}px,${from[1]+u*(to[1]-from[1])}px,0)`;
-  const timing={duration:ms,fill:'both'};
-  el.style.transition='none';
-  el.style.zIndex=String(Math.round(Math.max(from[1],to[1]))+1);
-  const travel=el.animate([
-    {transform:at(0),easing:easeInQuad},
-    {transform:at(.5),easing:easeOutQuad},
-    {transform:at(1)}
-  ],timing);
-  const ground='translate(-50%,0px)';
-  const jump=img.animate([
-    {transform:ground,easing:easeOutQuad},
-    {transform:`translate(-50%,-${height}px)`,easing:easeInQuad},
-    {transform:ground}
-  ],timing);
-  if(paused){travel.pause();jump.pause()}
+// 말 걸음: 가는 길 전체를 연출 하나로 걷는다. 바닥을 따라가는 속도는 처음부터 끝까지 같고, 칸마다 콩 뛰기만 오르내린다.
+// 예전에는 칸마다 연출을 새로 만들어 이어 붙였다. 칸마다 속도가 0이 되고 잠깐 섰다 가서 멈칫멈칫 보였고,
+// 기기가 바쁠 때는 다음 칸 연출이 늦게 시작되어 그 자리에서 더 오래 서 있었다(사용자 "끊겨 보인다, 일정한 속도로", 2026-12-13).
+// 자리·높이·그림자 모두 transform/opacity만 바꾸므로, 브라우저가 화면 주사율(60·120·144Hz) 그대로 사이를 채운다.
+/** 연출 시계가 ms에 닿을 때까지 기다린다. 잠시 멈춤이면 풀릴 때까지, 연출이 끝나거나 취소되면 바로 돌아온다 */
+async function clockAt(run, ms) {
+  const done = run.finished.catch(() => {});
+  for (;;) {
+    const t = run.currentTime;
+    if (t == null || t >= ms - 1 || run.playState === 'finished' || run.playState === 'idle') return;
+    if (paused) await untilResumed();
+    else await Promise.race([done, new Promise((r) => setTimeout(r, run.playState === 'paused' ? 50 : Math.max(8, ms - t)))]);
+  }
+}
+/** plan(pawn-walk.ts)대로 걷는다. 칸으로 뛰기 시작할 때마다 onStep. 끝까지 갔으면 true, 새 판이 시작되어 그만두었으면 false */
+async function walkPawn(k, plan, onStep, alive) {
+  const el = pawnEls[k], img = el._img ?? el.querySelector('img'), sh = (el._sh ??= el.querySelector('.sh'));
+  const timing = { duration: plan.duration, fill: 'both' };
+  el.style.transition = 'none';
+  const runs = [el.animate(plan.travel, timing), img.animate(plan.jump, timing)];
+  if (sh) runs.push(sh.animate(plan.shadow, timing));
+  for (const run of runs) run.finished.catch(() => {}); // 새 판이 시작되어 취소될 때
+  if (paused) for (const run of runs) run.pause();
   try {
-    await Promise.allSettled([travel.finished,jump.finished]);
-    if(pawnEls[k]===el)setPawn(k,...to);
+    for (const [i, step] of plan.steps.entries()) {
+      el.style.zIndex = String(Math.round(Math.max(step.from[1], step.to[1])) + 1);
+      onStep(i, step);
+      await clockAt(runs[0], step.end);
+      if (!alive() || pawnEls[k] !== el) return false;
+      view.pawnXY[k] = [step.to[0], step.to[1]];
+    }
+    await Promise.allSettled(runs.map((run) => run.finished));
+    if (!alive() || pawnEls[k] !== el) return false;
+    setPawn(k, ...plan.steps[plan.steps.length - 1].to);
+    return true;
   } finally {
-    travel.cancel();
-    jump.cancel();
-    el.style.transition='';
+    for (const run of runs) run.cancel();
+    el.style.transition = '';
   }
 }
 async function movePawn(s, k, from, to, opt = {}) {
@@ -1016,36 +1029,37 @@ async function movePawn(s, k, from, to, opt = {}) {
   const quick = !!opt.jump;
   if (opt.back) { let i = from; while (i !== to) { i = (i - 1 + N) % N; steps.push(i); } }
   else { let i = from; while (i !== to) { i = (i + 1) % N; steps.push(i); } }
-  let cur = view.pawnXY[k] ?? quadPos(from, q, isBuilt(s, from));
-  // 한 칸씩 콩콩: 칸마다 뛰어올랐다 내려앉고 아주 잠깐 멈춘다 (주사위 수만큼 세어 볼 수 있게)
-  const per = quick ? D(Math.max(95, Math.min(200, 3200 / Math.max(1, steps.length)))) : D(Math.max(240, 340 - steps.length * 8));
-  for (const st of steps) {
-    const target = quadPos(st, q, isBuilt(s, st));
-    const a = cur;
-    const H = quick ? 16 : 30;
-    facePawn(k, target[0] - a[0], target[1] - a[1]); // 가는 쪽을 보고 걷는다
-    if (st === I_START && st !== to) caption(opt.pay ? `출발을 지나요 · 월급 <em>${won(opt.pay)}</em>` : opt.island ? '출발을 지나요 · 무인도로 가는 길은 월급이 없어요' : '출발을 지나요', D(1100));
-    audio.fx('hop', 0.94 + Math.random() * 0.14, quick ? 0.35 : 0.55); // 콩콩
-    const landing=st===to && !quick && speed<4 && !reduceMotion();
-    await hopPawn(k,a,target,landing?H*1.5:H,per);
-    if(landing && turn===gen){
+  const cur = view.pawnXY[k] ?? quadPos(from, q, isBuilt(s, from));
+  // 한 칸씩 콩콩: 칸마다 뛰어올랐다 내려앉는다 (주사위 수만큼 세어 볼 수 있게). 칸 사이에서 서지 않고 같은 속도로 간다.
+  // 예전에 칸마다 쉬던 시간(45)은 걸음 시간에 넣어, 세는 빠르기는 그대로다
+  const per = quick ? D(Math.max(95, Math.min(200, 3200 / Math.max(1, steps.length)))) : D(Math.max(240, 340 - steps.length * 8) + 45);
+  const H = quick ? 16 : 30;
+  const landing = !quick && speed < 4 && !reduceMotion();
+  const plan = walkPlan([cur, ...steps.map((st) => quadPos(st, q, isBuilt(s, st)))], per,
+    steps.map((st) => (landing && st === to ? H * 1.5 : H)), reduceMotion() ? 0 : .05);
+  if (plan) {
+    const arrived = await walkPawn(k, plan, (i, step) => {
+      const st = steps[i];
+      if (i) view.pos[k] = steps[i - 1];
+      facePawn(k, step.to[0] - step.from[0], step.to[1] - step.from[1]); // 가는 쪽을 보고 걷는다
+      if (st === I_START && st !== to) caption(opt.pay ? `출발을 지나요 · 월급 <em>${won(opt.pay)}</em>` : opt.island ? '출발을 지나요 · 무인도로 가는 길은 월급이 없어요' : '출발을 지나요', D(1100));
+      audio.fx('hop', 0.94 + Math.random() * 0.14, quick ? 0.35 : 0.55); // 콩콩
+    }, () => turn === gen);
+    if (!arrived) return;
+    if (landing) {
       audio.fx('step',.84,.79);
       const bounce=[{translate:'0 0'},{translate:'0 6px',offset:.16},{translate:'0 -5px',offset:.57},{translate:'0 0'}];
       const timing={duration:235,easing:'ease-out'};
       pawnEls[k].animate(bounce,timing);
-      const slot=city?.slots[st],piece=pieces.get(st)?.el;
+      const slot=city?.slots[to],piece=pieces.get(to)?.el;
       if(slot){
         const surface=piece??slot.cap;
-        city.models?.release(st);
+        city.models?.release(to);
         await surface.animate(bounce,timing).finished.catch(()=>{});
-        if(turn===gen && surface.isConnected)city.models?.bind(st,piece?.querySelector('.city-model')??slot.cap,piece?POP:0);
+        if(turn===gen && surface.isConnected)city.models?.bind(to,piece?.querySelector('.city-model')??slot.cap,piece?POP:0);
       }
+      if(turn!==gen)return;
     }
-    if(turn!==gen)return;
-    cur = target;
-    view.pos[k] = st;
-    if (!quick && !landing) await sleep(D(45));
-    if(turn!==gen)return;
   }
   view.moving.delete(k);
   view.pos[k] = to;
@@ -1891,7 +1905,16 @@ async function throwDice(next, e, evs) {
   // 주사위가 구르는 모습은 빠르기와 상관없이 1초 가까이 꼭 보이게 (설치판에서 "주사위 도는 게 안 보인다")
   const T = fast ? 520 : Math.max(950, D(1350));
   if (flat) {
-    dws.forEach((d) => d.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.12)', offset: 0.2 }, { opacity: 1, transform: 'scale(1)' }], { duration: T, fill: 'forwards' }));
+    // 납작한 주사위도 빙그르르 돌다가 천천히 멈춘다: 눈만 0.09초마다 바뀌면 뚝뚝 끊겨 보인다. 도는 것은 transform이라 화면 주사율 그대로 그려진다
+    dws.forEach((d, k) => {
+      const turn = (a) => (reduce ? '' : ` rotate(${(k ? 1 : -1) * a}deg)`);
+      d.animate([
+        { opacity: 0, transform: `scale(.6)${turn(600)}`, easing: 'linear' },
+        { opacity: 1, transform: `scale(1.12)${turn(420)}`, offset: 0.2, easing: 'cubic-bezier(.3,.4,.4,1)' },
+        { opacity: 1, transform: `scale(1.06)${turn(0)}`, offset: 0.8 },
+        { opacity: 1, transform: `scale(1)${turn(0)}` },
+      ], { duration: T, fill: 'forwards' });
+    });
     const tick = setInterval(() => { if (!paused) faces(rnd()); }, 90);
     await sleep(T * 0.8);
     clearInterval(tick); faces(e.dice);

@@ -110,15 +110,15 @@ export function cityArt(pack, tiles) {
   return {slots,ready,node,rail,chance,layer,reset,illustrated,tiles,actions,actionFace};
 }
 
-// Same cubic-bezier as the CSS camera. One timeline drives both the GPU and the text layer.
+// Same cubic-bezier as the CSS camera (CAM_CURVE in app.js: .37,0,.63,1). One timeline drives both the GPU and the text layer.
 function easing(t) {
   const curve = (v,a,b) => 3*v*(1-v)*((1-v)*a+v*b)+v*v*v;
   let lo=0, hi=1;
   for(let i=0;i<14;i++){
     const mid=(lo+hi)/2;
-    if(curve(mid,.45,.25)<t) lo=mid; else hi=mid;
+    if(curve(mid,.37,.63)<t) lo=mid; else hi=mid;
   }
-  return curve((lo+hi)/2,.05,1);
+  return curve((lo+hi)/2,0,1);
 }
 
 export function cityBoard(world, stage, art, root, boxes) {

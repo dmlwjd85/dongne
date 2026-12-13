@@ -13,10 +13,13 @@ for(const dir of ['tiles','t'])fs.mkdirSync(dest+dir,{recursive:true});
 const url=f=>'data:image/webp;base64,'+fs.readFileSync(f).toString('base64');
 const save=(path,data)=>fs.writeFileSync(dest+path+'.webp',Buffer.from(data.split(',')[1],'base64'));
 await p.addScriptTag({path:'src/living/geo.js'});
-await p.addScriptTag({path:'scripts/pt-corners.js'});
 await p.addScriptTag({path:'src/living/cn/art.js'});
 const mini=Object.fromEntries([5,7,10,12,13,14,19,22,25,28,32,35].map((id,n)=>[id,url(dest+'r/'+Object.values(icons)[n]+'.webp')]));
-const corners=await p.evaluate(async({map,mini,frame})=>{
+// Use the same transparent, gold-edged artwork on the board, map and home.
+// The files retain their 35-tile IDs. Only game positions are renumbered.
+const symbols={0:0,9:9,17:18,26:27};
+const corners=Object.fromEntries(Object.keys(symbols).map(id=>[id,url(dest+'t/corner-'+id+'.webp')]));
+await p.evaluate(async({map,mini,frame,symbols,corners})=>{
  const image=async src=>{const a=new Image();a.src=src;await a.decode();return a};
  const canvas=window.board=document.createElement('canvas');
  canvas.width=canvas.height=2048;
@@ -61,8 +64,6 @@ const corners=await p.evaluate(async({map,mini,frame})=>{
     });
    },s);
  }
- // Kept in the original 35-tile file numbering used by layout36.
- const symbols={0:0,9:9,17:18,26:27};
  c.save();c.transform(1,.2,-.2,1,200,-204.8);
  // Extend just beneath all four rows, including the original painted sockets.
  // Remove every pre-illustrated Chungnam socket up to the trim.
@@ -150,7 +151,10 @@ const corners=await p.evaluate(async({map,mini,frame})=>{
  }
  for(const [id,i] of Object.entries(symbols)){
    const [x,y]=map.regions[i].c;
-   at(x,y+6,()=>ptMiniature(c,+id),.55);
+   const [left,top,w,h]=window.PACKART.chungnam.ART.corners[id];
+   const [u,v]=window.GEO.tiles[id].c;
+   const sprite=await image(corners[id]);
+   at(x,y-2,()=>c.drawImage(sprite,left-u,top-v,w,h),.49);
  }
  for(const [i,img] of Object.entries(mini)){
    const [x,y]=map.regions[i].c;
@@ -167,27 +171,14 @@ const corners=await p.evaluate(async({map,mini,frame})=>{
      path('M0 -30L-11 -28L0 -25Z','#be4530',dark);
    },.8);
  }
- const corners={};
- for(const id of Object.keys(symbols)){
-   const [x,y,w,h]=window.PACKART.chungnam.ART.corners[id];
-   const [a,b]=window.GEO.tiles[id].c;
-   at(a,b,()=>ptSocket(c,+id));
-   // Supersample the artwork separately so zooming never reveals the ground twice.
-   const sprite=document.createElement('canvas');sprite.width=w*3;sprite.height=h*3;
-   const ctx=sprite.getContext('2d');
-   ctx.scale(3,3);ctx.translate(a-x,b-y);
-   ptMiniature(ctx,+id);
-   corners[id]=sprite.toDataURL('image/webp',.97);
- }
+ // The four corner sprites include their own plinths. Leave bare wood below.
  // Non-property actions are permanent parts of the frame.
  for(const i of [2,22,29,32]){
    const [x,y]=window.GEO.tiles[i].c;
    at(x,y,()=>{c.rotate(.2);for(const [dy,k] of [[8,'#885131'],[2,'#e8b366'],[0,paper]])rect(-57,dy-49,114,98,k,12);
      actionEmblem(c,i===29)});
  }
- return corners;
-},{map,mini,frame:url('public/img/cn/base.webp')});
-for(const [id,data] of Object.entries(corners))save('t/corner-'+id,data);
+},{map,mini,frame:url('public/img/cn/base.webp'),symbols,corners});
 for(const [season,filter] of Object.entries({base:'none',gray:'grayscale(.95) brightness(.98)',
  'base-spring':'saturate(1.1) brightness(1.05) hue-rotate(-8deg)',
  'base-summer':'saturate(1.3) contrast(1.06) brightness(1.02)',

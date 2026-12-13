@@ -2884,6 +2884,24 @@ async function runScene(name) {
     }
     await zoomTo(spots[0]);
     caption('명소를 많이 가질수록 통행료가 올라가요',5000);
+  } else if (name === 'corners') {
+    // Leave the start square clear for the close-up. Only the demo moves the pawns.
+    await Promise.all([boardReady, ...[...cornerEls.values()].map(el => el.decode?.())]);
+    if (my !== gen) return;
+    S.players.forEach((p,k) => { view.pos[k] = p.pos = 3+k; });
+    layoutPawns(S,false);
+    for (const tile of [I_FEST,I_ISLAND,I_START,I_TRAVEL]) {
+      if (my !== gen) return;
+      camZ = {tile,k:4.2};
+      await moveCamera(reduceMotion() ? 0 : D(580));
+      if (my !== gen) return;
+      caption(esc(CORNERS[tile].join(' · ')));
+      await pause(1550);
+      if (my !== gen) return;
+      caption('');
+      camZ = null;
+      await moveCamera(reduceMotion() ? 0 : D(420));
+    }
   } else if (name === 'corner') {
     caption(`<em>①</em> 귀퉁이 칸 축제에 도착하면 지도의 ${esc(PUI.festName)} 자리가 먼저 빛나요`);
     await rollTo(0, I_FEST-3, [1, 2]); if (my !== gen) return;

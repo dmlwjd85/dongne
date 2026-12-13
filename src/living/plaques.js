@@ -19,7 +19,7 @@ export function plaqueCache(host,models) {
     const w=px(cs.width),h=px(cs.height),size=px(cs.fontSize);
     const top=px(cs.borderTopWidth),bottom=px(cs.borderBottomWidth);
     const left=px(cs.borderLeftWidth),rad=px(cs.borderTopLeftRadius);
-    const x=px(cs.left),y=px(cs.top)+px(cs.getPropertyValue('--roof-gap')||'0');
+    const x=px(cs.left),y=px(cs.top);
     const rot=new DOMMatrix(cs.transform);
     const box=new Path2D();
     box.roundRect(0,0,w,h,rad);
@@ -56,9 +56,15 @@ export function plaqueCache(host,models) {
     c.fillRect(left,top,w-left*2,1);
     c.fillStyle='rgba(0,0,0,.12)';
     c.fillRect(left,h-bottom-1,w-left*2,1);
+    if(el.matches('.tp.own')){
+      const stripe=px(getComputedStyle(el,'::before').height);
+      c.fillStyle=cs.borderBottomColor;
+      c.fillRect(left,h-bottom-stripe,w-left*2,stripe);
+    }
     c.save();
-    c.translate(w/2,(h+top-bottom)/2);
-    c.scale(new DOMMatrix(getComputedStyle(span).transform).a,1);
+    const textTransform=new DOMMatrix(getComputedStyle(span).transform);
+    c.translate(w/2+textTransform.e,(h+top-bottom)/2);
+    c.scale(textTransform.a,1);
     const star=span.querySelector('i');
     const label=span.lastChild.textContent;
     // Detached canvases can select a different CJK font for generic serif.

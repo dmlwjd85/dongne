@@ -17,11 +17,19 @@ try {
   await page.goto(url.href);
   await page.waitForSelector('#world.ready');
   assert.equal(await page.getAttribute('#stage','data-renderer'), 'tablet');
+  // Check the panel itself as well as the text baseline within it.
+  const north = () => page.locator('#signs .bp.tp').evaluateAll(els => els.map(el => {
+    const rect=el.getBoundingClientRect();
+    return [el.dataset.i, rect.x, rect.y, el.querySelector('span').offsetTop];
+  }));
+  const unowned=await north();
+  assert.equal(unowned.length,8);
   await page.evaluate(async () => {
     window.__dn.stop();
     await window.__dn.ownAll(3);
   });
   await page.waitForTimeout(1700);
+  assert.deepEqual(await north(),unowned);
   const check = await page.evaluate(async () => {
     const times = [];
     const dn = window.__dn;
@@ -127,12 +135,13 @@ try {
     await dn.ownAll(1,2);
     await new Promise(requestAnimationFrame);
     samePixels();
-    // A small edit must also erase the previous plaque position.
+    // A small edit must refresh the lettering inside the fixed plaque.
     await dn.ownAll(2,12);
     await new Promise(requestAnimationFrame);
     samePixels();
     dn.setSpeed(1);
   });
+  assert.deepEqual(await north(),unowned);
   assert.equal(check.caps,27);
   assert.deepEqual(check.errors,[]);
   await page.evaluate(() => { window.__dn.newGame(); window.__dn.stop(); });
@@ -140,6 +149,31 @@ try {
   assert.equal(await page.locator('.city-piece,.raised-row,.zoom-board:visible').count(),0);
   await page.waitForSelector('#world.cached-rim');
   assert.equal(await page.locator('#signs .bp.own').count(),0);
+  url.searchParams.set('scene','arrival');
+  await page.goto(url.href);
+  for (const name of ['고대면','당진제철소','아미미술관']) {
+    const zone=page.locator('.arrival-zone').filter({hasText:name});
+    await zone.waitFor();
+    const result=await zone.evaluate(el=>{
+      const painted=(selector,match)=>{
+        const canvas=el.querySelector(selector);
+        const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+        for(let i=0;i<data.length;i+=4)
+          if(data[i+3]>220 && match(data[i],data[i+1],data[i+2]))return true;
+        return false;
+      };
+      return {
+        settled:!document.querySelector('#world.zooming'),
+        outline:painted('.arrival-edge',(r,g,b)=>r>215 && g>140 && r-b>40),
+        colour:painted('.arrival-colour',(r,g,b)=>Math.max(r,g,b)-Math.min(r,g,b)>25)
+      };
+    });
+    assert.deepEqual(result,{settled:true,outline:true,colour:true},name);
+    await zone.waitFor({state:'detached'});
+  }
+  await page.waitForFunction(()=>window.__dn.sceneDone==='arrival');
+  assert.equal(await page.locator('.arrival-zone,.bp.own').count(),0);
+  assert.deepEqual(await page.evaluate(()=>window.__dn.errors),[]);
   assert.deepEqual(errors,[]);
 } finally {
   await browser.close();

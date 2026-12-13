@@ -769,10 +769,12 @@ html.lite #world .piece.city-piece.lm img.city-model{filter:none}
 .flag.north-flag{transform:scale(.68)}
 .flag.side-flag{transform:scale(.77)}
 
-/* Keep the lettering visible. Only the lower lip of the north plaque yields to a roof. */
+/* Paint the ownership stripe inside the north plaque. A thicker bottom
+   border would push its centred text upward even with the plaque fixed. */
+#signs .bp.tp.own{border-block-width:.07em;--stripe-height:.18em}
+#signs .bp.tp.own::before{content:'';position:absolute;inset:auto 0 0;height:var(--stripe-height);background:var(--o)}
 #signs .bp.tp.built {
   mask-image:linear-gradient(to bottom,#000 70%,rgba(0,0,0,.85) 81%,transparent 100%);
-  translate:0 var(--roof-gap,3px);
 }
 html.tablet .city-caps img,html.tablet #world .piece.city-piece img.city-model,
 html.tablet #world .pawn img,html.tablet #amb :is(.boat,.car),html.tablet .flag b svg,
@@ -801,3 +803,6 @@ html.tablet .mglow{filter:none;opacity:.32}
 #world.zooming>:is(#signs,#marks,#pulse,#nms,#tfxl){clip-path:var(--roof-cut,none)}
 
 #world.zooming.cached-rim #signs .bp{visibility:hidden}
+
+.arrival-zone .mdimall{inset:-313px -1330px -294px -1342px;width:auto;height:auto;background:rgb(11 9 10 / .58)}
+.arrival-zone .mlabel{color:#fff4d3;border-color:#e6b957;background:#201709f5;letter-spacing:.055em}

@@ -167,8 +167,7 @@ export function modelCache(art,backdrop,ground) {
     const prev=rim;
     rim=items;
     world.classList.toggle('cached-rim',rim.length>0);
-    // Ownership typically changes a single plaque. Redraw both its old
-    // and new bounds, including the gap an upgraded north roof opened.
+    // Redraw old and new bounds on ownership or layout changes.
     const dirty=[];
     for(let i=0;i<Math.max(prev.length,rim.length);i++){
       if(prev[i]===rim[i])continue;

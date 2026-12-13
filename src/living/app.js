@@ -1,3 +1,4 @@
+import { arrivalZone, prepareArrival } from './arrival.js';
 import {plaqueCache} from './plaques.js';
 import {mapLife,sparkCanvas} from './tablet.js';
 import {layout36} from './dangjin36.js';
@@ -655,8 +656,13 @@ function plaqueHtml(i,f) {
   const fit=Math.min(1,(L-8)/(fs*units));
   const kind = tile.kind === 'land' ? 'land' : tile.kind === 'spot' ? `spot${tile.historic ? ' old' : ''}` : 'etc';
   const g = tile.kind === 'land' ? pack.groups[tile.group]?.color : '';
+  // Reserve the right end of the fixed plaque for the name when the
+  // apartment or tower covers its centre. Keep the original fit elsewhere.
+  const textTransform=dj36 && k===0 && tile.kind==='land'
+    ? `translateX(var(--name-x,0px)) scaleX(var(--name-fit,${fit}))`
+    : `scaleX(${fit})`;
   const tag = tile.kind === 'spot' ? '<i class="st" aria-hidden="true">★</i>' : '';
-  return `<div class="bp ${kind}${k === 0 ? ' tp' : ''}" data-i="${i}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:${L.toFixed(1)}px;height:${(outer-inner).toFixed(1)}px;font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${ang.toFixed(2)}deg)${g ? `;--g:${g}` : ''}"><span style="transform:scaleX(${fit})">${tag}${esc(label)}</span></div>`;
+  return `<div class="bp ${kind}${k === 0 ? ' tp' : ''}" data-i="${i}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:${L.toFixed(1)}px;height:${(outer-inner).toFixed(1)}px;font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${ang.toFixed(2)}deg)${g ? `;--g:${g}` : ''}"><span style="transform:${textTransform}">${tag}${esc(label)}</span></div>`;
 }
 function layoutNames() {
   const { W, s } = camFit();
@@ -789,10 +795,17 @@ function paintNames(s) {
     el.classList.toggle('own', !!o);
     if (o) el.style.setProperty('--o', colorOf(o.owner)); else el.style.removeProperty('--o');
     if (el.classList.contains('bp')) {
-      if (dj36 && el.classList.contains('tp')) {
-        const level = o?.level ?? 0;
-        const offset = pack.tiles[i].kind==='spot' ? (o ? 8 : 0) : [0,4,14,23][level];
-        el.style.setProperty('--roof-gap',(-offset)+'px');
+      if (dj36 && el.matches('.tp.land')) {
+        if (o?.level >= 2) {
+          const width = parseFloat(el.style.width);
+          const space = width * (o.level === 2 ? .27 : .39);
+          const textWidth = nameLen(pack.tiles[i].name) * parseFloat(el.style.fontSize);
+          el.style.setProperty('--name-x', ((width-space)/2-3)+'px');
+          el.style.setProperty('--name-fit', Math.min(1, space/textWidth));
+        } else {
+          el.style.removeProperty('--name-x');
+          el.style.removeProperty('--name-fit');
+        }
       }
       el.classList.toggle('built',!!o && (pack.tiles[i].kind==='spot' || o.level>0));
       continue;
@@ -936,6 +949,7 @@ async function hopPawn(k,from,to,height,ms) {
   }
 }
 async function movePawn(s, k, from, to, opt = {}) {
+  if (dj36) prepareArrival(REGIONS[to]);
   const turn=gen;
   view.moving.add(k);
   layoutPawns(s, true); // 남은 사람들 자리 정리
@@ -1052,6 +1066,7 @@ function mapHighlightRing(reg) {
   return { g, cut, shadow, lab, R, base };
 }
 async function arriveFx(s, tile) {
+  if (dj36) prepareArrival(REGIONS[tile]);
   const reg = REGIONS[String(tile)];
   const turn = gen;
   const reduce = reduceMotion();
@@ -1063,6 +1078,25 @@ async function arriveFx(s, tile) {
       await moveCamera(D(480));
     }
     if (turn !== gen) return;
+  }
+  const zone = dj36 && reg?.zone && arrivalZone(reg, world, tileBoxes(TILESETS.base));
+  if (zone) {
+    fxl.append(zone.layer);
+    try {
+      zone.show(reduce, D);
+      const playStamp = !reduce && speed < 4;
+      if (playStamp) {
+        await sleep(D(150));
+        if (turn !== gen) return;
+        audio.fx('stamp', 1.05, .85);
+      }
+      await sleep(D(reduce ? 620 : playStamp ? 740 : 890));
+      if (turn !== gen) return;
+      await zone.hide(D(reduce ? 80 : 150));
+    } finally {
+      zone.layer.remove();
+    }
+  } else if (reg) {
     hl = mapHighlight(reg);
     const up = dj36 ? 0 : -Math.min(hl.R * 0.22, 16);
     hl.g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D(reduce ? 120 : 200), fill: 'backwards' });
@@ -2679,7 +2713,15 @@ async function runScene(name) {
   window.__dn.rollToFn = rollTo;
   const pause = (ms) => sleep(D(ms));
   actSet('<p class="muted">장면 보기 중… (메뉴에서 새 게임을 고르면 다시 시작해요)</p>');
-  if (name === 'gallery' || (['steel','ami'].includes(name) && dj36)) {
+  if (name === 'arrival' && dj36) {
+    await boardReady;
+    for (const tile of [12, 13, 8]) {
+      if (my !== gen) return;
+      await arriveFx(S, tile);
+      if (my !== gen) return;
+      await zoomOut();
+    }
+  } else if (name === 'gallery' || (['steel','ami'].includes(name) && dj36)) {
     await boardReady;
     if(my!==gen)return;
     // Only this review scene sets sample owners. A normal game always starts empty.

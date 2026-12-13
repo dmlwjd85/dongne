@@ -31,19 +31,19 @@ def paths(geom):
     return out
 # Locations are on the unrotated board. Landmark markers get their own
 # outline and their area is removed from the municipality underneath.
-spots={5:(649,1154),7:(824,1344),10:(922,1410),12:(804,1455),13:(1030,1129),14:(1121,947),
-       19:(1118,697),22:(1309,595),25:(1459,659),28:(1199,802),32:(1384,1137),35:(1523,1052)}
-corners={0:(1508,1208),9:(705,1392),18:(1225,1371),27:(1297,1055)}
-anchor={1:(935,1300),3:(751,1092),4:(913,1121),6:(909,878),8:(1109,1073),11:(1223,1244),
-        16:(1195,671),17:(1383,681),20:(1172,988),21:(1430,836),24:(1314,869),26:(1274,761),
-        29:(1400,1032),31:(1491,1125),34:(1257,913)}
+spots={5:(649,1154),7:(743,1245),10:(924,1366),12:(747,1355),13:(1028,1191),14:(1032,944),
+       19:(1046,680),22:(1306,558),25:(1474,639),28:(1105,800),32:(1351,1163),35:(1486,918)}
+corners={0:(1514,1237),9:(618,1332),18:(1225,1371),27:(1265,1060)}
+anchor={1:(930,1275),3:(751,1092),4:(913,1121),6:(909,878),8:(1109,1073),11:(1223,1244),
+        16:(1195,671),17:(1383,681),20:(1169,977),21:(1430,836),24:(1338,867),26:(1274,761),
+        29:(1379,1044),31:(1491,1125),34:(1257,913)}
 regs={}
 areas=s.coverage_simplify([s.union_all([districts[n] for n in names.split()]) for names in groups.values()],3.4)
 city=s.union_all(areas).buffer(1).buffer(-1).simplify(3)
 markers=[]
 for i,(x,y) in {**spots,**corners}.items():
-    r=46 if i in spots else 34
-    shape=s.affinity.scale(s.Point(x,y).buffer(r,quad_segs=5),1,.84)
+    r=50 if i in spots else 44
+    shape=s.affinity.scale(s.Point(x,y-3).buffer(r,quad_segs=8),1,.93)
     markers.append(shape)
     regs[i]=dict(c=board(x,y),zone=paths(shape),r=r)
     if i in spots:

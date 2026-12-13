@@ -65,7 +65,7 @@ export function layout36(geo,art,regions,packId){
 }
 
 // Replace the old seven sockets inside the existing trim, keeping the corner artwork intact.
-export function northRail(ctx,chance){
+export function northRail(ctx,chance,illustrated=false){
   ctx.save();
   ctx.translate(1198.3,374.9);
   ctx.rotate(Math.atan2(161.9,849.2));
@@ -80,7 +80,38 @@ export function northRail(ctx,chance){
       ctx.beginPath();ctx.roundRect(-54,-40+y,108,82,12);ctx.fillStyle=colour;ctx.fill();
       ctx.strokeStyle='#a87741';ctx.lineWidth=2;ctx.stroke();
     }
-    ctx.font='bold 62px serif';ctx.textAlign='center';ctx.fillStyle='#935535';ctx.fillText('?',0,22);
+    if(illustrated) actionEmblem(ctx,false);
+    else {
+      ctx.font='bold 62px serif';ctx.textAlign='center';ctx.fillStyle='#935535';ctx.fillText('?',0,22);
+    }
   }
+  ctx.restore();
+}
+
+// Shared with the offline Pyeongtaek board painter and the live north rail.
+export function actionEmblem(ctx,tax){
+  ctx.save();
+  const stamp=(fill,line,width=2)=>{
+    ctx.fillStyle=fill;ctx.strokeStyle=line;ctx.lineWidth=width;ctx.fill();ctx.stroke();
+  };
+  if(tax){
+    const grad=ctx.createLinearGradient(-19,-27,11,31);
+    ['#fff6b1','#ffcd55','#db8627'].forEach((k,i)=>grad.addColorStop(i/2,k));
+    for(const y of [5,0]){
+      ctx.beginPath();ctx.arc(0,y,32,0,2*Math.PI);stamp(y?'#ae5f25':grad,'#743719',2.7);
+    }
+    ctx.beginPath();ctx.arc(0,0,26,0,2*Math.PI);stamp(grad,'#ba691b');
+  }else{
+    for(const [x,y,a,k] of [[-11,2,-.29,'#ad4433'],[6,-1,.14,'#245c6e']]){
+      ctx.save();ctx.translate(x,y);ctx.rotate(a);
+      ctx.beginPath();ctx.roundRect(-23,-31,46,62,6);stamp(k,'#512d1b',2.8);
+      ctx.beginPath();ctx.roundRect(-19,-27,38,54,3);stamp(k,'#fed68b',1.7);
+      ctx.restore();
+    }
+    ctx.translate(6,-1);ctx.rotate(.14);
+  }
+  ctx.font=tax?'900 39px sans-serif':'bold 48px serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=tax?'#854116':'#fff5ce';
+  ctx.fillText(tax?'₩':'?',0,3);
   ctx.restore();
 }

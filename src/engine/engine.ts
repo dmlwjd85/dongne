@@ -189,6 +189,10 @@ export function canUlt(state: GameState, seat: number): boolean {
   return !!p && p.alive && !p.ult && p.laps >= 1 && !!K.skillOf(p.char);
 }
 
+export function travelFee(state: GameState, seat: number): number {
+  return isChar(state, seat, 'jeongho') ? 0 : R.TRAVEL_FEE;
+}
+
 /** 판에서 빈 땅·명소 */
 export function emptyLots(state: GameState): number[] {
   return packOf(state)
@@ -444,6 +448,7 @@ function sendToIsland(s: GameState, ctx: Ctx, seat: number) {
   const p = s.players[seat];
   const from = p.pos;
   p.pos = indexOfKind(pack, 'island');
+  p.march = false; // 세 번째 더블로 이동이 취소돼도 만세 행진은 이번 주사위까지만
   p.island = p.char === 'heojun' ? R.ISLAND_TURNS - 1 : R.ISLAND_TURNS;
   p.doubles = 0;
   s.again = false;
@@ -1045,7 +1050,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       if (a.type !== 'pick') return '갈 칸을 고르거나 주사위를 굴려 주세요.';
       const t = tileOf(s, a.tile);
       if (!t || t.kind === 'travel') return '그 칸으로는 갈 수 없어요.';
-      const fee = p.char === 'jeongho' ? 0 : R.TRAVEL_FEE;
+      const fee = travelFee(s, seat);
       if (p.cash < fee) return '여행비가 모자라요.';
       p.cash -= fee;
       p.travel = false;

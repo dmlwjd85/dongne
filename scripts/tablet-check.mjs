@@ -20,11 +20,36 @@ try {
   });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
+  // Record the initial grayscale clip before any tiles are bought.
+  await page.addInitScript(()=>{
+    const clip=CanvasRenderingContext2D.prototype.clip;
+    CanvasRenderingContext2D.prototype.clip=function(...args){
+      if(this.canvas.width===1536 && args[0] instanceof Path2D && args[1]==='evenodd')
+        window.initialGray=args[0];
+      return clip.apply(this,args);
+    };
+  });
   await page.goto(url.href);
   await page.waitForSelector('#world.ready');
   assert.equal(await page.evaluate(()=>window.__dn.state().pack),pack);
   assert.equal(await page.evaluate(()=>window.__dn.TILES.length),36);
   assert.equal(await page.getAttribute('#stage','data-renderer'), 'tablet');
+  await page.evaluate(()=>{
+    const pen=document.createElement('canvas').getContext('2d');
+    DN.pack.tiles.forEach(({kind,name},i)=>{
+      const gray=pen.isPointInPath(window.initialGray,...__dn.TILES[i].c,'evenodd');
+      if(gray!==(kind==='land'||kind==='spot'))throw Error('시작 시 색상 오류 '+name);
+    });
+    if(DN.pack.id==='pyeongtaek'){
+      const labels=[...document.querySelectorAll('#nms .pt-map-name')];
+      if(labels.length!==31)throw Error('지도 지명 누락');
+      const boxes=labels.map(el=>el.getBoundingClientRect());
+      for(const [i,a] of boxes.entries()){
+        if(boxes.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top))
+          throw Error('지도 지명 겹침 '+labels[i].textContent);
+      }
+    }
+  });
   // Check the panel itself as well as the text baseline within it.
   const north = () => page.locator('#signs .bp.tp').evaluateAll(els => els.map(el => {
     const rect=el.getBoundingClientRect();

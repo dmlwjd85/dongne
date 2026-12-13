@@ -1,4 +1,4 @@
-import { buildCost, canUlt, marchCost, emptyLots, heojunRefund, saimdangTiles, sejongCost, topLevel, groupCount, hasGroup, ownedBy, packOf, sellValue, spotCount, tileOf, tileValue, timeoutAction, toll, yeongsilTiles } from './engine';
+import { travelFee, buildCost, canUlt, marchCost, emptyLots, heojunRefund, saimdangTiles, sejongCost, topLevel, groupCount, hasGroup, ownedBy, packOf, sellValue, spotCount, tileOf, tileValue, timeoutAction, toll, yeongsilTiles } from './engine';
 import * as R from './rules';
 import type { Action, GameState, Level, Owned } from './types';
 
@@ -109,7 +109,7 @@ function ultChoice(s: GameState, seat: number, keep: number, gauge: number): Act
     case 'gwansun': {
       const n = packOf(s).tiles.length;
       let ahead = 0;
-      for (let k = 2; k <= 11; k += 1) if (lots.includes((me.pos + k) % n)) ahead += 1;
+      for (let k = 1; k <= 11; k += 1) if (lots.includes((me.pos + k) % n)) ahead += 1;
       return (ahead >= 3 && cash >= keep + 20 * R.MAN) || (end && ahead >= 1) ? { type: 'skill', gauge } : null;
     }
     case 'seondeok': {
@@ -201,19 +201,24 @@ function baseAction(s: GameState, seat: number, level: BotLevel): Action {
       if (cash - R.ISLAND_FARE >= keep * 1.5 && (s.turnLimit === 0 || s.round <= s.turnLimit - 2)) return { type: 'payIsland' };
       return { type: 'roll', gauge: 0.9 };
     case 'travel': {
-      if (cash < R.TRAVEL_FEE + keep) return { type: 'roll', gauge: Math.random() };
+      const fee = travelFee(s, seat);
+      if (!pend.now && cash < fee + keep) return { type: 'roll', gauge: Math.random() };
       let best = -1;
       let bestScore = 0;
       packOf(s).tiles.forEach((t, i) => {
         if ((t.kind !== 'land' && t.kind !== 'spot') || s.owners[i]) return;
-        if ((t.price ?? 0) + R.TRAVEL_FEE + keep > cash) return;
+        const salary = pend.now && i < me.pos ? R.SALARY : 0;
+        if ((t.price ?? 0) + fee + keep > cash + salary) return;
         const sc = wantScore(s, seat, i) + (t.price ?? 0) / (100 * R.MAN);
         if (sc > bestScore) {
           bestScore = sc;
           best = i;
         }
       });
-      return best >= 0 ? { type: 'pick', tile: best } : { type: 'roll', gauge: Math.random() };
+      if (best >= 0) return { type: 'pick', tile: best };
+      // ‘여기 머물기’는 즉시 차례를 마친다. 무료 여행이라면 출발로 가서 월급을 받는다.
+      if (pend.now) return { type: 'pick', tile: 0 };
+      return { type: 'roll', gauge: Math.random() };
     }
     case 'buy': {
       const t = tileOf(s, pend.tile);

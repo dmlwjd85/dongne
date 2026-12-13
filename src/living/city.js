@@ -82,7 +82,7 @@ export function cityArt(pack, tiles) {
     this.models?.reset();
   }
   const chance=tiles.find((_,i)=>i>9 && i<18 && pack.tiles[i].kind==='chance');
-  return {slots,ready,node,rail,chance,layer,reset};
+  return {slots,ready,node,rail,chance,layer,reset,illustrated:pack.id==='pyeongtaek'};
 }
 
 // Same cubic-bezier as the CSS camera. One timeline drives both the GPU and the text layer.
@@ -103,7 +103,7 @@ export function cityBoard(world, stage, art, root, boxes) {
   document.getElementById('grayl').after(art.layer);
   // Paint only the ivory bed. Baked wooden blocks must not peek out during a lift.
   function bed(){
-    if(art.rail)northRail(ctx,art.chance);
+    if(art.rail)northRail(ctx,art.chance,art.illustrated);
     for(const slot of art.slots){
       if(!slot || slot.missing)continue;
       const {c,u,v}=slot.tile;

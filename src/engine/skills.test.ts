@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botAction } from './ai';
+import { Rng } from './rng';
 import { act, canUlt, createGame, stackDeck, toll } from './engine';
 import * as R from './rules';
 import type { Action, GameState } from './types';
@@ -157,6 +158,65 @@ describe('늘 켜진 기술', () => {
     });
     s = roll(s, 0, [1, 2]);
     expect(s.pending?.kind).not.toBe('tradeOffer');
+  });
+});
+
+describe('기술 발동 경계', () => {
+  it('장영실의 홀짝 조절이 기본 30%와 45% 사이에서만 더 적용된다', () => {
+    // 게이지를 반대로 바꿔도 주사위가 같으면 조절이 발동하지 않은 것이다.
+    for (const char of ['yeongsil','sejong']) {
+      const s = game([char,'kimgu']);
+      for (let seed=0;seed<100;seed++) {
+        s.rng = seed;
+        const odd = go(s,0,{type:'roll',gauge:.1}).dice!;
+        const even = go(s,0,{type:'roll',gauge:.9}).dice!;
+        if (new Rng(seed).float() < (char === 'yeongsil' ? .45 : .30)) {
+          expect((odd[0]+odd[1])%2).toBe(1);
+          expect((even[0]+even[1])%2).toBe(0);
+        } else expect(odd).toEqual(even);
+      }
+    }
+  });
+  it('김정호 AI는 무료 여행에 여행비를 떼지 않고 출발 통과 월급도 고려한다', () => {
+    const s = game(['jeongho','kimgu']);
+    s.players[0].pos = T.travel - 3;
+    s.players[0].cash = 15 * MAN;
+    const landed = roll(s, 0, [1,2]);
+    const choice = botAction(landed, 0);
+    expect(choice).toEqual({type:'pick',tile:T.daehoji});
+    const next = go(landed, 0, choice);
+    expect(next.players[0].cash).toBe(35 * MAN);
+    expect(next.pending?.kind).toBe('buy');
+    landed.players[0].cash = 0;
+    expect(botAction(landed,0)).toEqual({type:'pick',tile:0});
+  });
+  it('세 번째 더블로 무인도에 가면 유관순의 행진이 다음 차례로 넘어가지 않는다', () => {
+    const s = game(['gwansun','kimgu']);
+    s.players[0].doubles = 2;
+    s.forced = [[2,2]];
+    const next = go(s,0,{type:'skill'});
+    expect(next.players[0]).toMatchObject({ult:true,march:false,island:R.ISLAND_TURNS});
+  });
+  it('유관순은 무인도에서 자기 차례마다 남은 플레이어별로 3만 원씩 받는다', () => {
+    const s = game(['sejong','gwansun','kimgu']);
+    s.players[1].island = 1;
+    s.players[1].pos = T.island;
+    const next = go(roll(s,0,[1,2]),0,{type:'buy',option:'skip'});
+    expect(next.players.map(p=>p.cash)).toEqual([197*MAN,206*MAN,197*MAN]);
+  });
+  it('허준은 무인도에서 한 차례 덜 쉬고 안개와 매운 고추를 무시한다', () => {
+    const s = game(['heojun','sejong']);
+    expect(roll(s,0,[4,5]).players[0].island).toBe(R.ISLAND_TURNS-1);
+    for (const card of [9,15]) {
+      const next = roll(stackDeck(s,card),0,[1,3]);
+      expect(next.players[0]).toMatchObject({oneDie:false,skip:0});
+      expect(next.events.some(e=>e.type==='skill' && e.char==='heojun' && !e.ult)).toBe(true);
+    }
+  });
+  it('이순신의 바닷가 건물은 태풍에도 유지된다', () => {
+    const s = game(['sunsin','kimgu']);
+    s.owners[T.janggo] = {owner:0,level:2};
+    expect(roll(stackDeck(s,11),0,[1,3]).owners[T.janggo]?.level).toBe(2);
   });
 });
 

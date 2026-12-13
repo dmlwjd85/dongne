@@ -336,6 +336,8 @@ img.corner.art{position:absolute;max-width:none;border-radius:0;pointer-events:n
 #nms .mn{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--serif);font-weight:800;letter-spacing:.05em;color:#fff6d8;
   -webkit-text-stroke:.2em rgb(34 22 10 / .94);paint-order:stroke fill;text-shadow:0 .08em .12em rgb(0 0 0 / .55)}
 
+#nms .mn.pt-map-name{letter-spacing:0;line-height:1.1;color:#38271d;-webkit-text-stroke:.21em #fff3d5;text-shadow:0 .1em .13em #4e361e80}
+#nms .mn.pt-map-name.spot{color:#193849}
 /* ---------- 주사위 던지기와 더블 ---------- */
 #dicefx{position:absolute;inset:0;z-index:92;pointer-events:none;overflow:hidden}
 #dicefx .dt{position:absolute;inset:0;background:radial-gradient(closest-side at 50% 50%,rgb(0 0 0 / .2),rgb(0 0 0 / 0) 85%)}

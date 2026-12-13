@@ -492,7 +492,8 @@ function dust(i, n, dur) {
 }
 const CORNER_TILES = new Set([I_START, I_ISLAND, I_FEST, I_TRAVEL]);
 // 가운데 지도 구역: 지도 안쪽 네모를 장소(REGIONS의 c)마다 가장 가까운 곳끼리 나눈 조각(보로노이).
-// 처음엔 지도 전체가 흑백이고, 누가 산 땅·명소의 구역만 컬러로 돌아온다 (2026-12-11 요청).
+// 테두리와 중앙 지도 모두 매입 가능한 땅과 명소만 소유 전까지 흑백이다.
+const properties = new Set(pack.tiles.flatMap(({kind},i) => kind==='land'||kind==='spot' ? [i] : []));
 let zoneCache = null;
 function mapZones() {
   if (zoneCache) return zoneCache;
@@ -560,15 +561,16 @@ function drawMarks(s, pulse = null) {
   let g = '';
   const mask=[];
   for (let i = 0; i < N; i += 1) {
-    if (CORNER_TILES.has(i) || s.owners[i]) continue;
+    if (!properties.has(i) || s.owners[i]) continue;
     const corners=quadPts(i,-2);
     if(board?.mask)mask.push("M"+corners+"Z");
     g += `<polygon points="${corners}"/>`;
   }
-  // 가운데 지도: 산 땅의 구역만 컬러, 나머지(귀퉁이 칸 구역 포함)는 흑백
+  // 특수 칸은 처음부터 컬러이며 매입 연출 대상에서도 제외한다.
   const zones = mapZones(), lit = new Set();
   let zh = '';
   for (const [k, pts] of Object.entries(zones)) {
+    if (!properties.has(Number(k))) continue;
     const o = s.owners[Number(k)];
     if (!o) { mask.push(pts); g += `<path d="${pts}" clip-rule="evenodd"/>`; continue; }
     lit.add(k);
@@ -702,6 +704,14 @@ function layoutNames() {
   for (const k of keys) {
     const r = REGIONS[k];
     const label = MAP_NAME[k] ?? r.name;
+    // 평택은 삽화 아래에 지명 자리를 확보했다. 멀리 떨어진 빈자리로 밀지 않는다.
+    if (pack.id === 'pyeongtaek') {
+      const kind = pack.tiles[k].kind;
+      const size = Math.min(26, mf * .88) * (kind === 'spot' ? .94 : 1);
+      const dy = kind === 'land' ? 24 : 46;
+      h += `<div class="mn pt-map-name ${kind}" data-region="${k}" style="left:${r.c[0]}px;top:${r.c[1]+dy}px;font-size:${size.toFixed(1)}px">${esc(label)}</div>`;
+      continue;
+    }
     const w = nameLen(label) * mf + mf * 0.7, hgt = mf * 1.3;
     const [bx0, by0, bw, bh] = r.box ?? [r.c[0] - 25, r.c[1] - 25, 50, 50];
     const ccx = bx0 + bw / 2;
@@ -2156,7 +2166,7 @@ function pickButtons(s, pend, p, B) {
     return `<p>찬스! <b>가고 싶은 명소</b>를 골라요. 출발을 지나면 월급도 받아요.</p><div class="btns pick">${spots.map((i) => cell(i, { type: 'pick', tile: i })).join('')}</div>`;
   }
   if (pend.kind === 'travel') {
-    const fee = p.char === 'jeongho' ? 0 : R.TRAVEL_FEE;
+    const fee = E.travelFee(s, pend.actor);
     const can = p.cash >= fee;
     if (pend.now) {
       const dest = order(tiles.filter((i) => pack.tiles[i].kind !== 'travel'));

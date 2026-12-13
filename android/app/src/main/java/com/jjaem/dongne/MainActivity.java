@@ -19,6 +19,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        SmoothDisplay.prefer(this);
         game = new WebView(this);
         game.setBackgroundColor(0xff081625);
         setContentView(game);

@@ -82,7 +82,7 @@ body:has(#home:not([hidden])) #main{visibility:hidden}
 @keyframes flagwave{0%,100%{transform:skewY(0deg) scaleX(1)}50%{transform:skewY(-4deg) scaleX(.94)}}
 @media (prefers-reduced-motion:reduce){.flag b{animation:none}}
 .pawn{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
-.pawn img{position:absolute;left:0;bottom:0;height:75px;transform:translateX(-50%);
+.pawn img{position:absolute;left:0;bottom:0;height:75px;transform:translateX(-50%);transform-origin:50% 100%;
   filter:drop-shadow(1.6px 0 0 var(--c)) drop-shadow(-1.6px 0 0 var(--c)) drop-shadow(0 1.6px 0 var(--c)) drop-shadow(0 -1.6px 0 var(--c)) drop-shadow(0 2px 2px rgb(0 0 0 / .4))}
 .pawn .sh{position:absolute;left:-21px;top:-6px;width:42px;height:13px;border-radius:50%;background:rgb(20 14 6 / .38);filter:blur(1.5px)}
 /* 말 받침: 자기 색 원판 + 금빛 테두리 */

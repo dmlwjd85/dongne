@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { frameStats, missedFrames, refreshHz, SceneryPacer } from './frame-rate';
+import { frameStats, missedFrames, refreshHz, SceneryPacer, targetFps } from './frame-rate';
 
-it.each([60, 90, 120])('reports %i fps with tenth-ms timestamps', rate => {
+it.each([60, 90, 120, 144])('reports %i fps with tenth-ms timestamps', rate => {
   const times = Array.from({length: rate + 1}, (_, i) => Math.round(10000 * i / rate) / 10);
   const gaps = times.slice(1).map((t, i) => t - times[i]);
   expect(frameStats(gaps)?.fps).toBe(rate);
@@ -22,12 +22,37 @@ it('finds the panel rate under a few missed frames and counts them', () => {
   expect(refreshHz([16, 17])).toBeNull();
 });
 
-it('draws scenery on every frame at 60 and 120 Hz for an even speed', () => {
+it('draws scenery on every frame at 60, 120 and 144 Hz for an even speed', () => {
   const pacer = new SceneryPacer();
   let t = 0;
   const run = (hz: number) => Array.from({length: hz}, () => pacer.due(t += 1000 / hz)).filter(Boolean).length;
   expect(run(60)).toBe(60);
   expect(run(120)).toBe(120);
+  expect(run(144)).toBe(144);
+});
+
+it('aims for the panel rate, and never below 60', () => {
+  expect(targetFps(144)).toBe(144);
+  expect(targetFps(120)).toBe(120);
+  expect(targetFps(59.94)).toBe(60);
+  expect(targetFps(30)).toBe(60);
+  expect(targetFps(0)).toBe(60);
+  expect(targetFps(null)).toBe(60);
+});
+
+it('waits two smooth seconds on a 144 Hz panel too, not 120 frames', () => {
+  const pacer = new SceneryPacer();
+  let t = 0;
+  const run = (gap: number, n: number) => Array.from({length: n}, () => pacer.due(t += gap)).filter(Boolean).length;
+  run(1000 / 144, 10);
+  run(33.4, 25);
+  expect(pacer.half).toBe(true);
+  // 120 frames at 144 Hz are only 0.83 s.
+  run(1000 / 144, 120);
+  expect(pacer.half).toBe(true);
+  run(1000 / 144, 170);
+  expect(pacer.half).toBe(false);
+  expect(run(1000 / 144, 144)).toBe(144);
 });
 
 it('drops to every other frame only after sustained late frames, then recovers', () => {

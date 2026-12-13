@@ -1,5 +1,8 @@
 // rAF measures callback cadence. It can't identify the panel or count GPU presents.
-export const TARGET_FPS = 120;
+// The goal is at least 60 even frames per second on the classroom panel.
+export const TARGET_FPS = 60;
+/** A frame that takes longer than this missed at least one 60 Hz refresh. */
+export const LATE_MS = 1000 / TARGET_FPS * 1.5;
 
 export function frameStats(gaps: number[]) {
   const sorted = gaps.filter(dt => dt > 0 && Number.isFinite(dt)).sort((a, b) => a - b);
@@ -12,22 +15,47 @@ export function frameStats(gaps: number[]) {
   };
 }
 
-// Only raise the cost of ambient animation after sustained fast callbacks.
-// A slow frame immediately frees up time for the foreground. Time, not the
-// number of renders, drives movement at every quality level.
+/** The panel's refresh rate, from the shortest usual gaps (10th percentile). */
+export function refreshHz(gaps: number[]) {
+  const sorted = gaps.filter(dt => dt > 2 && Number.isFinite(dt)).sort((a, b) => a - b);
+  if (sorted.length < 10) return null;
+  return Math.round(1000 / sorted[Math.floor(sorted.length * .1)]);
+}
+
+/** Frames that showed the same picture for one or more extra refreshes. */
+export function missedFrames(gaps: number[], hz: number) {
+  const limit = 1000 / hz * 1.5;
+  return gaps.filter(dt => dt > limit && dt < 1000).length;
+}
+
+// Map scenery (boats, cars, smoke) moves by time, so it is drawn on every
+// display frame for an even speed. Only after many late frames in a row does
+// it drop to every other frame, and it returns after two smooth seconds.
+// (It used to redraw only 20 times a second on a 60 Hz panel.)
 export class SceneryPacer {
-  private fast = 0;
-  private lastDraw = -Infinity;
   private last = -Infinity;
+  private late = 0;
+  private smooth = 0;
+  private odd = false;
+  half = false;
 
   due(now: number) {
     const dt = now - this.last;
     this.last = now;
-    if (dt > 0 && dt <= 1000 / TARGET_FPS + .5) this.fast = Math.min(60, this.fast + 1);
-    else this.fast = 0;
-    const interval = this.fast >= 60 ? 1000 / TARGET_FPS : 50;
-    if (now - this.lastDraw < interval - .5) return false;
-    this.lastDraw = now;
-    return true;
+    if (dt > LATE_MS && dt < 1000) {
+      this.late += 1;
+      this.smooth = 0;
+    } else if (dt > 0) {
+      this.late = Math.max(0, this.late - 1);
+      this.smooth += 1;
+    }
+    if (!this.half && this.late >= 20) this.half = true;
+    else if (this.half && this.smooth >= 2 * TARGET_FPS) {
+      this.half = false;
+      this.late = 0;
+    }
+    if (!this.half) return true;
+    this.odd = !this.odd;
+    return this.odd;
   }
 }

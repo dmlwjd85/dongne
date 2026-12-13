@@ -46,3 +46,20 @@ node scripts/tablet-check.mjs http://localhost:4181/dongne/ seosan
 ```
 
 [서산판 게임 화면](docs/seosan-board.webp) · [서산 명소 12곳](docs/seosan-landmarks.webp) · [구매 전부터 랜드마크까지](docs/seosan-levels.webp)
+
+## 평택·서산·순천 그림 지도
+
+[세 도시의 게임 화면 비교](docs/illustrated-maps.webp)는 위에서부터 평택, 서산, 순천 순서다. 땅을 모두 소유한 상태에서 촬영했다.
+
+- `scripts/atlas/`의 지형 원화는 회전 전 지도 기준 가로세로 1170단위에 맞춘다. 구역과 확대 중심은 기존 `map.json`을 따른다. 그림은 게임판 크기에 맞게 축척과 위치를 조정했다.
+- 마을과 명소 그림은 가로 4칸, 세로 3칸으로 나눠 왼쪽 위부터 가로로 읽는다. 마을은 `settlements`로 각 땅에 연결하고 명소는 `models.json`의 순서에 맞춘다. 서산 명소는 `public/img/ss/r/`의 개별 그림을 사용한다.
+- 원화를 고치면 아래 명령으로 첫 화면, 기본판, 흑백과 계절별 조각을 함께 다시 만든다. 원화는 제작할 때만 사용한다.
+
+```sh
+for city in pyeongtaek seosan suncheon
+do
+  node scripts/pt-board.mjs "$city"
+done
+```
+
+검수할 때는 구매 전 흑백 화면과 구매 후 컬러 화면, 확대 화면을 비교한다. 지명과 명소의 짝, 해안선과 칠해지는 영역의 경계, 축제와 여행 칸의 상징을 확인한다.

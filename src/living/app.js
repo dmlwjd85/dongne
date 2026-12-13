@@ -613,7 +613,8 @@ function drawMarks(s, pulse = null) {
 const TILE_NAME = { [I_FEST]: PUI.festName };
 const MAP_NAME = Object.fromEntries([I_START, I_ISLAND, I_FEST, I_TRAVEL].map((k, j) => [k, PUI.mapNames[j]]).filter(([, v]) => v));
 const nmEls = [];
-const refreshRim=tablet && board36 ? plaqueCache(signs,()=>city?.models) : null;
+// 빠른 반응(WebGL 판)에는 이름판을 구워 둘 캔버스가 없으므로 PC처럼 HTML 이름판을 그대로 쓴다.
+const refreshRim=tablet && board36 && !GFX.fastRes ? plaqueCache(signs,()=>city?.models) : null;
 if(refreshRim)Promise.all([document.fonts.ready,boardReady]).then(refreshRim);
 const nameLen = (t) => [...t].reduce((a, c) => a + (/[()·]/.test(c) ? 0.5 : c === ' ' ? 0.4 : 1), 0);
 // 두 줄로 나눌 때 단어 단위로 끊는다 (정해 둔 이름은 그 자리에서만)
@@ -2948,6 +2949,19 @@ function gfxLabels() {
   for (const id of ['gfxBtn', 'hGfx']) { const b = $(id); if (b) { b.textContent = GFX.gfxLabel(); b.classList.toggle('on', !lite()); } }
 }
 for (const id of ['gfxBtn', 'hGfx']) $(id)?.addEventListener('click', () => { GFX.cycleGfx(); gfxLabels(); });
+// 화질: 고화질 ↔ 빠른 반응. 그리는 방식이 처음에 정해지므로 화면을 다시 불러온다(게임 중이면 먼저 묻는다).
+for (const id of ['resBtn', 'hRes']) {
+  const b = $(id);
+  if (!b || !GFX.resLabel) continue;
+  b.textContent = GFX.resLabel();
+  b.classList.toggle('on', !!GFX.fastRes);
+  b.addEventListener('click', () => {
+    const playing = $('home').hidden;
+    const next = GFX.fastRes ? '고화질' : '빠른 반응';
+    if (playing && !confirm(`화질을 '${next}'(으)로 바꾸려면 화면을 다시 불러와요. 지금 게임은 처음부터 다시 시작해요. 바꿀까요?`)) return;
+    GFX.switchRes();
+  });
+}
 // 가볍게로 바뀌면(사람이 고르거나, 버벅임을 재서 자동으로) 확대해 둔 화면을 판 전체로 되돌린다
 GFX.onGfxChange(() => gfxLabels());
 gfxLabels();

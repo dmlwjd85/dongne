@@ -4,6 +4,8 @@ import {northRail} from './dangjin36.js';
 const manifests = import.meta.glob('../packs/*/models.json', { eager: true, import: 'default' });
 const params = new URLSearchParams(location.search);
 const tablet=window.GFX?.tablet;
+// 화질 '빠른 반응': 거실·판 그림을 화면 크기 WebGL 캔버스 한 장에 최대 1920×1080으로 그린다 (city-gpu.js).
+const fast=!!window.GFX?.fastRes;
 const assets = 'img/city/';
 export const preview = params.get('render') !== 'classic';
 
@@ -130,7 +132,7 @@ export function cityBoard(world, stage, art, root, boxes) {
     art.layer.before(base);
     stage.dataset.renderer='cached';
   }
-  if(!tablet && params.get('render')!=='gpu'){
+  if(!tablet && !fast && params.get('render')!=='gpu'){
     return {async init(){await art.ready;cached()}};
   }
   let renderer, gray, version=0, mask='', frame=0, camera, failed=false;
@@ -140,7 +142,7 @@ export function cityBoard(world, stage, art, root, boxes) {
   const readiness=Promise.all([art.ready,...baseImgs.concat(room,shadow).map(im=>im.decode()),
     Promise.all(boxes.map(t=>load(root+'tiles/gray-'+t.k+'.webp'))).then(images=>{gray=images})]);
   function render(){
-    if(!camera || !renderer)return;
+    if(!camera || !renderer?.draw)return;
     renderer.draw(camera,stage.clientWidth,stage.clientHeight);
   }
   function compose(){
@@ -168,6 +170,10 @@ export function cityBoard(world, stage, art, root, boxes) {
     renderer=null;
     world.classList.remove('city-gpu');
     base.width=base.height=2048;
+    // 빠른 반응에서 WebGL이 안 되면 태블릿은 고화질 그리기로 돌아간다.
+    if(tablet){
+      try{tabletBoard();return}catch(e){console.warn('Using DOM board',e)}
+    }
     cached();
   }
   // Static textures use a bounded pixel size independent of display density.
@@ -198,7 +204,7 @@ export function cityBoard(world, stage, art, root, boxes) {
   async function init(){
     try{
 
-      if(tablet){await readiness;tabletBoard();return}
+      if(tablet && !fast){await readiness;tabletBoard();return}
       const [, gpu]=await Promise.all([readiness,import('./city-gpu.js')]);
       renderer=await gpu.createBoard(base,room,shadow,fallback);
       if(failed)return;
@@ -212,6 +218,10 @@ export function cityBoard(world, stage, art, root, boxes) {
     cancelAnimationFrame(frame);
     const start=camera,begin=performance.now();
     world.style.transition='none';
+    // 빠른 반응: 움직이는 동안만 글자 층을 한 장으로 들어(will-change) 매 프레임 다시 그리지 않게 하고,
+    // 멈추면 내려놓아 새 크기로 한 번 선명하게 다시 그린다.
+    const lift=fast && !!ms && !!start;
+    if(fast)world.style.willChange=lift?'transform':'';
     function tick(now){
       const t=start&&ms?Math.max(0,Math.min(1,(now-begin)/ms)):1;
       const k=t<1?easing(t):1;
@@ -220,10 +230,11 @@ export function cityBoard(world, stage, art, root, boxes) {
       world.style.transform='matrix('+[sx,0,0,sy,x,y].join(',')+')';
       render();
       if(t<1)frame=requestAnimationFrame(tick);
+      else if(lift)world.style.willChange='';
     }
     tick(begin);
   }
-  return {init,move:tablet?null:move,mask(path){if(path!==mask){mask=path;compose()}},
+  return {init,move:tablet && !fast?null:move,mask(path){if(path!==mask){mask=path;compose()}},
     season(){
       const request=++version;
       Promise.all(baseImgs.map(im=>im.decode())).then(()=>{if(request===version)compose()}).catch(()=>{});

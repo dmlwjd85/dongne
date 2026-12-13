@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choiceOf, tabletScreen } from './gfx';
+import { choiceOf, resOf, tabletScreen } from './gfx';
 
 describe('화면 연출: 기본은 가볍게', () => {
   it('아무것도 고르지 않았으면 가볍게', () => {
@@ -23,5 +23,20 @@ describe('대형 Android 기기', () => {
     expect(tabletScreen(true,393,852,3)).toBe(false);
     expect(tabletScreen(false,1080,1920,2,true)).toBe(true);
     expect(tabletScreen(false,2160,3840,1)).toBe(false);
+  });
+});
+
+describe('화질: 고화질 / 빠른 반응', () => {
+  it('저장된 값이 없거나 모르는 값이면 고화질', () => {
+    expect(resOf(null, null)).toBe('sharp');
+    expect(resOf(null, '???')).toBe('sharp');
+  });
+  it('빠른 반응을 저장했으면 빠른 반응', () => {
+    expect(resOf(null, 'fast')).toBe('fast');
+  });
+  it('주소의 ?res= 가 저장된 값보다 먼저', () => {
+    expect(resOf('sharp', 'fast')).toBe('sharp');
+    expect(resOf('fast', null)).toBe('fast');
+    expect(resOf('weird', 'fast')).toBe('fast');
   });
 });

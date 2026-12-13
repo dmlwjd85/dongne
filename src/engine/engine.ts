@@ -459,12 +459,15 @@ function sendToIsland(s: GameState, ctx: Ctx, seat: number) {
 
 function paySalary(s: GameState, ctx: Ctx, seat: number) {
   const p = s.players[seat];
-  const amount = R.SALARY + (p.char === 'saimdang' ? K.SAIMDANG_SALARY : 0);
+  // Only a paid forward crossing can earn this bonus. One lap, one build offer.
+  const exact = tileOf(s, p.pos).kind === 'start';
+  const usual = R.SALARY + (p.char === 'saimdang' ? K.SAIMDANG_SALARY : 0);
+  const amount = exact ? usual * 2 : usual;
   p.cash += amount;
   p.laps += 1;
   ctx.salaryDue = seat;
-  ctx.ev({ type: 'salary', seat, amount });
-  ctx.log(`${p.name}님 월급 ${won(amount)}!${amount > R.SALARY ? ' (오만원권 +5만)' : ''}`);
+  ctx.ev({ type: 'salary', seat, amount, ...(exact && {exact: true as const}) });
+  ctx.log(`${p.name}님 ${exact ? '월급 두 배' : '월급'} ${won(amount)}!${usual > R.SALARY ? ' (오만원권 포함)' : ''}`);
 }
 
 /** 앞으로 steps칸. 출발칸을 지나거나 멈추면 월급 */

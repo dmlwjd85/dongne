@@ -216,8 +216,8 @@ export function cityBoard(world, stage, art, root, boxes) {
       const t=start&&ms?Math.max(0,Math.min(1,(now-begin)/ms)):1;
       const k=t<1?easing(t):1;
       camera=t===1?next:next.map((n,i)=>start[i]+(n-start[i])*k);
-      const [x,y,s]=camera;
-      world.style.transform='matrix('+[s,0,0,s,x,y].join(',')+')';
+      const [x,y,sx,sy]=camera;
+      world.style.transform='matrix('+[sx,0,0,sy,x,y].join(',')+')';
       render();
       if(t<1)frame=requestAnimationFrame(tick);
     }

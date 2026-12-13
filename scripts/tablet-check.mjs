@@ -50,6 +50,13 @@ try {
       }
     }
   });
+  const perspective=await page.evaluate(()=>{
+    const matrix=new DOMMatrix(getComputedStyle(document.querySelector('#world')).transform);
+    const {TILES}=window.__dn;
+    return {width:matrix.a/matrix.d,near:TILES[32].depth,far:TILES[13].depth};
+  });
+  assert.ok(perspective.width>1 && perspective.width<=1.13);
+  assert.ok(perspective.near>perspective.far*1.04 && perspective.near<1.08);
   // Check the panel itself as well as the text baseline within it.
   const north = () => page.locator('#signs .bp.tp').evaluateAll(els => els.map(el => {
     const rect=el.getBoundingClientRect();
@@ -117,7 +124,7 @@ try {
       const stage = document.querySelector('#stage').getBoundingClientRect();
       // The two plaques are rotated. Measure their lower edge at the
       // midpoint above the lighthouse / rope, not a far bounding-box corner.
-      const scale = new DOMMatrix(getComputedStyle(document.querySelector('#world')).transform).a;
+      const scale = new DOMMatrix(getComputedStyle(document.querySelector('#world')).transform).d;
       const centerBottom = rect.top + rect.height/2 + name.offsetHeight*scale/2;
       if (rect.top<stage.top || centerBottom>corner.top) throw Error(name.textContent);
     }
@@ -227,6 +234,9 @@ try {
         [...dt.querySelectorAll('.die.big')].some(el=>el.getAnimations().length>0),
     };
   }),{banner:'더블!한 번 더',bursts:1,shaking:0,faceAnimations:false});
+  const payday=page.locator('.payday[role="status"]');
+  await payday.waitFor();
+  assert.match(await payday.innerText(), /월급 두 배/);
   const notice=page.locator('.salary-upgrade[role="status"]');
   await notice.waitFor();
   const who=await page.evaluate(()=>window.__dn.state().players[0].name);
@@ -235,8 +245,9 @@ try {
   await page.waitForFunction(()=>window.__dn.sceneDone==='salary');
   assert.equal(await page.locator('.salary-upgrade,#dicefx .dt').count(),0);
   assert.equal(await page.evaluate(i=>window.__dn.state().owners[i].level,pack==='dangjin'?12:11),2);
-  const cues=await page.evaluate(()=>window.calls.filter(key=>['fx/double','say/double','fx/hammer'].includes(key)));
-  assert.deepEqual(cues,['fx/double','say/double','fx/hammer']);
+  const cues=await page.evaluate(()=>window.calls.filter(key=>['fx/double','say/double','say/salary-double','fx/hammer'].includes(key)));
+  assert.deepEqual(cues,['fx/double','say/double','say/salary-double','fx/hammer']);
+  assert.equal(await payday.count(),0);
   for(const [i,k] of ['spring','summer','autumn','winter'].entries()){
     await page.evaluate(i=>window.__dn.season(i),i);
     const count=await page.locator('#weather .wb.'+k).count();

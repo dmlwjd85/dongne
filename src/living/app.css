@@ -257,23 +257,40 @@ body:has(#home:not([hidden])) #main{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.fx-spark,.fx-ring{display:none}}
 
 /* 토지 문서: 판 가운데에 크게 → 계약완료 도장 → 반으로 접혀 사라짐. 틀은 조선의 거상 붉은 옻칠 틀(deed-frame.webp) */
-.deed{position:absolute;inset:0;z-index:95;display:grid;place-items:center;pointer-events:none;background:radial-gradient(closest-side,rgb(0 0 0 / .45),rgb(0 0 0 / .2))}
-.deed .paper{position:relative;width:min(460px,80%);box-sizing:border-box;padding:34px 46px 30px;color:var(--ink);transform-origin:50% 100%;
-  border:40px solid transparent;border-image:url(/img/deed-frame.webp) 50 / 40px stretch;
-  background-color:#f1e6cc;background-clip:border-box;background-origin:border-box;
-  background-image:url(/img/hanji.webp);background-size:cover;background-position:center;
-  filter:drop-shadow(0 26px 40px rgb(0 0 0 / .6))}
-.deed .hd{display:block;text-align:center;font-family:var(--serif);font-size:15px;letter-spacing:.7em;color:#7a5d2c;border-bottom:1px solid rgb(120 90 40 / .4);padding-bottom:10px}
-.deed h3{margin:18px 0 16px;text-align:center;font-family:var(--serif);font-size:44px;letter-spacing:.14em;font-weight:700}
-.deed dl{margin:0;display:grid;gap:8px}
-.deed dl>div{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px dotted rgb(120 90 40 / .45);padding-bottom:4px}
-.deed dt{color:#7a6a4c;font-size:15px}.deed dd{margin:0;font-family:var(--serif);font-weight:700;font-size:19px}
-.deed .foot{margin:18px 0 0;min-height:118px;padding-right:150px;font-family:var(--serif);font-size:14px;line-height:1.6;color:#6f5f42}
-.deed .seal{position:absolute;right:20px;bottom:14px;width:150px;height:auto;opacity:0;transform:rotate(-8deg);filter:saturate(1.35) contrast(1.25) drop-shadow(0 0 .5px #7a0f0a)}
-@media (max-width:720px){
-  .deed .paper{width:min(270px,80%);padding:8px 12px 8px;border-width:22px;border-image-width:22px}
-  .deed .hd{font-size:12px;padding-bottom:6px}.deed h3{font-size:22px;margin:6px 0}.deed dt{font-size:12px}.deed dd{font-size:14px}.deed dl{gap:4px}
-  .deed .foot{min-height:66px;padding-right:80px;font-size:10px;margin-top:6px;line-height:1.4}.deed .seal{width:80px;right:6px;bottom:4px}
+.payday{position:absolute;inset:16% 0 auto;margin:auto;z-index:88;width:max-content;max-width:94%;
+  display:flex;align-items:center;gap:.65em;padding:.5em .9em;background:linear-gradient(#3e261d,#221819);
+  border:2px solid var(--gold);border-radius:6px;box-shadow:inset 0 0 0 3px #281814,inset 0 0 0 4px #9d7240,0 5px 10px #24100755;
+  pointer-events:none;color:var(--ivory);font:700 clamp(14px,2.2vmin,32px)/1.25 var(--serif);white-space:nowrap}
+.payday span{display:grid;place-items:center;aspect-ratio:1;width:2.1em;border-radius:50%;color:#652811;
+  background:linear-gradient(135deg,#fff3bf,#efb648);box-shadow:inset 0 0 0 2px #fada92,inset 0 0 0 3px #b97526;font:900 1.08em var(--sans)}
+.payday strong{color:#ffda88;font-size:1.12em}
+.deed{position:absolute;inset:0;z-index:95;display:grid;place-items:center;pointer-events:none;
+  container-type:size;background:radial-gradient(closest-side,rgb(0 0 0 / .45),rgb(0 0 0 / .2))}
+.deed .paper{position:relative;box-sizing:border-box;color:var(--ink);transform-origin:50% 100%;
+  font-size:min(20px,3.95cqw,3.6cqh);width:23em;padding:1.15em 1.45em .45em;
+  border:2em solid transparent;border-image:url(/img/deed-frame.webp) 50 / 1 stretch;
+  background:#f1e6cc url(/img/hanji.webp) center/cover border-box;
+  filter:drop-shadow(0 16px 24px rgb(0 0 0 / .5))}
+.deed .hd{display:block;text-align:center;font:700 .78em/1.3 var(--serif);letter-spacing:.65em;text-indent:.65em;
+  color:#7a5d2c;border-bottom:1px solid rgb(120 90 40 / .4);padding-bottom:.55em}
+.deed h3{margin:.32em 0 .45em;text-align:center;font-family:var(--serif);letter-spacing:.065em;line-height:1.48;white-space:nowrap}
+.deed dl{margin:0;display:grid;gap:.4em}
+.deed dl>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.5em;align-items:baseline;
+  border-bottom:1px dotted rgb(120 90 40 / .45);padding-bottom:.25em}
+.deed dt{color:#705e40;font-size:.8em;white-space:nowrap}
+.deed dd{margin:0;font:700 .95em/1.35 var(--serif);text-align:right;word-break:keep-all}
+.deed dd span{display:inline-block;white-space:nowrap}
+.deed .signing{display:flex;align-items:center;justify-content:space-between;gap:.5em;margin-top:.65em}
+.deed .foot{margin:0;font:400 .79em/1.6 var(--serif);color:#63513b;white-space:nowrap}
+.deed .seal{width:6.55em;aspect-ratio:512/525;opacity:0;transform:rotate(-8deg);filter:saturate(1.35) contrast(1.25)}
+@container (height < 420px){
+  .deed .paper{font-size:min(16px,3.95cqw,4.9cqh);padding:.35em 1.2em .4em;border-width:1.35em}
+  .deed .hd{padding-bottom:.25em}
+  .deed h3{margin:.12em 0}
+  .deed dl{gap:.15em}
+  .deed dl>div{padding-bottom:.1em}
+  .deed .signing{margin-top:.5em}
+  .deed .seal{width:4.25em}
 }
 /* 지도 하이라이트: 오린 장소 그림 외곽선을 따라 금빛 */
 .mdimall{position:absolute;left:0;top:0;width:2048px;height:2048px;background:rgb(10 8 6 / .5)}
@@ -481,9 +498,11 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 .grayfade{position:absolute;inset:0;width:2048px;height:2048px;pointer-events:none}
 .mc{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 2px 5px;border:1px solid rgb(201 165 92 / .18);background:rgb(0 0 0 / .25);min-width:0}
 .mc .art{width:100%;aspect-ratio:1.05;display:grid;place-items:center;overflow:hidden}
-.mc .art img{width:92%;height:auto;display:block}
-.mc b{font-family:var(--serif);font-size:12px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.mc small{font-size:10.5px;color:var(--dim);white-space:nowrap}
+.mc .art img{width:100%;height:100%;min-height:0;object-fit:contain;display:block}
+.mc b,.mc small{max-width:100%;white-space:normal;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.mc b{font-family:var(--serif);font-size:12px;margin:.2em 0}
+.mc small{margin-top:auto}
+.mc small{font-size:10.5px;color:var(--dim)}
 .mc.got{border-color:var(--o);background:radial-gradient(90% 70% at 50% 40%,rgb(236 211 152 / .14),rgb(0 0 0 / .2));box-shadow:inset 0 0 0 1px rgb(236 211 152 / .2)}
 .mc.got small{color:var(--gold-hi)}
 .mc.got .art img{filter:drop-shadow(0 4px 4px rgb(0 0 0 / .5))}
@@ -519,13 +538,16 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   /* 판 위아래에 띠를 남겨 네 귀퉁이 정보가 판을 가리지 않게 */
   #stage{height:min(calc(100vw + 60px),64svh)}
   #scene{display:none}
-  #chips .chip{gap:4px;padding:2px 6px 2px 2px;max-width:118px}
-  #chips .chip.tl,#chips .chip.tr{top:4px}#chips .chip.bl,#chips .chip.br{bottom:4px}
-  #chips .chip.tl,#chips .chip.bl{left:4px}#chips .chip.tr,#chips .chip.br{right:4px}
-  #chips .ph{width:26px;height:26px}#chips .ph img{top:-15px;width:42px}
-  #chips .tx b{font-size:11.5px}#chips .tx small{font-size:11px}#chips .tx i{display:none}
   .msets{grid-template-columns:1fr 1fr}
   .mspots{grid-template-columns:repeat(4,1fr)}
+}
+#mine{container-type:inline-size}
+.mset{min-width:0}
+.mrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mspots,.mown{grid-template-columns:repeat(4,minmax(0,1fr))}
+@container (width < 280px){
+  .msets{grid-template-columns:1fr}
+  .mspots,.mown{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 /* 땅문서: 승리 길 셋 견주기 */
 .strat{border:1px solid var(--hair);background:rgb(0 0 0 / .28);padding:8px 10px;display:grid;gap:6px}
@@ -636,11 +658,23 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 #chips .chip.me .metag{position:absolute;left:-8px;top:-11px;padding:1px 8px 2px;font-style:normal;font-family:var(--serif);font-weight:900;font-size:13px;
   color:#2a1a06;background:linear-gradient(180deg,#f8e3a0,var(--gold));border:1px solid #7a5a1e;border-radius:999px;box-shadow:0 2px 4px rgb(0 0 0 / .5)}
 #chips .chip.me.on{box-shadow:0 0 0 3px rgb(255 226 150 / .8),0 0 26px rgb(255 220 130 / .6),0 8px 20px rgb(0 0 0 / .55)}
-@media (max-width:760px){
+/* Keep player cards clear of the corners when the sidebar leaves a narrow board. */
+#chips{container-type:size}
+@container (width <= 840px){
+  #chips .chip{gap:4px;padding:2px 6px 2px 2px;max-width:118px}
+  #chips .chip.tl,#chips .chip.tr{top:4px}#chips .chip.bl,#chips .chip.br{bottom:4px}
+  #chips .chip.tl,#chips .chip.bl{left:4px}#chips .chip.tr,#chips .chip.br{right:4px}
+  #chips .ph{width:26px;height:26px}#chips .ph img{top:-15px;width:42px}
+  #chips .tx b{font-size:11.5px}#chips .tx small{font-size:11px}#chips .tx i{display:none}
   #chips .chip.me{border-width:2px;border-left-width:4px;padding:3px 8px 3px 3px;gap:5px}
   #chips .chip.me .ph{width:32px;height:32px}#chips .chip.me .ph img{top:-18px;width:52px}
   #chips .chip.me .tx b{font-size:13px}#chips .chip.me .tx small{font-size:12.5px}
   #chips .chip.me .metag{left:-5px;top:-9px;font-size:11px;padding:0 6px 1px}
+}
+@container (height < 420px) and (width < 680px){
+  #chips .chip,#chips .chip.me{gap:0;padding:3px 5px;max-width:74px}
+  #chips .chip .ph{display:none}
+  #chips .chip .tx b,#chips .chip .tx small{font-size:11px}
 }
 /* ---------- 통행료 팝업 ---------- */
 #tollPop{position:absolute;inset:0;z-index:87;pointer-events:none}

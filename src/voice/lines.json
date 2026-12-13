@@ -54,6 +54,10 @@
     }
   },
   "guide": {
+    "salary-double": {
+      "tag": "[excited]",
+      "text": "월급 두 배~!"
+    },
     "double": {
       "tag": "[excited]",
       "text": "더블 찬스! 한 번 더!"

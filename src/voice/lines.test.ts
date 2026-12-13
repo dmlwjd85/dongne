@@ -24,7 +24,7 @@ describe('더빙 대본', () => {
       if(t.kind==='land'||t.kind==='spot')expect(l!.text).toContain(t.name);
       expect(existsSync('public/voice/'+l!.key+'.mp3')).toBe(true);
     }
-    for(const cue of ['sfx/hammer','sfx/double','voice/double','voice/cn-seohae','voice/dj-steel','voice/summer-rain','voice/pt-season-spring']){
+    for(const cue of ['sfx/hammer','sfx/double','voice/double','voice/salary-double','voice/cn-seohae','voice/dj-steel','voice/summer-rain','voice/pt-season-spring']){
       expect(existsSync('public/'+cue+'.mp3'),cue).toBe(true);
     }
   });

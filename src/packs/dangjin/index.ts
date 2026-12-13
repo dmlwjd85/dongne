@@ -64,7 +64,7 @@ export const dangjin: RegionPack = {
   ],
   chanceMoveTo: { 8: 24 },
   chance: [
-    { id: 1, good: true, title: '왜목마을에서 해돋이를 봤어요!', effect: '출발칸으로 가요(월급 받기).' },
+    { id: 1, good: true, title: '왜목마을에서 해돋이를 봤어요!', effect: '출발칸으로 가서 월급을 두 배 받아요.' },
     { id: 2, good: true, title: '장고항 실치축제 대박!', effect: '은행에서 10만 원을 받아요.' },
     { id: 3, good: true, title: '해나루쌀 풍년!', effect: '다른 사람에게 3만 원씩 받아요.' },
     { id: 4, good: true, title: '솔뫼성지 순례길 걷기', effect: '원하는 명소로 가요.' },

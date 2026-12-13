@@ -26,10 +26,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)).then(untilResumed);
 
 // ---------------------------------------------------------------- 칸 모양 (판 그림 위에서 찍은 칸 윗면 네 꼭짓점)
 const TILES = GEO.tiles.map((t) => {
-  const [tl, tr, br, bl] = t.q;
+  // The board art already has a vanishing point. Increase the apparent
+  // size of each button around its fixed centre once, before caching it.
+  const depth = board36 ? 1 / (1 - Math.max(0,t.c[1]-470)/20500) : 1;
+  const q = t.q.map(([x,y]) => [t.c[0]+(x-t.c[0])*depth,t.c[1]+(y-t.c[1])*depth]);
+  const [tl, tr, br, bl] = q;
   const u = [(tr[0] - tl[0] + br[0] - bl[0]) / 2, (tr[1] - tl[1] + br[1] - bl[1]) / 2]; // 칸 가로(판 x축)
   const v = [(bl[0] - tl[0] + br[0] - tr[0]) / 2, (bl[1] - tl[1] + br[1] - tr[1]) / 2]; // 칸 세로(판 y축, 앞쪽 +)
-  return { c: t.c, q: t.q, u, v, w: Math.hypot(u[0], u[1]), d: Math.hypot(v[0], v[1]), ang: Math.atan2(u[1], u[0]) };
+  return { c: t.c, q, depth, u, v, w: Math.hypot(u[0], u[1]), d: Math.hypot(v[0], v[1]), ang: Math.atan2(u[1], u[0]) };
 });
 const N = TILES.length;
 const kindAt = (k) => pack.tiles.findIndex((t) => t.kind === k);
@@ -163,13 +167,17 @@ function camApply(ms = 0) {
   // 작은 화면(판이 작게 보일 때)에서는 깃발을 조금 더 키운다: 휴대폰에서도 누구 땅인지 보이게
   const fk = Math.min(2.2, Math.max(1, 0.4 / s)).toFixed(2);
   if (world._fk !== fk) { world.style.setProperty('--flagk', fk); world._fk = fk; }
+  // Fit the landscape stage without cropping the rail on narrow screens.
+  // Keep zoom/pan affine, so the tablet can move a single cached texture.
+  const sx = board36 && s ? sc * Math.min(1.12, W / (1860 * s)) : sc;
+  const camera = [W/2-cx*sx,H*fy-cy*sc,sx,sc];
   if (board?.move) {
     clearTimeout(world._wc);
     if(ms && !lite()){
       camHush(true);
       world._wc=setTimeout(()=>camHush(false),ms+60);
     }else camHush(false);
-    board.move([W/2-cx*sc,H*fy-cy*sc,sc],ms);
+    board.move(camera,ms);
     return;
   }
   // Mirror the tablet curves, with zero speed at both ends and a lower peak.
@@ -183,7 +191,7 @@ function camApply(ms = 0) {
     camHush(true);
     if (!tablet || !board36) world._wc = setTimeout(() => { camHush(false); if (!camZ) camRelift(); }, ms + 60);
   } else { camHush(false); if (!lite()) camRelift(); }
-  world.style.transform = `translate(${(W / 2 - cx * sc).toFixed(1)}px,${(H * fy - cy * sc).toFixed(1)}px) scale(${sc.toFixed(4)})`;
+  world.style.transform = `translate(${camera[0]}px,${camera[1]}px) scale(${sx},${sc})`;
 }
 /**
  * 판(#world)을 한 장짜리 층으로 들고 있기(will-change).
@@ -857,6 +865,7 @@ function makePawns() {
   }
   audio.preloadFx(['roll', 'hop', 'myturn', 'coin', 'stamp', 'double', 'hammer']);
   audio.preload('double');
+  audio.preload('salary-double');
   preloadPoses(); // 모습을 바꿀 때 새로 불러오느라 깜빡이지 않게
 }
 /** 말이 보는 쪽 (화면 기준, 그림은 모두 좌우 반전 없이 쓴다).
@@ -1371,6 +1380,8 @@ function makeCorners() {
       const el = document.createElement('img');
       el.className = 'corner art'; el.dataset.tile = k; el.alt = name; el.src = `${PIMG}t/corner-${fileId(k)}.webp`;
       el.style.cssText = `left:${img[0]}px;top:${img[1]}px;width:${img[2]}px;height:${img[3]}px;z-index:${Math.round(backY(i))}`;
+      el.style.transformOrigin = `${t.c[0]-img[0]}px ${t.c[1]-img[1]}px`;
+      el.style.transform = `scale(${t.depth})`;
       $('corners').appendChild(el);
       cornerEls.set(i, el);
       continue;
@@ -1386,17 +1397,25 @@ function makeCorners() {
 }
 
 // ---------------------------------------------------------------- 땅 문서 + 계약 완료 도장 (산 뒤에 칸 그림이 일어선다)
+function deedPaper(place, buyer, character, amount, round) {
+  const d = document.createElement('div');
+  d.className = 'deed';
+  const titleScale = Math.min(2.15, 14 / [...place].length);
+  d.innerHTML = `<div class="paper"><small class="hd">토지 문서</small>
+    <h3 style="font-size:${titleScale}em">${esc(place)}</h3>
+    <dl><div><dt>값</dt><dd>${won(amount)}</dd></div>
+    <div><dt>산 사람</dt><dd><span>${esc(buyer)}</span>${character && buyer !== character ? ` <span>· ${esc(character)}</span>` : ''}</dd></div>
+    <div><dt>때</dt><dd>${round}번째 턴</dd></div></dl>
+    <div class="signing"><p class="foot">위 땅을 사고팔기로<br>서로 약속함</p>
+    <img class="seal" src="img/stamp.webp" alt="계약 완료"></div></div>`;
+  return d;
+}
 async function deedFx(s, plan, prev) {
   const t = pack.tiles[plan.tile];
   const p = s.players[plan.seat];
   const paid = Math.max(0, prev.players[plan.seat].cash - p.cash);
   const reduce = reduceMotion();
-  const d = document.createElement('div');
-  d.className = 'deed';
-  d.innerHTML = `<div class="paper"><small class="hd">토 지 문 서</small><h3>${esc(t.name)}</h3>
-    <dl><div><dt>값</dt><dd>${won(paid || t.price || 0)}</dd></div><div><dt>산 사람</dt><dd>${esc(p.name)} · ${esc(charById(CHARS[plan.seat])?.name ?? '')}</dd></div><div><dt>때</dt><dd>${s.round}번째 턴</dd></div></dl>
-    <p class="foot">위 땅을 사고팔기로 서로 약속함</p>
-    <img class="seal" src="img/stamp.webp" alt="계약 완료"></div>`;
+  const d = deedPaper(t.name, p.name, charById(CHARS[plan.seat])?.name, paid || t.price || 0, s.round);
   stage.appendChild(d);
   const paper = d.querySelector('.paper'), seal = d.querySelector('.seal');
   const f = (ms) => D(reduce ? Math.min(ms, 160) : ms);
@@ -1489,6 +1508,11 @@ function chipsHtml(s) {
 // ---------------------------------------------------------------- 내 땅 모음 (수집 도감): 색 묶음과 명소. 아직 없는 칸은 그림자로
 let mineSeatPick = null;
 let mineByWin = false; // 기본은 '산 땅만 모아 보기', 단추를 누르면 승리 조건별로 (2026-12-11 요청)
+// Give long names a word boundary on narrow collection cards.
+function deedName(name) {
+  const split = SPLIT_AT[name] ?? ({'한국소리터':2,'평택호예술관':3,'농업생태원':2,'신장쇼핑몰':2,'독립기념관':2})[name];
+  return split ? esc(name.slice(0,split))+'<wbr>'+esc(name.slice(split)) : esc(name);
+}
 function mineHtml(s) {
   const me = meSeat();
   const k = mineSeatPick ?? (me >= 0 ? me : s.turn);
@@ -1499,7 +1523,7 @@ function mineHtml(s) {
     const cls = mine(i) ? 'got' : o ? 'other' : 'none';
     const lv = mine(i) ? E.levelName(s, i, o.level) : o ? `${esc(s.players[o.owner].name)} 땅` : '아직 없음';
     const pips = mine(i) && o.level > 0 ? `<span class="lv">${'<i></i>'.repeat(o.level)}</span>` : '';
-    return `<div class="mc ${cls}" style="${o ? `--o:${colorOf(o.owner)}` : ''}"><span class="art"><img src="${city?.slots[i]?.path(o?.level??-1)??PIMG+'t/o'+fileId(i)+'.webp'}" alt="" loading="lazy"></span><b>${esc(t.name)}</b><small>${lv}</small>${pips}</div>`;
+    return `<div class="mc ${cls}" style="${o ? `--o:${colorOf(o.owner)}` : ''}"><span class="art"><img src="${city?.slots[i]?.path(o?.level??-1)??PIMG+'t/o'+fileId(i)+'.webp'}" alt="" loading="lazy"></span><b>${deedName(t.name)}</b><small>${lv}</small>${pips}</div>`;
   };
   const groups = pack.groups.map((g, gi) => {
     const tiles = pack.tiles.map((t, i) => (t.group === gi && t.kind === 'land' ? i : -1)).filter((i) => i >= 0);
@@ -1523,7 +1547,7 @@ function mineHtml(s) {
     <div class="mbar"><span>승리 조건별로 모아 보기</span><button type="button" class="mview" data-view="mine">산 땅만 보기</button></div>
     ${stratHtml(s, k)}
     <div class="msum"><div><span>땅</span><b>${gotLand}/${lands}</b>${bar(gotLand, lands)}</div><div><span>명소</span><b>${gotSpot}/${spots.length}</b>${bar(gotSpot, spots.length)}</div><div><span>색 묶음</span><b>${sets}/${pack.groups.length}</b>${bar(sets, pack.groups.length)}</div></div>
-    <h3 class="msub">동네 (같은 색 두 곳을 모으면 통행료 2배)</h3><div class="msets">${groups}</div>
+    <h3 class="msub">동네 (같은 색 묶음을 완성하면 통행료 2배)</h3><div class="msets">${groups}</div>
     <h3 class="msub">명소 (${R.WIN_SPOTS}곳 모으면 바로 승리)</h3><div class="mspots">${spots.map(card).join('')}</div>`;
 }
 /** 승리 길 셋(명소·독점·재산)을 지금 형편으로 견주어, 가장 가까운 길을 '추천'으로 보여 준다 */
@@ -1639,6 +1663,24 @@ function delta(seat, amount) {
     card.appendChild(b);
     setTimeout(() => b.remove(), 1700);
   }
+}
+// One small composited overlay while the existing arrival camera is moving.
+async function paydayFx(amount) {
+  const banner = document.createElement('div');
+  banner.className = 'payday';
+  banner.setAttribute('role','status');
+  banner.innerHTML = `<span aria-hidden="true">×2</span><b>월급 두 배~!</b><strong>+${won(amount)}</strong>`;
+  stage.appendChild(banner);
+  const ms = D(1640);
+  if (!reduceMotion() && !lite()) banner.animate([
+    {transform:'translateY(9px) scale(.86)',opacity:0},
+    {transform:'translateY(0) scale(1.05)',opacity:1,offset:.13},
+    {transform:'scale(1)',opacity:1,offset:.23},
+    {transform:'scale(1)',opacity:1,offset:.86},
+    {transform:'translateY(-8px)',opacity:0}
+  ],{duration:ms,fill:'forwards'});
+  try { await holdWith(ms, talk(guideLine('salary-double'))); }
+  finally { banner.remove(); }
 }
 function caption(html, ms = 0) {
   const c = $('cap');
@@ -1895,7 +1937,10 @@ async function playEvents(prev, next, myGen) {
       case 'move':
         { const ix = evs.indexOf(e), nx = evs[ix + 1]; // 이 이동 바로 뒤에 월급이 오면 출발을 지날 때 알려 준다
           await movePawn(next, e.seat, view.pos[e.seat], e.to, { back: e.back, jump: e.jump, pay: nx && nx.type === 'salary' && nx.seat === e.seat ? nx.amount : 0, island: evs.some((x) => x.type === 'island' && x.seat === e.seat) }); }
-        if (e === lastMove && myGen === gen) await arriveFx(next, e.to);
+        if (e === lastMove && myGen === gen) {
+          const pay = evs.find(x => x.type === 'salary' && x.exact && x.seat === e.seat);
+          await Promise.all([arriveFx(next,e.to), pay && e.to === I_START ? paydayFx(pay.amount) : null]);
+        }
         break;
       case 'salary': renderSide(next); delta(e.seat, e.amount); break;
       case 'toll': posePawn(e.seat, 'surprise'); setTimeout(() => { if (!view.moving.has(e.seat)) posePawn(e.seat, null); }, D(1900));
@@ -2360,7 +2405,7 @@ const TIPS = {
   deed: () => ['땅문서가 생겼어요', '산 땅과 명소는 <b>땅문서 보기</b>에 모여요. 색 묶음·명소 도감을 채워 가고, 세 가지 승리 길 가운데 지금 나에게 유리한 길에 ★이 붙어요.'],
   build: () => ['내 땅에 다시 왔어요', `내 땅에 다시 서면 건물을 한 단계 올릴 수 있어요. ${R.LEVEL_NAMES[1]} → ${R.LEVEL_NAMES[2]} → ${R.LEVEL_NAMES[3]} 순서로 통행료가 훌쩍 커져요. ${R.LEVEL_NAMES[3]}은 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`],
   chance: () => ['찬스 카드', '찬스칸에 서면 카드를 한 장 뽑아요. 16장 가운데 좋은 일과 나쁜 일이 반반이에요. ${PUI.region} 이야기가 들어 있는 카드예요.'],
-  salary: () => ['월급날!', `출발칸을 지나면 월급 ${won(R.SALARY)}을 받아요. 월급날에는 내 땅 하나를 반값에 키울 기회도 와요.`],
+  salary: () => ['월급날!', `출발칸을 지나면 월급 ${won(R.SALARY)}, 딱 멈추면 월급을 두 배 받아요. 월급날에는 내 땅 하나를 반값에 키울 기회도 와요.`],
   salaryBuild: () => ['월급날 증축', '월급날에는 내 땅이나 명소 하나를 짓는 값의 반값으로 한 단계 키울 수 있어요. 키운 뒤 30만 원은 남아야 하고, 통행료 2배 묶음 칸은 안 돼요. 신도시·랜드마크는 첫 바퀴 뒤부터예요. 노란 단추가 추천이고, 내 땅 어디든 골라도 돼요.'],
   tollPay: () => ['통행료를 냈어요', '남의 땅에 서면 통행료를 내요. 건물이 클수록, 같은 색을 모은 땅일수록 비싸요. 통행료를 낸 뒤에는 그 땅을 사겠다고 <b>흥정</b>할 수 있어요.'],
   tollGet: () => ['통행료를 받았어요!', '남이 내 땅에 서서 통행료를 냈어요. 땅을 많이, 크게 가질수록 가만히 있어도 돈이 들어와요.'],
@@ -2456,7 +2501,7 @@ function chanceOutcome(prev, next, e, evs) {
     const n = pack.tiles.length, back = m.back ? (m.from - m.to + n) % n : 0;
     rows.push({ ic: '🚶', html: back ? `뒤로 <b>${back}칸</b> → <b>${tn(m.to)}</b>` : `<b>${tn(m.to)}</b>(으)로 이동` });
   }
-  for (const x of after.filter((x) => x.type === 'salary')) rows.push({ ic: '🎉', html: `출발을 지나 월급 <b class="p">+${won(x.amount)}</b>` });
+  for (const x of after.filter((x) => x.type === 'salary')) rows.push({ ic: '🎉', html: `${x.exact ? '출발 도착! 월급 두 배' : '출발을 지나 월급'} <b class="p">+${won(x.amount)}</b>` });
   // 건물이 낮아진 칸 (태풍)
   next.owners.forEach((o, i) => {
     const q = prev.owners[i];
@@ -2615,6 +2660,7 @@ function reset(seed) {
   if (humanResolve) { humanResolve = null; }
   $('win').hidden = true;
   $('dicefx').replaceChildren();
+  stage.querySelectorAll('.payday,.deed').forEach(el=>el.remove());
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
@@ -2753,6 +2799,10 @@ async function runScene(name) {
       if (my !== gen) return;
       await zoomOut();
     }
+  } else if (name === 'payday' && board36) {
+    await boardReady;
+    if (my !== gen) return;
+    await rollTo(0, N - 3, [1,2]);
   } else if (name === 'salary' && board36) {
     await boardReady;
     if (my !== gen) return;
@@ -2908,7 +2958,7 @@ window.addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input,textarea,select')) return;
   if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (!$('home') || $('home').hidden) { e.preventDefault(); setPaused(!paused); } }
 });
-window.__dn = { pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
+window.__dn = { deedPaper, pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
   // 홈 화면에서 고른 방식으로 새 판 시작 / 홈으로 돌아갈 때 지금 판 멈추기
   // conf: { seats, names, turnLimit, aiLevel } (홈 화면 설정)
   start: (m, conf) => {

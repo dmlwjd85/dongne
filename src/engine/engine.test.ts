@@ -47,11 +47,25 @@ describe('출발과 월급', () => {
     expect(s.players[0].laps).toBe(1);
   });
 
-  it('출발칸에 딱 멈춰도 월급', () => {
-    let s = edit(game(), (c) => (c.players[0].pos = T.tax)); // 31
-    s = roll(s, [1, 3]);
-    expect(s.players[0].pos).toBe(T.start);
-    expect(s.players[0].cash).toBe(220 * MAN);
+  it.each(['dangjin','chungnam','pyeongtaek'])('%s 출발 도착은 월급만 두 배, 증축과 바퀴 수는 한 번', (pack) => {
+    const base = createGame([0,1].map(i=>({id:String(i),name:String(i),bot:false})),{pack,seed:7});
+    base.players[0].pos = 32;
+    base.owners[1] = {owner:0,level:0};
+    const s = roll(base, [1,3]);
+    expect(s.players[0]).toMatchObject({pos:0,cash:240 * MAN,laps:1});
+    expect(s.events.filter(e=>e.type==='salary')).toEqual([{type:'salary',seat:0,amount:40*MAN,exact:true}]);
+    expect(s.pending?.kind).toBe('salaryBuild');
+    expect(go(s,0,{type:'salaryBuild',yes:false}).turn).toBe(1);
+  });
+
+  it('신사임당은 추가 월급을 포함해 50만 원, 여행은 여행비를 한 번만 낸다', () => {
+    const s = game();
+    s.players[0].pos = 33;
+    s.players[0].char = 'saimdang';
+    expect(roll(s,[1,2]).players[0].cash).toBe(250*MAN);
+    s.players[0].pos = T.travel;
+    s.pending = {kind:'travel',actor:0};
+    expect(go(s,0,{type:'pick',tile:0}).players[0].cash).toBe(245*MAN);
   });
 });
 
@@ -330,7 +344,8 @@ describe('찬스 카드 16장', () => {
   it('1 출발칸으로 (월급)', () => {
     const s = draw(1);
     expect(p0(s).pos).toBe(0);
-    expect(p0(s).cash).toBe(220 * MAN);
+    expect(p0(s).cash).toBe(240 * MAN);
+    expect(s.events).toContainEqual({type:'salary',seat:0,amount:40*MAN,exact:true});
   });
   it('2 은행에서 10만 원', () => expect(p0(draw(2)).cash).toBe(210 * MAN));
   it('3 다른 사람에게 3만 원씩', () => {

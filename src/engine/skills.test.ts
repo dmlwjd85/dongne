@@ -137,7 +137,7 @@ describe('늘 켜진 기술', () => {
     expect(s.players[0].cash).toBe(200 * MAN);
   });
   it('신사임당: 월급 5만 원 더', () => {
-    const s = roll(edit(game(['saimdang', 'kimgu']), (c) => (c.players[0].pos = 33)), 0, [1, 2]);
+    const s = roll(edit(game(['saimdang', 'kimgu']), (c) => (c.players[0].pos = 34)), 0, [1, 2]);
     expect(s.players[0].cash).toBe(225 * MAN);
   });
   it('김구: 파산할 처지면 한 번 성금을 받는다', () => {

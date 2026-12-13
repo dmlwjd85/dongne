@@ -27,12 +27,12 @@ export async function createBoard(base,room,shadow,onLoss) {
   canvas.addEventListener('webglcontextlost',onLoss,{once:true});
   return {type:'pixi-webgl2',canvas,
     update(){board.texture.source.update()},
-    draw([x,y,s],w,h){
+    draw([x,y,sx,sy],w,h){
       if(!w||!h)return;
       const ratio=Math.min(devicePixelRatio||1,1920/w,1080/h);
       const W=Math.max(1,Math.round(w*ratio)),H=Math.max(1,Math.round(h*ratio));
       if(W!==canvas.width||H!==canvas.height)renderer.resize(W,H);
-      scene.scale.set(s*W/w,s*H/h);
+      scene.scale.set(sx*W/w,sy*H/h);
       scene.position.set(x*W/w,y*H/h);
       renderer.render(scene);
     }};

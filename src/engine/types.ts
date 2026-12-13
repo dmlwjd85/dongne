@@ -95,7 +95,7 @@ export type WinReason = 'bankrupt' | 'monopoly' | 'spots' | 'turns';
 export type GameEvent =
   | { type: 'dice'; seat: number; dice: number[]; double: boolean }
   | { type: 'move'; seat: number; from: number; to: number; back?: boolean; jump?: boolean }
-  | { type: 'salary'; seat: number; amount: number }
+  | { type: 'salary'; seat: number; amount: number; exact?: true }
   | { type: 'buy'; seat: number; tile: number; level: Level }
   | { type: 'build'; seat: number; tile: number; level: Level; salary?: boolean }
   | { type: 'toll'; seat: number; owner: number; tile: number; amount: number }

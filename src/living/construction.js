@@ -177,7 +177,7 @@ function makeDust(){
 }
 let site,dustSprite;
 export function prepareSite(){
-  if(!site){dustSprite=makeDust();site=new Image();site.src='img/city/foundation.webp';site.decode().catch(()=>{})}
+  if(!site){site=new Image();site.src='img/city/foundation.webp';site.decode().catch(()=>{})}
   return site;
 }
 export async function construct({slot,prior,img,level,host,first,audio}){
@@ -188,14 +188,29 @@ export async function construct({slot,prior,img,level,host,first,audio}){
   canvas.style.cssText='position:absolute;pointer-events:none;width:280px;height:320px;left:'+(x-140)+'px;top:'+(y-211)+'px;z-index:'+Math.round(y-105);
   const c=canvas.getContext('2d');
   if(!c)return;
+  dustSprite??=makeDust();
   host.appendChild(canvas);
   const start=performance.now();
   let elapsed=0,previous=start,hammer=false,lock=false;
-  audio.fx('sweep',1,.72);
+  // Keep a single watchdog per construction. A throttled WebView can stop
+  // delivering animation frames while the game and network timers still run.
+  let frame, resume, timer;
+  const nextFrame=()=>new Promise(resolve=>{
+    resume=resolve;
+    frame=requestAnimationFrame(resolve);
+  });
+  function watchdog(){
+    if(!document.getElementById('pauseVeil').hidden){timer=setTimeout(watchdog,2500);return}
+    canvas.remove();
+    cancelAnimationFrame(frame);
+    resume?.();
+  }
+  timer=setTimeout(watchdog,3500);
   try{
+    audio.fx('sweep',1,.72);
     while(canvas.isConnected){
       const now=performance.now();
-      if(!document.getElementById('pauseVeil').hidden){previous=now;await new Promise(requestAnimationFrame);continue}
+      if(!document.getElementById('pauseVeil').hidden){previous=now;await nextFrame();continue}
       elapsed+=now-previous;previous=now;
       if(elapsed>=318&&!hammer){hammer=true;audio.fx('hammer',1,.86)}
       if(elapsed>=1256&&!lock){lock=true;audio.fx('build',1+.065*level,.62)}
@@ -203,7 +218,7 @@ export async function construct({slot,prior,img,level,host,first,audio}){
       c.setTransform(2,0,0,2,280,400);
       paintSite(c,slot,prior,img,site,level,Math.min(1636,elapsed),first);
       if(elapsed>=1636)break;
-      await new Promise(requestAnimationFrame);
+      await nextFrame();
     }
-  }finally{canvas.remove()}
+  }finally{clearTimeout(timer);canvas.remove()}
 }

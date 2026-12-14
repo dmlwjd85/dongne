@@ -162,6 +162,18 @@ describe('시간과 크기', () => {
     expect(intensity(0).stamp).toBe('내 땅!');
   });
 
+  it('명소를 키우면 도장에 한옥·아파트·신도시가 아니라 명소 단계 이름이 찍힌다', () => {
+    expect(intensity(1, true).stamp).toBe('이름난 명소!');
+    expect(intensity(2, true).stamp).toBe('대표 명소!');
+    expect(intensity(3, true).stamp).toBe('랜드마크!');
+    for (const lv of [1, 2, 3] as Level[]) expect(intensity(lv, true).stamp).not.toMatch(/한옥|아파트|신도시/);
+    // 땅은 그대로, 연출 크기는 명소도 땅과 같다
+    expect(intensity(1).stamp).toBe('한옥!');
+    expect(intensity(2).stamp).toBe('아파트!');
+    expect({ ...intensity(2, true), stamp: '' }).toEqual({ ...intensity(2), stamp: '' });
+    expect(intensity(0, true).stamp).toBe(intensity(0).stamp);
+  });
+
   it('빛 조각은 같은 사건이면 같은 모양, 단계가 오르면 더 많다', () => {
     const a = sparkSpecs(100, 0, '#c8322b');
     expect(sparkSpecs(100, 0, '#c8322b')).toEqual(a);

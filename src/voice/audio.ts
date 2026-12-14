@@ -129,13 +129,25 @@ export class AudioMix {
     let p = this.bufs.get(path);
     if (!p) {
       const ctx = this.ensure();
-      p = ctx
-        ? fetch(this.base + path)
-            .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-            .then((b) => ctx.decodeAudioData(b))
-            .catch(() => null)
-        : Promise.resolve(null);
+      if (!ctx) return Promise.resolve(null);
+      const controller = new AbortController();
+      let timer: ReturnType<typeof setTimeout>;
+      // Aborting fetch alone cannot release a stuck decodeAudioData call.
+      const timeout = new Promise<null>((resolve) => {
+        timer = setTimeout(() => {
+          resolve(null);
+          controller.abort();
+        }, path.startsWith('bgm/') ? 15000 : 3000);
+      });
+      const load = fetch(this.base + path, { signal: controller.signal })
+        .then(async (r) => r.ok ? ctx.decodeAudioData(await r.arrayBuffer()) : null)
+        .catch(() => null);
+      p = Promise.race([load, timeout]).finally(() => clearTimeout(timer));
       this.bufs.set(path, p);
+      // Avoid a retry storm on repeated sound effects, but recover after a transient failure.
+      void p.then((buf) => {
+        if (!buf) setTimeout(() => this.bufs.delete(path), 60000);
+      });
     }
     return p;
   }
@@ -194,6 +206,8 @@ export class AudioMix {
     this.speaking = true;
     try {
       await this.playOne(key);
+    } catch (error) {
+      console.warn('음성을 건너뜁니다', error);
     } finally {
       this.speaking = false;
       const w = this.waiting;
@@ -215,16 +229,26 @@ export class AudioMix {
     src.connect(this.voiceGain);
     this.cur = src;
     this.duck(true);
-    await new Promise<void>((done) => {
-      // 처음 화면으로 가거나 음성을 끄면(stopVoice) 기다리던 쪽이 멈춰 서지 않게 풀어 준다
-      this.endCur = done;
-      src.onended = () => done();
-      src.start();
-    });
-    if (this.cur === src) {
-      this.cur = null;
-      this.endCur = null;
-      this.duck(false);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await new Promise<void>((done) => {
+        this.endCur = done;
+        src.onended = () => done();
+        src.start();
+        // Some WebViews suspend the audio context without firing ended.
+        timer = setTimeout(() => {
+          done();
+          try { src.stop(); } catch { /* already stopped */ }
+        }, Math.ceil(buf.duration * 1000) + 1200);
+      });
+    } finally {
+      clearTimeout(timer);
+      src.onended = null;
+      if (this.cur === src) {
+        this.cur = null;
+        this.endCur = null;
+        this.duck(false);
+      }
     }
   }
 
@@ -234,11 +258,11 @@ export class AudioMix {
     this.waiting = null;
     w?.done();
     if (this.cur) {
+      this.endCur?.();
+      this.endCur = null;
       try {
         this.cur.onended = null;
         this.cur.stop();
-        this.endCur?.();
-        this.endCur = null;
       } catch {
         /* */
       }

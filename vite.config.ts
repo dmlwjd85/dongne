@@ -1,5 +1,5 @@
-import { readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
 
 // GitHub Pages(켜면): https://dmlwjd85.github.io/dongne/
@@ -8,14 +8,6 @@ const BUILD = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 }).format(new Date()) + ' KST';
-
-/** public 폴더 파일 목록 (오프라인에서도 열리게 미리 받아 둘 것) */
-function publicFiles(dir = 'public'): string[] {
-  return readdirSync(dir).flatMap((f) => {
-    const p = join(dir, f);
-    return statSync(p).isDirectory() ? publicFiles(p) : [relative('public', p).split('\\').join('/')];
-  });
-}
 
 /** 넣어 둔 음성·음악 파일 (public/voice, public/bgm). 게임은 이 목록에 있는 것만 불러서 없는 파일 404가 안 난다 */
 function audioFiles(): string[] {
@@ -37,13 +29,14 @@ function serviceWorker(): Plugin {
     name: 'dongne-sw',
     apply: 'build',
     generateBundle(_opts, bundle) {
-      const files = ['./', ...Object.keys(bundle).filter((f) => !f.endsWith('.map')), ...publicFiles().filter((f) => !/^(voice|bgm)\//.test(f) && !/base-(spring|summer|autumn|winter)(-\d\d)?\.webp$/.test(f))]; // 음성·음악·계절 판 그림(화려하게에서만 씀)은 처음 쓸 때 받아 둔다
+      // Install only the app shell. Artwork and audio are cached as each city is used.
+      const files = ['./', ...Object.keys(bundle).filter((f) => f.endsWith('.css') || (bundle[f].type === 'chunk' && bundle[f].isEntry))];
       const source = `// 빌드할 때 vite.config.ts가 만든 파일입니다. 손으로 고치지 마세요.
 const VERSION = ${JSON.stringify(BUILD)};
 const CACHE = 'dongne-' + VERSION;
 const FILES = ${JSON.stringify(files)};
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
 });
 self.addEventListener('message', (e) => {
   if (e.data === 'skipWaiting') self.skipWaiting();
@@ -57,18 +50,27 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return; // 파이어베이스(온라인 방)는 건드리지 않음
+  if (!url.href.startsWith(self.registration.scope) || req.headers.has('Range')) return;
   if (req.mode === 'navigate') {
-    // 화면(HTML)은 늘 새로 받아 보고, 인터넷이 끊기면 받아 둔 것을 씀
-    e.respondWith(fetch(req).catch(() => caches.match('./')));
+    if (url.pathname !== new URL('./', location.href).pathname && url.pathname !== new URL('index.html', location.href).pathname) return;
+    // A 429 is a normal HTTP response. Keep the installed shell available then, too.
+    e.respondWith((async () => {
+      const res = await fetch(req).catch(() => null);
+      if (res && res.status !== 429 && res.status < 500) return res;
+      return (await caches.match('./', {cacheName:CACHE}).catch(() => null)) || res || Response.error();
+    })());
     return;
   }
-  e.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-      return res;
-    })),
-  );
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE).catch(() => null);
+    const hit = await cache?.match(req).catch(() => null);
+    if (hit) return hit;
+    const res = await fetch(req);
+    if (cache && res.ok && res.status !== 206) {
+      e.waitUntil(cache.put(req, res.clone()).catch(() => {}));
+    }
+    return res;
+  })());
 });
 `;
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });

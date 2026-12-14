@@ -251,6 +251,22 @@ function camHush(on) {
     for (const a of list) a.play();
   }
 }
+// A cancelled animation or a lost completion callback cannot hold the turn.
+async function waitForEffect(animation) {
+  const duration=animation.effect?.getComputedTiming().endTime ?? 1000;
+  let timer;
+  const limit=new Promise(resolve=>{
+    function expire(){
+      if(paused){timer=setTimeout(expire,duration+1200);return}
+      resolve();
+      animation.cancel();
+    }
+    timer=setTimeout(expire,duration+1200);
+  });
+  try { await Promise.race([animation.finished.catch(()=>{}),limit]); }
+  finally { clearTimeout(timer); }
+  await untilResumed();
+}
 /**
  * 칸으로 다가간다(클로즈업). 가벼운 화면에서는 땅을 사거나 건물을 올릴 때(buy)만, 조금 덜 당겨서 한다:
  * 확대할 때마다 화면을 새 크기로 다시 그리므로, 도착할 때마다 하지 않고 볼거리가 있는 순간에만 쓴다.
@@ -280,7 +296,7 @@ async function moveCameraRun(ms) {
     if(city?.models?.canZoom)world.classList.add('zooming');
     if (!board36 || board?.move) { await sleep(ms); return; }
     const transition = world.getAnimations().find(a => a.transitionProperty === 'transform');
-    if (transition) await transition.finished.catch(()=>{}); // resize or new game
+    if (transition) await waitForEffect(transition); // resize or new game
   } finally {
     if(run===cameraRun){
       world.classList.remove('zooming');
@@ -403,23 +419,48 @@ async function raiseCity(i,el,kind,old,level){
   el.style.visibility='hidden';
   const building=kind==='construct';
   const prior=old?.el.querySelector('.city-model')??slot.cap;
-  if(building)await prepareSite().decode().catch(()=>{});
-  await img.decode().catch(()=>{});
-  if(!el.isConnected || pieces.get(i)?.el!==el){el.remove();return}
-  city.models?.release(i);
+  // Foundation art is optional. Never wait for a second network request here.
+  if(building)prepareSite();
+  let timer;
+  try{
+    await Promise.race([img.decode().catch(()=>{}),new Promise(resolve=>{timer=setTimeout(resolve,2000)})]);
+  }finally{clearTimeout(timer)}
+  const current=()=>el.isConnected && pieces.get(i)?.el===el;
+  if(!current()){el.remove();return}
+  try{city.models?.release(i)}
+  catch(error){slot.cap.style.visibility='';console.warn('기존 건물 표시 해제 실패',error)}
   if(old){old.flag.remove();old.el.remove()}
-  if(!img.naturalWidth){slot.cap.hidden=false;pieces.get(i).flag.hidden=false;return}
-  // Swap on a single paint after decoding, so there is never a second base.
-  slot.cap.hidden=true;
-  // The game decides whether to request construction at purchase time. A click
-  // on the dedicated animation preview is always an explicit playback request.
-  if(building){
-    await construct({slot,prior:prior.naturalWidth?prior:img,img,level,host:ents,first:!old,audio});
-    if(!el.isConnected || pieces.get(i)?.el!==el)return;
+  const settle=()=>{
+    if(!current())return;
+    try{city.models?.bind(i,img,POP)}
+    catch(error){img.style.visibility='';console.warn('건물 이미지로 표시합니다',error)}
+  };
+  const reveal=()=>{
+    if(!current())return;
+    slot.cap.hidden=true;
+    pieces.get(i).flag.hidden=false;
+    el.style.visibility='';
+  };
+  if(!img.naturalWidth){
+    slot.cap.hidden=false;
+    pieces.get(i).flag.hidden=false;
+    // A late image may only replace its own placeholder, never a later upgrade.
+    img.addEventListener('load',()=>{reveal();settle()},{once:true});
+    // One delayed retry after a transient HTTP error, only while this lot still exists.
+    const retry=()=>setTimeout(()=>{
+      if(current() && !img.naturalWidth)img.src=img.src;
+    },60000);
+    if(img.complete)retry();
+    else img.addEventListener('error',retry,{once:true});
+    return;
   }
-  pieces.get(i).flag.hidden=false;
-  el.style.visibility='';
-  const settle=()=>{if(pieces.get(i)?.el===el)city.models?.bind(i,img,POP)};
+  slot.cap.hidden=true;
+  if(building){
+    try{await construct({slot,prior:prior.naturalWidth?prior:img,img,level,host:ents,first:!old,audio})}
+    catch(error){console.warn('건축 연출을 건너뜁니다',error)}
+    if(!current())return;
+  }
+  reveal();
   if(kind!=='rise' && kind!=='up'){settle();return}
   if(!lite() && speed<4 && !reduceMotion()){
     if(gfxTier()<2)dust(i,tablet?6:10,D(900));
@@ -436,12 +477,12 @@ async function raiseCity(i,el,kind,old,level){
   const y=h=>'translateY('+(-POP*h)+'px)';
   const a=artOf(i), [cx,cy]=TILES[i].c;
   el.style.transformOrigin=(cx-a.x)+'px '+(cy-a.y+slot.tile.d*.54)+'px';
-  await el.animate([
+  await waitForEffect(el.animate([
     {transform:y(old?1:0)+' scaleY('+(old?1:.94)+')'},
     {transform:y(1.55),offset:.53},
     {transform:y(.91),offset:.79},
     {transform:y(1)}
-  ],{duration:D(kind==='rise'?560:420),easing:'ease-in-out'}).finished;
+  ],{duration:D(kind==='rise'?560:420),easing:'ease-in-out'}));
   settle();
 }
 function animatePiece(i, el, kind, old, lk) {
@@ -1497,36 +1538,37 @@ async function deedFx(s, plan, prev) {
   const reduce = reduceMotion();
   const d = deedPaper(t.name, p.name, charById(CHARS[plan.seat])?.name, paid || t.price || 0, s.round);
   stage.appendChild(d);
-  const paper = d.querySelector('.paper'), seal = d.querySelector('.seal');
-  const f = (ms) => D(reduce ? Math.min(ms, 160) : ms);
-  // ① 판 가운데에 문서가 크게 펼쳐진다
-  d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: f(220), fill: 'backwards' });
-  paper.animate([{ opacity: 0, transform: 'translateY(30px) scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: f(320), fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
-  await sleep(f(380));
-  // ② 도장 쾅
-  if (reduce) seal.style.opacity = '1';
-  else {
-    await seal.animate([
-      { opacity: 0, transform: 'rotate(-14deg) translateY(-120px) scale(2.2)' },
-      { opacity: 1, transform: 'rotate(-8deg) scale(.92)', offset: 0.82 },
-      { opacity: 1, transform: 'rotate(-8deg) scale(1)' },
-    ], { duration: f(240), easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }).finished;
-    if (speed < 4) audio.fx('stamp', 1, 1); // 쾅
-    paper.animate([{ transform: 'none' }, { transform: 'translate(-5px,4px) rotate(-.5deg)' }, { transform: 'translate(4px,-3px) rotate(.4deg)' }, { transform: 'translate(-1px,1px)' }, { transform: 'none' }], { duration: f(280) });
-    stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(2px,-1px)' }, { transform: 'none' }], { duration: f(200) });
-  }
-  await sleep(f(1100)); // 도장을 충분히 보여 준다
-  // ③ 반으로 접혀 사라진다 (위쪽 절반이 아래로 접히고, 접힌 문서가 작아지며 흐려진다)
-  if (reduce) await d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: f(160), fill: 'forwards' }).finished;
-  else {
-    d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: f(260), delay: f(380), fill: 'forwards' });
-    await paper.animate([
-      { transform: 'perspective(900px) rotateX(0deg)', opacity: 1 },
-      { transform: 'perspective(900px) rotateX(70deg) scaleY(.6)', opacity: 1, offset: 0.55 },
-      { transform: 'perspective(900px) rotateX(88deg) scale(.5) translateY(80px)', opacity: 0 },
-    ], { duration: f(620), fill: 'forwards', easing: 'cubic-bezier(.5,0,.7,.4)' }).finished;
-  }
-  d.remove();
+  try {
+    const paper = d.querySelector('.paper'), seal = d.querySelector('.seal');
+    const f = (ms) => D(reduce ? Math.min(ms, 160) : ms);
+    // ① 판 가운데에 문서가 크게 펼쳐진다
+    d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: f(220), fill: 'backwards' });
+    paper.animate([{ opacity: 0, transform: 'translateY(30px) scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: f(320), fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
+    await sleep(f(380));
+    // ② 도장 쾅
+    if (reduce) seal.style.opacity = '1';
+    else {
+      await waitForEffect(seal.animate([
+        { opacity: 0, transform: 'rotate(-14deg) translateY(-120px) scale(2.2)' },
+        { opacity: 1, transform: 'rotate(-8deg) scale(.92)', offset: 0.82 },
+        { opacity: 1, transform: 'rotate(-8deg) scale(1)' },
+      ], { duration: f(240), easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }));
+      if (speed < 4) audio.fx('stamp', 1, 1); // 쾅
+      paper.animate([{ transform: 'none' }, { transform: 'translate(-5px,4px) rotate(-.5deg)' }, { transform: 'translate(4px,-3px) rotate(.4deg)' }, { transform: 'translate(-1px,1px)' }, { transform: 'none' }], { duration: f(280) });
+      stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(2px,-1px)' }, { transform: 'none' }], { duration: f(200) });
+    }
+    await sleep(f(1100)); // 도장을 충분히 보여 준다
+    // ③ 반으로 접혀 사라진다 (위쪽 절반이 아래로 접히고, 접힌 문서가 작아지며 흐려진다)
+    if (reduce) await waitForEffect(d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: f(160), fill: 'forwards' }));
+    else {
+      d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: f(260), delay: f(380), fill: 'forwards' });
+      await waitForEffect(paper.animate([
+        { transform: 'perspective(900px) rotateX(0deg)', opacity: 1 },
+        { transform: 'perspective(900px) rotateX(70deg) scaleY(.6)', opacity: 1, offset: 0.55 },
+        { transform: 'perspective(900px) rotateX(88deg) scale(.5) translateY(80px)', opacity: 0 },
+      ], { duration: f(620), fill: 'forwards', easing: 'cubic-bezier(.5,0,.7,.4)' }));
+    }
+  } finally { d.remove(); }
 }
 
 // ---------------------------------------------------------------- 옆 패널
@@ -1812,7 +1854,7 @@ function talk(line) {
 }
 /** 연출 시간과 음성 중 긴 쪽까지 기다린다 (1배속일 때만 음성을 끝까지 들려준다) */
 function holdWith(ms, voice) {
-  return Promise.all([sleep(ms), speed === 1 ? voice : null]);
+  return Promise.all([sleep(ms), speed === 1 ? voice : null]).then(untilResumed);
 }
 function localRing(layer,t) {
   const [x,y]=t.c;
@@ -1858,7 +1900,10 @@ function burst(s, plan) {
     particles.style.top=(t.c[1]-20-(parseFloat(ring.style.top)||0))+'px';
     ring.append(particles);
   }
-  if(useCanvas && !sparkCanvas(particles,specs,()=>paused)) particles.innerHTML=makeSparks();
+  if(useCanvas){
+    try{if(!sparkCanvas(particles,specs,()=>paused))particles.innerHTML=makeSparks()}
+    catch{particles.innerHTML=makeSparks()}
+  }
   return lay;
 }
 function chanceHtml(id) {
@@ -2150,35 +2195,48 @@ async function playEvents(prev, next, myGen) {
   // 구매·짓기: 땅 조각이 솟고 건물이 자란다
   if (plan && plan.kind === 'purchase') {
     pulseTile = null;
-    const slot=city?.slots[plan.tile];
-    if(slot)slot.preload=city.node(plan.tile,plan.level,artOf(plan.tile).x,artOf(plan.tile).y);
-    slot?.preload.decode().catch(()=>{});
-    await zoomTo(plan.tile, true);
-    const isDeal = plan.how === 'buy' || plan.how === 'trade';
-    posePawn(plan.seat, 'cheer-body');
-    if (isDeal) await deedFx(next, plan, prev);
-    if (myGen !== gen) return;
-    if (plan.how === 'build' || (plan.how === 'buy' && plan.level > 0)) {
-      if(slot && speed<4 && (!reduceMotion() || qs.get('construction')==='on'))how[plan.tile]='construct';
-      else audio.fx('hammer', speed >= 4 ? 1.4 : 1, .8);
+    let lay;
+    try {
+      const slot=city?.slots[plan.tile];
+      if(slot)slot.preload=city.node(plan.tile,plan.level,artOf(plan.tile).x,artOf(plan.tile).y);
+      slot?.preload.decode().catch(()=>{});
+      await zoomTo(plan.tile, true);
+      if(myGen!==gen)return;
+      const isDeal = plan.how === 'buy' || plan.how === 'trade';
+      posePawn(plan.seat, 'cheer-body');
+      if (isDeal) await deedFx(next, plan, prev);
+      if (myGen !== gen) return;
+      if (plan.how === 'build' || (plan.how === 'buy' && plan.level > 0)) {
+        if(slot && speed<4 && (!reduceMotion() || qs.get('construction')==='on'))how[plan.tile]='construct';
+        else audio.fx('hammer', speed >= 4 ? 1.4 : 1, .8);
+      }
+      lay = burst(next, plan);
+      if (isDeal) lay.classList.add('deal');
+      const salary = evs.find(e => e.type === 'build' && e.salary && e.seat === plan.seat && e.tile === plan.tile);
+      if (salary) showSalaryUpgrade(next, salary);
+      else showPurchase(next, plan);
+      const said = talk(voiceOfPurchase(next, plan));
+      renderSide(next);
+      delta(plan.seat, next.players[plan.seat].cash - prev.players[plan.seat].cash);
+      if (!tablet && plan.level >= 2 && speed < 4 && !reduceMotion()) stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'none' }], { duration: 260, iterations: 2 });
+      await syncPieces(next, how);
+      if(myGen!==gen)return;
+      layoutPawns(next, true);
+      const hold = D(Math.max(600, FX.purchaseMs(plan.level) - (how[plan.tile]==='construct'?1500:900)));
+      await holdWith(salary ? Math.max(hold, 2000) : hold, said);
+    } catch (error) {
+      // The engine already committed this purchase. Do not resubmit it.
+      console.warn('구매 연출 복구',error);
+      if(myGen===gen)await syncPieces(next).catch(e=>console.warn('건물 표시 실패',e));
+    } finally {
+      lay?.remove(); lay?._ring?.remove();
+      if(myGen===gen){
+        posePawn(plan.seat, null);
+        hideDock();
+        await zoomOut();
+      }
     }
-    const lay = burst(next, plan);
-    if (isDeal) lay.classList.add('deal');
-    const salary = evs.find(e => e.type === 'build' && e.salary && e.seat === plan.seat && e.tile === plan.tile);
-    if (salary) showSalaryUpgrade(next, salary);
-    else showPurchase(next, plan);
-    const said = talk(voiceOfPurchase(next, plan));
-    renderSide(next);
-    delta(plan.seat, next.players[plan.seat].cash - prev.players[plan.seat].cash);
-    if (!tablet && plan.level >= 2 && speed < 4 && !reduceMotion()) stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'none' }], { duration: 260, iterations: 2 });
-    await syncPieces(next, how);
-    layoutPawns(next, true);
-    const hold = D(Math.max(600, FX.purchaseMs(plan.level) - (how[plan.tile]==='construct'?1500:900)));
-    await holdWith(salary ? Math.max(hold, 2000) : hold, said);
-    lay.remove(); lay._ring?.remove();
-    posePawn(plan.seat, null);
-    hideDock();
-    await zoomOut();
+    if(myGen!==gen)return;
   } else {
     if (!(plan && plan.kind === 'arrive' && FX.holdsFor(next, plan.tile))) { hideDock(); pulseTile = null; await zoomOut(); }
     await syncPieces(next, how);

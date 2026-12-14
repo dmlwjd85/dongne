@@ -15,7 +15,7 @@ import {walkPlan} from './pawn-walk';
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
 (() => {
 'use strict';
-const { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
+const { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, TR, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
 const PIMG = PUI.img; // 이 판의 그림 폴더 (판 바탕·칸 그림)
 const board36=pack.tiles.length===36;
 const fileId=i=>board36 && +i>13 ? +i-1 : i;
@@ -1841,6 +1841,12 @@ function showSalaryUpgrade(s, { seat, tile, level }) {
     <strong>${esc(result)}</strong>${to} 업그레이드했습니다.</p></div>
   </div>`;
 }
+// 증축하면 통행료가 얼마에서 얼마로 올랐는지 카드 위에 한 줄로 알린다. 숫자는 규칙 엔진 값 그대로(src/ui/toll-rise.ts).
+// 가만히 있는 조각 하나라 움직임 부담이 없다. 카드와 함께 hideDock에서 지워진다.
+function showTollRise(prev, next, evs) {
+  const html = TR.tollRiseHtml(TR.tollRises(prev, next, evs));
+  if (html) dock.insertAdjacentHTML('afterbegin', html);
+}
 function hideDock() { dock.innerHTML = ''; }
 
 // ---------------------------------------------------------------- 더빙 음성 (안내원 도착 멘트 · 내 캐릭터 구매 멘트)
@@ -2215,6 +2221,7 @@ async function playEvents(prev, next, myGen) {
       const salary = evs.find(e => e.type === 'build' && e.salary && e.seat === plan.seat && e.tile === plan.tile);
       if (salary) showSalaryUpgrade(next, salary);
       else showPurchase(next, plan);
+      showTollRise(prev, next, evs);
       const said = talk(voiceOfPurchase(next, plan));
       renderSide(next);
       delta(plan.seat, next.players[plan.seat].cash - prev.players[plan.seat].cash);
@@ -2378,8 +2385,9 @@ function humanButtons(s) {
     case 'build': {
       const o = s.owners[pend.tile], next = o.level + 1;
       const up = t.kind === 'spot' ? `${E.levelName(s, pend.tile, next)}로 키우기` : `${R.LEVEL_NAMES[next]} 짓기`;
-      const tip = t.kind === 'spot' ? ` <small>통행료 ${won(E.toll(s, pend.tile))} → 약 ${won(Math.round(E.toll(s, pend.tile) * R.SPOT_TOLL_RATE[next] / R.SPOT_TOLL_RATE[o.level] / 10000) * 10000)}</small>` : '';
-      return `<p><b>${esc(t.name)}</b>에 투자할까요?${tip}</p><div class="btns">${B(`${up} ${won(E.buildCost(s, pend.tile, next))}`, { type: 'build', yes: true }, 'primary')}${B('그만두기', { type: 'build', yes: false }, 'ghost')}</div>`;
+      const tp = TR.tollPreview(s, pend.tile, next);
+      const tip = tp.diff > 0 ? `<p class="pay tollhint">통행료 ${won(tp.before)} → <b>${won(tp.after)}</b> <em>+${won(tp.diff)}</em></p>` : '';
+      return `<p><b>${esc(t.name)}</b>에 투자할까요?</p>${tip}<div class="btns">${B(`${up} ${won(E.buildCost(s, pend.tile, next))}`, { type: 'build', yes: true }, 'primary')}${B('그만두기', { type: 'build', yes: false }, 'ghost')}</div>`;
     }
     case 'salaryBuild': {
       // 내 땅·명소를 모두 보여 주고 원하는 곳을 고른다(2026-12-12). 안 되는 칸은 까닭을 적어 흐리게
@@ -2388,7 +2396,8 @@ function humanButtons(s) {
       const cell = (x) => {
         const nm = esc(pack.tiles[x.tile].name), cur = esc(E.levelName(s, x.tile, s.owners[x.tile].level));
         if (!x.ok) return `<button class="ghost no" disabled><b>${nm}</b><small>${cur} · ${esc(x.why)}</small></button>`;
-        return B(`<b>${nm}</b><small>${cur} → ${esc(E.levelName(s, x.tile, x.next))} · ${won(x.cost)}${x.tile === recT ? ' · 추천' : ''}</small>`, { type: 'salaryBuild', yes: true, tile: x.tile }, x.tile === recT ? 'primary' : '');
+        const up = TR.tollPreview(s, x.tile, x.next).diff;
+        return B(`<b>${nm}</b><small>${cur} → ${esc(E.levelName(s, x.tile, x.next))} · ${won(x.cost)}${x.tile === recT ? ' · 추천' : ''}</small>${up > 0 ? `<small class="tollhint">통행료 +${won(up)}</small>` : ''}`, { type: 'salaryBuild', yes: true, tile: x.tile }, x.tile === recT ? 'primary' : '');
       };
       const rules = `<ul class="rules"><li>짓는 값의 <b>반값</b>으로 한 단계</li><li>키운 뒤 <b>${won(R.SALARY_BUILD_KEEP)}</b>은 남아야 해요</li><li>통행료 2배 묶음은 안 돼요</li><li>신도시·랜드마크는 <b>한 바퀴 돈 뒤</b>부터</li></ul>`;
       return `<p class="pay">월급날 증축! 키울 곳을 골라요.</p>${rules}<div class="btns pick">${all.map(cell).join('')}</div><div class="btns">${B('안 키우기', { type: 'salaryBuild', yes: false }, 'ghost')}</div>`;

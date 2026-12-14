@@ -3,6 +3,8 @@ import { assets, buildCost, houseCost, tileOf } from '../engine/engine';
 import type { GameState, Action } from '../engine/types';
 import { MAN } from '../engine/rules';
 
+// Fixed one-lap itineraries have their own seasonal slideshow and scripted stops.
+export const tourRules = { turnLimit: 20, seasonEvents: false } as const;
 export const cast = ['sejong','sunsin','yeongsil','heojun'];
 export const styles:Record<string,string> = {
   sejong:'알뜰한 임금', sunsin:'과감한 매입', yeongsil:'건축에 진심', heojun:'안전 우선',

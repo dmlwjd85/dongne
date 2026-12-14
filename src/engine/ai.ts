@@ -1,3 +1,4 @@
+import { forecast } from './seasons';
 import { travelFee, buildCost, canUlt, marchCost, emptyLots, heojunRefund, saimdangTiles, sejongCost, topLevel, groupCount, hasGroup, ownedBy, packOf, sellValue, spotCount, tileOf, tileValue, timeoutAction, toll, yeongsilTiles } from './engine';
 import * as R from './rules';
 import type { Action, GameState, Level, Owned } from './types';
@@ -35,16 +36,18 @@ function aimGauge(s: GameState, seat: number, keep: number): number {
   const me = s.players[seat];
   const n = packOf(s).tiles.length;
   const side = [0, 0];
+  const weather = [forecast(s, seat, false), forecast(s, seat, true)];
   for (let a = 1; a <= 6; a += 1)
     for (let b = 1; b <= 6; b += 1) {
-      const i = (me.pos + a + b) % n;
+      const effect = weather[(a + b) % 2];
+      const i = (me.pos + a + b + (effect?.steps ?? 0)) % n;
       const t = tileOf(s, i);
       const o = s.owners[i];
       let v = 0;
       if (o && o.owner !== seat) v = -toll(s, i);
       else if (o) v = o.level < topLevel(s, i) ? 5 * R.MAN : 0;
-      else if ((t.kind === 'land' || t.kind === 'spot') && me.cash - (t.price ?? 0) >= keep * 0.5) v = wantScore(s, seat, i) * (t.price ?? 0) * 0.6;
-      side[(a + b) % 2] += v;
+      else if ((t.kind === 'land' || t.kind === 'spot') && me.cash + (effect?.cash ?? 0) - (t.price ?? 0) >= keep * 0.5) v = wantScore(s, seat, i) * (t.price ?? 0) * 0.6;
+      side[(a + b) % 2] += v + (effect?.cash ?? 0);
     }
   return side[1] > side[0] ? 0.25 : 0.75;
 }

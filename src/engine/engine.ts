@@ -1,3 +1,4 @@
+import { forecast, seasonLap } from './seasons';
 import { getPack } from '../packs';
 import type { PackTile, RegionPack } from '../packs/types';
 import { roundMan } from './money';
@@ -259,6 +260,7 @@ export function marchTiles(state: GameState, from: number, steps: number): numbe
 export interface CreateOptions {
   pack?: string;
   seed: number;
+  seasonEvents?: boolean;
   turnLimit?: number;
 }
 
@@ -292,6 +294,7 @@ export function createGame(seats: Seat[], opts: CreateOptions): GameState {
   const deck = rng.shuffle(pack.chance.map((c) => c.id));
   const state: GameState = {
     pack: pack.id,
+    seasonEvents: opts.seasonEvents ?? true,
     rng: rng.seed,
     players,
     owners: pack.tiles.map(() => null),
@@ -980,10 +983,12 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       if (a.type === 'skill') return useUlt(s, ctx, p, seat, a);
       if (a.type !== 'roll') return '주사위를 굴려 주세요.';
       const dice = rollDice(ctx, a.gauge, p.oneDie);
+      const sum = dice.reduce((x, y) => x + y, 0);
+      const weather = dice.length === 2 ? forecast(s, seat, sum % 2 !== 0) : null;
       p.oneDie = false;
       s.dice = dice;
       const double = dice.length === 2 && dice[0] === dice[1];
-      ctx.ev({ type: 'dice', seat, dice, double });
+      ctx.ev({ type: 'dice', seat, dice, double, ...(weather && { weather }) });
       if (double) {
         p.doubles += 1;
         if (p.doubles >= 3) {
@@ -995,7 +1000,14 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
         }
       }
       s.again = double;
-      return stepAndSettle(s, ctx, p, seat, dice.reduce((x, y) => x + y, 0));
+      const steps = Math.max(1, sum + (weather?.steps ?? 0));
+      if (weather) {
+        p.weatherLap = seasonLap(s);
+        p.cash += weather.cash;
+        const trait = weather.affinity ? ' · ' + weather.affinity : '';
+        ctx.log(p.name + '님 · ' + weather.text + trait + ' · ' + steps + '칸 이동');
+      }
+      return stepAndSettle(s, ctx, p, seat, steps);
     }
     case 'island': {
       if (a.type === 'payIsland') {

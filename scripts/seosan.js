@@ -176,7 +176,9 @@ function seosanTile(key,level){
   // Project soft occlusion underneath each illustration, not around the sky.
   const north=['haemi','palbong','birdland','ganwol'].includes(key);
   const scale=(north?[.91,.94,.955,.97,.985]:[.88,.93,.96,1,1.035])[level+1];
-  const y=foot+(water?6:14)+(level<0?3:0),w=width*scale,h=height*scale*(level<0?.92:1);
+  const y=foot+(water?6:14)+(level<0?3:0),w=width*scale;
+  const lift=relief && level>=0 ? 1.06+tier*.023 : 1;
+  const h=Math.min(y-12,height*scale*(level<0?.92:lift));
   wash(245,y-54,w*.54,70,water?'#083237b0':'#110f0866');
   wash(243,y-18,w*.43,27,water?'#083237c8':'#31240c4c');
   if(water){
@@ -192,7 +194,29 @@ function seosanTile(key,level){
   if(tier>=2&&['haemi','gaesim','smile','palbong','bowon'].includes(key)){
     sprite('pine',key==='bowon'||key==='gaesim'?123:346,north?318:304,139,north?104:140,true);
   }
-  sprite(key,234,y,w,h);
+  if(relief){
+    // Project the silhouette across the ground only. The contact point stays
+    // under the entrance; the upper left is lit by the same sun as the plinth.
+    c.save();
+    c.translate(234,343);c.rotate(Math.atan(.21));
+    c.beginPath();c.roundRect(-157,-126,314,252,28);c.clip();
+    c.rotate(-Math.atan(.21));c.translate(0,y-343);
+    c.transform(.93,0,-.29,.46,8,0);
+    c.filter='brightness(0) blur(9px)';c.globalAlpha=water?.38:.49;
+    sprite(key,0,0,w,h);
+    c.restore();
+    const layer=document.createElement('canvas');
+    layer.width=Math.ceil(2*w);layer.height=Math.ceil(2*h);
+    const brush=layer.getContext('2d');
+    brush.scale(2,2);
+    brush.drawImage(ssArt.get(key),0,0,w,h);
+    brush.globalCompositeOperation='source-atop';
+    const light=brush.createLinearGradient(0,0,w,h*.85);
+    light.addColorStop(0,'#ffe4a761');light.addColorStop(.39,'#ffe4a700');
+    light.addColorStop(.62,'#1c254000');light.addColorStop(1,'#1c25406a');
+    brush.fillStyle=light;brush.fillRect(0,0,w,h);
+    c.drawImage(layer,234-w/2,y-h,w,h);
+  }else sprite(key,234,y,w,h);
   // Ground-level details on the near edge. Keep the entrance and the relief clear.
   function bank(x,y,size){
     wash(x+6,y+5,size*1.2,size*.49,'#1a1c08be');

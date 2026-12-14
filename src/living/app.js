@@ -1874,7 +1874,7 @@ function localRing(layer,t) {
 function burst(s, plan) {
   const t = TILES[plan.tile];
   const color = colorOf(plan.seat);
-  const it = FX.intensity(plan.level);
+  const it = FX.intensity(plan.level, pack.tiles[plan.tile].kind === 'spot'); // 명소는 도장도 명소 단계 이름으로
   const specs = FX.sparkSpecs(plan.seq + plan.tile, plan.level, color);
   const calm=tablet && gfxTier()>=2; // 2단계: 불꽃 조각은 빼고 금빛 테두리와 도장만
   const useCanvas=tablet && !lite() && !reduceMotion() && speed<4 && !calm;
@@ -2628,7 +2628,10 @@ const TIPS = {
   buyLand: () => ['빈 땅에 왔어요', `빈 땅은 살 수 있어요. 내 땅에 남이 서면 <b>통행료</b>를 받아요. <b>땅+한옥</b>으로 사면 통행료가 세 배쯤 커져요. 같은 색 땅 2칸을 모으면 통행료가 또 2배!`],
   buySpot: () => ['명소에 왔어요', `명소는 ${PUI.region}의 이름난 곳이에요. 값은 ${won(20 * R.MAN)}이고, 많이 모을수록 통행료가 올라요(한 곳당 ${won(R.SPOT_TOLL)}). <b>${R.WIN_SPOTS}곳</b>을 모으면 바로 이겨요. 아래 소개 카드도 읽어 보세요.`],
   deed: () => ['땅문서가 생겼어요', '산 땅과 명소는 <b>땅문서 보기</b>에 모여요. 색 묶음·명소 도감을 채워 가고, 세 가지 승리 길 가운데 지금 나에게 유리한 길에 ★이 붙어요.'],
-  build: () => ['내 땅에 다시 왔어요', `내 땅에 다시 서면 건물을 한 단계 올릴 수 있어요. ${R.LEVEL_NAMES[1]} → ${R.LEVEL_NAMES[2]} → ${R.LEVEL_NAMES[3]} 순서로 통행료가 훌쩍 커져요. ${R.LEVEL_NAMES[3]}은 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`],
+  // 내 명소에 다시 섰을 때는 명소 단계 이름으로 알려 준다(한옥·아파트·신도시는 땅 이야기)
+  build: (s) => s?.pending && pack.tiles[s.pending.tile]?.kind === 'spot'
+    ? ['내 명소에 다시 왔어요', `내 명소에 다시 서면 명소를 한 단계 키울 수 있어요. ${R.SPOT_LEVEL_NAMES[1]} → ${R.SPOT_LEVEL_NAMES[2]} → ${R.SPOT_LEVEL_NAMES[3]} 순서로 통행료가 커져요. ${R.SPOT_LEVEL_NAMES[3]}는 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`]
+    : ['내 땅에 다시 왔어요', `내 땅에 다시 서면 건물을 한 단계 올릴 수 있어요. ${R.LEVEL_NAMES[1]} → ${R.LEVEL_NAMES[2]} → ${R.LEVEL_NAMES[3]} 순서로 통행료가 훌쩍 커져요. ${R.LEVEL_NAMES[3]}은 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`],
   chance: () => ['찬스 카드', '찬스칸에 서면 카드를 한 장 뽑아요. 16장 가운데 좋은 일과 나쁜 일이 반반이에요. ${PUI.region} 이야기가 들어 있는 카드예요.'],
   salary: () => ['월급날!', `출발칸을 지나면 월급 ${won(R.SALARY)}, 딱 멈추면 월급을 두 배 받아요. 월급날에는 내 땅 하나를 반값에 키울 기회도 와요.`],
   salaryBuild: () => ['월급날 증축', '월급날에는 내 땅이나 명소 하나를 짓는 값의 반값으로 한 단계 키울 수 있어요. 키운 뒤 30만 원은 남아야 하고, 통행료 2배 묶음 칸은 안 돼요. 신도시·랜드마크는 첫 바퀴 뒤부터예요. 노란 단추가 추천이고, 내 땅 어디든 골라도 돼요.'],
@@ -2649,10 +2652,10 @@ const TIPS = {
 const TIP_COUNT = Object.keys(TIPS).length;
 let tut = null; // 튜토리얼 판이면 { seen, quiet }
 let coachDone = null;
-function coach(key) {
+function coach(key, s) {
   if (!tut || tut.quiet || tut.seen.has(key) || !TIPS[key]) return Promise.resolve();
   tut.seen.add(key);
-  const [title, body] = TIPS[key]();
+  const [title, body] = TIPS[key](s);
   const box = $('coach');
   box.innerHTML = `<div class="ch"><small>길잡이 · 배운 것 ${tut.seen.size}/${TIP_COUNT}</small><b>${title}</b></div><div class="cb">${body}</div><div class="btns"><button class="primary" data-coach="ok">알겠어요</button><button class="ghost" data-coach="quiet">설명 그만</button></div>`;
   box.hidden = false;
@@ -2879,7 +2882,7 @@ async function loop() {
       const actor = S.pending.actor;
       let action;
       if (isMine(actor)) {
-        if (tut) { await coach(tipForPending(S)); if (my !== gen) break; }
+        if (tut) { await coach(tipForPending(S), S); if (my !== gen) break; }
         myTurnStart(actor); // 내 차례가 시작될 때 한 번, 화면 가운데 크게
         action = await askHuman();
         if (my !== gen) break;

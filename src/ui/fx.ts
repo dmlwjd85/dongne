@@ -140,13 +140,22 @@ export interface Intensity {
 
 const STAMP = ['내 땅!', '한옥!', '아파트!', '신도시!'] as const;
 
-export function intensity(level: Level): Intensity {
+/**
+ * 도장 글자. 명소를 키웠을 때는 명소 단계 이름을 쓴다(이름난 명소·대표 명소·랜드마크).
+ * 땅 이름(한옥·아파트·신도시)이 명소에 찍히지 않게 한다. 처음 살 때(0단계) 글자는 그대로다.
+ */
+export function stampText(level: Level, spot = false): string {
+  return spot && level > 0 ? `${R.SPOT_LEVEL_NAMES[level]}!` : STAMP[level];
+}
+
+/** spot: 명소 칸이면 true (도장 글자만 달라지고 연출 크기는 같다) */
+export function intensity(level: Level, spot = false): Intensity {
   return [
     { sparks: 14, bursts: 1, shake: 3, confetti: 0, stampSize: 1.0 },
     { sparks: 20, bursts: 1, shake: 4, confetti: 0, stampSize: 1.05 },
     { sparks: 32, bursts: 2, shake: 7, confetti: 12, stampSize: 1.25 },
     { sparks: 54, bursts: 3, shake: 11, confetti: 28, stampSize: 1.55 },
-  ].map((v, i) => ({ ...v, stamp: STAMP[i] }))[level];
+  ].map((v, i) => ({ ...v, stamp: stampText(i as Level, spot) }))[level];
 }
 
 /** 매번 같은 숫자열 (모든 화면에서 같은 모양으로 터지게) */

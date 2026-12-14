@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import { act, createGame, toll } from '../engine/engine';
+import type { Action, GameState, Level } from '../engine/types';
+import { tollAtLevel, tollPreview, tollRiseHtml, tollRises } from './toll-rise';
+
+const MAN = 10_000;
+// 당진편 칸 번호
+const T = { anguk: 2, solmoe: 6, myeoncheon: 10, godae: 12, dj1: 31 };
+
+function game(turnLimit = 20): GameState {
+  const seats = [0, 1].map((i) => ({ id: `p${i}`, name: `사람${i + 1}`, bot: false }));
+  return createGame(seats, { seed: 7, turnLimit });
+}
+const edit = (s: GameState, fn: (s: GameState) => void) => {
+  const c = structuredClone(s);
+  fn(c);
+  return c;
+};
+function go(s: GameState, seat: number, a: Action): GameState {
+  const r = act(s, seat, a);
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+}
+/** 0번 사람이 자기 칸(tile, level 단계)에 다시 서서 지을지 고르는 판 */
+function onMyLot(tile: number, level: Level, more: (s: GameState) => void = () => {}): GameState {
+  return edit(game(), (s) => {
+    s.owners[tile] = { owner: 0, level };
+    s.players[0].pos = tile;
+    s.players[0].laps = 1;
+    s.pending = { kind: 'build', actor: 0, tile };
+    more(s);
+  });
+}
+
+describe('증축 통행료 알림', () => {
+  it('한옥 → 아파트: 고대면(14만 원)은 통행료 8만 → 21만, 13만 원 오른다', () => {
+    const prev = onMyLot(T.godae, 1);
+    const next = go(prev, 0, { type: 'build', yes: true });
+    const rows = tollRises(prev, next, next.events);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ tile: T.godae, seat: 0, name: '고대면', fromName: '한옥', toName: '아파트', before: 8 * MAN, after: 21 * MAN, diff: 13 * MAN });
+    // 규칙 엔진 값과 같다
+    expect(rows[0].before).toBe(toll(prev, T.godae));
+    expect(rows[0].after).toBe(toll(next, T.godae));
+  });
+
+  it('단계마다 엔진 통행료 그대로: 땅 3만 → 한옥 8만 → 아파트 21만 → 신도시 56만', () => {
+    const want = [3, 8, 21, 56];
+    for (const lv of [0, 1, 2] as Level[]) {
+      const prev = onMyLot(T.godae, lv);
+      const next = go(prev, 0, { type: 'build', yes: true });
+      const [r] = tollRises(prev, next, next.events);
+      expect(r.before).toBe(want[lv] * MAN);
+      expect(r.after).toBe(want[lv + 1] * MAN);
+    }
+  });
+
+  it('같은 색을 다 가졌으면 2배가 들어간 값으로 보여 준다', () => {
+    const prev = onMyLot(T.godae, 1, (s) => (s.owners[T.myeoncheon] = { owner: 0, level: 0 }));
+    const next = go(prev, 0, { type: 'build', yes: true });
+    const [r] = tollRises(prev, next, next.events);
+    expect(r.before).toBe(17 * MAN); // 14만 × 0.6 × 2 = 16.8만 → 17만
+    expect(r.after).toBe(42 * MAN); // 14만 × 1.5 × 2
+    expect(r.after).toBe(toll(next, T.godae));
+  });
+
+  it('도심 2배 묶음(당진1동)도 묶음 배수 그대로', () => {
+    const prev = onMyLot(T.dj1, 0);
+    const next = go(prev, 0, { type: 'build', yes: true });
+    const [r] = tollRises(prev, next, next.events);
+    expect(r.before).toBe(18 * MAN); // 45만 × 0.2 × 2
+    expect(r.after).toBe(54 * MAN); // 45만 × 0.6 × 2
+  });
+
+  it('명소: 가진 명소 수 × 5만 원에 단계 배수 (2곳일 때 10만 → 15만)', () => {
+    const prev = onMyLot(T.anguk, 0, (s) => (s.owners[T.solmoe] = { owner: 0, level: 0 }));
+    const next = go(prev, 0, { type: 'build', yes: true });
+    const [r] = tollRises(prev, next, next.events);
+    expect(r).toMatchObject({ name: '안국사지', fromName: '명소', toName: '이름난 명소', before: 10 * MAN, after: 15 * MAN, diff: 5 * MAN });
+  });
+
+  it('월급날 증축도 알린다', () => {
+    const prev = edit(game(), (s) => {
+      s.owners[T.godae] = { owner: 0, level: 1 };
+      s.players[0].laps = 1;
+      s.pending = { kind: 'salaryBuild', actor: 0, tile: T.godae, cost: 7 * MAN, next: 'end' };
+    });
+    const next = go(prev, 0, { type: 'salaryBuild', yes: true, tile: T.godae });
+    const rows = tollRises(prev, next, next.events);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ before: 8 * MAN, after: 21 * MAN, diff: 13 * MAN });
+  });
+
+  it('새로 산 칸(땅+한옥)은 증축이 아니라 알리지 않는다', () => {
+    const prev = edit(game(), (s) => {
+      s.players[0].pos = T.godae;
+      s.pending = { kind: 'buy', actor: 0, tile: T.godae };
+    });
+    const next = go(prev, 0, { type: 'buy', option: 'house' });
+    expect(next.owners[T.godae]).toEqual({ owner: 0, level: 1 });
+    expect(tollRises(prev, next, next.events)).toEqual([]);
+    // 지은 사건이 있어도 전에 내 칸이 아니었으면 뺀다
+    expect(tollRises(prev, next, [{ type: 'build', seat: 0, tile: T.godae, level: 1 }])).toEqual([]);
+  });
+
+  it('짓지 않으면 아무것도 없다', () => {
+    const prev = onMyLot(T.godae, 1);
+    const next = go(prev, 0, { type: 'build', yes: false });
+    expect(tollRises(prev, next, next.events)).toEqual([]);
+  });
+
+  it('같은 행동에서 막판 대축제가 시작돼도 증축으로 오른 만큼만 센다', () => {
+    const prev = onMyLot(T.godae, 1);
+    const built = go(prev, 0, { type: 'build', yes: true });
+    // 행동이 끝난 판이 막판 대축제(통행료 1.5배)인 경우
+    const next = edit(built, (s) => {
+      s.turnLimit = 15;
+      s.round = 15;
+    });
+    const [r] = tollRises(prev, next, built.events);
+    expect(r.after).toBe(toll(next, T.godae)); // 21만 × 1.5 = 31.5만 → 32만
+    expect(r.before).toBe(tollAtLevel(next, T.godae, 1)); // 8.4만 × 1.5 = 12.6만 → 13만
+    expect(r.before).toBe(13 * MAN);
+    expect(r.after).toBe(32 * MAN);
+  });
+});
+
+describe('고르기 전 미리 보기 (tollPreview)', () => {
+  it('미리 본 값이 실제로 지은 뒤 통행료와 같고, 판은 건드리지 않는다', () => {
+    for (const lv of [0, 1, 2] as Level[]) {
+      const prev = onMyLot(T.godae, lv);
+      const frozen = JSON.stringify(prev);
+      const p = tollPreview(prev, T.godae, (lv + 1) as Level);
+      expect(JSON.stringify(prev)).toBe(frozen);
+      const next = go(prev, 0, { type: 'build', yes: true });
+      expect(p.before).toBe(toll(prev, T.godae));
+      expect(p.after).toBe(toll(next, T.godae));
+      expect(p.diff).toBe(p.after - p.before);
+      expect(p.diff).toBeGreaterThan(0);
+    }
+  });
+
+  it('주인 없는 칸은 0', () => {
+    expect(tollAtLevel(game(), T.godae, 2)).toBe(0);
+  });
+});
+
+describe('알림 글 (tollRiseHtml)', () => {
+  it('칸 이름·단계·전·후·오른 만큼이 모두 들어간다', () => {
+    const prev = onMyLot(T.godae, 1);
+    const next = go(prev, 0, { type: 'build', yes: true });
+    const html = tollRiseHtml(tollRises(prev, next, next.events));
+    for (const part of ['통행료가 올랐어요', '고대면', '한옥 → 아파트', '8만 원', '21만 원', '+13만 원', 'role="status"']) expect(html).toContain(part);
+  });
+
+  it('알릴 것이 없으면 빈 글, 이름의 꺾쇠는 글자로 바꾼다', () => {
+    expect(tollRiseHtml([])).toBe('');
+    const html = tollRiseHtml([{ tile: 1, seat: 0, name: '<b>동', fromName: '땅', toName: '한옥', before: MAN, after: 3 * MAN, diff: 2 * MAN }]);
+    expect(html).toContain('&lt;b&gt;동');
+    expect(html).not.toContain('<b><b>');
+  });
+});

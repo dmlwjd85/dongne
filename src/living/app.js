@@ -10,6 +10,7 @@ import {mapLife,sparkCanvas} from './tablet.js';
 import {layout36,wideButtons,hasCityMap} from './dangjin36.js';
 import {preview,cityArt,cityBoard,pawnImage} from './city.js';
 import {walkPlan} from './pawn-walk';
+import {turnSeat,holdSeat,TURN_RING_HTML,TURN_ARROW_HTML} from './turn-mark';
 /* 동네방네 당진편 · 살아 있는 판
  * 규칙은 규칙 엔진(src/engine, dn.ts가 window.DN으로 넘겨 줌)이 정하고,
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
@@ -944,7 +945,8 @@ function makePawns() {
     el.dataset.seat = String(k);
     el.style.setProperty('--c', colorOf(k));
     // 자기 색 받침과 자기 색 테두리: 비슷한 옷 색이라도 누구 말인지 바로 보이게
-    el.innerHTML = `<div class="sh"></div><div class="base"></div><img src="${pawnImage(CHARS[k],'front')}" alt="${NAMES[k]}">`;
+    // 차례 표시(turn-mark.ts): 발밑 금빛 고리는 받침 아래에, 머리 위 화살표는 맨 위에. 차례일 때만 보인다
+    el.innerHTML = `${TURN_RING_HTML}<div class="sh"></div><div class="base"></div><img src="${pawnImage(CHARS[k],'front')}" alt="${NAMES[k]}">${TURN_ARROW_HTML}`;
     ents.appendChild(el);
     pawnEls.push(el);
   }
@@ -979,10 +981,12 @@ function facePawn(k, dx, dy) {
   const el = pawnEls[k];
   if (!el) return;
   if (Math.abs(dx) > 0.5) el._lr = dx < 0 ? 'L' : 'R';
+  el.classList.remove('posed'); // 보통 모습으로 돌아오면 머리 위 차례 화살표도 다시 보인다
   pawnSrc(k, pawnImage(CHARS[k],POSE[dy < -0.5 ? 'B' : 'F'][el._lr ?? 'R']));
 }
 /** 기쁜 자세(땅 살 때)·놀란 자세(통행료 낼 때). 끝나면 다시 앞모습 */
 function posePawn(k, pose) {
+  pawnEls[k]?.classList.toggle('posed', !!pose); // 팔을 든 그림은 키가 커서 머리 위 화살표와 겹친다. 그동안 화살표를 감춘다
   if (pose) pawnSrc(k, `img/${CHARS[k]}-${pose}.webp`);
   else facePawn(k, 0, 1);
 }
@@ -1022,9 +1026,19 @@ function layoutPawns(s, animate = true) {
       setPawn(k, x, y);
     }
   }
-  for (let k = 0; k < NP(); k += 1) {
-    pawnEls[k].classList.toggle('out', !!s && !s.players[k].alive);
-    pawnEls[k].classList.toggle('turn', !!s && s.turn === k && !s.winner);
+  for (let k = 0; k < NP(); k += 1) pawnEls[k].classList.toggle('out', !!s && !s.players[k].alive);
+  markTurn(s);
+}
+// 차례 표시: 차례인 말 머리 위에 금빛 화살표가 까딱이고 발밑에 금빛 고리가 선다(app.css .pawn .mk, .rg).
+// 한 행동의 연출이 도는 동안에는 그 행동을 한 사람에게 붙잡아 둔다(turnHold): 엔진은 차례를 이미 넘겼어도
+// 화면에서는 그 말이 아직 걷고 있기 때문이다. 걷는 동안(go)에는 화살표만 감춘다(콩콩 뛰는 머리와 겹치지 않게).
+let turnHold = null;
+function markTurn(s) {
+  const seat = turnSeat(s, turnHold);
+  for (let k = 0; k < pawnEls.length; k += 1) {
+    const list = pawnEls[k].classList;
+    list.toggle('turn', k === seat);
+    list.toggle('go', view.moving.has(k));
   }
 }
 // 말 걸음: 가는 길 전체를 연출 하나로 걷는다. 바닥을 따라가는 속도는 처음부터 끝까지 같고, 칸마다 콩 뛰기만 오르내린다.
@@ -2071,6 +2085,12 @@ async function apply(actor, action, myGen) {
   return true;
 }
 async function playEvents(prev, next, myGen) {
+  // 이 행동의 연출이 끝날 때까지 차례 표시는 방금 차례였던 사람에게 둔다
+  turnHold = holdSeat(prev);
+  try { await playEventsRun(prev, next, myGen); }
+  finally { if (myGen === gen && turnHold !== null) { turnHold = null; markTurn(S); } }
+}
+async function playEventsRun(prev, next, myGen) {
   const evs = next.events;
   const plan = FX.planFx(pack, next, evs);
   const lastMove = [...evs].reverse().find((x) => x.type === 'move');
@@ -2239,6 +2259,7 @@ async function playEvents(prev, next, myGen) {
       lay?.remove(); lay?._ring?.remove();
       if(myGen===gen){
         posePawn(plan.seat, null);
+        turnHold = null; markTurn(next); // 장면이 끝났으니 화면이 물러날 때 표시는 이미 다음 사람에게 가 있게 한다
         hideDock();
         await zoomOut();
       }
@@ -2249,6 +2270,7 @@ async function playEvents(prev, next, myGen) {
     await syncPieces(next, how);
     layoutPawns(next, true);
   }
+  turnHold = null; markTurn(next); // 연출이 다 끝났으니 표시를 다음 차례 사람에게 넘긴다
   drawMarks(next, pulseTile);
   renderSide(next);
   syncAmbient(next);
@@ -2947,7 +2969,7 @@ function reset(seed,watch=false) {
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
-  turnBannerEl?.remove(); turnBannerEl = null; bannerTurn = '';
+  turnBannerEl?.remove(); turnBannerEl = null; bannerTurn = ''; turnHold = null;
   trip = [];
   { const tb = document.querySelector('#tabs [data-pg="pgMine"]'), h2 = document.querySelector('#pgMine .sec'); const on = mode === 'auto'; if (tb) tb.textContent = on ? '여행 수첩' : '땅문서 보기'; if (h2) h2.textContent = on ? '여 행 수 첩' : '땅 문 서'; }
   const tutMode = mode === 'tutorial';

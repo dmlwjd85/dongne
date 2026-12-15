@@ -1,3 +1,4 @@
+import {setupScorebook, summary, standings, ultState} from './scorebook.js';
 import {playBuild,unlocked,openStore,purchaseLabel} from './play-store';
 import {createTour} from './tour-view.js';
 import {cast,complete,styles} from './tour';
@@ -943,6 +944,9 @@ function makePawns() {
     const el = document.createElement('div');
     el.className = 'pawn';
     el.dataset.seat = String(k);
+    el.setAttribute('role','button');
+    el.setAttribute('aria-label',NAMES[k]+' 캐릭터 살펴보기');
+    el.tabIndex=0;
     el.style.setProperty('--c', colorOf(k));
     // 자기 색 받침과 자기 색 테두리: 비슷한 옷 색이라도 누구 말인지 바로 보이게
     // 차례 표시(turn-mark.ts): 발밑 금빛 고리는 받침 아래에, 머리 위 화살표는 맨 위에. 차례일 때만 보인다
@@ -1588,17 +1592,18 @@ async function deedFx(s, plan, prev) {
 // ---------------------------------------------------------------- 옆 패널
 function playersHtml(s) {
   return s.players.map((p, k) => {
-    const n = E.ownedBy(s, k).length;
+    const n = E.ownedBy(s, k).length-E.spotCount(s,k);
+    const {rank}=standings(s,k);
     const st = !p.alive ? '파산' : p.island ? `무인도 ${p.island}` : `${pack.tiles[p.pos].name}`;
     const w = E.winProgress(s, k), near = p.alive && threatOf(s, k);
     const low = p.alive && E.isFinale(s) && E.lastPlace(s).includes(k);
-    const sk = SK.skillOf(p.char), ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : E.canUlt(s, k) ? ' ready' : ''}" title="${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(sk.ultText)}">필살기 ${p.ult ? '씀' : E.canUlt(s, k) ? '준비' : '대기'}</em>` : '';
+    const sk = SK.skillOf(p.char), ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : E.canUlt(s, k) ? ' ready' : ''}" title="${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(sk.ultText)}">${esc(sk.ult)} · ${ultState(s,k)}</em>` : '';
     const rail=(n,total)=>`<i style="--count:${total};--fill:${Math.min(100,100*n/total)}%"></i>`;
     const roads=`<span class="roads" aria-hidden="true">${rail(w.spots,w.spotsNeed)}${rail(w.groups,w.groupsNeed)}</span>`;
     const prog = `<em class="wp${near ? ' near' : ''}" title="바로 승리까지">명소 ${w.spots}/${w.spotsNeed} · 독점 ${w.groups}/${w.groupsNeed}${w.groups >= w.groupsNeed && !w.top ? ' · 신도시 필요' : ''}${low ? ' · <span class="low">꼴찌 찬스</span>' : ''}</em>`;
-    return `<div class="pc${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}">
+    return `<div class="pc${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(p.name)} ${esc(charById(CHARS[k])?.name??'')} 능력과 승리 조건">
       <div class="ph"><img src="${pawnImage(CHARS[k],'front')}" alt=""></div>
-      <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ` <i class="ai" title="AI ${esc(BOT_LEVEL_NAMES[p.botLevel ?? 2] ?? '')}">${visit ? (p.laps?'완주':'AI') : 'AI '+(p.botLevel??2)}</i>` : ''}</b><small>땅 ${n}곳 · ${esc(st.split('(')[0])}</small><span class="cash">${won(p.cash)}</span>${prog}${ultTag}</div>${roads}</div>`;
+      <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ` <i class="ai" title="AI ${esc(BOT_LEVEL_NAMES[p.botLevel ?? 2] ?? '')}">${visit ? (p.laps?'완주':'AI') : 'AI '+(p.botLevel??2)}</i>` : ''}</b><small>${rank} · 땅 ${n}곳 · ${esc(st.split('(')[0])}</small><span class="cash">${won(p.cash)}</span>${prog}${ultTag}</div>${roads}</div>`;
   }).join('');
 }
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -1617,7 +1622,19 @@ function turnHtml(s, rolling = null) {
   if(visit)return `<div class="who"><small>${PUI.region} 시티투어 · 완주 ${s.players.filter(x=>x.laps).length}/4 · ${SEASONS[visit.season()].name}</small>${esc(p.name)} · ${styles[p.char]}</div><div class="dice">${dice}</div><b>${sum}</b>`;
   return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit ? `${s.turnLimit}턴` : "끝까지"} · <b class="sea">${SEASONS[seasonOf(s.round)].name}</b> · 이번 차례${E.isFinale(s) ? ' · <b class="fin">막판 대축제</b>' : ''}</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}${lastDbl && !rolling ? `<em class="dbltag">${esc(lastDbl)}</em>` : ''}</div><div class="dice">${dice}</div><b>${sum}</b>`;
 }
+const book=setupScorebook({state:()=>S,me:()=>meSeat(),chars:()=>CHARS,img:pawnImage,paused:()=>paused});
+const stats=document.createElement('button');
+stats.type='button';stats.id='standings';stats.hidden=true;
+stats.setAttribute('aria-haspopup','dialog');
+$('turn').after(stats);
 function renderSide(s) {
+  book.update(s);
+  stats.hidden=tourOn() || !!s.winner;
+  if(!stats.hidden){
+    const me=meSeat(), k=me>=0?me:(s.pending?.actor??s.turn);
+    stats.dataset.seat=String(k);
+    setHtml(stats,summary(s,k,me===k));
+  }
   setHtml($('players'), playersHtml(s));
   setHtml($('chips'), chipsHtml(s));
   setHtml($('mine'), tourOn() ? passportHtml() : mineHtml(s));
@@ -1636,9 +1653,9 @@ function chipsHtml(s) {
   let j = 0;
   return s.players.map((p, k) => {
     const at = me < 0 ? CHIP_AT[k] : k === me ? 'bl' : others[j++];
-    const lands = E.ownedBy(s, k).length;
+    const lands = E.ownedBy(s, k).length-E.spotCount(s,k);
     const mine = me >= 0 && k === me;
-    return `<div class="chip ${at}${mine ? ' me' : ''}${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}">
+    return `<div class="chip ${at}${mine ? ' me' : ''}${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(p.name)} ${esc(charById(CHARS[k])?.name??'')} 능력과 승리 조건">
       ${mine ? '<em class="metag">나</em>' : ''}<span class="ph"><img src="${pawnImage(CHARS[k],'front')}" alt=""></span>
       <span class="tx"><b>${esc(p.name)}</b><small>${p.alive ? won(p.cash) : '파산'}</small><i>땅 ${lands} · 명소 ${E.spotCount(s, k)}</i></span></div>`;
   }).join('');
@@ -1686,7 +1703,7 @@ function mineHtml(s) {
     <div class="mbar"><span>승리 조건별로 모아 보기</span><button type="button" class="mview" data-view="mine">산 땅만 보기</button></div>
     ${stratHtml(s, k)}
     <div class="msum"><div><span>땅</span><b>${gotLand}/${lands}</b>${bar(gotLand, lands)}</div><div><span>명소</span><b>${gotSpot}/${spots.length}</b>${bar(gotSpot, spots.length)}</div><div><span>색 묶음</span><b>${sets}/${pack.groups.length}</b>${bar(sets, pack.groups.length)}</div></div>
-    <h3 class="msub">동네 (같은 색 묶음을 완성하면 통행료 2배)</h3><div class="msets">${groups}</div>
+    <h3 class="msub">동네 (같은 색 묶음을 완성하면 기본 통행료 2배)</h3><div class="msets">${groups}</div>
     <h3 class="msub">명소 (${R.WIN_SPOTS}곳 모으면 바로 승리)</h3><div class="mspots">${spots.map(card).join('')}</div>`;
 }
 /** 승리 길 셋(명소·독점·재산)을 지금 형편으로 견주어, 가장 가까운 길을 '추천'으로 보여 준다 */
@@ -1716,14 +1733,15 @@ function stratHtml(s, k) {
   // ③ 턴 끝 총재산
   const alive = E.alive(s);
   const rank = alive.map((i) => ({ i, a: E.assets(s, i) })).sort((x, y) => y.a - x.a);
-  const myA = E.assets(s, k), topA = rank[0]?.a || 1, pos = rank.findIndex((x) => x.i === k) + 1;
+  const myA = E.assets(s, k), topA = rank[0]?.a || 1;
+  const standing=standings(s,k), first=standing.rank.endsWith('1위');
   const left = s.turnLimit ? Math.max(0, s.turnLimit - s.round + 1) : null;
-  const richScore = s.turnLimit ? (myA / topA) * (pos === 1 ? 1 : 0.85) : -1;
-  const richHint = !s.turnLimit ? "'끝까지' 판이라 재산 승리는 없어요" : pos === 1 ? `지금 1등 · 2등보다 ${won(myA - (rank[1]?.a ?? 0))} 앞섬 · 남은 ${left}턴` : `${pos}등 · 1등까지 ${won(topA - myA)} · 남은 ${left}턴`;
+  const richScore = s.turnLimit ? (myA / topA) * (first ? 1 : 0.85) : -1;
+  const richHint = !s.turnLimit ? "'끝까지' 판이라 재산 승리는 없어요" : `${standing.rank} · ${standing.gap} · 남은 ${left}턴`;
   const ways = [
     { key: 'spot', name: '명소 모으기', meter: `${have}/${need}`, pct: have / need, hint: spotHint, score: spotScore },
     { key: 'mono', name: '같은 색 독점', meter: `${sets.length}/${gNeed}`, pct: Math.min(1, sets.length / gNeed), hint: monoHint + (sets.length && !top ? ' · 신도시 필요' : ''), score: monoScore },
-    { key: 'rich', name: '턴 끝 재산 1등', meter: s.turnLimit ? `${pos}등` : '—', pct: s.turnLimit ? myA / topA : 0, hint: richHint, score: richScore },
+    { key: 'rich', name: '턴 끝 재산 1등', meter: s.turnLimit ? standing.rank : '—', pct: s.turnLimit ? myA / topA : 0, hint: richHint, score: richScore },
   ];
   const best = ways.reduce((a2, b2) => (b2.score > a2.score ? b2 : a2));
   const threat = s.players.map((_, j) => j).filter((j) => j !== k && s.players[j].alive && threatOf(s, j)).map((j) => esc(s.players[j].name));
@@ -2163,14 +2181,14 @@ async function playEventsRun(prev, next, myGen) {
         } else { caption(`${nm} <b class="pascap">${esc(SK.skillOf(e.char)?.passive ?? '')}</b> ${esc(e.text.replace(/^[^!]*! ?/, ''))}`, D(2200)); await sleep(D(speed >= 4 ? 300 : 900)); }
         break;
       }
-      case 'festival': caption(`축제가 <em>${esc(pack.tiles[e.tile].name)}</em>에서 열려요 (통행료 2배)`, D(1500)); break;
+      case 'festival': caption(`축제가 <em>${esc(pack.tiles[e.tile].name)}</em>에서 열려요 (기본 통행료 2배)`, D(1500)); break;
       case 'sell': renderSide(next); delta(e.seat, e.amount); break;
       case 'tradeDone': how[e.tile] = 'swap'; break;
       case 'bankrupt': caption(`${esc(next.players[e.seat].name)}님 파산!`, D(1600)); break;
       case 'finale': {
         document.body.classList.add('finale');
         const low = e.seats.map((k) => esc(next.players[k].name)).join(', ');
-        caption(`<b class="warn">막판 대축제</b> 남은 ${R.FINALE_TURNS}턴, 통행료 ${R.FINALE_TOLL}배!${low ? ` 꼴찌 ${low}님은 주사위 조절 ${R.FINALE_CONTROL * 100}%` : ''}`, D(3200));
+        caption(`<b class="warn">막판 대축제</b> 남은 ${R.FINALE_TURNS}턴, 기본 통행료 ${R.FINALE_TOLL}배!${low ? ` 꼴찌 ${low}님은 주사위 조절 ${R.FINALE_CONTROL * 100}%` : ''}`, D(3200));
         renderSide(next);
         await holdWith(D(1800), talk(guideLine('finale')));
         break;
@@ -2328,8 +2346,8 @@ async function seasonCheck(s) {
 let threatSeen = new Set();
 function threatOf(s, k) {
   const w = E.winProgress(s, k);
-  if (w.groups >= w.groupsNeed && !w.top) return { kind: 'top', text: '신도시 하나만 지으면 승리' };
-  if (w.groups === w.groupsNeed - 1) return { kind: 'mono', text: '같은 색 한 묶음만 더 가지면 승리' };
+  if (w.groups >= w.groupsNeed && !w.top) return { kind: 'top', text: '독점한 묶음 안에 신도시 하나를 지으면 승리' };
+  if (w.top && w.groups === w.groupsNeed - 1) return { kind: 'mono', text: '같은 색 한 묶음만 더 가지면 승리' };
   if (w.spots === w.spotsNeed - 1) return { kind: 'spots', text: `명소 ${w.spotsNeed}곳 중 ${w.spots}곳, 한 곳만 더 모으면 승리` };
   return null;
 }
@@ -2468,7 +2486,7 @@ function pickButtons(s, pend, p, B) {
   }
   if (pend.kind === 'festival') {
     const mine = order(E.ownedBy(s, pend.actor));
-    return `<p>축제! <b>내 땅 하나</b>를 골라 축제를 열어요. 그 칸 통행료가 2배가 돼요.</p><div class="btns pick">${mine.map((i) => cell(i, { type: 'festival', tile: i }, `통행료 ${won(E.toll(s, i))} → ${won(E.toll(s, i) * 2)}`)).join('')}</div><div class="btns">${B('안 열기', { type: 'festival', tile: null }, 'ghost')}</div>`;
+    return `<p>축제! <b>내 땅 하나</b>를 골라 축제를 열어요. 기본 요금 2배 적용 후 60만 원 초과분은 줄어들어요.</p><div class="btns pick">${mine.map((i) => cell(i, { type: 'festival', tile: i }, `통행료 ${won(E.toll(s, i))} → ${won(E.toll({...s,festival:i}, i))}`)).join('')}</div><div class="btns">${B('안 열기', { type: 'festival', tile: null }, 'ghost')}</div>`;
   }
   // raise: 돈이 모자라 팔 땅 고르기
   const mine = order(E.ownedBy(s, pend.actor));
@@ -2647,7 +2665,7 @@ const TUT_CARD = 2; // 첫 찬스는 좋은 일(실치축제)
 const TIPS = {
   intro: () => ['동네방네에 온 걸 환영해요!', `주사위를 굴려 ${PUI.region}을 한 바퀴씩 돌며 땅과 명소를 모으는 게임이에요. 이기는 길은 셋이에요.<ul><li>명소 ${pack.tiles.filter((t) => t.kind === 'spot').length}곳 중 <b>${R.WIN_SPOTS}곳</b> 모으기</li><li><b>같은 색 땅 ${pack.winGroups ?? R.WIN_GROUPS}묶음</b> + 신도시 하나</li><li>정해진 턴이 끝났을 때 <b>재산 1등</b></li></ul>이 연습 판은 ${TUT_TURNS}턴이고, 상대는 AI 부린이 둘이에요.`],
   roll: () => ['주사위 굴리기', '<b>주사위 굴리기</b>를 누르면 두 주사위 합만큼 앞으로 가요. 같은 눈(더블)이 나오면 한 번 더! 단, 세 번 연속 더블이면 무인도로 가요.'],
-  buyLand: () => ['빈 땅에 왔어요', `빈 땅은 살 수 있어요. 내 땅에 남이 서면 <b>통행료</b>를 받아요. <b>땅+한옥</b>으로 사면 통행료가 세 배쯤 커져요. 같은 색 땅 2칸을 모으면 통행료가 또 2배!`],
+  buyLand: () => ['빈 땅에 왔어요', `빈 땅은 살 수 있어요. 내 땅에 남이 서면 <b>통행료</b>를 받아요. <b>땅+한옥</b>으로 사면 통행료가 세 배쯤 커져요. 같은 색을 모으면 기본 통행료가 2배! 60만 원이 넘는 부분은 적게 올라요.`],
   buySpot: () => ['명소에 왔어요', `명소는 ${PUI.region}의 이름난 곳이에요. 값은 ${won(20 * R.MAN)}이고, 많이 모을수록 통행료가 올라요(한 곳당 ${won(R.SPOT_TOLL)}). <b>${R.WIN_SPOTS}곳</b>을 모으면 바로 이겨요. 아래 소개 카드도 읽어 보세요.`],
   deed: () => ['땅문서가 생겼어요', '산 땅과 명소는 <b>땅문서 보기</b>에 모여요. 색 묶음·명소 도감을 채워 가고, 세 가지 승리 길 가운데 지금 나에게 유리한 길에 ★이 붙어요.'],
   // 내 명소에 다시 섰을 때는 명소 단계 이름으로 알려 준다(한옥·아파트·신도시는 땅 이야기)
@@ -2664,12 +2682,12 @@ const TIPS = {
   tradeBuyer: () => ['주인이 값을 다시 불렀어요', '그 값에 살지, 그만둘지 골라요.'],
   island: () => [PUI.islandLabel, `무인도에서는 최대 ${R.ISLAND_TURNS}차례 쉬어요. 더블이 나오거나 뱃삯 ${won(R.ISLAND_FARE)}을 내면 바로 나가요. 갇혀 있어도 내 땅 통행료는 받아요.`],
   travel: () => ['여행', `여행칸에 서면 다음 차례에 원하는 칸으로 갈 수 있어요(${won(R.TRAVEL_FEE)}). 사고 싶은 빈 땅으로 가 보세요.`],
-  festival: () => [`축제(${PUI.festName})`, '내 땅 한 곳을 골라 축제를 열면 그 땅 통행료가 2배가 돼요. 세금칸에서 모인 돈도 여기서 받아요.'],
+  festival: () => [`축제(${PUI.festName})`, '내 땅 한 곳을 골라 축제를 열면 기본 통행료가 2배예요. 60만 원을 넘는 부분은 적게 올라요. 세금칸에서 모인 돈도 여기서 받아요.'],
   tax: () => ['세금', '세금칸에서는 건물값의 10%를 내요. 모인 세금은 축제칸에 서는 사람이 가져가요.'],
   pickSpot: () => ['명소로 순례', '가고 싶은 명소를 골라요. 빈 명소라면 바로 살 수 있어요.'],
   raise: () => ['돈이 모자라요', '내 땅을 반값에 팔아서 갚아야 해요. 다 팔아도 모자라면 파산이에요.'],
   threat: () => ['승리 경고', '누군가 이기기 직전이면 이렇게 알려 줘요. 그 사람이 노리는 땅을 흥정으로 사 오거나, 노리는 명소를 먼저 사서 막아요.'],
-  finale: () => ['막판 대축제', `마지막 ${R.FINALE_TURNS}턴은 통행료가 ${R.FINALE_TOLL}배! 꼴찌는 주사위를 원하는 쪽(홀·짝)으로 조금 더 잘 맞춰요.`],
+  finale: () => ['막판 대축제', `마지막 ${R.FINALE_TURNS}턴은 기본 통행료가 ${R.FINALE_TOLL}배! 꼴찌는 주사위를 원하는 쪽(홀·짝)으로 조금 더 잘 맞춰요.`],
 };
 const TIP_COUNT = Object.keys(TIPS).length;
 let tut = null; // 튜토리얼 판이면 { seen, quiet }
@@ -2932,7 +2950,8 @@ async function loop() {
   }
 }
 function showWin(s) {
-  const reason = { bankrupt: '다른 사람이 모두 파산', monopoly: '같은 색 땅 3묶음 독점 + 현대 신도시', spots: `명소 ${R.WIN_SPOTS}곳`, turns: '정해진 턴이 끝나 재산이 가장 많음' }[s.winner.reason];
+  book.close();
+  const reason = { bankrupt: '다른 사람이 모두 파산', monopoly: `같은 색 땅 ${E.winGroups(s)}묶음 독점 + 그 안에 신도시`, spots: `명소 ${R.WIN_SPOTS}곳`, turns: '정해진 턴이 끝나 재산이 가장 많음' }[s.winner.reason];
   const names = s.winner.seats.map((k) => s.players[k].name).join(', ');
   $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}${tourOn() ? diaryHtml() : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : tourOn() ? '다시 시티투어' : '새 게임'}</button></div>`;
   $('win').hidden = false;
@@ -2944,6 +2963,7 @@ function showWin(s) {
   window.__dn.finished = true;
 }
 function reset(seed,watch=false) {
+  book.close();
   stopTour();
   if(watch && tourOn()){
     visit=createTour({
@@ -2998,6 +3018,7 @@ function newGame(seed) { if(mode!=='auto' && !unlocked()){openStore();return} le
 
 // ---------------------------------------------------------------- 온라인 방: 판은 방장 기기의 심판이 굴리고, 이 화면은 받은 판을 차례로 연출한다
 function leaveRoom() {
+  book.close();
   if (roomUnwatch) roomUnwatch();
   roomUnwatch = null;
   if (room) { try { room.leave(); } catch (e) { errors.push(String(e)); } }
@@ -3005,6 +3026,7 @@ function leaveRoom() {
 }
 function wakeRoom() { if (roomWake) { const w = roomWake; roomWake = null; w(); } }
 function startRoom(r) {
+  book.close();
   stopTour();
   if (roomUnwatch) roomUnwatch();
   gen += 1; running = false; humanResolve = null;
@@ -3354,6 +3376,7 @@ $('scene').addEventListener('change', (e) => {
 
 // ---------------------------------------------------------------- 잠시 멈춤 (스페이스바·P로도)
 function setPaused(on) {
+  if(on)book.close();
   if (on === paused) return;
   if(on)cancelAim();
   paused = on;

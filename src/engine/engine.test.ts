@@ -80,8 +80,7 @@ describe('땅 사기·짓기·통행료', () => {
 
   it('통행료 표: 땅 0.2 · 한옥 0.6 · 아파트 1.5 · 신도시 4 배', () => {
     const s = game();
-    const P = 60 * MAN; // 당진2동
-    const want = [0.2, 0.6, 1.5, 4].map((r) => P * r * 2); // 당진1·2동은 모든 단계 2배
+    const want = [24, 70, 108, 127].map((m) => m * MAN); // 24·72·180·480만 원에 고액 조정 적용
     for (let level = 0; level <= 3; level += 1) {
       const c = edit(s, (x) => (x.owners[T.dj2] = { owner: 1, level: level as 0 }));
       expect(toll(c, T.dj2)).toBe(want[level]);

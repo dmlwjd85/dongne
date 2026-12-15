@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardInfo } from '../ui/fx';
 import { getPack } from '../packs';
-import { act, baseToll, buildCost, levelName, topLevel, createGame, houseCost, isFinale, lastPlace, salaryOffer, salaryOptions, sellValue, tileValue, timeoutAction, toll, tradeWorthPopup, won, winProgress } from './engine';
+import { payableToll, act, baseToll, buildCost, levelName, topLevel, createGame, houseCost, isFinale, lastPlace, salaryOffer, salaryOptions, sellValue, tileValue, timeoutAction, toll, tradeWorthPopup, won, winProgress } from './engine';
 import { botAction } from './ai';
 import { isWholeMan, roundMan } from './money';
 import { Rng } from './rng';
@@ -51,13 +51,13 @@ describe('뒤 순서 보너스', () => {
 });
 
 describe('당진1·2동 통행료 2배', () => {
-  it('모든 단계에서 2배, 만 원 단위', () => {
+  it('도심 배수 적용 후 고액 구간을 한 번만 조정하고 만 원 단위로 반올림', () => {
     const s = game(2);
     for (const [tile, price] of [[T.dj1, 45], [T.dj2, 60]] as const) {
       [0.2, 0.6, 1.5, 4].forEach((r, level) => {
         const c = edit(s, (x) => (x.owners[tile] = { owner: 1, level: level as Level }));
-        expect(toll(c, tile)).toBe(roundMan(price * MAN * r * 2));
-        expect(baseToll(c, tile, level as Level)).toBe(roundMan(price * MAN * r * 2));
+        expect(toll(c, tile)).toBe(payableToll(price * MAN * r * 2));
+        expect(baseToll(c, tile, level as Level)).toBe(payableToll(price * MAN * r * 2));
       });
     }
   });
@@ -79,7 +79,7 @@ describe('막판 대축제 (마지막 3턴)', () => {
     const base = edit(game(2), (x) => (x.owners[T.dj3] = { owner: 1, level: 2 }));
     expect(toll(edit(base, (x) => { x.turnLimit = 20; x.round = 17; }), T.dj3)).toBe(48 * MAN);
     expect(isFinale(edit(base, (x) => { x.turnLimit = 20; x.round = 18; }))).toBe(true);
-    expect(toll(edit(base, (x) => { x.turnLimit = 20; x.round = 18; }), T.dj3)).toBe(72 * MAN);
+    expect(toll(edit(base, (x) => { x.turnLimit = 20; x.round = 18; }), T.dj3)).toBe(70 * MAN); // 48 × 1.5 = 72 → 70
     expect(toll(edit(base, (x) => { x.turnLimit = 0; x.round = 40; }), T.dj3)).toBe(48 * MAN);
   });
   it('막판에 들어설 때 한 번 알리고 꼴찌를 짚는다', () => {
@@ -303,5 +303,29 @@ describe('명소 키우기 (명소 → 이름난 명소 → 대표 명소 → �
     let s = edit(game(2), (c) => { c.owners[T.janggo] = { owner: 0, level: 2 }; c.players[0].pos = T.janggo - 4; c.players[0].laps = 0; });
     s = roll(s, [1, 3]);
     expect(s.pending?.kind).not.toBe('build');
+  });
+});
+
+describe('고액 통행료 완화', () => {
+  it('60만 원 이하는 그대로, 초과액만 완화하고 더 비싼 땅의 요금이 역전되지 않는다', () => {
+    for (let m = 0; m <= 60; m++) expect(payableToll(m * MAN)).toBe(m * MAN);
+    expect(payableToll(140 * MAN)).toBe(100 * MAN);
+    for (let m = 61; m < 3000; m++) {
+      const v = payableToll(m * MAN);
+      expect(v).toBeGreaterThanOrEqual(payableToll((m - 1) * MAN));
+      expect(v).toBeLessThanOrEqual(140 * MAN);
+    }
+  });
+  it('독점, 축제, 막판을 모두 곱한 뒤 한 번 조정한다. 순위와 보유 현금은 무관하다', () => {
+    const s = game(2);
+    const g = getPack('dangjin').tiles[T.dj2].group;
+    getPack('dangjin').tiles.forEach((t, i) => {
+      if (t.kind === 'land' && t.group === g) s.owners[i] = { owner: 1, level: 3 };
+    });
+    s.round = 19;
+    s.festival = T.dj2;
+    expect(toll(s, T.dj2)).toBe(payableToll(2880 * MAN));
+    s.players[0].cash = 9000 * MAN;
+    expect(toll(s, T.dj2)).toBe(138 * MAN);
   });
 });

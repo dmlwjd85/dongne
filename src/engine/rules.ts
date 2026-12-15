@@ -17,6 +17,8 @@ export const TOP_LEVEL = 3;
 /** 단계별 짓는 값 배수 (땅만·한옥·아파트·신도시) */
 export const BUILD_RATE = [1, 0.5, 1, 2] as const;
 /** 단계별 통행료 배수 */
+export const TOLL_THRESHOLD = 60 * MAN;
+export const TOLL_SPREAD = 80 * MAN;
 export const TOLL_RATE = [0.2, 0.6, 1.5, 4] as const;
 export const LEVEL_NAMES = ['땅', '한옥', '아파트', '신도시'] as const;
 export const ERA_NAMES = ['', '조선시대', '근대', '현대'] as const;

@@ -14,10 +14,14 @@ export interface PackTile {
   group?: number;
   /** 소개 카드 한 줄 */
   intro?: string;
+  /** 지역 명소에 별도 성장 이야기가 있으면 구매부터 최고 단계까지의 이름 */
+  stageNames?: [string, string, string, string];
   /** 역사 명소면 옛 그림 테두리 */
   historic?: boolean;
   /** 바닷가 칸 (이순신 거북선) */
   sea?: boolean;
+  /** 바다가 없는 도시에서 지정한 강·호수 연안 (거북선) */
+  waterfront?: boolean;
 }
 
 export interface PackGroup {

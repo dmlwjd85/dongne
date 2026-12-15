@@ -1,0 +1,12 @@
+동네방네 대전편 지도
+
+원자료   통계청 통계지리정보서비스(SGIS) 행정구역 경계
+https://sgis.kostat.go.kr/  공공누리 제1유형
+
+경계 가공   vuski/admdongkor, 2025년 1월 1일 자료
+https://github.com/vuski/admdongkor/tree/master/ver20250101
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+게임용으로 대전광역시 5개 구의 행정동을 15개 권역으로 묶어 각 권역의 경계선을 단순화했습니다.
+지명과 명소가 겹치지 않도록 위치와 축척을 조정한 그림 지도입니다.

@@ -218,9 +218,41 @@ export class AudioMix {
 
   private vgen = 0; // stopVoice 때마다 늘어난다: 불러오는 사이에 멈췄으면 틀지 않는다
 
+  // New-city narration can use the installed Korean voice until a recorded clip ships.
+  // A stopped or backgrounded Android speech service must never hold a turn.
+  private stopNarration?: () => void;
+
+  private async narrate(text: string): Promise<void> {
+    const synth = window.speechSynthesis;
+    const voice = synth?.getVoices().find(v => v.localService && /^ko([-_]|$)/i.test(v.lang));
+    if (!voice || synth.speaking) return;
+    const line = new SpeechSynthesisUtterance(text);
+    line.voice = voice;
+    line.lang = voice.lang;
+    line.rate = 1.08;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    this.duck(true);
+    try {
+      await new Promise<void>(done => {
+        line.onend = line.onerror = () => done();
+        this.stopNarration = () => { done(); synth.cancel(); };
+        timer = setTimeout(this.stopNarration, 5500);
+        synth.speak(line);
+      });
+    } finally {
+      clearTimeout(timer);
+      line.onend = line.onerror = null;
+      this.stopNarration = undefined;
+      this.duck(false);
+    }
+  }
+
   private async playOne(key: string): Promise<void> {
     if (!this.voiceOn) return;
     const ctx = this.ensure();
+    if (key.startsWith('djn-') && GUIDE[key] && !this.has(`voice/${key}.mp3`)) {
+      return this.narrate(GUIDE[key].text);
+    }
     const my = this.vgen;
     const buf = await this.load(`voice/${key}.mp3`);
     if (!ctx || !buf || !this.voiceGain || ctx.state !== 'running' || !this.voiceOn || my !== this.vgen) return;
@@ -254,6 +286,7 @@ export class AudioMix {
 
   stopVoice(): void {
     this.vgen += 1;
+    this.stopNarration?.();
     const w = this.waiting;
     this.waiting = null;
     w?.done();

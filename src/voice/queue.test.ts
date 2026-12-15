@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AudioMix } from './audio';
 
 /** 실제 소리 대신 "말하는 시간"만 흉내 내서 겹침·끊김을 본다 */
@@ -33,5 +33,32 @@ describe('음성 차례 지키기', () => {
     const { m, log } = fakeMix();
     await Promise.all([m.say('a'), m.say('b'), m.say('c')]);
     expect(log).toEqual(['시작 a', '끝 a', '시작 c', '끝 c']);
+  });
+});
+
+describe('대전 도착 안내', () => {
+  it('한국어 기기 음성이 완료 신호를 누락해도 차례를 돌려주고 음소거하면 즉시 멈춘다', async () => {
+    const synth = {
+      getVoices: () => [{lang:'ko-KR', localService:true}],
+      cancel: vi.fn(), speak: vi.fn(),
+    };
+    vi.stubGlobal('window', {speechSynthesis:synth});
+    vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(public text:string) {} });
+    vi.useFakeTimers();
+    try {
+      const mix = new AudioMix('/', []);
+      mix.voiceOn = true;
+      const first = mix.say('djn-arrive-35');
+      expect(synth.speak.mock.calls[0][0].text).toContain('성심당');
+      await vi.advanceTimersByTimeAsync(5500);
+      await first;
+      const second = mix.say('djn-arrive-22');
+      mix.stopVoice();
+      await second;
+      expect(synth.cancel).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });

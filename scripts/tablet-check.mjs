@@ -8,6 +8,7 @@ const pack = process.argv[3] ?? 'dangjin';
 const scenes = {
   dangjin:['고대면','당진제철소','아미미술관'],
   chungnam:['공주시','서해대교','독립기념관'],
+  daejeon:['송촌동','엑스포다리','성심당'],
   seosan:['고북면','해미읍성','서산동부시장'],
   suncheon:['별량면','선암사','순천만국가정원'],
   pyeongtaek:['팽성읍','농업생태원','배다리생태공원']
@@ -42,7 +43,7 @@ try {
       const gray=pen.isPointInPath(window.initialGray,...__dn.TILES[i].c,'evenodd');
       if(gray!==(kind==='land'||kind==='spot'))throw Error('시작 시 색상 오류 '+name);
     });
-    if(['pyeongtaek','suncheon','seosan'].includes(DN.pack.id)){
+    if(['pyeongtaek','suncheon','seosan','daejeon'].includes(DN.pack.id)){
       const labels=[...document.querySelectorAll('#nms .pt-map-name')];
       if(labels.length!==31)throw Error('지도 지명 누락');
       const boxes=labels.map(el=>el.getBoundingClientRect());

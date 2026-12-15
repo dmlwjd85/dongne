@@ -9,13 +9,17 @@ import suncheon from '../src/living/sc/map.json' with {type:'json'};
 import scIcons from '../src/packs/suncheon/models.json' with {type:'json'};
 import seosan from '../src/living/ss/map.json' with {type:'json'};
 import ssIcons from '../src/packs/seosan/models.json' with {type:'json'};
+import daejeon from '../src/living/dj/map.json' with {type:'json'};
+import djIcons from '../src/packs/daejeon/models.json' with {type:'json'};
+const dj=process.argv[2]==='daejeon';
 const ss=process.argv[2]==='seosan';
 const sc=process.argv[2]==='suncheon';
-const map=ss?seosan:sc?suncheon:pt, icons=ss?ssIcons:sc?scIcons:ptIcons;
+const map=dj?daejeon:ss?seosan:sc?suncheon:pt, icons=dj?djIcons:ss?ssIcons:sc?scIcons:ptIcons;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
 const p=await browser.newPage();
 await p.addScriptTag({content:actionEmblem.toString()});
-const dest=ss?'public/img/ss/':sc?'public/img/sc/':'public/img/pt/';
+const region=dj?'dj':ss?'ss':sc?'sc':'pt';
+const dest='public/img/'+region+'/';
 for(const dir of ['tiles','t'])fs.mkdirSync(dest+dir,{recursive:true});
 const url=f=>'data:image/webp;base64,'+fs.readFileSync(f).toString('base64');
 const save=(path,data)=>fs.writeFileSync(dest+path+'.webp',Buffer.from(data.split(',')[1],'base64'));
@@ -23,20 +27,21 @@ await p.addScriptTag({path:'src/living/geo.js'});
 await p.addScriptTag({path:'src/living/cn/art.js'});
 // The gameplay masks, coast, town anchors and camera coordinates stay in map.json.
 // The paintings have an unrotated, 1170-unit square registration on the board.
-const region=ss?'ss':sc?'sc':'pt';
 const atlas=f=>url('scripts/atlas/'+f+'.webp');
 const spotIds=[5,7,10,12,13,14,19,22,25,28,32,35];
 const landIds=[1,3,4,6,8,11,16,17,20,21,24,26,29,31,34];
 // Art direction by district, e.g. Daesan and Poseung are working ports,
 // Godeok is a new town, Nagan has thatched cottages. Order follows landIds.
 const settlements={
+  dj:[0,8,5,6,2,7,3,9,8,9,10,11,2,8,10],
   pt:[3,4,5,1,0,7,3,2,9,5,8,10,11,8,9],
   sc:[4,2,0,0,3,5,2,1,3,7,10,8,1,5,9],
   ss:[4,3,4,0,3,1,2,7,5,8,10,3,5,11,8]
 };
 const sources={
-  terrain:atlas(region),towns:atlas('towns'),sites:ss?null:atlas(region+'-sites'),
-  seosan:ss?Object.values(icons).map(k=>url(dest+'r/'+k+'.webp')):[],
+  terrain:atlas(region),towns:atlas('towns'),sites:ss||dj?null:atlas(region+'-sites'),
+  individual:ss||dj?Object.values(icons).map(k=>url(dest+'r/'+k+'.webp')):[],
+  special:dj?['hall','lake','midnight','station'].map(name=>url('scripts/daejeon-art/'+name+'.webp')):[],
   rock:url('scripts/seosan-art/cliff.webp'),
   festival:ss?url('scripts/seosan-art/flowers.webp'):url(dest+'t/corner-17.webp'),
   harbor:ss?atlas('pt-sites'):null
@@ -93,29 +98,36 @@ await p.evaluate(async({region,map,frame,sources,landIds,spotIds,settlements})=>
    place(id,towns[type],type===9?76:82,68,-14);
  }
  for(const [n,id] of spotIds.entries()){
-   const art=sites?cell(sites,n):await image(sources.seosan[n]);
-   place(id,art,100,Math.min(92,100*art.height/art.width),-7);
+   const art=sites?cell(sites,n):await image(sources.individual[n]);
+   // Keep the tower narrow, and put the bakery on the west bank of Daejeoncheon.
+   const width=region==='dj'&&id===22?74:100;
+   place(id,art,width,Math.min(92,width*art.height/art.width),-7);
+   if(region==='dj'&&id===35)drawings.get(id).x-=7;
  }
  // The four actual corner buttons belong on the rim. Inside the map use
  // town hall, island, festival and transport illustrations without a base.
- place(0,towns[11],95,81,-6);
- place(9,await image(sources.rock),85,72,-5);
- // Reuse the actual nongak performer and hooded crane from the city's festival.
- // Paths trace the figures in a normalized 320 × 320 view of the corner.
- const festival=await image(sources.festival);
- if(region==='ss')place(18,festival,98,84,-5);
- else{
-   const detail=document.createElement('canvas'),pt=region==='pt';
-   detail.width=pt?153:219;detail.height=pt?183:158;
-   const ctx=detail.getContext('2d');
-   ctx.translate(pt?-88:-34,pt?0:-42);
-   ctx.clip(new Path2D(pt
-     ?'M91 0L110 0Q111 18 137 35L162 39Q214 48 226 33Q233 18 195 0L211 0Q246 23 231 41Q220 55 181 55L184 70L173 94L196 105L198 139Q221 174 192 177L169 155L140 149Q113 175 114 149L108 147L114 101L132 106L116 72L101 96L96 94L118 64L139 82L126 55L130 43Q98 26 91 0Z'
-     :'M36 61L80 69L125 113L159 108L157 87L174 67L187 69L190 77L205 79L208 67L247 54L222 80L196 113L178 144L162 138L153 154L162 174L214 157L180 189L103 191L66 169L95 144L40 166L56 113Z'));
-   ctx.drawImage(festival,0,0,320,320);
-   place(18,detail,pt?65:90,pt?78:65,-11);
+ if(region==='dj'){
+   for(const [j,id] of [0,9,18,27].entries())place(id,await image(sources.special[j]),92,84,-7);
+ }else{
+   place(0,towns[11],95,81,-6);
+   place(9,await image(sources.rock),85,72,-5);
+   // Reuse the actual nongak performer and hooded crane from the city's festival.
+   // Paths trace the figures in a normalized 320 × 320 view of the corner.
+   const festival=await image(sources.festival);
+   if(region==='ss')place(18,festival,98,84,-5);
+   else{
+     const detail=document.createElement('canvas'),pt=region==='pt';
+     detail.width=pt?153:219;detail.height=pt?183:158;
+     const ctx=detail.getContext('2d');
+     ctx.translate(pt?-88:-34,pt?0:-42);
+     ctx.clip(new Path2D(pt
+       ?'M91 0L110 0Q111 18 137 35L162 39Q214 48 226 33Q233 18 195 0L211 0Q246 23 231 41Q220 55 181 55L184 70L173 94L196 105L198 139Q221 174 192 177L169 155L140 149Q113 175 114 149L108 147L114 101L132 106L116 72L101 96L96 94L118 64L139 82L126 55L130 43Q98 26 91 0Z'
+       :'M36 61L80 69L125 113L159 108L157 87L174 67L187 69L190 77L205 79L208 67L247 54L222 80L196 113L178 144L162 138L153 154L162 174L214 157L180 189L103 191L66 169L95 144L40 166L56 113Z'));
+     ctx.drawImage(festival,0,0,320,320);
+     place(18,detail,pt?65:90,pt?78:65,-11);
+   }
+   place(27,region==='ss'?cell(await image(sources.harbor),0):towns[6],97,83,-5);
  }
- place(27,region==='ss'?cell(await image(sources.harbor),0):towns[6],97,83,-5);
  for(const {art,x,y,width:w,height:h} of [...drawings.values()].sort((a,b)=>a.y-b.y)){
    c.save();
    c.translate(x,y);c.rotate(.13);
@@ -184,7 +196,7 @@ const home=await p.evaluate(async ({models,land,corners})=>{
    c.drawImage(models[i]?await im(models[i]):houses[i%3],x-w/2,y-w*.73,w,w*16/13);
  }
  return board.toDataURL('image/webp',.9);
-},{models:Object.fromEntries(spotIds.map((id,n)=>[id,url('public/img/city/'+(ss?'seosan':sc?'suncheon':'pyeongtaek')+'/'+Object.values(icons)[n]+'-2.webp')])),
+},{models:Object.fromEntries(spotIds.map((id,n)=>[id,url('public/img/city/'+(dj?'daejeon':ss?'seosan':sc?'suncheon':'pyeongtaek')+'/'+Object.values(icons)[n]+'-2.webp')])),
   land:[1,2,3].map(i=>url('public/img/city/land-'+i+'.webp')),corners});
 save('home',home);
 await browser.close();

@@ -111,8 +111,9 @@ const ssLayout={
   dongbu:   [320,331,422,'#ea6449','plaza']
 };
 
-function seosanTile(key,level){
-  const [width,height,foot,bloom,ground]=ssLayout[key];
+// Both city atlases use the same pressed / raised surface and contact shadow.
+function illustratedTile(key,level,[width,height,foot,bloom,ground],north,draw){
+
   const water=ground==='sea', tier=Math.max(0,level);
   const canvas=document.createElement('canvas');
   canvas.width=936;canvas.height=1152;
@@ -174,7 +175,6 @@ function seosanTile(key,level){
   }
   c.restore();
   // Project soft occlusion underneath each illustration, not around the sky.
-  const north=['haemi','palbong','birdland','ganwol'].includes(key);
   const scale=(north?[.91,.94,.955,.97,.985]:[.88,.93,.96,1,1.035])[level+1];
   const y=foot+(water?6:14)+(level<0?3:0),w=width*scale,h=height*scale*(level<0?.92:1);
   wash(245,y-54,w*.54,70,water?'#083237b0':'#110f0866');
@@ -185,14 +185,6 @@ function seosanTile(key,level){
       oval(235+(w*.43+r)*Math.cos(a),y-57+(59+r)*Math.sin(a),1+rnd()*5,.5+rnd()*1.1,'#ebfff48a',-.21);
     }
   }
-  if(tier>=1&&!water&&key!=='dongbu'){
-    const left=key!=='bowon'&&key!=='gaesim'&&key!=='birdland';
-    sprite('pine',left?125:352,(left?314:338)+(north?15:0),139,north?106:141,!left);
-  }
-  if(tier>=2&&['haemi','gaesim','smile','palbong','bowon'].includes(key)){
-    sprite('pine',key==='bowon'||key==='gaesim'?123:346,north?318:304,139,north?104:140,true);
-  }
-  sprite(key,234,y,w,h);
   // Ground-level details on the near edge. Keep the entrance and the relief clear.
   function bank(x,y,size){
     wash(x+6,y+5,size*1.2,size*.49,'#1a1c08be');
@@ -213,6 +205,24 @@ function seosanTile(key,level){
     sprite('lantern',x,y,55,63);
     wash(x,y-35,28,27,'#ffc64490');
   }
+  draw({c,key,tier,level,north,water,y,w,h,sprite,wash,oval,line,bank,lantern,rnd});
+  return canvas.toDataURL('image/png');
+}
+
+function seosanTile(key,level){
+  const north=['haemi','palbong','birdland','ganwol'].includes(key);
+  return illustratedTile(key,level,ssLayout[key],north,seosanScenery);
+}
+
+function seosanScenery({c,key,tier,north,water,y,w,h,sprite,wash,oval,line,bank,lantern,rnd}){
+  if(tier>=1&&!water&&key!=='dongbu'){
+    const left=key!=='bowon'&&key!=='gaesim'&&key!=='birdland';
+    sprite('pine',left?125:352,(left?314:338)+(north?15:0),139,north?106:141,!left);
+  }
+  if(tier>=2&&['haemi','gaesim','smile','palbong','bowon'].includes(key)){
+    sprite('pine',key==='bowon'||key==='gaesim'?123:346,north?318:304,139,north?104:140,true);
+  }
+  sprite(key,234,y,w,h);
   if(!water){
     const flowers=key==='gaesim'||key==='daffodil'||key==='pasture';
     if(key!=='dongbu'){
@@ -270,5 +280,4 @@ function seosanTile(key,level){
       sprite('sail',300,478,118,97);
     }
   }
-  return canvas.toDataURL('image/png');
 }

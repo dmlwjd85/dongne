@@ -8,6 +8,7 @@ import {openStore,playBuild,unlocked,purchaseLabel} from './play-store';
  * 턴 수(15·20·30·끝까지), AI 수준, 연출 속도는 공통 설정.
  * 위 띠의 "처음 화면" 단추로 언제든 돌아온다. */
 import './home.css';
+import { browseLandmarks } from './landmarks';
 import { pwa, BUILD } from '../pwa';
 import { PACK_LIST, packId, packUi, setPack } from './packsel';
 import { PITCH, pitchHtml } from './pitch';
@@ -50,6 +51,11 @@ if (pitch) {
   el.className = 'hpitch';
   el.setAttribute('aria-label', `${packUi.region} 소개`);
   el.innerHTML = pitchHtml(packUi.region, pitch);
+  const browse = document.createElement('button');
+  browse.className = 'browse';
+  browse.textContent = '명소 구경  ›';
+  browse.onclick = browseLandmarks;
+  el.append(browse);
   home.querySelector('.hboard')?.after(el);
 }
 

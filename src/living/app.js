@@ -1860,13 +1860,14 @@ function showPurchase(s, plan) {
   const card = FX.cardHtml(FX.cardInfo(pack, s, plan.tile), { banner: esc(FX.purchaseBanner(plan, s.players[plan.seat].name, pack.tiles[plan.tile].kind === 'spot')), gold: true, closable: false });
   dock.innerHTML = (faceFix(FX.bubbleHtml(c.char, c.name, c.text, color), CHARS[plan.seat]) + card).replace(/🎉\s*/g, '');
 }
+const finalSound = text => /[가-힣]$/.test(text) ? (text.charCodeAt(text.length - 1) - 0xac00) % 28 : 0;
+const direction = text => finalSound(text) && finalSound(text) !== 8 ? '으로' : '로';
 // 실제 월급날 증축 사건이 있을 때만 일반 구매 카드 대신 결과를 알린다.
 function showSalaryUpgrade(s, { seat, tile, level }) {
   const place = pack.tiles[tile].name;
   const result = E.levelName(s, tile, level);
-  const final = text => /[가-힣]$/.test(text) ? (text.charCodeAt(text.length - 1) - 0xac00) % 28 : 0;
-  const object = final(place) ? '을' : '를';
-  const to = final(result) && final(result) !== 8 ? '으로' : '로';
+  const object = finalSound(place) ? '을' : '를';
+  const to = direction(result);
   dock.innerHTML = `<div class="salary-upgrade" role="status" style="--c:${colorOf(seat)}">
     <img src="img/${CHARS[seat]}-cheer.webp" alt="">
     <div><h4>월급날 증축</h4><p><b>${esc(s.players[seat].name)}</b>님이 <b>${esc(place)}</b>${object}
@@ -2420,11 +2421,12 @@ function humanButtons(s) {
     case 'island': return `<p>무인도 탈출 기회 ${p.island}번 · 더블이면 바로 나가요.</p><div class="btns">${p.ticket ? B('탈출권 쓰기', { type: 'ticket' }) : ''}${B(`뱃삯 ${won(R.ISLAND_FARE)} 내기`, { type: 'payIsland' }, '', p.cash < R.ISLAND_FARE)}${B('굴리기', { type: 'roll' }, 'primary')}</div>`;
     case 'buy': {
       const price = t.price ?? 0;
-      return `<p><b>${esc(t.name)}</b>을(를) 살까요? <small>통행료 ${won(E.baseToll(s, pend.tile))}부터</small></p><div class="btns">${B(`${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}`, { type: 'buy', option: 'land' }, 'primary', p.cash < price)}${t.kind === 'land' ? B(`땅+한옥 ${won(E.houseCost(s, pend.tile))}`, { type: 'buy', option: 'house' }, '', p.cash < E.houseCost(s, pend.tile)) : ''}${B('안 사기', { type: 'buy', option: 'skip' }, 'ghost')}</div>`;
+      return `<p><b>${esc(t.name)}</b>${finalSound(t.name) ? '을' : '를'} 살까요? <small>통행료 ${won(E.baseToll(s, pend.tile))}부터</small></p><div class="btns">${B(`${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}`, { type: 'buy', option: 'land' }, 'primary', p.cash < price)}${t.kind === 'land' ? B(`땅+한옥 ${won(E.houseCost(s, pend.tile))}`, { type: 'buy', option: 'house' }, '', p.cash < E.houseCost(s, pend.tile)) : ''}${B('안 사기', { type: 'buy', option: 'skip' }, 'ghost')}</div>`;
     }
     case 'build': {
       const o = s.owners[pend.tile], next = o.level + 1;
-      const up = t.kind === 'spot' ? `${E.levelName(s, pend.tile, next)}로 키우기` : `${R.LEVEL_NAMES[next]} 짓기`;
+      const target = E.levelName(s, pend.tile, next);
+      const up = t.kind === 'spot' ? target + direction(target) + ' 키우기' : target + ' 짓기';
       const tp = TR.tollPreview(s, pend.tile, next);
       const tip = tp.diff > 0 ? `<p class="pay tollhint">통행료 ${won(tp.before)} → <b>${won(tp.after)}</b> <em>+${won(tp.diff)}</em></p>` : '';
       return `<p><b>${esc(t.name)}</b>에 투자할까요?</p>${tip}<div class="btns">${B(`${up} ${won(E.buildCost(s, pend.tile, next))}`, { type: 'build', yes: true }, 'primary')}${B('그만두기', { type: 'build', yes: false }, 'ghost')}</div>`;
@@ -2515,7 +2517,7 @@ function ultPanel(s, pend, p, sk, B) {
     }
     case 'saimdang': {
       const list = E.saimdangTiles(s, seat);
-      return `${head}<div class="btns pick">${list.map((i) => B(`<b>${nm(i)}</b><small>${s.owners[i] ? `내 ${esc(E.levelName(s, i, s.owners[i].level))} → 랜드마크` : `${won(pack.tiles[i].price)}에 사서 바로 랜드마크`}</small>`, { type: 'skill', tiles: [i] })).join('') || '<p class="muted">고를 명소가 없어요.</p>'}</div><div class="btns">${back}</div>`;
+      return `${head}<div class="btns pick">${list.map((i) => B(`<b>${nm(i)}</b><small>${s.owners[i] ? `내 ${esc(E.levelName(s, i, s.owners[i].level))} → ${esc(E.levelName(s, i, 3))}` : `${won(pack.tiles[i].price)}에 사서 바로 ${esc(E.levelName(s, i, 3))}`}</small>`, { type: 'skill', tiles: [i] })).join('') || '<p class="muted">고를 명소가 없어요.</p>'}</div><div class="btns">${back}</div>`;
     }
     case 'seondeok': {
       const n = pack.tiles.length;
@@ -2670,9 +2672,9 @@ const TIPS = {
   deed: () => ['땅문서가 생겼어요', '산 땅과 명소는 <b>땅문서 보기</b>에 모여요. 색 묶음·명소 도감을 채워 가고, 세 가지 승리 길 가운데 지금 나에게 유리한 길에 ★이 붙어요.'],
   // 내 명소에 다시 섰을 때는 명소 단계 이름으로 알려 준다(한옥·아파트·신도시는 땅 이야기)
   build: (s) => s?.pending && pack.tiles[s.pending.tile]?.kind === 'spot'
-    ? ['내 명소에 다시 왔어요', `내 명소에 다시 서면 명소를 한 단계 키울 수 있어요. ${R.SPOT_LEVEL_NAMES[1]} → ${R.SPOT_LEVEL_NAMES[2]} → ${R.SPOT_LEVEL_NAMES[3]} 순서로 통행료가 커져요. ${R.SPOT_LEVEL_NAMES[3]}는 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`]
+    ? ['내 명소에 다시 왔어요', `내 명소에 다시 서면 명소를 한 단계 키울 수 있어요. ${(pack.tiles[s.pending.tile].stageNames ?? R.SPOT_LEVEL_NAMES).slice(1).join(' → ')} 순서로 통행료가 커져요. 마지막 단계는 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`]
     : ['내 땅에 다시 왔어요', `내 땅에 다시 서면 건물을 한 단계 올릴 수 있어요. ${R.LEVEL_NAMES[1]} → ${R.LEVEL_NAMES[2]} → ${R.LEVEL_NAMES[3]} 순서로 통행료가 훌쩍 커져요. ${R.LEVEL_NAMES[3]}은 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`],
-  chance: () => ['찬스 카드', '찬스칸에 서면 카드를 한 장 뽑아요. 16장 가운데 좋은 일과 나쁜 일이 반반이에요. ${PUI.region} 이야기가 들어 있는 카드예요.'],
+  chance: () => ['찬스 카드', `찬스칸에 서면 카드를 한 장 뽑아요. 16장 가운데 좋은 일과 나쁜 일이 반반이에요. ${PUI.region} 이야기가 들어 있는 카드예요.`],
   salary: () => ['월급날!', `출발칸을 지나면 월급 ${won(R.SALARY)}, 딱 멈추면 월급을 두 배 받아요. 월급날에는 내 땅 하나를 반값에 키울 기회도 와요.`],
   salaryBuild: () => ['월급날 증축', '월급날에는 내 땅이나 명소 하나를 짓는 값의 반값으로 한 단계 키울 수 있어요. 키운 뒤 30만 원은 남아야 하고, 통행료 2배 묶음 칸은 안 돼요. 신도시·랜드마크는 첫 바퀴 뒤부터예요. 노란 단추가 추천이고, 내 땅 어디든 골라도 돼요.'],
   tollPay: () => ['통행료를 냈어요', '남의 땅에 서면 통행료를 내요. 건물이 클수록, 같은 색을 모은 땅일수록 비싸요. 통행료를 낸 뒤에는 그 땅을 사겠다고 <b>흥정</b>할 수 있어요.'],
@@ -3125,7 +3127,8 @@ async function runScene(name) {
     if(my!==gen)return;
     window.__dn.sceneDone=null;
     const lot=pack.tiles.findIndex((t,i)=>i>=28 && t.kind==='land');
-    const spot=pack.tiles.findIndex((t,i)=>pack.id==='seosan'?t.name==='해미읍성':pack.id==='suncheon'?t.name==='송광사':i>=28 && t.kind==='spot');
+    const focus = { daejeon: '성심당', seosan: '해미읍성', suncheon: '송광사' }[pack.id];
+    const spot=pack.tiles.findIndex((t,i)=>focus ? t.name===focus : i>=28 && t.kind==='spot');
     actSet('<div class="plan"><b>도시의 성장</b><span>주거지와 명소의 건축 과정을 살펴보세요.</span></div>');
     const replay=()=>{
       actSet('<div class="btns"><button class="primary" id="rebuild">다시 보기</button><button id="tryRoll">홀짝 도전</button></div>');
@@ -3149,8 +3152,8 @@ async function runScene(name) {
       camZ={tile:i,k:3.7};await moveCamera(620);
       for(let level=1;level<=3;level++){
         if(my!==gen)return;
-        const name=land?R.LEVEL_NAMES[level]:R.SPOT_LEVEL_NAMES[level];
-        const stages=land?R.LEVEL_NAMES:R.SPOT_LEVEL_NAMES;
+        const stages=land?R.LEVEL_NAMES:pack.tiles[i].stageNames ?? R.SPOT_LEVEL_NAMES;
+        const name=stages[level];
         actSet(`<div class="plan"><span>${land?'주거지':'명소'} · ${level}단계</span><b>${esc(pack.tiles[i].name)}</b>
           <div>${stages.slice(1).map((v,k)=>`<span class="${k+1===level?'current':k<level?'done':''}">${esc(v)}</span>`).join('')}</div></div>`);
         caption(esc(pack.tiles[i].name)+' · <em>'+esc(name)+'</em>');
@@ -3221,7 +3224,7 @@ async function runScene(name) {
     // Only this review scene sets sample owners. A normal game always starts empty.
     const lots=pack.tiles.map((t,i)=>['land','spot'].includes(t.kind)?i:null).filter(i=>i!==null);
     const land=lots.find(i=>pack.tiles[i].kind==='land');
-    const spot=name==='steel'?13:name==='ami'?8:lots.find(i=>pack.tiles[i].kind==='spot');
+    const spot=name==='steel'?13:name==='ami'?8:lots.find(i=>pack.tiles[i].stageNames)??lots.find(i=>pack.tiles[i].kind==='spot');
     await pause(800);
     for(const i of (name==='gallery'?[land,spot]:[spot])){
       if(my!==gen)return;
@@ -3229,7 +3232,7 @@ async function runScene(name) {
       for(let level=0; level<=3; level++){
         if(my!==gen)return;
         S.owners[i]={owner:0,level};
-        caption(pack.tiles[i].name+' · '+(i===land?['땅 구매','한옥','복도식 아파트','신도시']:['명소 구매','이름난 명소','대표 명소','랜드마크'])[level]);
+        caption(pack.tiles[i].name+' · '+(pack.tiles[i].stageNames ?? (i===land?['땅 구매','한옥','복도식 아파트','신도시']:['명소 구매','이름난 명소','대표 명소','랜드마크']))[level]);
         await syncPieces(S);
         if(my!==gen)return;
         renderSide(S);

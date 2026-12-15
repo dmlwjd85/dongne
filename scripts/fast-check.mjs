@@ -9,7 +9,7 @@ try {
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('response',res=>{if(res.status()>=400)errors.push(res.url())});
-  for(const pack of ['dangjin','chungnam','pyeongtaek','suncheon','seosan']){
+  for(const pack of ['dangjin','chungnam','pyeongtaek','suncheon','seosan','daejeon']){
     url.search='?pack='+pack+'&mode=direct&quality=full&res=fast&seed=7';
     await page.goto(url.href);
     await page.waitForSelector('#world.ready');
@@ -39,7 +39,7 @@ try {
     assert.equal(stats.texture,1280);
     assert.ok(stats.near>1.30 && stats.min>=0 && stats.max<=9);
     assert.deepEqual(stats.errors,[]);
-    const arrival={suncheon:'sc-arrive-9',seosan:'ss-arrive-9'}[pack];
+    const arrival={suncheon:'sc-arrive-9',seosan:'ss-arrive-9',daejeon:'djn-arrive-9'}[pack];
     if(!arrival)continue;
     await page.mouse.click(16,130);
     const cues=await page.evaluate(async()=>{

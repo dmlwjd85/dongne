@@ -104,12 +104,20 @@ export function groupTollRate(state: GameState, i: number): number {
   return t.group !== undefined ? (packOf(state).groups[t.group]?.tollRate ?? 1) : 1;
 }
 
+/** 모든 사람에게 같은 요율을 적용한다. 배수를 모두 곱한 뒤 60만 원을 넘는
+ * 부분만 완만하게 올린다. 쿠폰과 파산 정산은 이 금액을 기준으로 처리한다. */
+export function payableToll(raw: number): number {
+  const extra = raw - R.TOLL_THRESHOLD;
+  return roundMan(extra <= 0 ? raw :
+    R.TOLL_THRESHOLD + R.TOLL_SPREAD * extra / (R.TOLL_SPREAD + extra));
+}
+
 /** 주인·같은 색·축제 배수를 빼고, 단계만 본 통행료 (소개 카드 '땅만 샀을 때' 같은 곳에 쓴다) */
 export function baseToll(state: GameState, i: number, level: Level = 0): number {
   const t = tileOf(state, i);
   if (!t.price) return 0;
   if (t.kind === 'spot') return roundMan(R.SPOT_TOLL * (R.SPOT_TOLL_RATE[level] ?? 1));
-  return roundMan(t.price * R.TOLL_RATE[level] * groupTollRate(state, i));
+  return payableToll(t.price * R.TOLL_RATE[level] * groupTollRate(state, i));
 }
 
 /** 통행료 (쿠폰 빼고). 마지막에 한 번만 만 원 단위로 반올림 */
@@ -125,7 +133,7 @@ export function toll(state: GameState, i: number): number {
   }
   if (state.festival === i) v *= 2;
   if (isFinale(state)) v *= R.FINALE_TOLL;
-  return roundMan(v);
+  return payableToll(v);
 }
 
 /** 막판 대축제 중인가 (정한 턴의 마지막 3턴) */
@@ -1161,7 +1169,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       if (s.owners[a.tile]?.owner !== seat) return '내 땅에만 축제를 열 수 있어요.';
       s.festival = a.tile;
       ctx.ev({ type: 'festival', seat, tile: a.tile });
-      ctx.log(`${tileOf(s, a.tile).name}에서 ${festivalName(s)} 축제! 통행료 2배`);
+      ctx.log(`${tileOf(s, a.tile).name}에서 ${festivalName(s)} 축제! 조정 전 통행료 2배`);
       endMove(s, ctx);
       return null;
     }

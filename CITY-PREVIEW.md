@@ -26,6 +26,12 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 - 도시 선택 화면과 중앙 지도, 계절별 지도, 확대 및 축소 장면에서 이전 그림이 남아 있지 않은지 확인한다. 태블릿용 그림은 한 장으로 미리 합성한다.
 - 새 도시의 첫 명소는 그 도시를 대표하는 곳으로 고른다. 첫 화면의 ‘명소 구경’에서 명소 이름과 소개, 네 단계 그림이 맞는지 차례대로 보고, 실제 판에서 작은 크기로 봐도 단계 간 변화가 드러나는지 확인한다.
 
+### 대전편의 시점 맞추기
+
+- [수정 전후 비교](docs/daejeon-projection.webp)와 [은행동 한옥 옆의 성심당](docs/daejeon-shop.webp)을 기준으로 삼는다. 앞면의 가로선은 오른쪽으로 갈수록 약 12도 내려간다. 수직 기둥은 곧게 서고 지붕 윗면과 건물 오른쪽 벽이 보여야 한다.
+- `scripts/daejeon-relief.js`는 주택과 같은 직교 카메라를 쓴다. 건물 원화를 바꾸면 `djAnchors`에 오른쪽 앞 모서리, 처마 높이, 접지점과 두 수평축 기울기를 기록한다. 성심당은 네 단계의 지붕과 가게 폭이 달라 각각 맞춘다. 원형 탑과 자연 지형은 아래쪽 윤곽을 따라 그림자를 드리운다.
+- 그림자를 받는 바닥은 깊이 버퍼에 쓰지 않는다. 대청댐 물줄기와 옛 충남도청 계단처럼 바닥과 만나는 부분이 줄무늬로 끊기지 않는지 확인한다. 최고 단계에서 윗줄 네 지명을 읽을 수 있어야 한다.
+
 ### 대전편 다시 만들기
 
 대전은 5개 구의 행정동을 15개 권역으로 묶었다. 경계를 바꿀 때만 [원자료와 이용 조건](public/img/dj/source.txt)을 확인하고 Shapely 2와 NumPy를 설치한 뒤 `python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson daejeon`을 실행한다.
@@ -51,7 +57,7 @@ node scripts/tablet-check.mjs http://localhost:4181/dongne/ daejeon
 ```
 
 - 첫 화면에서 대전편 → 명소 구경을 누르면 성심당부터 볼 수 있다. [성심당 네 단계](docs/daejeon-bakery.webp)와 [명소 12곳](docs/daejeon-landmarks.webp), [구매 후 단계별 그림](docs/daejeon-levels.webp)을 비교한다.
-- `?pack=daejeon&scene=workshop`에서 [성심당 건축 장면](docs/daejeon-shop.webp)을 확인한다. [전체 판](docs/daejeon-board.webp)에서는 아래쪽 모서리와 윗줄 지명이 잘리지 않는지 살펴본다.
+- `?pack=daejeon&scene=workshop`에서 성심당이 건축되는 과정을 확인한다. [전체 판](docs/daejeon-board.webp)에서는 아래쪽 모서리와 윗줄 지명이 잘리지 않는지 살펴본다.
 - 대전의 전용 안내는 녹음 파일이 없을 때 기기에 설치된 한국어 음성을 사용한다. 음성 지원이 없어도 차례가 진행돼야 한다. 이순신의 거북선 보호는 강과 호수 주변 다섯 칸에 적용한다.
 
 ### 서산편 다시 만들기

@@ -18,13 +18,22 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/
 try{
   const p=await browser.newPage();
   const cornersOnly=process.argv.includes('--corners');
-  for(const path of [process.argv[2],'scripts/dangjin/models.js','scripts/seosan.js','scripts/daejeon.js',
+  for(const path of [process.argv[2],'scripts/dangjin/models.js','scripts/seosan.js','scripts/daejeon-relief.js','scripts/daejeon.js',
     'src/living/geo.js','src/living/cn/art.js'])await p.addScriptTag({path});
-  await p.evaluate(art=>loadSeosan(art),sources);
+  await p.evaluate(async art=>{
+    await loadSeosan(art);
+    djRelief=daejeonProjector();
+  },sources);
   for(const key of Object.values(icons)){
     if(cornersOnly)break;
     const name=key==='bakery'?'bakery3':key;
-    execFileSync('convert',['scripts/daejeon-art/'+name+'.webp','-resize','252x208','-quality','92',dest+'/r/'+key+'.webp']);
+    // The center map and travel view use the same perspective as the raised buttons.
+    const icon=await p.evaluate(({key,name})=>{
+      const [w,h]=djLayout[key];
+      return djRelief(name,w,h,425,false).toDataURL();
+    },{key,name});
+    execFileSync('convert',['png:-','-trim','+repage','-resize','252x208','-quality','92',dest+'/r/'+key+'.webp'],
+      {input:Buffer.from(icon.split(',')[1],'base64')});
     for(const level of [-1,0,1,2,3]){
       const data=await p.evaluate(([key,level])=>daejeonTile(key,level),[key,level]);
       execFileSync('convert',['png:-','-resize','468x576','-quality','92',models+'/'+key+'-'+level+'.webp'],

@@ -1,3 +1,4 @@
+# Classic models only. Use scripts/render-miniatures.mjs for the illustrated board.
 """Offline only. python scripts/render-regions.py path/to/three.min.js chungnam [spot key ...]"""
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -26,6 +26,35 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 - 도시 선택 화면과 중앙 지도, 계절별 지도, 확대 및 축소 장면에서 이전 그림이 남아 있지 않은지 확인한다. 태블릿용 그림은 한 장으로 미리 합성한다.
 - 새 도시의 첫 명소는 그 도시를 대표하는 곳으로 고른다. 첫 화면의 ‘명소 구경’에서 명소 이름과 소개, 네 단계 그림이 맞는지 차례대로 보고, 실제 판에서 작은 크기로 봐도 단계 간 변화가 드러나는지 확인한다.
 
+### 주거와 여섯 도시의 명소
+
+[주거와 경기장 변경 전후](docs/miniatures.webp) · [대전월드컵경기장 확대 화면](docs/daejeon-stadium.webp)
+
+| 게임판 | 최고 단계 그림 | 구매 전부터 최고 단계까지 |
+| --- | --- | --- |
+| 당진 | [13곳](docs/dangjin-landmarks.webp) | [65장](docs/dangjin-levels.webp) |
+| 충남 | [12곳](docs/chungnam-landmarks.webp) | [60장](docs/chungnam-levels.webp) |
+| 평택 | [12곳](docs/pyeongtaek-landmarks.webp) | [60장](docs/pyeongtaek-levels.webp) |
+| 순천 | [12곳](docs/suncheon-landmarks.webp) | [60장](docs/suncheon-levels.webp) |
+| 서산 | [12곳](docs/seosan-landmarks.webp) | [60장](docs/seosan-levels.webp) |
+| 대전 | [12곳](docs/daejeon-landmarks.webp) | [60장](docs/daejeon-levels.webp) |
+
+- 공통 주거와 명소의 원화는 `scripts/places/`와 `scripts/daejeon-art/`에 있다. 실제 지형과 건축물의 특징을 작은 칸에 맞게 그렸으며 조경과 부속 시설은 게임용으로 각색했다. 충남과 서산에 함께 나오는 마애여래삼존상은 같은 원화에 다른 길과 조경을 입힌다.
+- `scripts/inlay.js`에서 한 번에 한 칸의 옆면과 바닥을 그린다. 눌린 칸과 올라온 칸은 같은 윗면을 쓴다. `scripts/places.js`에서 지형과 장식, `scripts/daejeon.js`에서 경기장 조명과 성심당 성장 단계를 지정한다. 경기장 지붕과 잔디의 방향을 함께 맞추고 깃발, 투광등, 우승컵이 추가되는 순서를 확인한다.
+- 윗줄 주거 1~3단계는 `land-north`를 쓴다. 같은 바닥에 건물의 높이만 따로 맞춘다. 구매 전과 구매 직후에는 일반 칸과 같은 그림을 쓴다. 지명을 움직이거나 폭을 줄이지 않는다.
+- 원화와 조명은 제작할 때 합성한다. 화면에는 칸마다 해당 단계의 468×576 WebP 한 장을 표시한다. 원화, 지면 무늬와 그림자를 게임 안에서 다시 계산하지 않는다.
+
+아래 명령으로 전체를 재생성한다. 개별 제작은 `--all` 대신 `--pack=land` 또는 `--pack=daejeon --only=stadium` 등을 쓴다. 지도도 함께 갱신한다. 기존 Python 모델 제작 도구는 옛 그림을 만들기 때문에 마지막에 실행하면 새 그림을 덮어쓴다.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node scripts/render-miniatures.mjs /path/to/three.min.js --all
+for city in daejeon pyeongtaek suncheon seosan
+do
+  node scripts/pt-board.mjs "$city"
+done
+```
+
 ### 대전편의 시점 맞추기
 
 - [수정 전후 비교](docs/daejeon-projection.webp)와 [은행동 한옥 옆의 성심당](docs/daejeon-shop.webp)을 기준으로 삼는다. 앞면의 가로선은 오른쪽으로 갈수록 약 12도 내려간다. 수직 기둥은 곧게 서고 지붕 윗면과 건물 오른쪽 벽이 보여야 한다.
@@ -40,7 +69,7 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 
 ```sh
 export CHROMIUM=/usr/bin/chromium
-node scripts/render-daejeon.mjs /path/to/three.min.js
+node scripts/render-miniatures.mjs /path/to/three.min.js
 node scripts/pt-board.mjs daejeon
 npm test
 npm run build
@@ -62,10 +91,10 @@ node scripts/tablet-check.mjs http://localhost:4181/dongne/ daejeon
 
 ### 서산편 다시 만들기
 
-서산은 `scripts/seosan-art`의 고정 시점 원화와 `scripts/seosan.js`의 조경을 공통 3D 버튼에 합성한다. 원화는 게임에 따로 전송되지 않는다. Three.js r160, Python Playwright, Chromium, ImageMagick이 있는 환경에서 실행한다.
+서산은 `scripts/places/`의 원화에 `scripts/seosan-art/`의 소나무와 바위 등을 배치한다. 대전과 같은 제작 환경에서 실행한다.
 
 ```sh
-python scripts/render-regions.py /path/to/three.min.js seosan
+node scripts/render-miniatures.mjs /path/to/three.min.js --pack=seosan
 node scripts/pt-board.mjs seosan
 npm test
 npm run build
@@ -87,7 +116,7 @@ node scripts/tablet-check.mjs http://localhost:4181/dongne/ seosan
 [세 도시의 게임 화면 비교](docs/illustrated-maps.webp)는 위에서부터 평택, 서산, 순천 순서다. 땅을 모두 소유한 상태에서 촬영했다.
 
 - `scripts/atlas/`의 지형 원화는 회전 전 지도 기준 가로세로 1170단위에 맞춘다. 구역과 확대 중심은 기존 `map.json`을 따른다. 그림은 게임판 크기에 맞게 축척과 위치를 조정했다.
-- 마을과 명소 그림은 가로 4칸, 세로 3칸으로 나눠 왼쪽 위부터 가로로 읽는다. 마을은 `settlements`로 각 땅에 연결하고 명소는 `models.json`의 순서에 맞춘다. 서산 명소는 `public/img/ss/r/`의 개별 그림을 사용한다.
+- 마을 그림은 가로 4칸, 세로 3칸으로 나눠 `settlements`로 각 땅에 연결한다. 명소는 각 도시의 `r/` 폴더에 있는 개별 그림을 `models.json` 순으로 읽는다.
 - 원화를 고치면 아래 명령으로 첫 화면, 기본판, 흑백과 계절별 조각을 함께 다시 만든다. 원화는 제작할 때만 사용한다.
 
 ```sh

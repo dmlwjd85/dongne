@@ -1,4 +1,4 @@
-// Run after pt-geometry.py and render-regions.py. Draw once at build time.
+// Run after pt-geometry.py and render-miniatures.mjs. Draw once at build time.
 // Only the shared dancheong frame is taken from the original Chungnam board.
 import fs from 'node:fs';
 import {actionEmblem} from '../src/living/dangjin36.js';
@@ -39,8 +39,8 @@ const settlements={
   ss:[4,3,4,0,3,1,2,7,5,8,10,3,5,11,8]
 };
 const sources={
-  terrain:atlas(region),towns:atlas('towns'),sites:ss||dj?null:atlas(region+'-sites'),
-  individual:ss||dj?Object.values(icons).map(k=>url(dest+'r/'+k+'.webp')):[],
+  terrain:atlas(region),towns:atlas('towns'),
+  individual:Object.values(icons).map(k=>url(dest+'r/'+k+'.webp')),
   special:dj?['hall','lake','midnight','station'].map(name=>url('scripts/daejeon-art/'+name+'.webp')):[],
   rock:url('scripts/seosan-art/cliff.webp'),
   festival:ss?url('scripts/seosan-art/flowers.webp'):url(dest+'t/corner-17.webp'),
@@ -87,7 +87,6 @@ await p.evaluate(async({region,map,frame,sources,landIds,spotIds,settlements})=>
  }
  const townSheet=await image(sources.towns);
  const towns=Array.from({length:12},(_,i)=>cell(townSheet,i));
- const sites=sources.sites?await image(sources.sites):null;
  const drawings=new Map();
  function place(id,art,width,height,offset){
    const [x,y]=map.regions[id].c;
@@ -98,7 +97,7 @@ await p.evaluate(async({region,map,frame,sources,landIds,spotIds,settlements})=>
    place(id,towns[type],type===9?76:82,68,-14);
  }
  for(const [n,id] of spotIds.entries()){
-   const art=sites?cell(sites,n):await image(sources.individual[n]);
+   const art=await image(sources.individual[n]);
    // Keep the tower narrow, and put the bakery on the west bank of Daejeoncheon.
    const width=region==='dj'&&id===22?74:100;
    place(id,art,width,Math.min(92,width*art.height/art.width),-7);
@@ -172,10 +171,11 @@ for(const [season,filter] of Object.entries({base:'none',gray:'grayscale(.95) br
  for(const [key,data] of Object.entries(tiles))save(key,data);
 }
 // The home panel shows a furnished board, while the playable board starts empty.
-const home=await p.evaluate(async ({models,land,corners})=>{
+const home=await p.evaluate(async ({models,land,northLand,corners})=>{
  const c=board.getContext('2d');
  const im=async src=>{const i=new Image();i.src=src;await i.decode();return i};
  const houses=await Promise.all(land.map(im));
+ const northHouses=await Promise.all(northLand.map(im));
  const geo=window.GEO.tiles.slice();geo.splice(13,0,geo[13]);
  for(let i=10;i<=17;i++){
    const d=(13.5-i)*126, a=Math.atan2(161.9,849.2);
@@ -192,11 +192,12 @@ const home=await p.evaluate(async ({models,land,corners})=>{
      actionEmblem(c,false);c.restore();
      continue;
    }
-   const w=i>9&&i<18?148:157;
-   c.drawImage(models[i]?await im(models[i]):houses[i%3],x-w/2,y-w*.73,w,w*16/13);
+   const north=i>9&&i<18,w=north?148:157;
+   c.drawImage(models[i]?await im(models[i]):(north?northHouses:houses)[i%3],x-w/2,y-w*.73,w,w*16/13);
  }
  return board.toDataURL('image/webp',.9);
 },{models:Object.fromEntries(spotIds.map((id,n)=>[id,url('public/img/city/'+(dj?'daejeon':ss?'seosan':sc?'suncheon':'pyeongtaek')+'/'+Object.values(icons)[n]+'-2.webp')])),
+  northLand:[1,2,3].map(i=>url('public/img/city/land-north-'+i+'.webp')),
   land:[1,2,3].map(i=>url('public/img/city/land-'+i+'.webp')),corners});
 save('home',home);
 await browser.close();

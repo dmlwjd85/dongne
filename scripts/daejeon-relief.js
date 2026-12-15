@@ -13,7 +13,23 @@ const djAnchors = {
   dongchun:  [.77,.64,.955,.295,1.64],
   dam:       [.84,.47,.90,.325,1.37],
   bridge:    [.79,.84,.92,.422,1.34],
-  stadium:   [.61,.79,.97,.274,1.45],
+  hanok:     [.73,.58,.93,.147,1.45],
+  apt:       [.80,.26,.94,.126,1.26],
+  'spot-2':  [.69,.55,.89,.226,1.24],
+  'spot-3':  [.62,.37,.89,.185,1.48],
+  'spot-4':  [.74,.54,.95,.132,1.52],
+  'spot-11': [.67,.55,.89,.248,1.27],
+  school:    [.67,.53,.90,.212,1.34],
+  haemi:     [.79,.54,.9,.26,1.41],
+  hyanggyo:  [.74,.51,.94,.174,1.49],
+  hyeonchung:[.81,.50,.91,.135,1.24],
+  utdari:    [.82,.41,.91,.094,1.44],
+  sudeok:    [.7,.55,.91,.126,1.60],
+  independence:[.75,.43,.95,.135,1.39],
+  daffodil:  [.77,.52,.91,.193,1.61],
+  market:    [.63,.62,.94,.222,1.53],
+  dongbu:    [.68,.62,.94,.227,1.57],
+  soriteo:   [.68,.48,.93,.219,1.32],
   arboretum: [.60,.68,.92,.191,1.05],
   hall:      [.77,.34,.95,.258,1.47],
   station:   [.74,.51,.77,.226,1.00]
@@ -94,7 +110,10 @@ function daejeonProjector(){
         // Trees and round towers have no rectangular facade. Preserve the
         // circular rims, lifting their silhouette above a curved footprint.
         const h=Math.max(0,height*(base-v-.49*(u-.5)**2));
-        point=floor((u-.5)*width,v*height+h);
+        // Align the long axis of the oval pitch with the near lip.
+        // The open bowl has no fold line across its grass or canopy.
+        const x=(u-.5)*width;
+        point=floor(x,v*height+h+(name==='stadium'?.112*x:0));
         point.y=h/-up.y;
       }
       position.setXYZ(i,point.x,point.y,point.z);

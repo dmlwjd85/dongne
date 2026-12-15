@@ -740,11 +740,9 @@ function plaqueHtml(i,f) {
   const fit=Math.min(1,(L-8)/(fs*units));
   const kind = tile.kind === 'land' ? 'land' : tile.kind === 'spot' ? `spot${tile.historic ? ' old' : ''}` : 'etc';
   const g = tile.kind === 'land' ? pack.groups[tile.group]?.color : '';
-  // Reserve the right end of the fixed plaque for the name when the
-  // apartment or tower covers its centre. Keep the original fit elsewhere.
-  const textTransform=board36 && k===0 && tile.kind==='land'
-    ? `translateX(var(--name-x,0px)) scaleX(var(--name-fit,${fit}))`
-    : `scaleX(${fit})`;
+  // North homes have a lower roofline baked into the image. Keep each
+  // name centred at the same width before and after the purchase.
+  const textTransform=`scaleX(${fit})`;
   const tag = tile.kind === 'spot' ? '<i class="st" aria-hidden="true">★</i>' : '';
   return `<div class="bp ${kind}${k === 0 ? ' tp' : ''}" data-i="${i}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:${L.toFixed(1)}px;height:${(outer-inner).toFixed(1)}px;font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${ang.toFixed(2)}deg)${g ? `;--g:${g}` : ''}"><span style="transform:${textTransform}">${tag}${esc(label)}</span></div>`;
 }
@@ -903,18 +901,6 @@ function paintNames(s) {
     el.classList.toggle('own', !!o);
     if (o) el.style.setProperty('--o', colorOf(o.owner)); else el.style.removeProperty('--o');
     if (el.classList.contains('bp')) {
-      if (board36 && el.matches('.tp.land')) {
-        if (o?.level >= 2) {
-          const width = parseFloat(el.style.width);
-          const space = width * (o.level === 2 ? .27 : .39);
-          const textWidth = nameLen(pack.tiles[i].name) * parseFloat(el.style.fontSize);
-          el.style.setProperty('--name-x', ((width-space)/2-3)+'px');
-          el.style.setProperty('--name-fit', Math.min(1, space/textWidth));
-        } else {
-          el.style.removeProperty('--name-x');
-          el.style.removeProperty('--name-fit');
-        }
-      }
       el.classList.toggle('built',!!o && (pack.tiles[i].kind==='spot' || o.level>0));
       continue;
     } // 테두리 이름 칸은 제자리에서 주인 색 줄만 붙는다

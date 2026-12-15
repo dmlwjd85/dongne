@@ -63,7 +63,8 @@ try {
   // Check the panel itself as well as the text baseline within it.
   const north = () => page.locator('#signs .bp.tp').evaluateAll(els => els.map(el => {
     const rect=el.getBoundingClientRect();
-    return [el.dataset.i, rect.x, rect.y, el.querySelector('span').offsetTop];
+    const label=el.querySelector('span');
+    return [el.dataset.i, rect.x, rect.y, label.offsetTop, getComputedStyle(label).transform];
   }));
   const unowned=await north();
   assert.equal(unowned.length,8);

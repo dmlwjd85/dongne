@@ -5,7 +5,7 @@ const djLayout={
   dam:      [332,323,420,'#a0d7ed','sea'],
   trail:    [315,330,425,'#ef8918','grass'],
   dongchun: [327,247,435,'#ffbdae','stone'],
-  stadium:  [330,262,435,'#ffd04a','grass'],
+  stadium:  [382,304,446,'#ffd04a','plaza'],
   bridge:   [359,235,434,'#479cbb','sea'],
   spa:      [316,241,437,'#d16b32','stone'],
   science:  [309,319,423,'#638bbb','plaza'],
@@ -30,7 +30,7 @@ function daejeonTile(key,level){
   return illustratedTile(key,level,layout,north,daejeonScenery,true);
 }
 
-function daejeonScenery({c,onSurface,key,tier,water,y,w,h,sprite,wash,bank,lantern,north,oval,line,rnd}){
+function daejeonScenery({c,onSurface,key,tier,level,water,y,w,h,sprite,wash,bank,lantern,north,oval,line,rnd}){
   function prop(name,x,foot,width,mirror=false){
     const art=ssArt.get(name);
     onSurface(()=>wash(x+4,foot-6,width*.57,13,'#211610ad'));
@@ -39,6 +39,36 @@ function daejeonScenery({c,onSurface,key,tier,water,y,w,h,sprite,wash,bank,lante
   const left=(name,width=100)=>prop(name,110,433,width);
   const right=(name,width=101)=>prop(name,317,473,width,true);
   const corner=['hall','lake','midnight','station'].includes(key);
+  if(key==='stadium'){
+    // An open view through the roof to the pitch. The light banks are
+    // registered to the canopy, even when the bowl scales between tiers.
+    const k=[.87,.89,.94,.98,1][level+1];
+    w*=k;h*=k;
+    c.drawImage(djRelief(key,w,h,y),0,0,468,576);
+    if(tier>0)prop('flags',334,465,63);
+    c.save();c.globalCompositeOperation='screen';
+    if(tier>1){
+      for(const [u,v] of [[.31,.215],[.425,.197],[.56,.205],[.692,.236]]){
+        const x=234+(u-.5)*w,top=y-h*(1-v)+.112*(x-234);
+        wash(x,top,w*.105,27,'#a3e0ffdf');
+        if(tier===3){
+          wash(x,top,39,4,'#eefbffed');
+          wash(x,top,4,27,'#ffffffdf');
+        }
+        for(let j=-1;j<=1;j++){
+          const a=x+j*5;
+          wash(a,top,8,13,'#fffad7');
+          oval(a,top,2.1,2.5,'#ffffff');
+        }
+      }
+    }
+    if(tier===3){
+      wash(226,398,64,33,'#ffa838bd');
+    }
+    c.restore();
+    if(tier===3)prop('cup',102,422,82);
+    return;
+  }
   if(tier>=1 && !water && !corner){
     const tree=['office','hanbit','arboretum','bakery'].includes(key)?'bench':'pine';
     prop(tree,133,314,north?104:122);
@@ -108,12 +138,12 @@ function daejeonScenery({c,onSurface,key,tier,water,y,w,h,sprite,wash,bank,lante
     right('flowers',88);
   }
   if(tier>1){
-    const name={stadium:'cup',science:'satellite',hanbit:'fountain',arboretum:'bench',
+    const name={science:'satellite',hanbit:'fountain',arboretum:'bench',
       safari:'pine',dongchun:'bench',office:'bench',spa:'pavilion',trail:'pine'}[key];
     left(name,104);
   }
   if(tier===3){
-    const name={stadium:'bench',science:'telescope',hanbit:'telescope',arboretum:'cafe',
+    const name={science:'telescope',hanbit:'telescope',arboretum:'cafe',
       safari:'bench',dongchun:'pine',office:'fountain',spa:'bench',trail:'pavilion'}[key];
     right(name,name==='telescope'?95:105);
     if(trail||key==='dongchun')prop('footbridge',211,466,102);

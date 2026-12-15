@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 const sizes=[[1920,1080],[3840,2160],[1280,720],[1024,600],[900,460],[844,390],[740,360],[390,844],[320,568]];
 try {
-  for(const pack of ['dangjin','chungnam','pyeongtaek','suncheon','seosan']){
+  for(const pack of ['dangjin','chungnam','pyeongtaek','suncheon','seosan','daejeon']){
     const page=await browser.newPage({serviceWorkers:'block'});
     const url=new URL(process.argv[2]||'http://127.0.0.1:4181/dongne/');
     url.search=new URLSearchParams({pack,mode:'direct',render:'tablet',quality:'full',seed:7});

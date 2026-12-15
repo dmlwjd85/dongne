@@ -111,15 +111,17 @@ const ssLayout={
   dongbu:   [320,331,422,'#ea6449','plaza']
 };
 
-function seosanTile(key,level){
-  const [width,height,foot,bloom,ground]=ssLayout[key];
-  const water=ground==='sea', tier=Math.max(0,level);
+// The illustrated boards use the shared inlay. Preserve the older Seosan bake for classic previews.
+function illustratedTile(key,level,[width,height,foot,bloom,ground],north,draw,inlaid=false){
+
+  const water=ground==='sea'||ground==='beach', tier=Math.max(0,level);
   const canvas=document.createElement('canvas');
   canvas.width=936;canvas.height=1152;
   const c=canvas.getContext('2d');
   c.scale(2,2);
   c.imageSmoothingQuality='high';
-  c.drawImage(ssBases.get(level),0,0,468,576);
+  if(inlaid)drawPlinth(c,level);
+  else c.drawImage(ssBases.get(level),0,0,468,576);
   // Same seeded ground across upgrades to avoid a jump while the dust settles.
   let state=key.charCodeAt(1)*83+key.length;
   const rnd=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
@@ -141,58 +143,69 @@ function seosanTile(key,level){
     c.restore();
   }
   // Local coordinates of the top surface of buttonBase, in final sprite pixels.
-  c.save();c.translate(234,343);c.rotate(Math.atan(.21));
-  c.beginPath();c.roundRect(-158,-127,316,254,28);c.clip();
-  const gradient=c.createLinearGradient(-145,-100,110,128);
-  const colors=water?['#205566','#308f8d','#80c0ac','#317380']:
-    ground==='plaza'?['#735445','#ae8465','#d3ad82','#88684f']:
-    ['#546036','#919640','#abb958','#67783c'];
-  colors.forEach((v,i)=>gradient.addColorStop(i/3,v));
-  c.fillStyle=gradient;c.fillRect(-160,-130,320,260);
-  for(let n=0;n<380;n++){
-    const x=rnd()*320-160,y=rnd()*260-130;
-    wash(x,y,9+rnd()*29,5+rnd()*17,n%2?'#1f22152b':'#ffe69229');
+  function clipSurface(){
+    c.translate(234,343);c.rotate(Math.atan(.21));
+    c.beginPath();c.roundRect(-158,-127,316,254,28);c.clip();
   }
-  for(let n=0;n<4300;n++){
-    const x=rnd()*320-160,y=rnd()*260-130;
-    if(water)oval(x,y,rnd()*6,.2+rnd()*.7,n%3?'#c9fff339':'#10425943',-.25);
-    else line(x,y,x+rnd()*3-1,y-rnd()*4,n%2?'#ffd87244':'#22281730',.5+rnd());
-  }
-  if(!water&&ground!=='grass'){
-    const wood=ground==='wood',plaza=ground==='plaza';
-    for(let j=0;j<12;j++){
-      const y=24+j*10,x=(key==='gaesim'?-13:11)-(j-5)*.9;
-      const count=wood?1:plaza?13:3;
-      const w=wood?57:plaza?28:22+j*.5;
-      for(let k=0;k<count;k++){
-        const u=x+(k-count*.5)*w+(plaza?j%2*11:0);
-        c.fillStyle='#5e4636';c.fillRect(u,y,w,10);
-        c.fillStyle=(wood?['#9e6440','#bc7e52','#9f6845']:['#cfb38c','#ddc59f','#b9a486'])[Math.floor(rnd()*3)];
-        c.fillRect(u+.6,y+.5,w-1.3,8.6);line(u+1,y+1,u+w-2,y+1,'#fff2cb98',1.2);
+  c.save();clipSurface();
+  if(inlaid)pave({c,ground,key,rnd,line,oval,wash});
+  else{
+    const gradient=c.createLinearGradient(-145,-100,110,128);
+    const colors=water?['#205566','#308f8d','#80c0ac','#317380']:
+      ground==='plaza'?['#735445','#ae8465','#d3ad82','#88684f']:
+      ['#546036','#919640','#abb958','#67783c'];
+    colors.forEach((v,i)=>gradient.addColorStop(i/3,v));
+    c.fillStyle=gradient;c.fillRect(-160,-130,320,260);
+    for(let n=0;n<380;n++){
+      const x=rnd()*320-160,y=rnd()*260-130;
+      wash(x,y,9+rnd()*29,5+rnd()*17,n%2?'#1f22152b':'#ffe69229');
+    }
+    for(let n=0;n<4300;n++){
+      const x=rnd()*320-160,y=rnd()*260-130;
+      if(water)oval(x,y,rnd()*6,.2+rnd()*.7,n%3?'#c9fff339':'#10425943',-.25);
+      else line(x,y,x+rnd()*3-1,y-rnd()*4,n%2?'#ffd87244':'#22281730',.5+rnd());
+    }
+    if(!water&&ground!=='grass'){
+      const wood=ground==='wood',plaza=ground==='plaza';
+      for(let j=0;j<12;j++){
+        const y=24+j*10,x=(key==='gaesim'?-13:11)-(j-5)*.9;
+        const count=wood?1:plaza?13:3;
+        const w=wood?57:plaza?28:22+j*.5;
+        for(let k=0;k<count;k++){
+          const u=x+(k-count*.5)*w+(plaza?j%2*11:0);
+          c.fillStyle='#5e4636';c.fillRect(u,y,w,10);
+          c.fillStyle=(wood?['#9e6440','#bc7e52','#9f6845']:['#cfb38c','#ddc59f','#b9a486'])[Math.floor(rnd()*3)];
+          c.fillRect(u+.6,y+.5,w-1.3,8.6);line(u+1,y+1,u+w-2,y+1,'#fff2cb98',1.2);
+        }
       }
     }
   }
   c.restore();
   // Project soft occlusion underneath each illustration, not around the sky.
-  const north=['haemi','palbong','birdland','ganwol'].includes(key);
   const scale=(north?[.91,.94,.955,.97,.985]:[.88,.93,.96,1,1.035])[level+1];
   const y=foot+(water?6:14)+(level<0?3:0),w=width*scale,h=height*scale*(level<0?.92:1);
-  wash(245,y-54,w*.54,70,water?'#083237b0':'#110f0866');
-  wash(243,y-18,w*.43,27,water?'#083237c8':'#31240c4c');
-  if(water){
-    for(let i=0;i<240;i++){
-      const a=Math.PI*rnd(),r=rnd()*19;
-      oval(235+(w*.43+r)*Math.cos(a),y-57+(59+r)*Math.sin(a),1+rnd()*5,.5+rnd()*1.1,'#ebfff48a',-.21);
+  function onSurface(paint){
+    c.save();
+    const transform=c.getTransform();
+    clipSurface();
+    c.setTransform(transform);
+    paint();
+    c.restore();
+  }
+  function contact(){
+    wash(245,y-54,w*.54,70,water?'#083237b0':'#110f0866');
+    wash(243,y-18,w*.43,27,water?'#083237c8':'#31240c4c');
+    if(water){
+      for(let i=0;i<240;i++){
+        const a=Math.PI*rnd(),r=rnd()*19;
+        oval(235+(w*.43+r)*Math.cos(a),y-57+(59+r)*Math.sin(a),1+rnd()*5,.5+rnd()*1.1,'#ebfff48a',-.21);
+      }
     }
   }
-  if(tier>=1&&!water&&key!=='dongbu'){
-    const left=key!=='bowon'&&key!=='gaesim'&&key!=='birdland';
-    sprite('pine',left?125:352,(left?314:338)+(north?15:0),139,north?106:141,!left);
+  if(key!=='plot'&&key!=='foundation'){
+    if(inlaid)onSurface(contact);
+    else contact();
   }
-  if(tier>=2&&['haemi','gaesim','smile','palbong','bowon'].includes(key)){
-    sprite('pine',key==='bowon'||key==='gaesim'?123:346,north?318:304,139,north?104:140,true);
-  }
-  sprite(key,234,y,w,h);
   // Ground-level details on the near edge. Keep the entrance and the relief clear.
   function bank(x,y,size){
     wash(x+6,y+5,size*1.2,size*.49,'#1a1c08be');
@@ -213,6 +226,30 @@ function seosanTile(key,level){
     sprite('lantern',x,y,55,63);
     wash(x,y-35,28,27,'#ffc64490');
   }
+  draw({c,onSurface,key,tier,level,north,water,y,w,h,sprite,wash,oval,line,bank,lantern,rnd});
+  if(!inlaid)return canvas.toDataURL('image/png');
+  const final=document.createElement('canvas');
+  final.width=468;final.height=576;
+  const output=final.getContext('2d');
+  output.imageSmoothingQuality='high';
+  output.drawImage(canvas,0,0,468,576);
+  return final.toDataURL('image/webp',.93);
+}
+
+function seosanTile(key,level){
+  const north=['haemi','palbong','birdland','ganwol'].includes(key);
+  return illustratedTile(key,level,ssLayout[key],north,seosanScenery);
+}
+
+function seosanScenery({c,key,tier,north,water,y,w,h,sprite,wash,oval,line,bank,lantern,rnd}){
+  if(tier>=1&&!water&&key!=='dongbu'){
+    const left=key!=='bowon'&&key!=='gaesim'&&key!=='birdland';
+    sprite('pine',left?125:352,(left?314:338)+(north?15:0),139,north?106:141,!left);
+  }
+  if(tier>=2&&['haemi','gaesim','smile','palbong','bowon'].includes(key)){
+    sprite('pine',key==='bowon'||key==='gaesim'?123:346,north?318:304,139,north?104:140,true);
+  }
+  sprite(key,234,y,w,h);
   if(!water){
     const flowers=key==='gaesim'||key==='daffodil'||key==='pasture';
     if(key!=='dongbu'){
@@ -270,5 +307,4 @@ function seosanTile(key,level){
       sprite('sail',300,478,118,97);
     }
   }
-  return canvas.toDataURL('image/png');
 }

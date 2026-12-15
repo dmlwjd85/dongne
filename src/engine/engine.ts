@@ -49,14 +49,15 @@ export function buildCost(state: GameState, i: number, level: Level): number {
   return roundMan((t.price ?? 0) * rate);
 }
 
-/** 이 칸에서 가장 높은 단계 (땅 3 신도시, 명소 2 대표 명소) */
+/** 땅과 명소의 최고 단계 */
 export function topLevel(state: GameState, i: number): Level {
   return tileOf(state, i).kind === 'spot' ? (R.SPOT_TOP as Level) : R.TOP_LEVEL;
 }
 
-/** 단계 이름 (땅: 땅·한옥·아파트·신도시, 명소: 명소·이름난 명소·대표 명소) */
+/** 같은 규칙으로 성장해도 장소마다 단계 이름을 달리 표시할 수 있다. */
 export function levelName(state: GameState, i: number, level: Level): string {
-  return tileOf(state, i).kind === 'spot' ? R.SPOT_LEVEL_NAMES[level] ?? '명소' : R.LEVEL_NAMES[level];
+  const tile = tileOf(state, i);
+  return tile.kind === 'spot' ? (tile.stageNames ?? R.SPOT_LEVEL_NAMES)[level] : R.LEVEL_NAMES[level];
 }
 
 /** 땅+한옥을 한 번에 사는 값 */
@@ -242,7 +243,8 @@ export function heojunRefund(state: GameState, seat: number): number {
 /** 이순신 거북선: 이 칸은 흥정·태풍에서 안전한가 */
 function seaGuarded(state: GameState, i: number): boolean {
   const o = state.owners[i];
-  return !!o && !!tileOf(state, i).sea && isChar(state, o.owner, 'sunsin');
+  const tile = tileOf(state, i);
+  return !!o && !!(tile.sea || tile.waterfront) && isChar(state, o.owner, 'sunsin');
 }
 
 /** 유관순 만세 행진: 지나가며 사는 값 */

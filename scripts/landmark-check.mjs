@@ -24,22 +24,26 @@ try{
       const dn=window.__dn;
       if(DN.pack.id!==pack)throw Error(DN.pack.id);
       const spots=DN.pack.tiles.flatMap((t,i)=>t.kind==='spot'?[i]:[]);
+      const homes=DN.pack.tiles.flatMap((t,i)=>t.kind==='land'?[i]:[]);
+      const lots=spots.concat(homes);
       if(level>=0){
-        for(const i of spots)dn.state().owners[i]={owner:i%4,level};
+        for(const i of lots)dn.state().owners[i]={owner:i%4,level};
         // The stride skips every purchasable lot. Only repaint the test state.
         await dn.ownAll(1,DN.pack.tiles.length);
       }
       await new Promise(requestAnimationFrame);
-      for(const i of spots){
-        const key=models[DN.pack.tiles[i].name];
+      for(const i of lots){
+        const home=homes.includes(i), north=DN.pack.tiles.length===36&&i>=10&&i<=17;
+        const key=home?(north&&level>0?'land-north':'land'):models[DN.pack.tiles[i].name];
+        const prefix=home?'/city/':'/city/'+pack+'/';
         const cap=document.querySelector('.city-caps [data-cap="'+i+'"]');
         const owned=document.querySelectorAll('.city-piece[data-tile="'+i+'"] img.city-model');
         if(!key||!cap||cap.hidden!==(level>=0)||owned.length!==Number(level>=0))throw Error('Layer count '+i);
         const img=level<0?cap:owned[0];
         await img.decode();
-        if(level>=0&&(!img.src.endsWith('/'+pack+'/'+key+'-'+level+'.webp')||img.naturalWidth!==468||img.naturalHeight!==576))throw Error(img.src);
+        if(level>=0&&(!img.src.endsWith(prefix+key+'-'+level+'.webp')||img.naturalWidth!==468||img.naturalHeight!==576))throw Error(img.src);
       }
-      return {spots:spots.length,errors:dn.errors};
+      return {spots:spots.length,homes:homes.length,errors:dn.errors};
     },{level,models,pack});
     assert.equal(result.spots,Object.keys(models).length);
     assert.deepEqual(result.errors,[]);

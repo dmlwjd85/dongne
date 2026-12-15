@@ -1,3 +1,4 @@
+import { daejeon } from './daejeon';
 import { seosan } from './seosan';
 import { suncheon } from './suncheon';
 import { pyeongtaek } from './pyeongtaek';
@@ -6,7 +7,7 @@ import { dangjin } from './dangjin';
 import type { RegionPack } from './types';
 
 /** 화면에서 고를 수 있는 판과 그 판의 화면 문구는 src/living/packsel.ts 의 PACK_UI 에 적는다. */
-export const PACKS: Record<string, RegionPack> = { dangjin, chungnam, pyeongtaek, suncheon, seosan };
+export const PACKS: Record<string, RegionPack> = { dangjin, chungnam, pyeongtaek, suncheon, seosan, daejeon };
 
 export function getPack(id: string): RegionPack {
   const pack = PACKS[id];

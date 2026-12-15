@@ -1,0 +1,46 @@
+// Run against npm run preview. Verify all city selectors and served artwork.
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+
+const url = new URL(process.argv[2] || 'http://127.0.0.1:4181/dongne/');
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM});
+try {
+  const page = await browser.newPage({viewport:{width:1366,height:768},serviceWorkers:'block'});
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
+  await page.goto(url.href);
+  const ids = await page.locator('[data-seg=pack] button').evaluateAll(els=>els.map(b=>b.dataset.v));
+  assert.ok(ids.includes('daejeon'));
+  for (const id of ids) {
+    url.search = '?pack=' + id;
+    await page.goto(url.href);
+    await page.locator('.browse').click();
+    const gallery = page.locator('dialog.landmarks');
+    const count = await gallery.locator('option').count();
+    assert.ok(count >= 12);
+    if (id==='daejeon') {
+      assert.equal(await gallery.locator('h2').textContent(),'성심당');
+      assert.deepEqual(await gallery.locator('.tiers button').allTextContents(),
+        ['찐빵집','동네 제과점','소문난 빵집','전국구 빵집']);
+    }
+    const frames = await gallery.evaluate(async el => {
+      const images = new Set(), img = el.querySelector('img');
+      for (let i=0; i<el.querySelectorAll('option').length; i++) {
+        for (const b of el.querySelectorAll('.tiers button')) {
+          b.click();
+          await img.decode();
+          if (!img.naturalWidth || !img.alt.includes(b.textContent)) throw Error(img.src);
+          images.add(img.src);
+        }
+        el.querySelector('nav button:last-child').click();
+      }
+      return images.size;
+    });
+    assert.equal(frames, count*4);
+    await page.keyboard.press('Escape');
+    await gallery.waitFor({state:'detached'});
+    console.log(id,frames,'frames');
+  }
+  assert.deepEqual(errors,[]);
+} finally { await browser.close(); }

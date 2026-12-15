@@ -1,3 +1,4 @@
+# Classic models only. Use scripts/render-miniatures.mjs for the illustrated board.
 """Run from repo root with Playwright, chromium, ImageMagick and Three r160 browser script."""
 from playwright.sync_api import sync_playwright
 from pathlib import Path

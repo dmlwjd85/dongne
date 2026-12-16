@@ -1,7 +1,7 @@
 import { landQuotes } from './land-offer';
 import { cheerFor } from '../cheers';
 import { charById } from '../characters';
-import { baseToll, groupTollRate, levelName, toll, won } from '../engine/engine';
+import { baseToll, groupTollRate, hasGroup, levelName, toll, won } from '../engine/engine';
 import * as R from '../engine/rules';
 import type { GameEvent, GameState, Level } from '../engine/types';
 import type { RegionPack } from '../packs/types';
@@ -247,16 +247,16 @@ export function cardInfo(pack: RegionPack, s: GameState, tile: number): CardInfo
   const own = s.owners[tile];
   const color = t.group !== undefined ? pack.groups[t.group].color : '#efe6d6';
   const price = t.price ?? null;
-  const premium = pack.id === 'seoul' && t.group !== undefined ? pack.groups[t.group].name : '도심';
   let tollNow: number | null = null;
   let tollNote = '';
   if (price !== null) {
     if (own) {
       tollNow = toll(s, tile);
-      tollNote = s.festival === tile ? '축제 중이라 2배' : t.kind === 'spot' ? `내 명소 수 × 5만 원${own.level ? ` × ${R.SPOT_TOLL_RATE[own.level]}배(${R.SPOT_LEVEL_NAMES[own.level]})` : ''}` : groupTollRate(s, tile) !== 1 ? `${premium} ${groupTollRate(s, tile)}배` : '';
+      tollNote = s.festival === tile ? '축제 중이라 2배' : t.kind === 'spot' ? `내 명소 수 × 5만 원${own.level ? ` × ${R.SPOT_TOLL_RATE[own.level]}배(${R.SPOT_LEVEL_NAMES[own.level]})` : ''}` : groupTollRate(s, tile) !== 1 ? `도심 ${groupTollRate(s, tile)}배` : '';
+      if (!tollNote && t.group !== undefined && hasGroup(s, own.owner, t.group)) tollNote = '같은 색 독점 2배';
     } else {
       tollNow = baseToll(s, tile);
-      tollNote = t.kind === 'spot' ? '산 사람의 명소 수 × 5만 원' : groupTollRate(s, tile) !== 1 ? `땅만 샀을 때 · ${premium} ${groupTollRate(s, tile)}배` : '땅만 샀을 때';
+      tollNote = t.kind === 'spot' ? '산 사람의 명소 수 × 5만 원' : groupTollRate(s, tile) !== 1 ? `땅만 샀을 때 · 도심 ${groupTollRate(s, tile)}배` : '땅만 샀을 때';
     }
   }
   let owner: CardInfo['owner'] = null;

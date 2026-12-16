@@ -86,7 +86,7 @@ export function spotCount(state: GameState, seat: number): number {
   return ownedBy(state, seat).filter((i) => tileOf(state, i).kind === 'spot').length;
 }
 
-/** 같은 색 2칸을 다 가졌나 */
+/** 같은 색 땅을 모두 가졌나 */
 export function hasGroup(state: GameState, seat: number, group: number): boolean {
   const tiles = packOf(state).tiles;
   const members = tiles.map((t, i) => (t.kind === 'land' && t.group === group ? i : -1)).filter((i) => i >= 0);

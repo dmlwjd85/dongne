@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { act, createGame, groupTollRate, levelName, salaryOptions, topLevel } from '../../engine/engine';
+import { act, createGame, groupTollRate, levelName, salaryOptions, toll, topLevel } from '../../engine/engine';
 import { botAction } from '../../engine/ai';
 import { guideLine } from '../../voice/audio';
 import { seoul as pack } from '.';
@@ -9,6 +9,7 @@ import map from '../../living/sl/map.json';
 import models from './models.json';
 import market from './market.json';
 import { cardInfo } from '../../ui/fx';
+import { landQuotes } from '../../ui/land-offer';
 
 const game = (seed = 7) => createGame([0,1,2,3].map(i => ({id:'p'+i,name:'p'+i,bot:true})),
   {pack:pack.id,seed,turnLimit:[15,20,30][seed%3]});
@@ -51,16 +52,46 @@ describe('서울편', () => {
     }
   });
 
-  it('마지막 세 땅에 동남권 통행료 2배와 월급 증축 제한을 함께 적용한다', () => {
+  it('서울의 모든 땅은 같은 기본 배율로 시작하고 월급 증축 대상이 된다', () => {
     const s = game();
     const lots = pack.tiles.flatMap((t,i) => t.kind === 'land' ? [i] : []);
-    const premium = lots.filter(i => groupTollRate(s,i) === 2);
-    expect(premium).toEqual([29,31,34]);
-    expect(premium.map(i => pack.tiles[i].name)).toEqual(['송파구','서초구','강남구']);
-    for (const i of lots) s.owners[i] = {owner:0,level:0};
-    expect(salaryOptions(s,0).map(x => x.tile)).toEqual(lots.slice(0,-3));
-    expect(cardInfo(pack,s,34).tollNote).toBe('동남권 2배');
-    expect(groupTollRate(s,26)).toBe(1);
+    for (const i of lots) {
+      expect(groupTollRate(s,i)).toBe(1);
+      expect(cardInfo(pack,s,i).tollNote).not.toContain('2배');
+      s.owners[i] = {owner:0,level:0};
+    }
+    expect(salaryOptions(s,0).map(x => x.tile)).toEqual(lots);
+  });
+
+  it('송파·서초·강남을 한 명이 모두 소유할 때만 독점 배율을 한 번 적용한다', () => {
+    const s = game();
+    const tiles = [29,31,34];
+    expect(tiles.map(i => pack.tiles[i].name)).toEqual(['송파구','서초구','강남구']);
+    const rents = () => tiles.map(i => toll(s,i) / 10000);
+    s.owners[34] = {owner:0,level:0};
+    expect(rents()).toEqual([0,0,9]);
+    s.owners[29] = {owner:0,level:0};
+    expect(rents()).toEqual([6,0,9]);
+    s.owners[31] = {owner:1,level:0};
+    expect(rents()).toEqual([6,6,9]);
+    expect(cardInfo(pack,s,34).tollNote).toBe('');
+    s.owners[31] = {owner:0,level:0};
+    expect(rents()).toEqual([12,12,18]);
+    for (const i of tiles) expect(cardInfo(pack,s,i).tollNote).toBe('같은 색 독점 2배');
+    s.owners[29] = null;
+    expect(rents()).toEqual([0,6,9]);
+    expect(cardInfo(pack,s,34).tollNote).toBe('');
+  });
+
+  it('강남구를 사서 독점할 때만 땅과 한옥 견적에 2배를 반영한다', () => {
+    const s = game();
+    const quote = () => landQuotes(s,34).map(q => q.rent / 10000);
+    expect(quote()).toEqual([9,26]);
+    s.owners[29] = {owner:0,level:2};
+    expect(quote()).toEqual([9,26]);
+    s.owners[31] = {owner:0,level:1};
+    expect(quote()).toEqual([18,53]);
+    expect(s.owners[34]).toBeNull();
   });
 
   it('남산서울타워의 각 단계는 별도 그림과 이름을 쓰고 최고 단계는 다른 명소와 같다', () => {

@@ -23,7 +23,7 @@ const titles:Record<number,string>={
 export const seoul:RegionPack={
   id:'seoul', name:'서울편', nickname:'서울의 마블', winGroups:2,
   groups:[
-    {name:'동남권',color:'#78c7d8',tollRate:2}, {name:'동북권',color:'#e6b875'},
+    {name:'동남권',color:'#78c7d8'}, {name:'동북권',color:'#e6b875'},
     {name:'서북권',color:'#98c47c'}, {name:'서남권',color:'#92afe4'},
     {name:'도심권',color:'#e89787'},
   ],

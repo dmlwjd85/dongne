@@ -75,7 +75,7 @@ export function question(s:GameState,v:Visit,a:Action) {
 export function routes(pack:string) {
   if(pack==='dangjin')return [25,356,2,26];
   if(pack==='chungnam')return [268,95,90,28];
-  if(pack==='seoul')return [385,410,641,327];
+  if(pack==='seoul')return [385,641,530,75];
   return [95,90,28,46];
 }
 

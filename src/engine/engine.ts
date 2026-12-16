@@ -34,7 +34,7 @@ export function tileValue(state: GameState, i: number): number {
   return v;
 }
 
-/** 건물 값만 (세금 계산) */
+/** 매입가를 제외한 건물 평가액 */
 export function buildingValue(state: GameState, i: number): number {
   const own = state.owners[i];
   const t = tileOf(state, i);
@@ -42,11 +42,32 @@ export function buildingValue(state: GameState, i: number): number {
   return tileValue(state, i) - t.price;
 }
 
+// 건물과 통행료의 기준은 매입 할증 전 가격이다.
+function basePrice(t: PackTile): number {
+  return t.basePrice ?? t.price ?? 0;
+}
+
+/** 할인은 기본가에만 적용한다. 고정 할증을 할인한 뒤 즉시 되팔아 차익을 얻지 못한다. */
+function discountedPrice(t: PackTile, rate: number): number {
+  const base = basePrice(t);
+  return (t.price ?? 0) - base + roundMan(base * rate);
+}
+
+/** 세금 칸에 멈추면 낼 금액. 보유분을 합친 뒤 한 번만 반올림한다. */
+export function taxDue(s: GameState, seat: number): number {
+  if (isChar(s, seat, 'sejong')) return 0;
+  const pack = packOf(s);
+  const value = ownedBy(s, seat).reduce((sum, i) =>
+    sum + (pack.taxLand && pack.tiles[i].kind === 'land' ? tileValue(s, i) : buildingValue(s, i)), 0);
+  return roundMan(value * R.TAX_RATE);
+}
+
 /** 다음 단계 짓는 값 */
 export function buildCost(state: GameState, i: number, level: Level): number {
   const t = tileOf(state, i);
+  if (level === 0) return t.price ?? 0;
   const rate = t.kind === 'spot' ? (R.SPOT_BUILD_RATE[level] ?? 0) : R.BUILD_RATE[level];
-  return roundMan((t.price ?? 0) * rate);
+  return roundMan(basePrice(t) * rate);
 }
 
 /** 땅과 명소의 최고 단계 */
@@ -61,7 +82,7 @@ export function levelName(state: GameState, i: number, level: Level): string {
 }
 
 export function seondeokCost(state: GameState, i: number): number {
-  return roundMan(buildCost(state, i, 0) * 0.5);
+  return discountedPrice(tileOf(state, i), 0.5);
 }
 
 /** 매입가만 바꾼다. 건축비와 평가액은 정상가 기준이다. */
@@ -127,7 +148,7 @@ export function baseToll(state: GameState, i: number, level: Level = 0): number 
   const t = tileOf(state, i);
   if (!t.price) return 0;
   if (t.kind === 'spot') return roundMan(R.SPOT_TOLL * (R.SPOT_TOLL_RATE[level] ?? 1));
-  return payableToll(t.price * R.TOLL_RATE[level] * groupTollRate(state, i));
+  return payableToll(basePrice(t) * R.TOLL_RATE[level] * groupTollRate(state, i));
 }
 
 /** 통행료 (쿠폰 빼고). 마지막에 한 번만 만 원 단위로 반올림 */
@@ -138,7 +159,7 @@ export function toll(state: GameState, i: number): number {
   let v: number;
   if (t.kind === 'spot') v = spotCount(state, own.owner) * R.SPOT_TOLL * (R.SPOT_TOLL_RATE[own.level] ?? 1);
   else {
-    v = t.price * R.TOLL_RATE[own.level] * groupTollRate(state, i);
+    v = basePrice(t) * R.TOLL_RATE[own.level] * groupTollRate(state, i);
     if (t.group !== undefined && hasGroup(state, own.owner, t.group)) v *= 2;
   }
   if (state.festival === i) v *= 2;
@@ -220,7 +241,7 @@ export function emptyLots(state: GameState): number[] {
 
 /** 세종 4군 6진: 20% 싸게 */
 export function sejongCost(state: GameState, i: number): number {
-  return roundMan((tileOf(state, i).price ?? 0) * K.SEJONG_DISCOUNT);
+  return discountedPrice(tileOf(state, i), K.SEJONG_DISCOUNT);
 }
 
 export function yeongsilCost(state: GameState, i: number): number {
@@ -264,7 +285,7 @@ function seaGuarded(state: GameState, i: number): boolean {
 
 /** 유관순 만세 행진: 지나가며 사는 값 */
 export function marchCost(state: GameState, i: number): number {
-  return roundMan((tileOf(state, i).price ?? 0) * K.GWANSUN_DISCOUNT);
+  return discountedPrice(tileOf(state, i), K.GWANSUN_DISCOUNT);
 }
 
 /** 유관순 만세 행진: from에서 steps칸 갈 때 지나가는 빈 땅·명소 (도착 칸 빼고) */
@@ -479,11 +500,15 @@ function sendToIsland(s: GameState, ctx: Ctx, seat: number) {
   ctx.log(`${p.name}님이 무인도에 갇혔어요.`);
 }
 
+export function regularSalary(s: GameState, seat: number): number {
+  return R.SALARY + (isChar(s, seat, 'saimdang') ? K.SAIMDANG_SALARY : 0);
+}
+
 function paySalary(s: GameState, ctx: Ctx, seat: number) {
   const p = s.players[seat];
   // Only a paid forward crossing can earn this bonus. One lap, one build offer.
   const exact = tileOf(s, p.pos).kind === 'start';
-  const usual = R.SALARY + (p.char === 'saimdang' ? K.SAIMDANG_SALARY : 0);
+  const usual = regularSalary(s, seat);
   const amount = exact ? usual * 2 : usual;
   p.cash += amount;
   p.laps += 1;
@@ -616,7 +641,9 @@ function land(s: GameState, ctx: Ctx, seat: number) {
     case 'land':
     case 'spot': {
       if (!own) {
-        if (p.cash >= buyCost(s, i)) return setPending(s, { kind: 'buy', actor: seat, tile: i });
+        // 고가 칸은 사람에게 부족액과 예상 세금을 보여 주되, AI는 그대로 지나간다.
+        if (p.cash >= buyCost(s, i) || (t.basePrice !== undefined && !p.bot))
+          return setPending(s, { kind: 'buy', actor: seat, tile: i });
         ctx.log(`${p.name}님은 돈이 모자라 ${t.name}을(를) 못 사요.`);
         return endMove(s, ctx);
       }
@@ -666,9 +693,9 @@ function land(s: GameState, ctx: Ctx, seat: number) {
         skillEv(s, ctx, seat, false, '공법! 세금을 내지 않아요.');
         return endMove(s, ctx);
       }
-      const amount = roundMan(ownedBy(s, seat).reduce((sum, k) => sum + buildingValue(s, k), 0) * R.TAX_RATE);
+      const amount = taxDue(s, seat);
       if (amount <= 0) {
-        ctx.log(`${p.name}님은 건물이 없어 세금이 없어요.`);
+        ctx.log(`${p.name}님은 낼 세금이 없어요.`);
         return endMove(s, ctx);
       }
       return charge(s, ctx, seat, amount, 'pool', { kind: 'move' });
@@ -1370,7 +1397,7 @@ function useUlt(s: GameState, ctx: Ctx, p: Player, seat: number, a: Extract<Acti
       const dice = [d1, sum - d1];
       p.oneDie = false;
       s.dice = dice;
-      skillEv(s, ctx, seat, true, `지기삼사! ${sum}칸 이동! ${p.foreseen !== undefined ? '도착지 매입가 반값! ' : ''}한 번 더 굴려요.`);
+      skillEv(s, ctx, seat, true, `지기삼사! ${sum}칸 이동! ${p.foreseen !== undefined ? '도착지 기본가 반값! ' : ''}한 번 더 굴려요.`);
       ctx.ev({ type: 'dice', seat, dice, double: false });
       s.again = true;
       return stepAndSettle(s, ctx, p, seat, sum);

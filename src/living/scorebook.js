@@ -1,5 +1,5 @@
 import './scorebook.css';
-import {assets, alive, winProgress, won, canUlt, emptyLots, sejongCost, saimdangTiles, yeongsilTiles, heojunRefund} from '../engine/engine';
+import {packOf, assets, alive, winProgress, won, canUlt, emptyLots, sejongCost, saimdangTiles, yeongsilTiles, heojunRefund} from '../engine/engine';
 import {skillOf} from '../engine/skills';
 import {charById} from '../characters';
 import {esc} from '../ui/text';
@@ -23,7 +23,12 @@ export function standings(s,k) {
   }
   return {rank,gap,total};
 }
-export function ultState(s,k){
+export function ultDescription(s,character) {
+  const text = skillOf(character)?.ultText || '';
+  return ['sejong','gwansun','seondeok'].includes(character) && packOf(s).tiles.some(t=>t.basePrice)
+    ? text + ' 송파·서초·강남은 기본가만 할인하고 할증액은 그대로예요.' : text;
+}
+export function ultBlock(s,k){
   const p=s.players[k];
   if(!p.alive)return '파산';
   if(!skillOf(p.char))return '기술 없음';
@@ -34,7 +39,10 @@ export function ultState(s,k){
   if(p.char==='yeongsil'&&!yeongsilTiles(s,k).length)return '증축할 곳 없음';
   if(p.char==='saimdang'&&!saimdangTiles(s,k).length)return '대상 없음';
   if(p.char==='heojun'&&!heojunRefund(s,k))return '환급액 없음';
-  return s.pending?.kind==='roll' && s.pending.actor===k?'지금 가능':'굴리기 전';
+  return null;
+}
+export function ultState(s,k){
+  return ultBlock(s,k) ?? (s.pending?.kind==='roll' && s.pending.actor===k?'지금 가능':'굴리기 전');
 }
 const advice={
   sejong:'독점에 필요한 빈 땅이 남았다면 먼저 확보하세요.',
@@ -77,7 +85,7 @@ function detail(s,k,me,chars,img){
     ${sk?`<section><p><b>기본 능력 · ${esc(sk.passive)}</b>${p.rescued?' (사용 완료)':''}</p>
       <p>${esc(sk.passiveText)}</p>
       <p><b>필살기 · ${esc(sk.ult)}</b> <em class="${active?'available':''}">${status}</em></p>
-      <p>${esc(sk.ultText)}${p.char==='heojun'&&!p.ult?' 현재 '+won(heojunRefund(s,k)):''}</p>
+      <p>${esc(ultDescription(s,p.char))}${p.char==='heojun'&&!p.ult?' 현재 '+won(heojunRefund(s,k)):''}</p>
       <small>첫 바퀴를 마친 뒤 한 판에 한 번 · ${sk.pick==='toll'?'통행료를 낼 때':'자기 차례에 주사위를 굴리기 전'}</small>
       ${tips?'<p class="sb-tip"><b>대비하기</b> '+tips+'</p>':''}</section>`:''}
     <section><h3>승리 조건</h3>

@@ -3,9 +3,15 @@ import { dangjin } from '../dangjin';
 import market from './market.json';
 
 // 서울 25개 구를 다섯 생활권의 15칸으로 묶어 대표 구 이름을 표시한다.
-// 2025.11~2026.10 대표 구의 아파트 ㎡당 매매가 중앙값 순. 총 땅값 333만 원은 유지한다.
+// 2025.11~2026.10 실거래가로 정한 기본가와 별도로 게임 안의 저축 목표를 정한다.
+const askingPrices: Partial<Record<keyof typeof market, number>> = {
+  송파구: 250, 서초구: 280, 강남구: 320,
+};
 function land(name:keyof typeof market, group:number, intro:string): PackTile {
-  return { kind:'land', name, group, price:market[name].price*10000, intro,
+  const base = market[name].price;
+  const asking = askingPrices[name];
+  return { kind:'land', name, group, price:(asking ?? base)*10000, intro,
+    ...(asking !== undefined && {basePrice:base*10000}),
     waterfront:['송파구','마포구','영등포구'].includes(name) };
 }
 function spot(name:string, intro:string, historic=false): PackTile {
@@ -21,7 +27,7 @@ const titles:Record<number,string>={
 };
 
 export const seoul:RegionPack={
-  id:'seoul', name:'서울편', nickname:'서울의 마블', winGroups:2,
+  id:'seoul', name:'서울편', nickname:'서울의 마블', winGroups:2, taxLand:true,
   groups:[
     {name:'동남권',color:'#78c7d8'}, {name:'동북권',color:'#e6b875'},
     {name:'서북권',color:'#98c47c'}, {name:'서남권',color:'#92afe4'},

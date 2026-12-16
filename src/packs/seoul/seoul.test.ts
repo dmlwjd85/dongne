@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { act, createGame, groupTollRate, levelName, salaryOptions, toll, topLevel } from '../../engine/engine';
+import { act, buyCost, createGame, marchCost, sejongCost, sellValue, taxDue, groupTollRate, levelName, salaryOptions, toll, topLevel } from '../../engine/engine';
 import { botAction } from '../../engine/ai';
 import { guideLine } from '../../voice/audio';
 import { seoul as pack } from '.';
@@ -42,14 +42,66 @@ describe('서울편', () => {
     const lots = pack.tiles.filter(t => t.kind === 'land');
     const ranked = Object.entries(market).sort(([,a],[,b]) => a.median - b.median);
     expect(lots.map(t => t.name)).toEqual(ranked.map(([name]) => name));
-    expect(lots.reduce((sum,t) => sum + t.price!, 0)).toBe(3330000);
+    expect(lots.reduce((sum,t) => sum + (t.basePrice ?? t.price!), 0)).toBe(3330000);
     expect(ranked.reduce((sum,[,r]) => sum + r.sales, 0)).toBe(41263);
     const total = ranked.reduce((sum,[,r]) => sum + r.median, 0);
     for (const [name, {tile,median,price}] of ranked) {
-      expect(pack.tiles[tile]).toMatchObject({name,price:price*10000});
+      const t = pack.tiles[tile];
+      expect(t.name).toBe(name);
+      expect(t.basePrice ?? t.price).toBe(price*10000);
       expect(map.regions[String(tile) as keyof typeof map.regions]).toMatchObject({district:name});
       expect(Math.abs(price - median * 333 / total)).toBeLessThan(1);
     }
+  });
+
+  it.each([[29,250],[31,280],[34,320]])('%i번 땅은 저축해야 매입하고 세금 칸에서 정가의 10%를 낸다', (tile,man) => {
+    const price = man * 10000;
+    const s = game();
+    expect(s.players.every(p => p.cash < price)).toBe(true);
+    expect(buyCost(s, tile)).toBe(price);
+    const arrive = (cash: number) => {
+      Object.assign(s.players[0], {bot:false,cash,pos:tile-3});
+      s.forced = [[1,2]];
+      const r = act(s,0,{type:'roll'});
+      if (!r.ok) throw Error(r.error);
+      expect(r.state.pending).toMatchObject({kind:'buy',tile,actor:0});
+      return r.state;
+    };
+    const short = arrive(price - 10000);
+    for (const option of ['land','house'] as const)
+      expect(act(short,0,{type:'buy',option}).ok).toBe(false);
+    const skip = act(short,0,{type:'buy',option:'skip'});
+    if (!skip.ok) throw Error(skip.error);
+    expect(skip.state.owners[tile]).toBeNull();
+    expect(skip.state.players[0].cash).toBe(price - 10000);
+    expect(skip.state.pending?.actor).toBe(1);
+    const paid = act(arrive(price),0,{type:'buy',option:'land'});
+    if (!paid.ok) throw Error(paid.error);
+    expect(paid.state.players[0].cash).toBe(0);
+    expect(taxDue(paid.state,0)).toBe(price/10);
+    const tax = game();
+    tax.owners[tile] = paid.state.owners[tile];
+    tax.players[0].pos = 27;
+    tax.forced = [[1,2]];
+    const charged = act(tax,0,{type:'roll'});
+    if (!charged.ok) throw Error(charged.error);
+    expect(charged.state.taxPool).toBe(price/10);
+    expect(charged.state.players[0].cash).toBe(tax.players[0].cash-price/10);
+  });
+
+  it('매입 할증은 할인하지 않으며 서울 땅과 건물 평가액을 합산한 뒤 한 번만 세금을 반올림한다', () => {
+    const s = game();
+    s.players[0].foreseen = 34;
+    expect([sejongCost(s,34), buyCost(s,34), marchCost(s,34)]).toEqual([3110000,2980000,2940000]);
+    s.owners[34] = {owner:0,level:0};
+    expect(sellValue(s,34)).toBe(1600000);
+    s.owners[34].level = 1;
+    expect(taxDue(s,0)).toBe(340000);
+    s.owners[1] = {owner:0,level:0};
+    s.owners[35] = {owner:0,level:0};
+    expect(taxDue(s,0)).toBe(360000);
+    s.players[0].char = 'sejong';
+    expect(taxDue(s,0)).toBe(0);
   });
 
   it('서울의 모든 땅은 같은 기본 배율로 시작하고 월급 증축 대상이 된다', () => {

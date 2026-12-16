@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, buyCost, createGame, houseCost, toll, won } from '../engine/engine';
+import { act, buyCost, createGame, houseCost, taxDue, toll, won } from '../engine/engine';
 import { PACKS } from '../packs';
 import { landOffer, landQuotes } from './land-offer';
 
@@ -9,12 +9,26 @@ function game(pack = 'dangjin') {
 }
 
 describe('빈 땅 구매 선택', () => {
+  it('강남구가 비싸면 월급과 부족분을 알리고 건너뛰는 선택만 열어 둔다', () => {
+    const s = game('seoul');
+    const html = landOffer(s,34,'living');
+    expect(html).toContain('120만 원 부족');
+    expect(html).toContain('6번');
+    expect(html.match(/disabled/g)).toHaveLength(2);
+    expect(html).toContain('확인하고 지나가기');
+    s.players[0].char='saimdang';
+    expect(landOffer(s,34,'living')).toContain('5번');
+    s.players[0].char='sejong';
+    expect(landOffer(s,34,'living')).toContain('공법 면제');
+  });
+
   it.each(Object.keys(PACKS))('%s의 모든 땅에서 두 견적이 실제 매입 후의 잔액과 통행료에 맞는다', pack => {
     const { tiles } = PACKS[pack];
     tiles.forEach((t, tile) => {
       if (t.kind !== 'land') return;
       const s = game(pack);
       s.players[0].pos = tile;
+      s.players[0].cash = houseCost(s, tile) + 100000;
       s.pending = { kind: 'buy', tile, actor: 0 };
       // Include the final lot of a group, a festival and a discounted purchase.
       tiles.forEach((other, i) => {
@@ -32,6 +46,7 @@ describe('빈 땅 구매 선택', () => {
         if (!result.ok) throw Error(result.error);
         expect(result.state.players[0].cash).toEqual(q.balance);
         expect(toll(result.state, tile)).toEqual(q.rent);
+        if (PACKS[pack].taxLand) expect(taxDue(result.state,0)).toBe(q.tax);
       }
     });
   });

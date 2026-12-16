@@ -90,12 +90,13 @@ export function arrivalZone(reg) {
     layer,
     show(reduce, duration) {
       if (reduce) return;
-      edge.canvas.animate([{opacity:0},{opacity:1}],
+      const outline=edge.canvas.animate([{opacity:0},{opacity:1}],
         {duration:duration(115), fill:'backwards', easing:'ease-out'});
       label.animate([
         {opacity:0, transform:'translate(-50%,-75%)'},
         {opacity:1, transform:'translate(-50%,-100%)'}
       ], {duration:duration(190), delay:duration(190), easing:'ease-out', fill:'backwards'});
+      return outline;
     },
     hide(ms) {
       return Promise.all([...layer.children].map(el => el.animate([{opacity:1},{opacity:0}],

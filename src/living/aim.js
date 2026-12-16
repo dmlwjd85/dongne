@@ -35,7 +35,7 @@ export function aimPanel(s,seat,DN) {
 
 // Preserve click/keyboard activation. A quick tap never sends a gauge.
 // Only change the highlight at a boundary, not on every animation frame.
-export function aimControl(host,active,audio,showStops){
+export function aimControl(host,active,cues,showStops){
   let held=null, timer=0;
   function cancel(){
     clearTimeout(timer);
@@ -50,7 +50,8 @@ export function aimControl(host,active,audio,showStops){
     held.odd=held.odd==null?true:!held.odd;
     held.panel.dataset.aim=held.odd?'odd':'even';
     showStops(held.odd);
-    audio.fx('tick',held.odd?1:1.23,.31);
+    const token=held, odd=held.odd;
+    cues.fx(held.panel,'tick',odd?1:1.23,.31,{current:()=>held===token && held.odd===odd && active()});
     timer=setTimeout(tick,340);
   }
   function down(button,id){

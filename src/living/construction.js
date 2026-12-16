@@ -180,7 +180,7 @@ export function prepareSite(){
   if(!site){site=new Image();site.src='img/city/foundation.webp';site.decode().catch(()=>{})}
   return site;
 }
-export async function construct({slot,prior,img,level,host,first,audio}){
+export async function construct({slot,prior,img,level,host,first,cues}){
   const canvas=document.createElement('canvas');
   canvas.width=560;canvas.height=640;
   canvas.className='construction';
@@ -191,7 +191,7 @@ export async function construct({slot,prior,img,level,host,first,audio}){
   dustSprite??=makeDust();
   host.appendChild(canvas);
   const start=performance.now();
-  let elapsed=0,previous=start,hammer=false,lock=false;
+  let elapsed=0,previous=start,swept=false,hammer=false,lock=false;
   // Keep a single watchdog per construction. A throttled WebView can stop
   // delivering animation frames while the game and network timers still run.
   let frame, resume, timer;
@@ -207,16 +207,27 @@ export async function construct({slot,prior,img,level,host,first,audio}){
   }
   timer=setTimeout(watchdog,3500);
   try{
-    audio.fx('sweep',1,.72);
     while(canvas.isConnected){
       const now=performance.now();
       if(!document.getElementById('pauseVeil').hidden){previous=now;await nextFrame();continue}
       elapsed+=now-previous;previous=now;
-      if(elapsed>=318&&!hammer){hammer=true;audio.fx('hammer',1,.86)}
-      if(elapsed>=1256&&!lock){lock=true;audio.fx('build',1+.065*level,.62)}
       c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,560,640);
       c.setTransform(2,0,0,2,280,400);
       paintSite(c,slot,prior,img,site,level,Math.min(1636,elapsed),first);
+      // Paint first. The first strike anchors the five recorded impacts.
+      // Skip obsolete events after a long stall instead of playing a pile-up.
+      if(elapsed>=42 && !swept){
+        swept=true;
+        if(elapsed<260)cues.fx(canvas,'sweep',1,.72,{painted:true});
+      }
+      if(elapsed>=318 && !hammer){
+        hammer=true;
+        if(elapsed<488)cues.fx(canvas,'hammer',1,.86,{painted:true});
+      }
+      if(elapsed>=1493 && !lock){
+        lock=true;
+        cues.fx(canvas,'build',1+.065*level,.62,{painted:true});
+      }
       if(elapsed>=1636)break;
       await nextFrame();
     }

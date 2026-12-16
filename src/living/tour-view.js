@@ -109,7 +109,7 @@ export function createTour({pack,region,promo,model,portrait,actSet,setHtml,say,
     el.innerHTML=`<div class="tour-talk" role="status"><img src="${portrait(p.char)}" alt=""><div>
       <small>${outcome} · ${esc(p.name)}</small><h3>${esc(name)} · ${q.house?'한옥까지 구입':q.buy?'구입':'포기'}</h3>
       <p>“${reply(p,q.buy,q.house)}”</p></div></div>`;
-    const line=!q.buy && p.char==='sejong' ? say({key:'tour-sejong-pass'}) : null;
+    const line=!q.buy && p.char==='sejong' ? say({key:'tour-sejong-pass'},el) : null;
     await Promise.all([sleep(fast()?380:2350),line]);
     el.remove();
   }

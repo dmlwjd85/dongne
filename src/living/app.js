@@ -1,3 +1,4 @@
+import {sceneCues} from './sound-cues';
 import {tileLife} from './tile-life.js';
 import {setupChoices} from './choices.js';
 import {landOffer} from '../ui/land-offer';
@@ -153,6 +154,8 @@ let speed = baseSpeed;
 function setSpeed(v) { speed = v >= 4 ? 4 : 1; }
 let gen = 0; // 새 게임·장면마다 올려서 이전 흐름을 멈춘다
 let running = false;
+const cues=sceneCues(audio,()=>gen,()=>paused);
+const warm=line=>{ if(speed<4 && audio.voiceOn && line?.key)audio.preload(line.key) };
 let visit=null;
 function stopTour(){visit?.stop();visit=null;}
 let humanResolve = null;
@@ -413,7 +416,7 @@ function flagHtml(i, owner) {
 }
 const ents = $('ents'), nms = $('nms'), signs = $('signs');
 /** 화면의 건물을 판 상태에 맞춘다. how: 칸별 연출 이름 */
-async function syncPieces(s, how = {}) {
+async function syncPieces(s, how = {}, presented) {
   const jobs = [];
   for (let i = 0; i < N; i += 1) {
     const lk = look(s, i);
@@ -438,7 +441,7 @@ async function syncPieces(s, how = {}) {
     ents.appendChild(el); ents.appendChild(flag);
     const kind = how[i] ?? (cur ? (lk.rank > cur.rank ? 'up' : lk.rank < cur.rank ? 'down' : 'swap') : 'rise');
     pieces.set(i, { el, flag, key: lk.key, rank: lk.rank, owner: lk.owner });
-    jobs.push(animatePiece(i, el, kind, cur, lk));
+    jobs.push(animatePiece(i, el, kind, cur, lk, presented));
   }
   drawMarks(s);
   await Promise.all(jobs);
@@ -468,7 +471,7 @@ function cleanUnder(i, el) {
   el.prepend(c);
   return c;
 }
-async function raiseCity(i,el,kind,old,level){
+async function raiseCity(i,el,kind,old,level,presented){
   const slot=city.slots[i];
   const img=el.querySelector('.city-model');
   el.style.visibility='hidden';
@@ -511,11 +514,16 @@ async function raiseCity(i,el,kind,old,level){
   }
   slot.cap.hidden=true;
   if(building){
-    try{await construct({slot,prior:prior.naturalWidth?prior:img,img,level,host:ents,first:!old,audio})}
+    try{
+      const work=construct({slot,prior:prior.naturalWidth?prior:img,img,level,host:ents,first:!old,cues});
+      presented?.(i);
+      await work;
+    }
     catch(error){console.warn('건축 연출을 건너뜁니다',error)}
     if(!current())return;
   }
   reveal();
+  if(!building)presented?.(i);
   if(kind!=='rise' && kind!=='up'){settle();return}
   if(!lite() && speed<4 && !reduceMotion()){
     if(gfxTier()<2)dust(i,tablet?6:10,D(900));
@@ -540,10 +548,10 @@ async function raiseCity(i,el,kind,old,level){
   ],{duration:D(kind==='rise'?560:420),easing:'ease-in-out'}));
   settle();
 }
-function animatePiece(i, el, kind, old, lk) {
+function animatePiece(i, el, kind, old, lk, presented) {
   const a = artOf(i);
   if(city?.slots[i]){
-    return raiseCity(i, el, kind, old, lk.pips);
+    return raiseCity(i, el, kind, old, lk.pips, presented);
   }
   const img = el.querySelector('img.st');
   const fast = speed >= 4 || lite();
@@ -1002,7 +1010,7 @@ function makePawns() {
     pawnEls.push(el);
   }
   prepareSite();
-  audio.preloadFx(['sweep','tick','build','step','roll', 'hop', 'myturn', 'coin', 'stamp', 'double', 'hammer']);
+  audio.preloadFx(['sweep','tick','build','step','roll', 'hop', 'myturn', 'coin', 'stamp', 'double', 'hammer', 'bankrupt']);
   audio.preload('double');
   audio.preload('salary-double');
   audio.preload(arriveLine(I_ISLAND)?.key ?? 'arrive-9');
@@ -1119,7 +1127,7 @@ async function walkPawnRun(k, plan, onStep, alive) {
   try {
     for (const [i, step] of plan.steps.entries()) {
       el.style.zIndex = String(Math.round(Math.max(step.from[1], step.to[1])) + 1);
-      onStep(i, step);
+      onStep(i, step, runs[0]);
       await clockAt(runs[0], step.end);
       if (!alive() || pawnEls[k] !== el) return false;
       view.pawnXY[k] = [step.to[0], step.to[1]];
@@ -1153,19 +1161,20 @@ async function movePawn(s, k, from, to, opt = {}) {
   const plan = walkPlan([cur, ...steps.map((st) => quadPos(st, q, isBuilt(s, st)))], per,
     steps.map((st) => (landing && st === to ? H * 1.5 : H)), reduceMotion() ? 0 : .05);
   if (plan) {
-    const arrived = await walkPawn(k, plan, (i, step) => {
+    const arrived = await walkPawn(k, plan, (i, step, run) => {
       const st = steps[i];
       if (i) view.pos[k] = steps[i - 1];
       facePawn(k, step.to[0] - step.from[0], step.to[1] - step.from[1]); // 가는 쪽을 보고 걷는다
       if (st === I_START && st !== to) caption(opt.pay ? `출발을 지나요 · 월급 <em>${won(opt.pay)}</em>` : opt.island ? '출발을 지나요 · 무인도로 가는 길은 월급이 없어요' : '출발을 지나요', D(1100));
-      audio.fx('hop', 0.94 + Math.random() * 0.14, quick ? 0.35 : 0.55); // 콩콩
+      cues.fx(pawnEls[k], 'hop', 0.94 + Math.random() * 0.14, quick ? 0.35 : 0.55,
+        {run, at:step.start+Math.min(18,(step.end-step.start)*.1), current:()=>run.currentTime!=null && run.currentTime<step.end});
     }, () => turn === gen);
     if (!arrived) return;
     if (landing) {
-      audio.fx('step',.84,.79);
       const bounce=[{translate:'0 0'},{translate:'0 6px',offset:.16},{translate:'0 -5px',offset:.57},{translate:'0 0'}];
       const timing={duration:235,easing:'ease-out'};
-      pawnEls[k].animate(bounce,timing);
+      const impact=pawnEls[k].animate(bounce,timing);
+      cues.fx(pawnEls[k],'step',.84,.79,{run:impact,at:16});
       const slot=city?.slots[to],piece=pieces.get(to)?.el;
       if(slot){
         const surface=piece??slot.cap;
@@ -1283,14 +1292,9 @@ async function arriveFx(s, tile) {
   if (zone) {
     fxl.append(zone.layer);
     try {
-      zone.show(reduce, D);
-      const playStamp = !reduce && speed < 4;
-      if (playStamp) {
-        await sleep(D(150));
-        if (turn !== gen) return;
-        audio.fx('stamp', 1.05, .85);
-      }
-      await sleep(D(reduce ? 620 : playStamp ? 740 : 890));
+      const outline=zone.show(reduce, D);
+      if (outline && speed<4) cues.fx(zone.layer,'stamp',1.05,.85,{run:outline,at:D(115)});
+      await sleep(D(reduce ? 620 : 890));
       if (turn !== gen) return;
       await zone.hide(D(reduce ? 80 : 150));
     } finally {
@@ -1332,12 +1336,13 @@ async function arriveFx(s, tile) {
         ring.className = 'mstamp ring';
         ring.style.cssText = st.style.cssText;
         hl.g.appendChild(ring);
-        ring.animate([
+        const impact=ring.animate([
           { transform: 'translate(-50%,-50%) scale(.9)', opacity: 0.9 },
           { transform: 'translate(-50%,-50%) scale(1.9)', opacity: 0 },
         ], { duration: D(460), delay: hit, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' });
+        if (speed < 4) cues.fx(ring,'stamp',1.05,.85,{run:impact,at:hit});
         if (speed < 4) setTimeout(() => {
-          audio.fx('stamp', 1.05, 0.85); // 쾅
+          if(turn!==gen || !ring.isConnected)return;
           if (tablet) return;
           stage.animate([{ transform: 'none' }, { transform: 'translate(-4px,3px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'translate(-1px,1px)' }, { transform: 'none' }], { duration: 220 });
         }, hit);
@@ -1626,7 +1631,7 @@ async function deedFx(s, plan, prev) {
         { opacity: 1, transform: 'rotate(-8deg) scale(.92)', offset: 0.82 },
         { opacity: 1, transform: 'rotate(-8deg) scale(1)' },
       ], { duration: f(240), easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }));
-      if (speed < 4) audio.fx('stamp', 1, 1); // 쾅
+      if (speed < 4) cues.fx(seal,'stamp');
       paper.animate([{ transform: 'none' }, { transform: 'translate(-5px,4px) rotate(-.5deg)' }, { transform: 'translate(4px,-3px) rotate(.4deg)' }, { transform: 'translate(-1px,1px)' }, { transform: 'none' }], { duration: f(280) });
       stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(2px,-1px)' }, { transform: 'none' }], { duration: f(200) });
     }
@@ -1884,14 +1889,14 @@ async function paydayFx(amount) {
   banner.innerHTML = `<span aria-hidden="true">×2</span><b>월급 두 배~!</b><strong>+${won(amount)}</strong>`;
   stage.appendChild(banner);
   const ms = D(1640);
-  if (!reduceMotion() && !lite()) banner.animate([
+  const appear=(!reduceMotion() && !lite()) && banner.animate([
     {transform:'translateY(9px) scale(.86)',opacity:0},
     {transform:'translateY(0) scale(1.05)',opacity:1,offset:.13},
     {transform:'scale(1)',opacity:1,offset:.23},
     {transform:'scale(1)',opacity:1,offset:.86},
     {transform:'translateY(-8px)',opacity:0}
   ],{duration:ms,fill:'forwards'});
-  try { await holdWith(ms, talk(guideLine('salary-double'))); }
+  try { await holdWith(ms, talk(guideLine('salary-double'),banner,appear?{run:appear,at:Math.min(60,ms*.055)}:undefined)); }
   finally { banner.remove(); }
 }
 function caption(html, ms = 0) {
@@ -1942,9 +1947,9 @@ function hideDock() { dock.innerHTML = ''; }
 function voiceOfPurchase(s, plan) {
   return buyLine(s.players[plan.seat]?.char, gradeOf(plan.how, pack.tiles[plan.tile].kind, plan.level));
 }
-function talk(line) {
+function talk(line,node=stage,frame) {
   if (!line?.key || speed >= 4) return Promise.resolve();
-  return audio.say(line.key);
+  return cues.say(node,line.key,frame);
 }
 /** 연출 시간과 음성 중 긴 쪽까지 기다린다 (1배속일 때만 음성을 끝까지 들려준다) */
 function holdWith(ms, voice) {
@@ -2040,7 +2045,7 @@ async function throwDiceRun(next, e, evs) {
   const offs = n === 2 ? [-gap, gap] : [0];
   layer.innerHTML = `<div class="dt" style="--ds:${ds}px">${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(cx + o).toFixed(1)}px;top:${cy.toFixed(1)}px">${flat ? dieHtml(1, false, ' big') : cubeHtml()}</div>`).join('')}</div>`;
   const dt = layer.firstChild, dws = [...layer.querySelectorAll('.dw')];
-  dt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fast ? 80 : 220, fill: 'backwards' }); // 어둠막이 한 번에 덮이면 화면이 깜빡여 보인다
+  const dimmer=dt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fast ? 80 : 220, fill: 'backwards' }); // 어둠막이 한 번에 덮이면 화면이 깜빡여 보인다
   const cubes = flat ? [] : dws.map((d) => d.querySelector('.cube'));
   // 입체 주사위: 앞 1 · 뒤 6 · 오른쪽 2 · 왼쪽 5 · 위 3 · 아래 4. 결과 눈이 앞(보는 쪽)에 오도록 돌림
   const SHOW = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] };
@@ -2052,9 +2057,12 @@ async function throwDiceRun(next, e, evs) {
   if (fireworks) prepareDouble();
   const rnd = () => e.dice.map(() => 1 + Math.floor(Math.random() * 6));
   setHtml($('turn'), turnHtml(next, rnd()));
-  audio.fx('roll', fast ? 1.25 : 1); // 또르르
+  // Both the dice and their parent fade in. Use the animation clock, not
+  // the tap time, including when preparing the first roll takes a long frame.
+  cues.fx(dt,'roll',fast?1.25:1,1,{run:dimmer,at:fast?33:flat?76:56});
   // 주사위가 구르는 모습은 빠르기와 상관없이 1초 가까이 꼭 보이게 (설치판에서 "주사위 도는 게 안 보인다")
-  const T = fast ? 520 : Math.max(950, D(1350));
+  // The rolling sample lasts 1.35 s. Land just after its last bounce.
+  const T = fast ? 520 : Math.min(1560,Math.max(950,D(1350)));
   if (flat) {
     // 납작한 주사위도 빙그르르 돌다가 천천히 멈춘다: 눈만 0.09초마다 바뀌면 뚝뚝 끊겨 보인다. 도는 것은 transform이라 화면 주사율 그대로 그려진다
     dws.forEach((d, k) => {
@@ -2115,28 +2123,30 @@ async function throwDiceRun(next, e, evs) {
   res.innerHTML = `<b>${sum}</b><small>칸</small>`;
   dt.appendChild(res);
   if (!reduce) res.animate([{ transform: 'translate(-50%,0) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1.18)', opacity: 1, offset: 0.55 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], { duration: fast ? 140 : 340, fill: 'forwards' });
-  let hold = fast ? 300 : Math.max(650, D(780));
+  let hold = fast ? 300 : Math.max(650, D(600));
   if (e.double) {
     const t = dblText(evs);
-    audio.fx('double', fast ? 1.25 : 1, .84);
     // 무인도 탈출 / 세 번째 더블에는 추가 턴 안내를 하지 않는다.
     const cue=islandDouble(evs);
-    if (!fast && cue!=='land') void audio.say(cue ? 'island-'+cue : 'double');
     const ban = document.createElement('div');
     ban.className = 'dban';
     ban.innerHTML = `<b>${t.big}</b><span>${esc(t.sub)}</span>`;
     ban.style.cssText = `left:${cx}px;top:${Math.max(ds * 1.15, cy - ds * 1.7)}px`;
     dt.appendChild(ban);
+    let appear;
     if (!fast) {
       if (fireworks) {
         burstDouble(dt, Math.min(ds * 6, sr.width * .98, sr.height), D(1180));
-        ban.animate([
+        appear=ban.animate([
           { transform: 'translate(-50%,-42%) scale(.86)', opacity: 0 },
           { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }
         ], { duration: D(260), easing: 'ease-out' });
       }
       hold = D(1500);
     } else hold = 260;
+    const frame=appear ? {run:appear,at:36} : undefined;
+    cues.fx(ban,'double',fast?1.25:1,.84,frame);
+    if(!fast && cue!=='land')void cues.say(ban,cue?'island-'+cue:'double',frame);
   }
   await sleep(hold);
   if (!dt.isConnected) return;
@@ -2169,6 +2179,8 @@ async function playEvents(prev, next, myGen) {
 async function playEventsRun(prev, next, myGen) {
   const evs = next.events;
   const plan = FX.planFx(pack, next, evs);
+  if(plan?.kind==='arrive')warm(arriveLine(plan.tile));
+  if(plan?.kind==='purchase')warm(voiceOfPurchase(next,plan));
   const lastMove = [...evs].reverse().find((x) => x.type === 'move');
   const how = {};
   async function islandNotice(key,seat) {
@@ -2177,7 +2189,7 @@ async function playEventsRun(prev, next, myGen) {
     const left=next.players[seat].island;
     const suffix=left ? ' · 남은 기회 '+left+'번' : '';
     caption('<em>'+esc(next.players[seat].name)+'</em> · '+esc(line.text)+suffix);
-    try { await holdWith(D(key==='arrival'?1300:950), talk(line)); }
+    try { await holdWith(D(key==='arrival'?1300:950), talk(line,$('cap'))); }
     finally { if (myGen===gen) caption(''); }
   }
   let chanceRes = null; // 찬스 카드를 뽑았으면, 이 행동의 연출이 끝난 뒤 '어떻게 됐는지' 팝업을 띄운다
@@ -2248,7 +2260,7 @@ async function playEventsRun(prev, next, myGen) {
         const low = e.seats.map((k) => esc(next.players[k].name)).join(', ');
         caption(`<b class="warn">막판 대축제</b> 남은 ${R.FINALE_TURNS}턴, 기본 통행료 ${R.FINALE_TOLL}배!${low ? ` 꼴찌 ${low}님은 주사위 조절 ${R.FINALE_CONTROL * 100}%` : ''}`, D(3200));
         renderSide(next);
-        await holdWith(D(1800), talk(guideLine('finale')));
+        await holdWith(D(1800), talk(guideLine('finale'),$('cap')));
         break;
       }
       default: break;
@@ -2283,8 +2295,8 @@ async function playEventsRun(prev, next, myGen) {
     } else showArrive(next, plan.tile, plan.seat);
     renderSide(next);
     // AI 차례에도 안내원이 끝까지 말한다. 캐릭터 한마디는 안내원 말이 끝난 뒤에 (음성끼리 겹치지 않게 차례로)
-    let said = talk(arriveLine(plan.tile));
-    if (tvLine) { const k = tvLine.key; said = Promise.all([said, talk({ key: k })]); tvLine = null; }
+    let said = talk(arriveLine(plan.tile),dock.firstElementChild);
+    if (tvLine) { const k = tvLine.key; said = Promise.all([said, talk({ key: k },dock.firstElementChild)]); tvLine = null; }
     if (visit || !FX.holdsFor(next, plan.tile)) {
       await holdWith(D(visit ? (visit.promo?1400:2600) : FX.arriveMs(!isMine(plan.seat)) + (tv ? 2600 : 0)), said); // 엽서 이야기를 읽을 틈
       if(myGen!==gen)return;
@@ -2308,22 +2320,29 @@ async function playEventsRun(prev, next, myGen) {
       posePawn(plan.seat, 'cheer-body');
       if (isDeal) await deedFx(next, plan, prev);
       if (myGen !== gen) return;
-      if (plan.how === 'build' || (plan.how === 'buy' && plan.level > 0)) {
-        if(slot && speed<4 && (!reduceMotion() || qs.get('construction')==='on'))how[plan.tile]='construct';
-        else audio.fx('hammer', speed >= 4 ? 1.4 : 1, .8);
-      }
+      const building=plan.how==='build' || (plan.how==='buy' && plan.level>0);
+      if(building && slot && speed<4 && (!reduceMotion() || qs.get('construction')==='on'))how[plan.tile]='construct';
       lay = burst(next, plan);
       if (isDeal) lay.classList.add('deal');
       const salary = evs.find(e => e.type === 'build' && e.salary && e.seat === plan.seat && e.tile === plan.tile);
       if (salary) showSalaryUpgrade(next, salary);
       else showPurchase(next, plan);
       showTollRise(prev, next, evs);
-      const said = talk(voiceOfPurchase(next, plan));
+      // Start the line once this lot actually appears, not while its sprite
+      // is decoding. Play over the animation so it doesn't add another wait.
+      const card=dock.firstElementChild;
+      let said;
+      const presented=i=>{
+        if(i!==plan.tile || said || myGen!==gen)return;
+        if(building && how[i]!=='construct')cues.fx(card,'hammer',speed>=4?1.4:1,.8);
+        said=talk(voiceOfPurchase(next,plan),card);
+      };
       renderSide(next);
       delta(plan.seat, next.players[plan.seat].cash - prev.players[plan.seat].cash);
       if (!tablet && plan.level >= 2 && speed < 4 && !reduceMotion()) stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'none' }], { duration: 260, iterations: 2 });
-      await syncPieces(next, how);
+      await syncPieces(next, how, presented);
       if(myGen!==gen)return;
+      presented(plan.tile); // non-model or unavailable artwork: the card is still visible
       layoutPawns(next, true);
       const hold = D(Math.max(600, FX.purchaseMs(plan.level) - (how[plan.tile]==='construct'?1500:900)));
       await holdWith(salary ? Math.max(hold, 2000) : hold, said);
@@ -2359,7 +2378,12 @@ async function playEventsRun(prev, next, myGen) {
 const weather = new Weather($('stage'));
 let seasonNow = -1;
 let seasonIntro = false; // 새 판 첫 차례 전에 봄 카드를 한 번 보여 준다
+function seasonLine(se) {
+  return se.key==='summer' ? guideLine('summer-rain') :
+    (PUI.voice ? guideLine(`${PUI.voice}season-${se.key}`) : null) ?? guideLine(`season-${se.key}`);
+}
 function applySeason(i) {
+  warm(seasonLine(SEASONS[i]));
   seasonNow = i;
   document.body.dataset.season = SEASONS[i].key;
   weather.set(SEASONS[i].key);
@@ -2397,9 +2421,8 @@ async function showSeason(round, i) {
   el.innerHTML = `<b>${se.han}</b><h3>${se.name}</h3><p>${esc(se.note)}</p>${spots.length ? `<ul class="sspots"><li class="h">이 계절에 가 볼 곳</li>${spots.map((x) => `<li>${esc(x.text)}</li>`).join('')}</ul>` : ''}<small>${visit ? PUI.region+' 시티투어' : a+'~'+b+'턴'}</small>`;
   el.hidden = false;
   const fast = speed >= 4;
-  el.animate([{ opacity: 0, transform: 'translate(-50%,-46%) scale(.92)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: fast ? 160 : 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
-  await holdWith(D(fast ? 900 : spots.length ? 4200 : 2200), talk(se.key==='summer' ? guideLine('summer-rain') :
-    (PUI.voice ? guideLine(`${PUI.voice}season-${se.key}`) : null) ?? guideLine(`season-${se.key}`)));
+  const appear=el.animate([{ opacity: 0, transform: 'translate(-50%,-46%) scale(.92)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: fast ? 160 : 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+  await holdWith(D(fast ? 900 : spots.length ? 4200 : 2200), talk(seasonLine(se),el,{run:appear,at:42}));
   await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 160 : 500, fill: 'both' }).finished;
   el.hidden = true;
 }
@@ -2428,7 +2451,7 @@ async function warnThreats(s) {
     threatSeen.add(`${k}-${t.kind}`);
     caption(`<b class="warn">승리 경고</b> ${esc(s.players[k].name)}님, ${t.text}!`, D(3000));
     $('players').querySelector(`.pc[data-seat="${k}"]`)?.animate([{ boxShadow: '0 0 0 0 rgb(224 122 110 / .9)' }, { boxShadow: '0 0 0 8px rgb(224 122 110 / 0)' }], { duration: 700, iterations: 3 });
-    await holdWith(D(1600), talk(guideLine(`threat-${t.kind}`)));
+    await holdWith(D(1600), talk(guideLine(`threat-${t.kind}`),$('cap')));
     await coach('threat');
   }
 }
@@ -2456,7 +2479,7 @@ function showStops(odd){
   }
   $('world').appendChild(layer);
 }
-const cancelAim=aimControl($('act'),()=>!!humanResolve && !paused,audio,showStops);
+const cancelAim=aimControl($('act'),()=>!!humanResolve && !paused,cues,showStops);
 const choices = setupChoices(cancelAim);
 function actSet(html) {
   choices.close();
@@ -2641,6 +2664,7 @@ function askHuman() {
     ultOpenSeq = tradeOpenSeq = -1;
     if (!document.body.classList.contains('sidefull')) showPage('pgTurn');
     showChoices();
+    myTurnStart(S.pending.actor);
   });
 }
 $('act').addEventListener('click', (e) => {
@@ -2874,17 +2898,20 @@ async function tollPopup(s, e, demo = false) {
     el.querySelector('.tbox').animate([{opacity:0,transform:'scale(.94)'},{opacity:1,transform:'scale(1)'}],
       {duration:210,easing:'ease-out'});
     const reach=Math.min(60,el.querySelector('.tmid').clientWidth/2-10);
-    el.querySelectorAll('.coin').forEach((c,i)=>c.animate([
-      {opacity:0,transform:`translate(-${reach}px,0) scale(.6)`},
-      {opacity:1,transform:`translate(-${reach*.45}px,-21px)`,offset:.35},
-      {opacity:1,transform:`translate(${reach*.45}px,-17px)`,offset:.75},
-      {opacity:0,transform:`translate(${reach}px,0) scale(.8)`},
-    ],{duration:570,delay:300+i*125,easing:'ease-in-out',fill:'backwards'}));
+    el.querySelectorAll('.coin').forEach((c,i)=>{
+      const flight=c.animate([
+        {opacity:0,transform:`translate(-${reach}px,0) scale(.6)`},
+        {opacity:1,transform:`translate(-${reach*.45}px,-21px)`,offset:.35},
+        {opacity:1,transform:`translate(${reach*.45}px,-17px)`,offset:.75},
+        {opacity:0,transform:`translate(${reach}px,0) scale(.8)`},
+      ],{duration:570,delay:300+i*125,easing:'ease-in-out',fill:'backwards'});
+      if(i===0)cues.fx(c,'coin',1,.8,{run:flight,at:350});
+    });
     el.querySelectorAll('.tafter strong').forEach((balance,i)=>balance.animate([
       {transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}
     ],{duration:350,delay:i ? 820 : 230,easing:'ease-out'}));
   }
-  audio.fx('coin', 1, .8);
+  if(reduce)cues.fx(el,'coin',1,.8);
   if (demo) return;
   await sleep(D(note ? 2600 : 2300));
   if (!reduce && el.isConnected) await el.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'}).finished.catch(()=>{});
@@ -2958,9 +2985,9 @@ async function chancePopup(prev, next, e, evs) {
   stage.appendChild(el);
   const reduce = reduceMotion();
   const box = el.querySelector('.cbox');
-  box.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.75)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.03)', offset: 0.7 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: reduce ? 120 : 320, easing: 'ease-out', fill: 'backwards' });
+  const appear=box.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.75)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.03)', offset: 0.7 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: reduce ? 120 : 320, easing: 'ease-out', fill: 'backwards' });
   if (!reduce) el.querySelectorAll('li, .cmoney span').forEach((li, i) => li.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 220 + i * 140, fill: 'backwards' }));
-  audio.fx(c.good ? 'coin' : 'bankrupt', 1, 0.6);
+  cues.fx(box,c.good?'coin':'bankrupt',1,.6,{run:appear,at:reduce?45:240});
   // 읽을 틈: 줄 수만큼 길게. 누르면 바로 닫힌다
   let done;
   const closed = new Promise((r) => { done = r; });
@@ -2978,8 +3005,11 @@ function myTurnStart(actor) {
   const tk = `${S.round}:${actor}`;
   if (tk === bannerTurn || speed >= 4) return;
   bannerTurn = tk;
-  audio.fx('myturn');
-  try { navigator.vibrate?.([120, 60, 120]); } catch { /* */ }
+  const node=$('choiceDialog');
+  const seq=S.seq;
+  const frame={current:()=>choices.visible() && bannerTurn===tk && S.seq===seq};
+  cues.fx(node,'myturn',1,1,frame);
+  void cues.after(node,()=>{try { navigator.vibrate?.([120,60,120]); } catch { /* */ }},frame);
 }
 
 // ---------------------------------------------------------------- 진행
@@ -2999,7 +3029,6 @@ async function loop() {
       let action;
       if (isMine(actor)) {
         if (tut) { await coach(tipForPending(S), S); if (my !== gen) break; }
-        myTurnStart(actor); // 내 차례가 시작될 때 한 번, 화면 가운데 크게
         action = await askHuman();
         if (my !== gen) break;
       } else if(visit){
@@ -3172,7 +3201,6 @@ async function roomLoop(my) {
       continue;
     }
     if (S.pending && isMine(S.pending.actor)) {
-      myTurnStart(S.pending.actor);
       const a = await askHuman();
       if (my !== gen) return;
       if (a) {
@@ -3451,14 +3479,18 @@ window.addEventListener('keydown', (e) => {
   if (!boarding.hidden) return;
   if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (!$('home') || $('home').hidden) { e.preventDefault(); setPaused(!paused); } }
 });
+function gameMusic() {
+  const turn=gen;
+  void firstPaint.then(()=>{ if(turn===gen && home.hidden)audio.setTrack('main'); });
+}
 window.__dn = { deedPaper, pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
   // 홈 화면에서 고른 방식으로 새 판 시작 / 홈으로 돌아갈 때 지금 판 멈추기
   // conf: { seats, names, turnLimit, aiLevel } (홈 화면 설정)
   start: (m, conf) => {
     if (conf) { const { speed: _old, ...rest } = conf; Object.assign(cfg, rest); } // 예전에 저장된 배속 값은 쓰지 않는다
-    mode = m === 'direct' || m === 'tutorial' ? m : 'auto'; segOn($('modeSeg'), 'mode', mode); audio.setTrack('main'); newGame();
+    mode = m === 'direct' || m === 'tutorial' ? m : 'auto'; segOn($('modeSeg'), 'mode', mode); newGame(); gameMusic();
   },
-  startRoom: (r) => { mode = 'direct'; audio.setTrack('main'); startRoom(r); },
+  startRoom: (r) => { mode = 'direct'; startRoom(r); gameMusic(); },
   stop: () => { stopTour();stage.querySelector('.workshop-play')?.oncancel?.();setPaused(false); gen += 1; running = false; humanResolve = null; if (coachDone) coachDone(); hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
   ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); paintNames(S); syncAmbient(S); } };

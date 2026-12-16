@@ -1,12 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { act, createGame, levelName, topLevel } from '../../engine/engine';
+import { act, createGame, groupTollRate, levelName, salaryOptions, topLevel } from '../../engine/engine';
 import { botAction } from '../../engine/ai';
 import { guideLine } from '../../voice/audio';
 import { seoul as pack } from '.';
 import { STORIES } from './tour';
 import map from '../../living/sl/map.json';
 import models from './models.json';
+import market from './market.json';
+import { cardInfo } from '../../ui/fx';
 
 const game = (seed = 7) => createGame([0,1,2,3].map(i => ({id:'p'+i,name:'p'+i,bot:true})),
   {pack:pack.id,seed,turnLimit:[15,20,30][seed%3]});
@@ -35,6 +37,32 @@ describe('서울편', () => {
     }
     for (const id of [0,9,17,26]) expect(existsSync('public/img/sl/t/corner-'+id+'.webp')).toBe(true);
   });
+  it('실거래가 순서와 게임 가격, 중앙 지도와 테두리의 지명이 일치한다', () => {
+    const lots = pack.tiles.filter(t => t.kind === 'land');
+    const ranked = Object.entries(market).sort(([,a],[,b]) => a.median - b.median);
+    expect(lots.map(t => t.name)).toEqual(ranked.map(([name]) => name));
+    expect(lots.reduce((sum,t) => sum + t.price!, 0)).toBe(3330000);
+    expect(ranked.reduce((sum,[,r]) => sum + r.sales, 0)).toBe(41263);
+    const total = ranked.reduce((sum,[,r]) => sum + r.median, 0);
+    for (const [name, {tile,median,price}] of ranked) {
+      expect(pack.tiles[tile]).toMatchObject({name,price:price*10000});
+      expect(map.regions[String(tile) as keyof typeof map.regions]).toMatchObject({district:name});
+      expect(Math.abs(price - median * 333 / total)).toBeLessThan(1);
+    }
+  });
+
+  it('마지막 세 땅에 동남권 통행료 2배와 월급 증축 제한을 함께 적용한다', () => {
+    const s = game();
+    const lots = pack.tiles.flatMap((t,i) => t.kind === 'land' ? [i] : []);
+    const premium = lots.filter(i => groupTollRate(s,i) === 2);
+    expect(premium).toEqual([29,31,34]);
+    expect(premium.map(i => pack.tiles[i].name)).toEqual(['송파구','서초구','강남구']);
+    for (const i of lots) s.owners[i] = {owner:0,level:0};
+    expect(salaryOptions(s,0).map(x => x.tile)).toEqual(lots.slice(0,-3));
+    expect(cardInfo(pack,s,34).tollNote).toBe('동남권 2배');
+    expect(groupTollRate(s,26)).toBe(1);
+  });
+
   it('남산서울타워의 각 단계는 별도 그림과 이름을 쓰고 최고 단계는 다른 명소와 같다', () => {
     const s = game();
     expect(pack.tiles[35].name).toBe('남산서울타워');

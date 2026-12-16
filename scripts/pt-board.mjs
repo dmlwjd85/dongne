@@ -35,8 +35,12 @@ const spotIds=[5,7,10,12,13,14,19,22,25,28,32,35];
 const landIds=[1,3,4,6,8,11,16,17,20,21,24,26,29,31,34];
 // Art direction by district, e.g. Daesan and Poseung are working ports,
 // Godeok is a new town, Nagan has thatched cottages. Order follows landIds.
+const seoulTowns={
+  서초구:9,강남구:10,송파구:8,성동구:4,성북구:1,노원구:6,은평구:2,서대문구:5,
+  마포구:11,강서구:0,구로구:3,영등포구:9,용산구:4,중구:10,종로구:7,
+};
 const settlements={
-  sl:[9,10,8,4,1,6,2,5,11,0,3,9,4,10,7],
+  sl:landIds.map(id=>seoulTowns[seoul.regions[id].district]),
   dj:[0,8,5,6,2,7,3,9,8,9,10,11,2,8,10],
   pt:[3,4,5,1,0,7,3,2,9,5,8,10,11,8,9],
   sc:[4,2,0,0,3,5,2,1,3,7,10,8,1,5,9],

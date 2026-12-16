@@ -163,5 +163,13 @@ for i,area in zip(groups,areas):
     regs[i]=dict(c=board(*anchor[i]),r=42,zone=paths(p))
     assert p.covers(s.Point(*anchor[i])),i
 if not (sl or dj or sc or ss):regs[5]['amb']=dict(t='boat',a=board(535,1252),b=board(706,1324),always=True)
+if sl:
+    # Keep the geometry solver's iteration order and coordinates stable. Only the
+    # perimeter indices change when the districts are ranked by market price.
+    market=json.loads(Path('src/packs/seoul/market.json').read_text())
+    land={names.split()[0]:regs.pop(i) for i,names in groups.items()}
+    assert land.keys()==market.keys()
+    for name,area in land.items():
+        regs[market[name]['tile']]=dict(area,district=name)
 dest=Path('src/living/sl' if sl else 'src/living/dj' if dj else 'src/living/ss' if ss else 'src/living/sc' if sc else 'src/living/pt');dest.mkdir(exist_ok=True)
-(dest/'map.json').write_text(json.dumps(dict(regions=regs,outline=paths(city)),separators=(',',':'))+'\n')
+(dest/'map.json').write_text(json.dumps(dict(regions=regs,outline=paths(city)),ensure_ascii=False,separators=(',',':'))+'\n')

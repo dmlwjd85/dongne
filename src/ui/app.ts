@@ -1,5 +1,6 @@
+import { landOffer } from './land-offer';
 import { Sfx } from '../audio/sfx';
-import { assets, buyCost, baseToll, buildCost, hasGroup, houseCost, ownedBy, sellValue, tileValue, toll, totalSell, tradeWorthPopup, won } from '../engine/engine';
+import { assets, buyCost, baseToll, buildCost, hasGroup, ownedBy, sellValue, tileValue, toll, totalSell, tradeWorthPopup, won } from '../engine/engine';
 import * as R from '../engine/rules';
 import type { Action, GameEvent, GameState, Level, Owned, Pending } from '../engine/types';
 import { getPack } from '../packs';
@@ -476,12 +477,11 @@ export class App {
       }
       case 'buy': {
         const t = tiles[pend.tile];
+        if (t.kind === 'land') return this.introCard(pend.tile) + landOffer(s, pend.tile, 'classic');
         const price = buyCost(s, pend.tile);
-        const house = houseCost(s, pend.tile);
-        return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(baseToll(s, pend.tile))}${t.kind === 'spot' ? ' (산 명소 수 × 5만 원)' : ''}</p>`)}
+        return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(baseToll(s, pend.tile))} (산 명소 수 × 5만 원)</p>`)}
           <div class="btns">
-            <button class="primary" data-act="buy" data-opt="land" data-auto="1">${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}</button>
-            ${t.kind === 'land' ? `<button data-act="buy" data-opt="house" ${p.cash < house ? 'disabled' : ''}>땅+한옥 ${won(house)}</button>` : ''}
+            <button class="primary" data-act="buy" data-opt="land" data-auto="1">명소 사기 ${won(price)}</button>
             <button class="ghost" data-act="buy" data-opt="skip">안 사기</button>
           </div>`;
       }

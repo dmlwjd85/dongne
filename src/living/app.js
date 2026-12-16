@@ -1,3 +1,4 @@
+import {landOffer} from '../ui/land-offer';
 import {newSeed} from '../engine/rng';
 import {setupScorebook, summary, standings, ultState} from './scorebook.js';
 import {playBuild,unlocked,openStore,purchaseLabel} from './play-store';
@@ -2425,7 +2426,27 @@ function showStops(odd){
   $('world').appendChild(layer);
 }
 const cancelAim=aimControl($('act'),()=>!!humanResolve && !paused,audio,showStops);
-function actSet(html) { cancelAim(); const a = $('act'); a.classList.remove('wait'); a.innerHTML = html; }
+// Keep both prices in view even when the tablet is rotated during a purchase.
+// Only float the choice when the entire turn pane is shorter than the buttons.
+const purchaseView = new ResizeObserver(() => {
+  const act = $('act');
+  if (!humanResolve || act.classList.contains('wait')) return;
+  const space = Math.min($('side').clientHeight, pagesEl.clientHeight);
+  act.classList.toggle('buy-sheet', space < act.offsetHeight + 16);
+  if (act.classList.contains('buy-sheet')) {
+    // A phone's deed sits immediately above the sheet without resizing the board.
+    dock.style.setProperty('--buy-lift', Math.max(0, act.offsetHeight + 6 - $('side').clientHeight) + 'px');
+  } else {
+    act.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  }
+});
+function actSet(html) {
+  cancelAim();
+  purchaseView.disconnect();
+  const a = $('act');
+  a.classList.remove('wait', 'buy-sheet');
+  a.innerHTML = html;
+}
 function humanButtons(s) {
   const pend = s.pending, p = s.players[pend.actor];
   const t = pend.tile !== undefined ? pack.tiles[pend.tile] : null;
@@ -2455,8 +2476,9 @@ function humanButtons(s) {
     }
     case 'island': return `<p>무인도 탈출 기회 ${p.island}번 · 더블이면 바로 나가요.</p><div class="btns">${p.ticket ? B('탈출권 쓰기', { type: 'ticket' }) : ''}${B(`뱃삯 ${won(R.ISLAND_FARE)} 내기`, { type: 'payIsland' }, '', p.cash < R.ISLAND_FARE)}${B('굴리기', { type: 'roll' }, 'primary')}</div>`;
     case 'buy': {
+      if (t.kind === 'land') return landOffer(s, pend.tile, 'living');
       const price = E.buyCost(s, pend.tile);
-      return `<p>${p.foreseen===pend.tile?'지기삼사 반값 · ':''}<b>${esc(t.name)}</b>${finalSound(t.name) ? '을' : '를'} 살까요? <small>통행료 ${won(E.baseToll(s, pend.tile))}부터</small></p><div class="btns">${B(`${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}`, { type: 'buy', option: 'land' }, 'primary', p.cash < price)}${t.kind === 'land' ? B(`땅+한옥 ${won(E.houseCost(s, pend.tile))}`, { type: 'buy', option: 'house' }, '', p.cash < E.houseCost(s, pend.tile)) : ''}${B('안 사기', { type: 'buy', option: 'skip' }, 'ghost')}</div>`;
+      return `<p>${p.foreseen===pend.tile?'지기삼사 반값 · ':''}<b>${esc(t.name)}</b>${finalSound(t.name) ? '을' : '를'} 살까요? <small>통행료 ${won(E.baseToll(s, pend.tile))}부터</small></p><div class="btns">${B(`명소 사기 ${won(price)}`, { type: 'buy', option: 'land' }, 'primary', p.cash < price)}${B('안 사기', { type: 'buy', option: 'skip' }, 'ghost')}</div>`;
     }
     case 'build': {
       const o = s.owners[pend.tile], next = o.level + 1;
@@ -2579,6 +2601,10 @@ function askHuman() {
     const who = humans.size > 1 ? `<p class="whose" style="--c:${colorOf(S.pending.actor)}"><b>${esc(S.players[S.pending.actor].name)}</b>님 차례예요</p>` : '';
     actSet(who + humanButtons(S));
     if (!document.body.classList.contains('sidefull')) showPage('pgTurn'); // 휴대폰: 내가 고를 차례면 '이번 차례' 쪽으로
+    if (S.pending.kind === 'buy') {
+      purchaseView.observe($('side'));
+      purchaseView.observe($('tabs'));
+    }
     humanResolve = res;
   });
 }
@@ -2609,7 +2635,7 @@ $('act').addEventListener('click', (e) => {
     return;
   }
   const b = e.target.closest('button[data-a]');
-  if (!b || !humanResolve || paused) return;
+  if (!b || b.disabled || !humanResolve || paused) return;
   const a = JSON.parse(b.dataset.a);
   if(a.type==='roll' && b.dataset.gauge)a.gauge=Number(b.dataset.gauge);
   if (a.type === 'trade') {
@@ -2706,7 +2732,7 @@ const TUT_CARD = 2; // 첫 찬스는 좋은 일(실치축제)
 const TIPS = {
   intro: () => ['동네방네에 온 걸 환영해요!', `주사위를 굴려 ${PUI.region}을 한 바퀴씩 돌며 땅과 명소를 모으는 게임이에요. 이기는 길은 셋이에요.<ul><li>명소 ${pack.tiles.filter((t) => t.kind === 'spot').length}곳 중 <b>${R.WIN_SPOTS}곳</b> 모으기</li><li><b>같은 색 땅 ${pack.winGroups ?? R.WIN_GROUPS}묶음</b> + 신도시 하나</li><li>정해진 턴이 끝났을 때 <b>재산 1등</b></li></ul>이 연습 판은 ${TUT_TURNS}턴이고, 상대는 AI 부린이 둘이에요.`],
   roll: () => ['주사위 굴리기', '<b>주사위 굴리기</b>를 누르면 두 주사위 합만큼 앞으로 가요. 같은 눈(더블)이 나오면 한 번 더! 단, 세 번 연속 더블이면 무인도로 가요.'],
-  buyLand: () => ['빈 땅에 왔어요', `빈 땅은 살 수 있어요. 내 땅에 남이 서면 <b>통행료</b>를 받아요. <b>땅+한옥</b>으로 사면 통행료가 세 배쯤 커져요. 같은 색을 모으면 기본 통행료가 2배! 60만 원이 넘는 부분은 적게 올라요.`],
+  buyLand: () => ['빈 땅에 왔어요', `다른 사람이 내 땅에 오면 <b>통행료</b>를 받아요. <b>땅만 사기</b>는 돈을 아낄 수 있고, <b>땅+한옥 사기</b>는 지금 바로 한옥을 지어 통행료를 더 받아요. 두 그림에서 통행료와 사고 난 뒤의 잔액을 비교해 보세요.`],
   buySpot: () => ['명소에 왔어요', `명소는 ${PUI.region}의 이름난 곳이에요. 값은 ${won(20 * R.MAN)}이고, 많이 모을수록 통행료가 올라요(한 곳당 ${won(R.SPOT_TOLL)}). <b>${R.WIN_SPOTS}곳</b>을 모으면 바로 이겨요. 아래 소개 카드도 읽어 보세요.`],
   deed: () => ['땅문서가 생겼어요', '산 땅과 명소는 <b>땅문서 보기</b>에 모여요. 색 묶음·명소 도감을 채워 가고, 세 가지 승리 길 가운데 지금 나에게 유리한 길에 ★이 붙어요.'],
   // 내 명소에 다시 섰을 때는 명소 단계 이름으로 알려 준다(한옥·아파트·신도시는 땅 이야기)

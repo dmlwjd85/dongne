@@ -211,6 +211,18 @@ describe('연출 줄이기 설정', () => {
 });
 
 describe('소개 카드', () => {
+  it('구매할 땅에 도착했을 때만 땅과 한옥 가격을 나란히 안내한다', () => {
+    const s = game();
+    s.pending = { kind: 'buy', actor: 0, tile: T.ugang };
+    const html = cardHtml(cardInfo(dangjin, s, T.ugang));
+    expect(html).toContain('땅+한옥');
+    expect(html).toContain('땅만');
+    expect(html).not.toContain('땅만 샀을 때');
+    expect(cardInfo(dangjin, s, T.solmoe).purchase).toBeUndefined();
+    s.pending = null;
+    expect(cardInfo(dangjin, s, T.ugang).purchase).toBeUndefined();
+  });
+
   it('빈 땅: 땅값·땅만 샀을 때 통행료·주인 없음', () => {
     const s = game();
     const c = cardInfo(dangjin, s, T.ugang);

@@ -13,6 +13,7 @@ import { setupControls } from './app.js';
 import { setupHome } from './home';
 import './empire.css';
 import './atlas.css';
+import '../ui/land-offer.css';
 import { pwa } from '../pwa';
 
 setupArt().then(() => {

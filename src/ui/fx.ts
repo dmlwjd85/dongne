@@ -1,3 +1,4 @@
+import { landQuotes } from './land-offer';
 import { cheerFor } from '../cheers';
 import { charById } from '../characters';
 import { baseToll, groupTollRate, levelName, toll, won } from '../engine/engine';
@@ -237,6 +238,7 @@ export interface CardInfo {
   /** 지금 이 칸 통행료 (주인이 있으면 지금 값, 없으면 땅만 샀을 때 값) */
   toll: number | null;
   tollNote: string;
+  purchase?: ReturnType<typeof landQuotes>;
   owner: { seat: number; name: string; charName: string; levelName: string; color: string } | null;
 }
 
@@ -277,6 +279,8 @@ export function cardInfo(pack: RegionPack, s: GameState, tile: number): CardInfo
     price,
     toll: tollNow,
     tollNote,
+    purchase: !own && t.kind === 'land' && s.pending?.kind === 'buy' && s.pending.tile === tile
+      ? landQuotes(s, tile) : undefined,
     owner,
   };
 }
@@ -309,11 +313,12 @@ export function cardHtml(info: CardInfo, o: CardOpts = {}): string {
       <h4>${esc(info.name)}</h4>
       ${info.intro ? `<p class="fx-intro">${esc(info.intro)}</p>` : ''}
     </div>
-    <dl>
+    ${info.purchase ? `<dl class="fx-quotes">${info.purchase.map(q =>
+      row(q.level ? '땅+한옥' : '땅만', won(q.price), '통행료 ' + won(q.rent))).join('')}</dl>` : `<dl>
       ${info.price !== null ? row('땅값', won(info.price)) : ''}
       ${info.toll !== null ? row('통행료', won(info.toll), info.tollNote) : ''}
       <div class="owner"><dt>주인</dt><dd>${ownerLine}</dd></div>
-    </dl>
+    </dl>`}
     ${o.note ? `<p class="fx-note">${esc(o.note)}</p>` : ''}
   </div>`;
 }

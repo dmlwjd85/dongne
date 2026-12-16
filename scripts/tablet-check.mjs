@@ -8,6 +8,7 @@ const pack = process.argv[3] ?? 'dangjin';
 const scenes = {
   dangjin:['고대면','당진제철소','아미미술관'],
   chungnam:['공주시','서해대교','독립기념관'],
+  seoul:['노원구','경복궁','남산서울타워'],
   daejeon:['송촌동','엑스포다리','성심당'],
   seosan:['고북면','해미읍성','서산동부시장'],
   suncheon:['별량면','선암사','순천만국가정원'],
@@ -43,7 +44,7 @@ try {
       const gray=pen.isPointInPath(window.initialGray,...__dn.TILES[i].c,'evenodd');
       if(gray!==(kind==='land'||kind==='spot'))throw Error('시작 시 색상 오류 '+name);
     });
-    if(['pyeongtaek','suncheon','seosan','daejeon'].includes(DN.pack.id)){
+    if(['pyeongtaek','suncheon','seosan','daejeon','seoul'].includes(DN.pack.id)){
       const labels=[...document.querySelectorAll('#nms .pt-map-name')];
       if(labels.length!==31)throw Error('지도 지명 누락');
       const boxes=labels.map(el=>el.getBoundingClientRect());
@@ -64,6 +65,14 @@ try {
   const north = () => page.locator('#signs .bp.tp').evaluateAll(els => els.map(el => {
     const rect=el.getBoundingClientRect();
     const label=el.querySelector('span');
+    const {q}=__dn.TILES[Number(el.dataset.i)];
+    const [a,b]=q.slice(2), angle=Math.atan2(a[1]-b[1],a[0]-b[0]);
+    const rot=new DOMMatrix(getComputedStyle(el).transform);
+    const dx=parseFloat(el.style.left)-(a[0]+b[0])/2;
+    const dy=parseFloat(el.style.top)-(a[1]+b[1])/2;
+    const inset=dy*Math.cos(angle)-dx*Math.sin(angle)-el.offsetHeight/2;
+    if(Math.abs(rot.b-Math.sin(angle))>.008 || inset<16 || inset>22 ||
+       Math.abs(dx*Math.cos(angle)+dy*Math.sin(angle))>2) throw Error('윗줄 지명 각도·간격 '+label.textContent);
     return [el.dataset.i, rect.x, rect.y, label.offsetTop, getComputedStyle(label).transform];
   }));
   const unowned=await north();
@@ -245,7 +254,7 @@ try {
   await notice.waitFor();
   const who=await page.evaluate(()=>window.__dn.state().players[0].name);
   assert.equal((await notice.locator('p').innerText()).replace(/\s+/g,' '),
-    `${who}님이 ${scenes[pack][0]}${pack==='chungnam'?'를':'을'} 아파트로 업그레이드했습니다.`);
+    `${who}님이 ${scenes[pack][0]}${['chungnam','seoul'].includes(pack)?'를':'을'} 아파트로 업그레이드했습니다.`);
   await page.waitForFunction(()=>window.__dn.sceneDone==='salary');
   assert.equal(await page.locator('.salary-upgrade,#dicefx .dt').count(),0);
   assert.equal(await page.evaluate(i=>window.__dn.state().owners[i].level,pack==='dangjin'?12:11),2);

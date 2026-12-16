@@ -27,6 +27,29 @@ export class Rng {
   }
 }
 
+const RANGE = 2 ** 32;
+
+/** Live dice only. Reject the incomplete top bucket instead of biasing small faces. */
+export function randomBelow(n: number): number {
+  if (!Number.isInteger(n) || n < 1 || n > RANGE) throw new RangeError('invalid range');
+  const word = new Uint32Array(1);
+  const limit = RANGE - RANGE % n;
+  do { crypto.getRandomValues(word); } while (word[0] >= limit);
+  return word[0] % n;
+}
+
 export function newSeed(): number {
-  return Math.floor(Math.random() * 4294967296) >>> 0;
+  return randomBelow(RANGE);
+}
+
+/** A tap is two independent draws. Only an explicit aim can restrict the 36 pairs to 18. */
+export function throwDice(draw: (n: number) => number, gauge: number | undefined, control: number, one: boolean): number[] {
+  if (one) return [draw(6) + 1];
+  if (gauge !== undefined && Number.isFinite(gauge) && draw(100) < Math.round(control * 100)) {
+    const pair = draw(18);
+    const first = Math.floor(pair / 3) + 1;
+    const evenSecond = (first % 2 === 1) === (gauge < 0.5);
+    return [first, (pair % 3) * 2 + (evenSecond ? 2 : 1)];
+  }
+  return [draw(6) + 1, draw(6) + 1];
 }

@@ -30,7 +30,7 @@ export function aimPanel(s,seat,DN) {
   }
   return `<div class="aim"><div class="aim-track">${[1,0].map(k=>
     `<div><b>${k?'홀수':'짝수'}</b><small>${esc(best[k]?.text??(k?'3 · 5 · 7 · 9 · 11':'2 · 4 · 6 · 8 · 10 · 12'))}</small></div>`).join('')}</div>
-    <span class="aim-tip">꾹 눌러 홀짝 선택 · 적중 확률 ${probability}%</span></div>`;
+    <span class="aim-tip">짧게 무작위 · 꾹 눌러 홀짝 조준 ${probability}%</span></div>`;
 }
 
 // Preserve click/keyboard activation. A quick tap never sends a gauge.
@@ -51,7 +51,7 @@ export function aimControl(host,active,audio,showStops){
     held.panel.dataset.aim=held.odd?'odd':'even';
     showStops(held.odd);
     audio.fx('tick',held.odd?1:1.23,.31);
-    timer=setTimeout(tick,680);
+    timer=setTimeout(tick,340);
   }
   function down(button,id){
     if(!button || !active() || held || button.disabled)return;

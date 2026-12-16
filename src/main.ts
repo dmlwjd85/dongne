@@ -1,4 +1,5 @@
 import './style.css';
+import './ui/land-offer.css';
 import { pwa } from './pwa';
 import { installStaleGuard } from './stale';
 import { App } from './ui/app';

@@ -11,7 +11,7 @@ try {
   page.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
   await page.goto(url.href);
   const ids = await page.locator('[data-seg=pack] button').evaluateAll(els=>els.map(b=>b.dataset.v));
-  assert.ok(ids.includes('daejeon'));
+  assert.ok(ids.includes('daejeon') && ids.includes('seoul'));
   for (const id of ids) {
     url.search = '?pack=' + id;
     await page.goto(url.href);
@@ -19,6 +19,11 @@ try {
     const gallery = page.locator('dialog.landmarks');
     const count = await gallery.locator('option').count();
     assert.ok(count >= 12);
+    if (id==='seoul') {
+      assert.equal(await gallery.locator('h2').textContent(),'남산서울타워');
+      assert.deepEqual(await gallery.locator('.tiers button').allTextContents(),
+        ['남산 전망대','소나무 산책길','사랑의 자물쇠','케이블카 야경']);
+    }
     if (id==='daejeon') {
       assert.equal(await gallery.locator('h2').textContent(),'성심당');
       assert.deepEqual(await gallery.locator('.tiers button').allTextContents(),

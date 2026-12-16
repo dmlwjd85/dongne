@@ -54,7 +54,7 @@ describe('필살기', () => {
     expect(s.players[0].cash).toBe(200 * MAN - 4 * MAN - 5 * MAN); // 5만·6만의 80%
     expect(s.pending?.kind).toBe('roll');
   });
-  it('장영실 자격루: 내 칸 2곳을 공짜로 한 단계', () => {
+  it('장영실 자격루 70% 할인으로 두 곳 증축', () => {
     const s0 = edit(game(['yeongsil', 'kimgu']), (c) => {
       c.owners[T.daehoji] = { owner: 0, level: 1 };
       c.owners[T.anguk] = { owner: 0, level: 0 };
@@ -62,7 +62,10 @@ describe('필살기', () => {
     const s = go(s0, 0, { type: 'skill', tiles: [T.daehoji, T.anguk] });
     expect(s.owners[T.daehoji]?.level).toBe(2);
     expect(s.owners[T.anguk]?.level).toBe(1);
-    expect(s.players[0].cash).toBe(200 * MAN);
+    expect(s.players[0].cash).toBe(195 * MAN); // 5만 × 30% → 2만, 10만 × 30% → 3만
+    s0.players[0].cash=4*MAN;
+    expect(act(s0,0,{type:'skill',tiles:[T.daehoji,T.anguk]}).ok).toBe(false);
+    expect(go(s0,0,{type:'skill',tiles:[T.anguk]}).players[0].cash).toBe(MAN);
     expect(act(s0, 0, { type: 'skill', tiles: [T.daehoji, T.anguk, T.jeongmi] }).ok).toBe(false);
   });
   it('신사임당 초충도: 빈 명소를 사면서 바로 랜드마크', () => {
@@ -70,10 +73,10 @@ describe('필살기', () => {
     expect(s.owners[T.anguk]).toEqual({ owner: 0, level: R.SPOT_TOP });
     expect(s.players[0].cash).toBe(180 * MAN);
   });
-  it('김구 독립자금: 모두에게 20만 원씩, 이번 차례 한 번 더', () => {
+  it('김구 독립자금: 모두에게 25만 원씩, 이번 차례 한 번 더', () => {
     let s = go(game(['kimgu', 'sejong', 'heojun']), 0, { type: 'skill' });
-    expect(s.players[0].cash).toBe(240 * MAN);
-    expect(s.players[1].cash).toBe(180 * MAN);
+    expect(s.players[0].cash).toBe(250 * MAN);
+    expect(s.players[1].cash).toBe(175 * MAN);
     s = roll(s, 0, [1, 2]);
     s = s.pending?.kind === 'buy' ? go(s, 0, { type: 'buy', option: 'skip' }) : s;
     expect(s.turn).toBe(0);
@@ -93,15 +96,39 @@ describe('필살기', () => {
     expect(s.players[0].cash).toBe(200 * MAN + t);
     expect(s.players[1].cash).toBe(200 * MAN);
   });
-  it('유관순 만세 행진: 지나온 빈 땅을 반값에 고른다', () => {
+  it('유관순 만세 행진: 지나온 빈 땅에 60% 할인 적용', () => {
     let s = go(edit(game(['gwansun', 'kimgu']), (c) => (c.forced = [[3, 2]])), 0, { type: 'skill' });
     expect(s.pending?.kind).toBe('march');
     if (s.pending?.kind !== 'march') return;
     expect(s.pending.tiles).toEqual([T.daehoji, T.anguk, T.jeongmi]);
     s = go(s, 0, { type: 'march', tiles: [T.daehoji, T.anguk] });
     expect(s.owners[T.anguk]?.owner).toBe(0);
-    expect(s.players[0].cash).toBe(200 * MAN - 3 * MAN - 10 * MAN);
+    expect(s.players[0].cash).toBe(200 * MAN - 2 * MAN - 8 * MAN);
     expect(s.pending?.kind).toBe('buy'); // 도착 칸(우강면)은 보통대로
+  });
+  it('지기삼사로 고른 명소만 반값에 사고 다음 굴림에는 혜택이 남지 않는다', () => {
+    let s = game(['seondeok','kimgu']);
+    s.players[0].cash=10*MAN;
+    s=go(s,0,{type:'skill',sum:2});
+    expect(s.pending).toMatchObject({kind:'buy',tile:T.anguk});
+    s=go(s,0,{type:'buy',option:'land'});
+    expect(s.players[0].cash).toBe(0);
+    expect(s.players[0].foreseen).toBeUndefined();
+    expect(s.pending).toMatchObject({kind:'roll',actor:0});
+  });
+  it('지기삼사의 반값은 땅에만 적용하고 한옥은 정상가로 짓는다', () => {
+    let s = game(['seondeok', 'kimgu']);
+    s=go(s,0,{type:'skill',sum:3});
+    s=go(s,0,{type:'buy',option:'house'});
+    expect(s.owners[T.jeongmi]).toEqual({owner:0,level:1});
+    expect(s.players[0].cash).toBe(194*MAN); // 매입 6→3, 한옥 3
+    expect(s.players[0].foreseen).toBeUndefined();
+  });
+  it('독립자금은 상대 보유액을 초과하거나 음수 잔고를 만들지 않는다', () => {
+    const s = game(['kimgu','sejong','heojun']);
+    s.players[1].cash=2*MAN;
+    s.players[2].cash=0;
+    expect(go(s,0,{type:'skill'}).players.map(p=>p.cash)).toEqual([202*MAN,0,0]);
   });
   it('선덕여왕 지기삼사: 주사위 합을 정하고 한 번 더', () => {
     let s = go(game(['seondeok', 'kimgu']), 0, { type: 'skill', sum: 5 });

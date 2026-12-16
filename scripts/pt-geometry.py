@@ -1,4 +1,4 @@
-"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson [suncheon|seosan|daejeon] (Shapely 2).
+"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson [suncheon|seosan|daejeon|seoul] (Shapely 2).
 Source: SGIS via https://github.com/vuski/admdongkor, CC BY 4.0.
 Generalize the administrative boundaries to 15 playing areas. The east
 is expanded and crowded attractions are offset as on an illustrated map.
@@ -8,11 +8,17 @@ from pathlib import Path
 import shapely as s
 from shapely.ops import transform
 
+sl='seoul' in sys.argv[2:]
 dj='daejeon' in sys.argv[2:]
 sc='suncheon' in sys.argv[2:]
 ss='seosan' in sys.argv[2:]
 features=json.load(open(sys.argv[1]))['features']
 def project(lon,lat):
+    if sl:
+        # The old city between the mountains and the Han is dense with sites.
+        import numpy as np
+        return (np.interp(lon,[126.76,126.86,126.92,126.98,127.04,127.12,127.19],[518,694,827,1044,1264,1435,1577]),
+                np.interp(lat,[37.42,37.49,37.53,37.56,37.59,37.65,37.71],[1467,1301,1100,913,760,601,460]))
     if dj:
         # Enlarge the Jung-gu basin so the bakery, old town and rail stop fit.
         import numpy as np
@@ -32,7 +38,7 @@ def project(lon,lat):
     v=1000+3760*(37.025-lat)
     return (u if u<1000 else 1000+(u-1000)*1.06),v
 def board(x,y):
-    if not (dj or ss or sc):x-=53
+    if not (sl or dj or ss or sc):x-=53
     return round(x-.2*(y-1000)),round(y+.2*(x-1024))
 districts={a['properties']['adm_nm'].split()[-1]:transform(project,s.geometry.shape(a['geometry'])).buffer(0)
     for a in features if (dj and a['properties']['sgg'].startswith('30')) or (not dj and a['properties']['sgg']==('44210' if ss else '46150' if sc else '41220'))}
@@ -55,6 +61,19 @@ if dj:
         26:'둔산1동 둔산2동 둔산3동 갈마1동 갈마2동 월평1동 월평2동 월평3동 만년동',
         29:'산성동', 31:'문화1동 문화2동 유천1동 유천2동 태평1동 태평2동 오류동 용두동',
         34:'은행선화동 목동 중촌동 대흥동 문창동 석교동 대사동 부사동'}
+if sl:
+    wards={}
+    for a in features:
+        if a['properties']['sgg'].startswith('11'):
+            ward=a['properties']['adm_nm'].split()[1]
+            wards.setdefault(ward,[]).append(s.geometry.shape(a['geometry']))
+    assert len(wards)==25
+    districts={name:transform(project,s.union_all(parts)).buffer(0) for name,parts in wards.items()}
+    groups={1:'서초구',3:'강남구',4:'송파구 강동구',6:'성동구 광진구',
+            8:'성북구 동대문구 중랑구',11:'노원구 도봉구 강북구',
+            16:'은평구',17:'서대문구',20:'마포구',21:'강서구 양천구',
+            24:'구로구 금천구',26:'영등포구 동작구 관악구',
+            29:'용산구',31:'중구',34:'종로구'}
 assert set(' '.join(groups.values()).split())==set(districts)
 def paths(geom):
     out=''
@@ -96,6 +115,13 @@ if dj:
     spots={5:(1305,521),7:(1400,689),10:(1300,914),12:(617,790),13:(1050,733),14:(730,871),
            19:(821,708),22:(932,689),25:(902,807),28:(1044,1230),32:(1125,990),35:(1228,976)}
     corners={0:(1033,903),9:(1470,648),18:(1258,1175),27:(1362,958)}
+if sl:
+    anchor={1:(1090,1345),3:(1290,1277),4:(1483,1076),6:(1357,980),8:(1340,812),11:(1293,606),
+            16:(811,719),17:(893,838),20:(821,945),21:(663,1056),24:(766,1245),26:(901,1325),
+            29:(957,1067),31:(1110,926),34:(1098,765)}
+    spots={5:(1425,1143),7:(1262,1040),10:(1164,900),12:(1068,703),13:(982,799),14:(998,640),
+           19:(731,877),22:(590,941),25:(776,1114),28:(1075,1182),32:(997,1140),35:(1075,1011)}
+    corners={0:(991,893),9:(848,1016),18:(865,1168),27:(946,981)}
 regs={}
 areas=s.coverage_simplify([s.union_all([districts[n] for n in names.split()]) for names in groups.values()],3.4)
 city=s.union_all(areas).buffer(1).buffer(-1).simplify(3)
@@ -136,6 +162,6 @@ for i,area in zip(groups,areas):
     p=area.difference(s.union_all(markers))
     regs[i]=dict(c=board(*anchor[i]),r=42,zone=paths(p))
     assert p.covers(s.Point(*anchor[i])),i
-if not (dj or sc or ss):regs[5]['amb']=dict(t='boat',a=board(535,1252),b=board(706,1324),always=True)
-dest=Path('src/living/dj' if dj else 'src/living/ss' if ss else 'src/living/sc' if sc else 'src/living/pt');dest.mkdir(exist_ok=True)
+if not (sl or dj or sc or ss):regs[5]['amb']=dict(t='boat',a=board(535,1252),b=board(706,1324),always=True)
+dest=Path('src/living/sl' if sl else 'src/living/dj' if dj else 'src/living/ss' if ss else 'src/living/sc' if sc else 'src/living/pt');dest.mkdir(exist_ok=True)
 (dest/'map.json').write_text(json.dumps(dict(regions=regs,outline=paths(city)),separators=(',',':'))+'\n')

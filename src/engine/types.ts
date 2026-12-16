@@ -41,6 +41,8 @@ export interface Player extends Seat {
   extraRoll?: boolean;
   /** 이번 굴림이 유관순 만세 행진인가 */
   march?: boolean;
+  /** 지기삼사로 고른 미소유 칸. 월급 증축을 먼저 처리해도 이 도착에서만 유효하다. */
+  foreseen?: number;
 }
 
 export interface Owned {

@@ -866,9 +866,6 @@ html.lite #world .piece.city-piece.lm img.city-model{filter:none}
    border would push its centred text upward even with the plaque fixed. */
 #signs .bp.tp.own{border-block-width:.07em;--stripe-height:.18em}
 #signs .bp.tp.own::before{content:'';position:absolute;inset:auto 0 0;height:var(--stripe-height);background:var(--o)}
-#signs .bp.tp.built {
-  mask-image:linear-gradient(to bottom,#000 70%,rgba(0,0,0,.85) 81%,transparent 100%);
-}
 html.tablet .city-caps img,html.tablet #world .piece.city-piece img.city-model,
 html.tablet #world .pawn img,html.tablet #amb :is(.boat,.car),html.tablet .flag b svg,
 html.tablet .mobj,html.tablet .deed,html.tablet #dicefx .dw,html.tablet .fx-gold {filter:none!important}
@@ -913,3 +910,11 @@ html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 #act .aim-tip{display:block;text-align:center;margin-top:6px;color:var(--dim);word-break:keep-all}
 #act .aim-roll{touch-action:none;-webkit-touch-callout:none;user-select:none;box-shadow:0 4px #7c4924}
 #act .aim-roll.pressed{transform:translateY(3px);box-shadow:inset 0 3px 5px #4f27197a}
+
+/* Separate scale from the walking transform. Feet and floor marker stay anchored. */
+.pawn .figure{position:absolute;inset:0;transform-origin:0 0}
+.pawn.turn:not(.out) .figure{transform:scale(1.58)}
+.pawn.turn .mk{scale:.76;transform-origin:50% 100%}
+@media (prefers-reduced-motion:no-preference){
+  .pawn .figure{transition:transform .18s ease-out}
+}

@@ -250,7 +250,7 @@ export class AudioMix {
   private async playOne(key: string): Promise<void> {
     if (!this.voiceOn) return;
     const ctx = this.ensure();
-    if (key.startsWith('djn-') && GUIDE[key] && !this.has(`voice/${key}.mp3`)) {
+    if ((key.startsWith('djn-') || key.startsWith('sl-')) && GUIDE[key] && !this.has(`voice/${key}.mp3`)) {
       return this.narrate(GUIDE[key].text);
     }
     const my = this.vgen;

@@ -88,16 +88,6 @@ export function plaqueCache(host,models) {
       c.fillText('★',-metrics.width/2,baseline-size*.11);
     }
     c.restore();
-    // Match the fading lower rim beneath the north row of roofs.
-    if(el.matches('.tp.built')){
-      const fade=c.createLinearGradient(0,0,0,h);
-      fade.addColorStop(.70,'black');
-      fade.addColorStop(.81,'rgba(0,0,0,.85)');
-      fade.addColorStop(1,'transparent');
-      c.globalCompositeOperation='destination-in';
-      c.fillStyle=fade;
-      c.fillRect(0,0,w,h);
-    }
     c.restore();
     return el._plaque={canvas,l,t,key};
   }

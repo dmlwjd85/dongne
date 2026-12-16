@@ -1,4 +1,4 @@
-import { travelFee, buildCost, canUlt, marchCost, emptyLots, heojunRefund, saimdangTiles, sejongCost, topLevel, groupCount, hasGroup, ownedBy, packOf, sellValue, spotCount, tileOf, tileValue, timeoutAction, toll, yeongsilTiles } from './engine';
+import { buyCost, houseCost, seondeokCost, yeongsilCost, travelFee, buildCost, canUlt, marchCost, emptyLots, heojunRefund, saimdangTiles, sejongCost, topLevel, groupCount, hasGroup, ownedBy, packOf, sellValue, spotCount, tileOf, tileValue, timeoutAction, toll, yeongsilTiles } from './engine';
 import * as R from './rules';
 import type { Action, GameState, Level, Owned } from './types';
 
@@ -90,7 +90,15 @@ function ultChoice(s: GameState, seat: number, keep: number, gauge: number): Act
     }
     case 'yeongsil': {
       const mine = yeongsilTiles(s, seat).sort((a, b) => buildCost(s, b, nextLevel(s, b)) - buildCost(s, a, nextLevel(s, a)));
-      const pick = mine.slice(0, 2);
+      const pick: number[] = [];
+      let left = cash;
+      for (const i of mine) {
+        const cost = yeongsilCost(s, i);
+        if (cost > left) continue;
+        pick.push(i);
+        left -= cost;
+        if (pick.length === 2) break;
+      }
       return pick.length >= 2 || (end && pick.length) ? { type: 'skill', tiles: pick } : null;
     }
     case 'saimdang': {
@@ -120,7 +128,7 @@ function ultChoice(s: GameState, seat: number, keep: number, gauge: number): Act
         const i = (me.pos + sum) % n;
         const o = s.owners[i];
         let v = 0;
-        if (!o && lots.includes(i) && cash - (tileOf(s, i).price ?? 0) >= keep * 0.5) v = wantScore(s, seat, i) >= 2 || end || s.round * 2 >= s.turnLimit ? lotValue(s, seat, i) : 0;
+        if (!o && lots.includes(i) && cash - seondeokCost(s, i) >= keep * 0.5) v = wantScore(s, seat, i) >= 2 || end || s.round * 2 >= s.turnLimit ? lotValue(s, seat, i) : 0;
         if (v > bestV) {
           bestV = v;
           best = sum;
@@ -222,10 +230,10 @@ function baseAction(s: GameState, seat: number, level: BotLevel): Action {
     }
     case 'buy': {
       const t = tileOf(s, pend.tile);
-      const price = t.price ?? 0;
+      const price = buyCost(s, pend.tile);
       const score = wantScore(s, seat, pend.tile);
       const room = cash - keep * (score >= 2 ? (big ? BUY4 * 0.6 : 0.5) : big ? BUY4 * 1.4 : 1);
-      if (t.kind === 'land' && room >= price * 1.5 + 20 * R.MAN) return { type: 'buy', option: 'house' };
+      if (t.kind === 'land' && room >= houseCost(s, pend.tile) + 20 * R.MAN) return { type: 'buy', option: 'house' };
       if (room >= price) return { type: 'buy', option: 'land' };
       return { type: 'buy', option: 'skip' };
     }

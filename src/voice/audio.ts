@@ -70,6 +70,9 @@ const write = (k: string, v: string) => {
 
 const BGM_VOL = 0.32;
 const BGM_DUCK = 0.1;
+// Quiet lead-ins measured on the shipped MP3s, in seconds. Start just before
+// the attack so the first audible impact follows the painted frame closely.
+const START_OFFSET: Record<string, number> = { roll: .045, stamp: .028, step: .035, coin: .11 };
 
 export class AudioMix {
   voiceOn = read(VOICE_KEY) !== 'off';
@@ -156,19 +159,22 @@ export class AudioMix {
    * 효과음 (public/sfx). 음성과 따로 겹쳐 나도 되는 짧은 소리. '음성' 단추를 끄면 같이 꺼진다.
    * rate: 빠르기(음 높이도 같이), vol: 0~1
    */
-  fx(name: string, rate = 1, vol = 1): void {
+  fx(name: string, rate = 1, vol = 1, valid?: () => boolean): void {
     if (!this.voiceOn) return;
     const ctx = this.ensure();
     if (!ctx || ctx.state !== 'running') return;
+    const request = performance.now(), epoch = this.vgen;
     void this.load(`sfx/${name}.mp3`).then((buf) => {
-      if (!buf || !this.fxGain || ctx.state !== 'running') return;
+      // A late download must not play an old footstep or a closed popup.
+      if (!buf || !this.fxGain || ctx.state !== 'running' || !this.voiceOn || epoch !== this.vgen ||
+          performance.now() - request > 140 || (valid && !valid())) return;
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.playbackRate.value = rate;
       const g = ctx.createGain();
       g.gain.value = vol;
       src.connect(g).connect(this.fxGain);
-      src.start();
+      src.start(0, START_OFFSET[name] ?? 0);
     });
   }
 
@@ -187,35 +193,36 @@ export class AudioMix {
    * 음성끼리 겹치거나 앞 음성을 끊고 들어가지 않는다: 누가 말하는 중이면 기다렸다가 이어서 말한다.
    * 기다리는 줄은 하나만 둔다. 그 사이 새 줄이 오면 기다리던 줄은 건너뛴다(화면보다 말이 한참 뒤처지지 않게).
    */
-  say(key: string): Promise<void> {
+  say(key: string, valid?: () => boolean): Promise<void> {
     if (!this.voiceOn) return Promise.resolve();
     return new Promise<void>((resolve) => {
       if (this.speaking) {
         this.waiting?.done();
-        this.waiting = { key, done: resolve };
+        this.waiting = { key, valid, done: resolve };
         return;
       }
-      void this.speak(key).then(resolve);
+      void this.speak(key, valid).then(resolve);
     });
   }
 
   private speaking = false;
-  private waiting: { key: string; done: () => void } | null = null;
+  private waiting: { key: string; valid?: () => boolean; done: () => void } | null = null;
 
-  private async speak(key: string): Promise<void> {
+  private async speak(key: string, valid?: () => boolean): Promise<void> {
     this.speaking = true;
     try {
-      await this.playOne(key);
+      await this.playOne(key, valid);
     } catch (error) {
       console.warn('음성을 건너뜁니다', error);
     } finally {
       this.speaking = false;
       const w = this.waiting;
       this.waiting = null;
-      if (w) void this.speak(w.key).then(w.done);
+      if (w) void this.speak(w.key, w.valid).then(w.done);
     }
   }
 
+  get revision(): number { return this.vgen; }
   private vgen = 0; // stopVoice 때마다 늘어난다: 불러오는 사이에 멈췄으면 틀지 않는다
 
   // New-city narration can use the installed Korean voice until a recorded clip ships.
@@ -247,15 +254,22 @@ export class AudioMix {
     }
   }
 
-  private async playOne(key: string): Promise<void> {
-    if (!this.voiceOn) return;
+  private async playOne(key: string, valid?: () => boolean): Promise<void> {
+    if (!this.voiceOn || (valid && !valid())) return;
     const ctx = this.ensure();
     if ((key.startsWith('djn-') || key.startsWith('sl-')) && GUIDE[key] && !this.has(`voice/${key}.mp3`)) {
       return this.narrate(GUIDE[key].text);
     }
     const my = this.vgen;
-    const buf = await this.load(`voice/${key}.mp3`);
-    if (!ctx || !buf || !this.voiceGain || ctx.state !== 'running' || !this.voiceOn || my !== this.vgen) return;
+    const loading = this.load(`voice/${key}.mp3`);
+    // The scene preloads its line. A cache miss may finish in the background,
+    // but it must not leave a silent screen waiting on a slow connection.
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const buf = valid ? await Promise.race([loading, new Promise<null>(resolve => {
+      deadline = setTimeout(() => resolve(null), 450);
+    })]).finally(() => clearTimeout(deadline)) : await loading;
+    if (!ctx || !buf || !this.voiceGain || ctx.state !== 'running' || !this.voiceOn ||
+        my !== this.vgen || (valid && !valid())) return;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.connect(this.voiceGain);

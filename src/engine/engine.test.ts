@@ -71,25 +71,25 @@ describe('출발과 월급', () => {
 
 describe('땅 사기·짓기·통행료', () => {
   it('빈 땅: 땅만 또는 땅+주택을 한 번에', () => {
-    let s = roll(game(), [2, 3]); // 우강면(8만)
+    let s = roll(game(), [2, 3]);
     expect(s.pending).toMatchObject({ kind: 'buy', tile: T.ugang });
     s = go(s, 0, { type: 'buy', option: 'house' });
     expect(s.owners[T.ugang]).toEqual({ owner: 0, level: 1 });
-    expect(s.players[0].cash).toBe(200 * MAN - 12 * MAN); // 8 + 4
+    expect(s.players[0].cash).toBe(200 * MAN - 24 * MAN);
   });
 
   it('통행료 표: 땅 0.2 · 한옥 0.6 · 아파트 1.5 · 신도시 4 배', () => {
     const s = game();
-    const want = [24, 70, 108, 127].map((m) => m * MAN); // 24·72·180·480만 원에 고액 조정 적용
+    const want = [15, 46, 92, 120].map((m) => m * MAN);
     for (let level = 0; level <= 3; level += 1) {
       const c = edit(s, (x) => (x.owners[T.dj2] = { owner: 1, level: level as 0 }));
       expect(toll(c, T.dj2)).toBe(want[level]);
     }
   });
 
-  it('통행료 표(보통 동네): 우강면 8만 원 땅은 0.2 · 0.6 · 1.5 · 4 배를 만 원 단위로 반올림', () => {
+  it('통행료 표(보통 동네): 우강면 16만 원 땅은 0.2 · 0.6 · 1.5 · 4 배를 만 원 단위로 반올림', () => {
     const s = game();
-    const want = [2, 5, 12, 32].map((m) => m * MAN); // 1.6→2 · 4.8→5 · 12 · 32
+    const want = [3, 10, 24, 64].map((m) => m * MAN);
     for (let level = 0; level <= 3; level += 1) {
       const c = edit(s, (x) => (x.owners[T.ugang] = { owner: 1, level: level as 0 }));
       expect(toll(c, T.ugang)).toBe(want[level]);
@@ -99,8 +99,8 @@ describe('땅 사기·짓기·통행료', () => {
   it('남의 땅에 멈추면 통행료를 낸다', () => {
     let s = edit(game(), (c) => (c.owners[T.ugang] = { owner: 1, level: 2 }));
     s = roll(s, [2, 3]);
-    expect(s.players[0].cash).toBe(200 * MAN - 12 * MAN); // 8 × 1.5
-    expect(s.players[1].cash).toBe(212 * MAN);
+    expect(s.players[0].cash).toBe(200 * MAN - 24 * MAN);
+    expect(s.players[1].cash).toBe(224 * MAN);
   });
 
   it('같은 색 2칸을 다 가지면 통행료 2배', () => {
@@ -108,18 +108,18 @@ describe('땅 사기·짓기·통행료', () => {
       c.owners[T.ugang] = { owner: 1, level: 0 };
       c.owners[T.sunseong] = { owner: 1, level: 0 };
     });
-    expect(toll(s, T.ugang)).toBe(3 * MAN); // 1.6 × 2 = 3.2 → 3만
+    expect(toll(s, T.ugang)).toBe(6 * MAN);
     const one = edit(s, (c) => (c.owners[T.sunseong] = { owner: 0, level: 0 }));
-    expect(toll(one, T.ugang)).toBe(2 * MAN); // 1.6 → 2만
+    expect(toll(one, T.ugang)).toBe(3 * MAN);
   });
 
-  it('명소 통행료 = 가진 명소 수 × 5만 원, 건물은 못 짓는다', () => {
+  it('명소 통행료 = 가진 명소 수 × 6만 원, 주택은 못 짓는다', () => {
     let s = edit(game(), (c) => {
       c.owners[T.anguk] = { owner: 1, level: 0 };
       c.owners[T.solmoe] = { owner: 1, level: 0 };
       c.owners[T.waemok] = { owner: 1, level: 0 };
     });
-    expect(toll(s, T.anguk)).toBe(15 * MAN);
+    expect(toll(s, T.anguk)).toBe(18 * MAN);
     s = roll(game(), [1, 1]); // 안국사지 빈 명소
     expect(() => go(s, 0, { type: 'buy', option: 'house' })).toThrow();
   });
@@ -136,7 +136,7 @@ describe('땅 사기·짓기·통행료', () => {
     expect(s.pending).toMatchObject({ kind: 'build', tile: T.ugang });
     s = go(s, 0, { type: 'build', yes: true });
     expect(s.owners[T.ugang]?.level).toBe(3);
-    expect(s.players[0].cash).toBe(200 * MAN - 16 * MAN); // 8 × 2
+    expect(s.players[0].cash).toBe(200 * MAN - 32 * MAN);
   });
 });
 
@@ -174,7 +174,7 @@ describe('더블과 무인도', () => {
       s = edit(s, (c) => (c.players[1].pos = T.start));
       const before = s.players[0].cash;
       s = roll(s, [0, 1]); // 한 칸만 (시험용 주사위)
-      expect(s.players[0].cash).toBe(before + 5 * MAN * 0.2);
+      expect(s.players[0].cash).toBe(before + 2 * MAN);
       s = go(s, 1, { type: 'noTrade' });
     }
     expect(s.pending?.kind).toBe('roll'); // 3차례 쉬고 나면 그냥 굴린다
@@ -204,18 +204,18 @@ describe('통행료 이체', () => {
     s.owners[T.ugang] = { owner: 1, level: 3 };
     const paid = roll(s, [3, 4]);
     expect(paid.events.find(e => e.type === 'toll')).toMatchObject({
-      before: { payer: 220 * MAN, owner: 200 * MAN }, amount: 16 * MAN, coupon: true,
+      before: { payer: 220 * MAN, owner: 200 * MAN }, amount: 32 * MAN, coupon: true,
     });
-    expect(paid.players.map(p => p.cash)).toEqual([204 * MAN, 216 * MAN]);
+    expect(paid.players.map(p => p.cash)).toEqual([188 * MAN, 232 * MAN]);
   });
   it('전액을 지불해도 잔액이 0원이고 파산으로 처리되지 않는다', () => {
     const s = game();
-    s.players[0].cash = 32 * MAN;
+    s.players[0].cash = 64 * MAN;
     s.owners[T.ugang] = { owner: 1, level: 3 };
     const paid = roll(s, [2, 3]);
     expect(paid.players[0]).toMatchObject({ cash: 0, alive: true });
     expect(paid.events.find(e => e.type === 'toll')).toMatchObject({
-      before: { payer: 32 * MAN, owner: 200 * MAN }, amount: 32 * MAN,
+      before: { payer: 64 * MAN, owner: 200 * MAN }, amount: 64 * MAN,
     });
   });
 });
@@ -224,24 +224,24 @@ describe('파산·반값 매각', () => {
   it('돈이 모자라면 내 땅을 반값에 팔아서 낸다', () => {
     let s = edit(game(), (c) => {
       c.players[0].cash = 5 * MAN;
-      c.owners[T.ugang] = { owner: 1, level: 3 }; // 신도시 통행료 32만
-      c.owners[T.dj2] = { owner: 0, level: 1 }; // 값 90만 → 반값 45만
+      c.owners[T.ugang] = { owner: 1, level: 3 };
+      c.owners[T.dj1] = { owner: 0, level: 2 };
     });
     s = roll(s, [2, 3]);
-    expect(s.pending).toMatchObject({ kind: 'raise', amount: 32 * MAN });
-    s = go(s, 0, { type: 'sell', tile: T.dj2 });
-    expect(s.owners[T.dj2]).toBeNull();
+    expect(s.pending).toMatchObject({ kind: 'raise', amount: 64 * MAN });
+    s = go(s, 0, { type: 'sell', tile: T.dj1 });
+    expect(s.owners[T.dj1]).toBeNull();
     expect(s.events.find(e => e.type === 'toll')).toMatchObject({
-      before: { payer: 50 * MAN, owner: 200 * MAN }, amount: 32 * MAN,
+      before: { payer: 89 * MAN, owner: 200 * MAN }, amount: 64 * MAN,
     });
-    expect(s.players[0].cash).toBe(5 * MAN + 45 * MAN - 32 * MAN);
-    expect(s.players[1].cash).toBe(232 * MAN);
+    expect(s.players[0].cash).toBe(5 * MAN + 84 * MAN - 64 * MAN);
+    expect(s.players[1].cash).toBe(264 * MAN);
   });
 
   it('팔아도 모자라면 파산, 땅은 빈 땅으로', () => {
     let s = edit(game(3), (c) => {
       c.players[0].cash = 1 * MAN;
-      c.owners[T.ugang] = { owner: 1, level: 3 }; // 신도시 통행료 32만
+      c.owners[T.ugang] = { owner: 1, level: 3 };
       c.owners[T.daehoji] = { owner: 0, level: 0 };
       c.festival = T.daehoji;
     });
@@ -252,39 +252,39 @@ describe('파산·반값 매각', () => {
     expect(s.turn).toBe(1);
     expect(s.events.some((e) => e.type === 'bankrupt')).toBe(true);
     expect(s.events.find(e => e.type === 'toll')).toMatchObject({
-      before: { payer: 4 * MAN, owner: 200 * MAN }, amount: 4 * MAN, liquidation: 3 * MAN,
+      before: { payer: 6 * MAN, owner: 200 * MAN }, amount: 6 * MAN, liquidation: 5 * MAN,
     });
-    expect(s.players[1].cash).toBe(204 * MAN);
+    expect(s.players[1].cash).toBe(206 * MAN);
   });
 });
 
 describe('흥정', () => {
   function atToll(): GameState {
     let s = edit(game(), (c) => (c.owners[T.ugang] = { owner: 1, level: 1 }));
-    s = roll(s, [2, 3]); // 통행료 4.8만 낸 뒤
+    s = roll(s, [2, 3]);
     expect(s.pending).toMatchObject({ kind: 'tradeOffer', tile: T.ugang });
     return s;
   }
 
   it('최소 금액은 땅+건물 값', () => {
     const s = atToll();
-    expect(act(s, 0, { type: 'trade', price: 11 * MAN }).ok).toBe(false); // 8 + 4 = 12만
-    expect(act(s, 0, { type: 'trade', price: 12 * MAN }).ok).toBe(true);
+    expect(act(s, 0, { type: 'trade', price: 23 * MAN }).ok).toBe(false);
+    expect(act(s, 0, { type: 'trade', price: 24 * MAN }).ok).toBe(true);
   });
 
   it('주인 수락이면 땅이 넘어간다', () => {
-    let s = go(atToll(), 0, { type: 'trade', price: 15 * MAN });
-    expect(s.pending).toMatchObject({ kind: 'tradeOwner', actor: 1, price: 15 * MAN });
+    let s = go(atToll(), 0, { type: 'trade', price: 30 * MAN });
+    expect(s.pending).toMatchObject({ kind: 'tradeOwner', actor: 1, price: 30 * MAN });
     s = go(s, 1, { type: 'answer', reply: 'accept' });
     expect(s.owners[T.ugang]).toEqual({ owner: 0, level: 1 });
-    expect(s.players[1].cash).toBe(200 * MAN + 5 * MAN + 15 * MAN);
+    expect(s.players[1].cash).toBe(200 * MAN + 10 * MAN + 30 * MAN);
   });
 
   it('주인이 한 번 되받아 제시하면 사는 사람은 수락·거절만 (최대 2번)', () => {
-    let s = go(atToll(), 0, { type: 'trade', price: 12 * MAN });
-    s = go(s, 1, { type: 'answer', reply: 'counter', price: 20 * MAN });
-    expect(s.pending).toMatchObject({ kind: 'tradeBuyer', actor: 0, price: 20 * MAN });
-    expect(act(s, 0, { type: 'answer', reply: 'counter', price: 15 * MAN }).ok).toBe(false);
+    let s = go(atToll(), 0, { type: 'trade', price: 24 * MAN });
+    s = go(s, 1, { type: 'answer', reply: 'counter', price: 40 * MAN });
+    expect(s.pending).toMatchObject({ kind: 'tradeBuyer', actor: 0, price: 40 * MAN });
+    expect(act(s, 0, { type: 'answer', reply: 'counter', price: 30 * MAN }).ok).toBe(false);
     const yes = go(s, 0, { type: 'answer', reply: 'accept' });
     expect(yes.owners[T.ugang]?.owner).toBe(0);
     const no = go(s, 0, { type: 'answer', reply: 'reject' });
@@ -293,7 +293,7 @@ describe('흥정', () => {
   });
 
   it('답을 안 고르면 거절, 신도시는 흥정 불가, 한 차례에 한 번', () => {
-    let s = go(atToll(), 0, { type: 'trade', price: 12 * MAN });
+    let s = go(atToll(), 0, { type: 'trade', price: 24 * MAN });
     expect(timeoutAction(s)).toEqual({ type: 'answer', reply: 'reject' });
     s = edit(game(), (c) => {
       c.owners[T.ugang] = { owner: 1, level: 3 };
@@ -308,7 +308,7 @@ describe('흥정', () => {
       c.players[0].pos = T.samseon;
     });
     s = roll(s, [1, 1]); // 34 → 1 대호지면 (더블)
-    s = go(s, 0, { type: 'trade', price: 5 * MAN });
+    s = go(s, 0, { type: 'trade', price: 9 * MAN });
     s = go(s, 1, { type: 'answer', reply: 'reject' });
     expect(s.pending).toMatchObject({ kind: 'roll', actor: 0 });
     s = roll(s, [5, 5]); // 1 → 11 고대면 (남의 땅)
@@ -328,21 +328,21 @@ describe('축제·세금·여행', () => {
     expect(s.pending?.kind).toBe('festival');
     s = go(s, 0, { type: 'festival', tile: T.ugang });
     expect(s.festival).toBe(T.ugang);
-    expect(toll(s, T.ugang)).toBe(3 * MAN); // 1.6 × 2 = 3.2 → 3만
-    expect(toll(s, T.daehoji)).toBe(5 * MAN * 0.2);
+    expect(toll(s, T.ugang)).toBe(6 * MAN);
+    expect(toll(s, T.daehoji)).toBe(2 * MAN);
   });
 
   it('세금: 가진 건물 값의 10%를 모아 두었다가 축제칸에 멈춘 사람이 모두 가져간다', () => {
     let s = edit(game(), (c) => {
-      c.owners[T.dj2] = { owner: 0, level: 2 }; // 건물 값 30 + 60 = 90만
+      c.owners[T.dj2] = { owner: 0, level: 2 };
       c.players[0].pos = T.dj1;
     });
     s = roll(s, [0, 1]); // 28 → 29 세금
-    expect(s.taxPool).toBe(9 * MAN);
-    expect(s.players[0].cash).toBe(191 * MAN);
+    expect(s.taxPool).toBe(6 * MAN);
+    expect(s.players[0].cash).toBe(194 * MAN);
     s = edit(s, (c) => (c.players[1].pos = T.waemok));
     s = roll(s, [0, 1]);
-    expect(s.players[1].cash).toBe(209 * MAN);
+    expect(s.players[1].cash).toBe(206 * MAN);
     expect(s.taxPool).toBe(0);
   });
 
@@ -526,12 +526,12 @@ describe('승리 4가지', () => {
       c.round = 15;
       c.turn = 1;
       c.pending = { kind: 'roll', actor: 1 };
-      c.owners[T.dj2] = { owner: 0, level: 1 }; // 60 + 30
+      c.owners[T.dj2] = { owner: 0, level: 1 };
     });
     s = roll(s, [0, 2], 1); // 1번이 2칸 → 안국사지
     s = go(s, 1, { type: 'buy', option: 'skip' });
     expect(s.winner).toEqual({ seats: [0], reason: 'turns' });
-    expect(assets(s, 0)).toBe(290 * MAN);
+    expect(assets(s, 0)).toBe(257 * MAN);
   });
 });
 

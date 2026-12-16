@@ -1,8 +1,8 @@
 // Offline 2× artwork. Extrude a single silhouette vertically, so the lip and
 // the wall of a button meet even when the game shears it onto a corner cell.
 const inlayCache = new Map();
-function drawPlinth(ctx,level){
-  const depth=level<0?7:43, id=level<0?'down':level===3?'crown':'raised';
+function drawPlinth(ctx,level,lift=0){
+  const depth=level<0?7:43+lift, id=(level<0?'down':level===3?'crown':'raised')+lift;
   if(!inlayCache.has(id)){
     const el=document.createElement('canvas');
     el.width=936;el.height=1152;
@@ -26,7 +26,14 @@ function drawPlinth(ctx,level){
     plate(depth,0,'#32191a');
     if(level>=0){
       // A narrow recessed enamel band above the lower brass bead.
-      plate(39,0,walnut);plate(35,0,bronze);plate(32,0,'#301d17');
+      plate(39+lift,0,walnut);plate(35+lift,0,bronze);plate(32+lift,0,'#301d17');
+      if(lift){
+        plate(30+lift,0,enamel);
+        plate(19+lift,0,bronze);
+        plate(16+lift,0,walnut);
+        plate(34,0,bronze);
+        plate(31,0,'#241b15');
+      }
       plate(30,0,enamel);
       c.save();c.translate(0,23);c.rotate(angle);
       for(let i=-6;i<=6;i++){

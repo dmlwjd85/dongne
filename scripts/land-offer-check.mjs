@@ -26,7 +26,7 @@ async function test(pack, option, width, height, cash, tile = 3) {
       assert.equal(await cards.count(), 2);
       assert.match(await cards.first().innerText(), /땅만 사기/);
       assert.match(await cards.last().innerText(), /땅\+한옥 사기/);
-      if (cash === 80000) {
+      if (cash === 70000) {
         assert.equal(await cards.last().isDisabled(), true);
         assert.match(await cards.last().innerText(), /1만 원 부족/);
       }
@@ -74,7 +74,7 @@ async function test(pack, option, width, height, cash, tile = 3) {
 }
 try {
   await test('seoul','house',1366,768);
-  await test('dangjin','land',390,844,80000);
+  await test('dangjin','land',390,844,70000);
   await test('dangjin','skip',1024,600);
   await test('dangjin','land',960,600,undefined,2);
 } finally { await browser.close(); }

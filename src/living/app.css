@@ -895,3 +895,6 @@ html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 @media (prefers-reduced-motion:no-preference){
   .pawn .figure{transition:transform .18s ease-out}
 }
+
+#world.zooming .tile-life,html.lite .tile-life{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.tile-life{display:none}}

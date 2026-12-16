@@ -1,0 +1,80 @@
+{
+  "팔봉면": {
+    "sales": 12,
+    "median": 5.75,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "지곡면": {
+    "sales": 30,
+    "median": 112.33,
+    "price": 14
+  },
+  "대산읍": {
+    "sales": 14,
+    "median": 249.21,
+    "price": 32
+  },
+  "부석면": {
+    "sales": 9,
+    "median": 6.06,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "인지면": {
+    "sales": 31,
+    "median": 135.42,
+    "price": 17
+  },
+  "고북면": {
+    "sales": 8,
+    "median": 3.5,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "운산면": {
+    "sales": 8,
+    "median": 89.35,
+    "price": 11
+  },
+  "해미면": {
+    "sales": 10,
+    "median": 94.68,
+    "price": 12
+  },
+  "음암면": {
+    "sales": 34,
+    "median": 130.05,
+    "price": 16
+  },
+  "성연면": {
+    "sales": 126,
+    "median": 239.27,
+    "price": 30
+  },
+  "동문1동": {
+    "sales": 50,
+    "median": 267.06,
+    "price": 34
+  },
+  "수석동": {
+    "sales": 85,
+    "median": 294.26,
+    "price": 37
+  },
+  "석남동": {
+    "sales": 179,
+    "median": 436.37,
+    "price": 55
+  },
+  "부춘동": {
+    "sales": 71,
+    "median": 241.97,
+    "price": 31
+  },
+  "동문2동": {
+    "sales": 30,
+    "median": 253.19,
+    "price": 32
+  }
+}

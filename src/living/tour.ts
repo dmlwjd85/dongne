@@ -73,9 +73,13 @@ export function question(s:GameState,v:Visit,a:Action) {
 // Reproducible games chosen for varied stops. Rolls, costs and the winner
 // all come from the normal engine. The four tours cover every landmark.
 export function routes(pack:string) {
-  if(pack==='dangjin')return [25,356,2,26];
-  if(pack==='chungnam')return [268,95,90,28];
-  if(pack==='seoul')return [385,641,530,75];
+  if(pack==='dangjin')return [275,445,593,187];
+  if(pack==='chungnam')return [110,278,183,327];
+  if(pack==='pyeongtaek')return [641,607,451,141];
+  if(pack==='suncheon')return [516,372,76,492];
+  if(pack==='seosan')return [476,530,244,264];
+  if(pack==='daejeon')return [489,504,623,132];
+  if(pack==='seoul')return [268,244,76,272];
   return [95,90,28,46];
 }
 

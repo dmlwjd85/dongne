@@ -51,7 +51,7 @@ describe('필살기', () => {
     const s = go(game(['sejong', 'kimgu']), 0, { type: 'skill', tiles: [T.daehoji, T.jeongmi] });
     expect(s.owners[T.daehoji]?.owner).toBe(0);
     expect(s.owners[T.jeongmi]?.owner).toBe(0);
-    expect(s.players[0].cash).toBe(200 * MAN - 4 * MAN - 5 * MAN); // 5만·6만의 80%
+    expect(s.players[0].cash).toBe(200 * MAN - 7 * MAN - 4 * MAN);
     expect(s.pending?.kind).toBe('roll');
   });
   it('장영실 자격루 70% 할인으로 두 곳 증축', () => {
@@ -62,8 +62,8 @@ describe('필살기', () => {
     const s = go(s0, 0, { type: 'skill', tiles: [T.daehoji, T.anguk] });
     expect(s.owners[T.daehoji]?.level).toBe(2);
     expect(s.owners[T.anguk]?.level).toBe(1);
-    expect(s.players[0].cash).toBe(195 * MAN); // 5만 × 30% → 2만, 10만 × 30% → 3만
-    s0.players[0].cash=4*MAN;
+    expect(s.players[0].cash).toBe(193 * MAN);
+    s0.players[0].cash=5*MAN;
     expect(act(s0,0,{type:'skill',tiles:[T.daehoji,T.anguk]}).ok).toBe(false);
     expect(go(s0,0,{type:'skill',tiles:[T.anguk]}).players[0].cash).toBe(MAN);
     expect(act(s0, 0, { type: 'skill', tiles: [T.daehoji, T.anguk, T.jeongmi] }).ok).toBe(false);
@@ -71,7 +71,7 @@ describe('필살기', () => {
   it('신사임당 초충도: 빈 명소를 사면서 바로 랜드마크', () => {
     const s = go(game(['saimdang', 'kimgu']), 0, { type: 'skill', tiles: [T.anguk] });
     expect(s.owners[T.anguk]).toEqual({ owner: 0, level: R.SPOT_TOP });
-    expect(s.players[0].cash).toBe(180 * MAN);
+    expect(s.players[0].cash).toBe(175 * MAN);
   });
   it('김구 독립자금: 모두에게 25만 원씩, 이번 차례 한 번 더', () => {
     let s = go(game(['kimgu', 'sejong', 'heojun']), 0, { type: 'skill' });
@@ -103,12 +103,12 @@ describe('필살기', () => {
     expect(s.pending.tiles).toEqual([T.daehoji, T.anguk, T.jeongmi]);
     s = go(s, 0, { type: 'march', tiles: [T.daehoji, T.anguk] });
     expect(s.owners[T.anguk]?.owner).toBe(0);
-    expect(s.players[0].cash).toBe(200 * MAN - 2 * MAN - 8 * MAN);
+    expect(s.players[0].cash).toBe(200 * MAN - 4 * MAN - 10 * MAN);
     expect(s.pending?.kind).toBe('buy'); // 도착 칸(우강면)은 보통대로
   });
   it('지기삼사로 고른 명소만 반값에 사고 다음 굴림에는 혜택이 남지 않는다', () => {
     let s = game(['seondeok','kimgu']);
-    s.players[0].cash=10*MAN;
+    s.players[0].cash=13*MAN;
     s=go(s,0,{type:'skill',sum:2});
     expect(s.pending).toMatchObject({kind:'buy',tile:T.anguk});
     s=go(s,0,{type:'buy',option:'land'});
@@ -170,12 +170,12 @@ describe('늘 켜진 기술', () => {
   it('김구: 파산할 처지면 한 번 성금을 받는다', () => {
     let s = edit(game(['kimgu', 'sejong']), (c) => {
       c.players[0].cash = 7 * MAN;
-      c.owners[T.jeongmi] = { owner: 1, level: 2 }; // 통행료 9만
+      c.owners[T.jeongmi] = { owner: 1, level: 2 };
     });
     s = roll(s, 0, [1, 2]);
     expect(s.players[0].alive).toBe(true);
     expect(s.players[0].rescued).toBe(true);
-    expect(s.players[0].cash).toBe(1 * MAN);
+    expect(s.players[0].cash).toBe(2 * MAN);
   });
   it('이순신: 바닷가 땅은 흥정 창이 안 뜬다', () => {
     let s = edit(game(['kimgu', 'sunsin']), (c) => {
@@ -210,7 +210,7 @@ describe('기술 발동 경계', () => {
     s.players[0].cash = 15 * MAN;
     const landed = roll(s, 0, [1,2]);
     const choice = botAction(landed, 0);
-    expect(choice).toEqual({type:'pick',tile:T.daehoji});
+    expect(choice).toEqual({type:'pick',tile:T.jeongmi});
     const next = go(landed, 0, choice);
     expect(next.players[0].cash).toBe(35 * MAN);
     expect(next.pending?.kind).toBe('buy');

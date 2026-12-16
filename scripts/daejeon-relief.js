@@ -41,6 +41,33 @@ const djAnchors = {
   station:   [.74,.51,.77,.226,1.00]
 };
 
+// Trim translucent matte left around the authored textures before filtering.
+// Keep fine, opaque details such as railings, antennae and the cables on bridges.
+function reliefTexture(image){
+  const el=document.createElement('canvas');
+  el.width=image.width;el.height=image.height;
+  const ctx=el.getContext('2d');
+  ctx.drawImage(image,0,0);
+  const pixels=ctx.getImageData(0,0,el.width,el.height), d=pixels.data;
+  const stride=4*el.width, alpha=new Uint8Array(d.length/4);
+  for(let j=0;j<alpha.length;j++)alpha[j]=d[j*4+3];
+  for(let j=0;j<alpha.length;j++){
+    const a=alpha[j];
+    if(!a)continue;
+    const i=j*4;
+    if(a<44){d[i+3]=0;continue}
+    let best=a,source=i;
+    for(const off of [-4,4,-stride,stride]){
+      const n=alpha[j+off/4];
+      if(n>best){best=n;source=i+off}
+    }
+    // Draw edge colours from the subject, never from the old backdrop.
+    if(a<220 && best>230)for(let k=0;k<3;k++)d[i+k]=d[source+k];
+    d[i+3]=Math.min(255,(a-44)*1.32);
+  }
+  ctx.putImageData(pixels,0,0);
+  return el;
+}
 function daejeonProjector(){
   // loadSeosan has already called bake, including the shared camera.lookAt.
   const axis = (x,y,z)=>{
@@ -81,10 +108,10 @@ function daejeonProjector(){
   return function relief(name,width,height,foot,withShadow=true){
     const image=ssArt.get(name);
     if(!materials.has(name)){
-      const texture=new T.Texture(image);
+      const texture=new T.CanvasTexture(reliefTexture(image));
       texture.colorSpace=T.SRGBColorSpace;
       texture.needsUpdate=true;
-      const material=new T.MeshBasicMaterial({map:texture,side:T.DoubleSide,transparent:true,alphaTest:.065});
+      const material=new T.MeshBasicMaterial({map:texture,side:T.DoubleSide,transparent:true,alphaTest:.18});
       materials.set(name,material);
     }
     const geo=new T.PlaneGeometry(1,1,56,64);
@@ -126,6 +153,13 @@ function daejeonProjector(){
     }
     geo.computeVertexNormals();
     const model=new T.Mesh(geo,materials.get(name));
+    // The facade rises off the original floor while its footprint stays fixed.
+    // Respect the upper rail and the floodlights registered to the stadium.
+    const home=['apt','hanok','skyline'].includes(name);
+    if(withShadow && name!=='stadium' && name!=='bakery3'){
+      const room=Math.max(0,foot-height-47);
+      model.scale.y+=Math.min(home ? .085 : .19,room/height);
+    }
     model.castShadow=true;
     // Compensate for the visible width gained/lost when the return
     // wall was moved into the common view. This keeps the model centered.

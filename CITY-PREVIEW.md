@@ -12,9 +12,10 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 ## 도시 추가
 
 1. 당진과 충남을 포함한 7개 판은 한 변에 모서리를 포함해 10칸씩, 한 바퀴에 36칸이다. 새 도시의 칸 수에 맞춰 src/packs/<id>/index.ts에 규칙 데이터를 넣고 src/packs/index.ts와 src/living/packsel.ts에 등록한다. 지도, 타일, 구역, 글자 위치는 충남편처럼 PACKART와 packart.ts에 연결한다. 칸 위치가 달라지면 PACKART[id].GEO.tiles에 각 칸의 중심 c와 네 꼭짓점 q를 지정한다. 칸 수나 규칙을 바꿀 때는 게임 엔진과 화면도 별도로 검증한다.
-2. src/packs/<id>/models.json에 명소의 게임 내 이름과 그림 파일 접두사(예: spot-1)를 짝지어 넣는다. 명소 그림은 public/img/city/<id>/ 아래에 둔다. 주거는 공통 land 그림을 사용한다.
-3. 접두사에 --1.webp(구매 전), -0.webp(구매), -1.webp, -2.webp, -3.webp를 붙인다. 13:16 비율의 투명 WebP에 같은 시점과 바닥 기준점을 유지한다. 구매할 때는 기존 버튼과 새 버튼을 한 프레임에 교체하고 하나만 움직인다. 칸 윗면과의 정렬은 src/living/city.js의 placement가 담당한다.
-4. npm test로 이름과 누락 파일을 확인한 뒤 gallery에서 단계별 위치, 깃발, 말, 지명을 확인한다. 이 패키지에는 게임용으로 렌더링한 결과물이 들어 있다. 새 지역의 원본 모델과 지도는 따로 제작해야 한다.
+2. [도시별 땅값 산정과 갱신](docs/regional-market.md)에 따라 일반 땅의 매매 표본과 기본가를 market.json에 기록한다. 새 판도 거래 비율과 명소 공통 가격 검사를 통과해야 한다.
+3. src/packs/<id>/models.json에 명소의 게임 내 이름과 그림 파일 접두사(예: spot-1)를 짝지어 넣는다. 명소 그림은 public/img/city/<id>/ 아래에 둔다. 주거는 공통 land 그림을 사용한다.
+4. 접두사에 --1.webp(구매 전), -0.webp(구매), -1.webp, -2.webp, -3.webp를 붙인다. 13:16 비율의 투명 WebP에 같은 시점과 바닥 기준점을 유지한다. 구매할 때는 기존 버튼과 새 버튼을 한 프레임에 교체하고 하나만 움직인다. 칸 윗면과의 정렬은 src/living/city.js의 placement가 담당한다.
+5. npm test로 이름과 누락 파일을 확인한 뒤 gallery에서 단계별 위치, 깃발, 말, 지명을 확인한다. 이 패키지에는 게임용으로 렌더링한 결과물이 들어 있다. 새 지역의 원본 모델과 지도는 따로 제작해야 한다.
 
 ## 명소 검수 기준
 
@@ -44,6 +45,8 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 - `scripts/inlay.js`에서 한 번에 한 칸의 옆면과 바닥을 그린다. 눌린 칸과 올라온 칸은 같은 윗면을 쓴다. `scripts/places.js`에서 지형과 장식, `scripts/daejeon.js`에서 경기장 조명과 성심당 성장 단계를 지정한다. 경기장 지붕과 잔디의 방향을 함께 맞추고 깃발, 투광등, 우승컵이 추가되는 순서를 확인한다.
 - 윗줄 주거 1~3단계는 `land-north`를 쓴다. 같은 바닥에 건물의 높이만 따로 맞춘다. 구매 전과 구매 직후에는 일반 칸과 같은 그림을 쓴다. 지명을 움직이거나 폭을 줄이지 않는다.
 - 원화와 조명은 제작할 때 합성한다. 화면에는 칸마다 해당 단계의 468×576 WebP 한 장을 표시한다. 원화, 지면 무늬와 그림자를 게임 안에서 다시 계산하지 않는다.
+- ‘화려하게’ 모드에서는 칸마다 117×144 크기의 투명 캔버스에 작은 움직임만 그린다. 새 명소는 `src/living/tile-life.js`에 조명이나 움직이는 부분의 위치를 등록한다. 지붕 여백과 지면 경계, 건축 전후의 정렬을 확인한다. 확대, 주사위 조준, 이동, 건축 중에는 장식을 쉬고 가벼운 모드와 동작 줄이기에서는 끈다.
+- `CHROMIUM=/usr/bin/chromium node scripts/tile-life-check.mjs http://127.0.0.1:4289/dongne/`로 로컬 미리보기의 전체 칸과 단계를 확인한다. 새 판도 검사 목록에 넣는다. [최종 단계 그림 모음](docs/city-models.webp)
 
 아래 명령으로 전체를 재생성한다. 개별 제작은 `--all` 대신 `--pack=land` 또는 `--pack=daejeon --only=stadium` 등을 쓴다. 지도도 함께 갱신한다. 기존 Python 모델 제작 도구는 옛 그림을 만들기 때문에 마지막에 실행하면 새 그림을 덮어쓴다.
 
@@ -58,7 +61,7 @@ done
 
 ### 전국 여행 지도와 서울편
 
-[시작 화면](docs/travel-map.webp) · [서울편의 첫 차례](docs/seoul-turn.webp) · [모든 건물을 올린 서울편](docs/seoul-board.webp) · [강남구 땅과 한옥 구매](docs/land-offer.jpg)
+[시작 화면](docs/travel-map.webp) · [서울편 주사위와 필살기 선택](docs/seoul-turn.webp) · [모든 건물을 올린 서울편](docs/seoul-board.webp) · [매입 자금 부족](docs/seoul-saving.jpg) · [강남구 땅과 한옥 구매](docs/land-offer.jpg)
 
 - 전국 지도는 통계청 SGIS 경계 자료를 참고한 게임용 삽화다. 지형과 명소는 식별하기 쉽게 과장했다. 지도 위 점과 선택 단추의 중심은 각각 그림 너비와 높이에 대한 백분율이다. 새 도시를 추가하면 `src/living/atlas.ts`의 `stops`와 `public/img/destinations/`의 작은 그림도 함께 추가한다.
 - 첫 화면에서는 국토 삽화, 작은 명소 그림과 선택한 판의 좌표를 읽는다. 서울 등 도시별 좌표는 Vite가 분리한다. 당진과 충남의 공통 판 구성과 각 지역의 규칙·설명은 본문에 포함한다. 게임판 큰 그림은 ‘게임판 보기’, 명소 그림은 ‘명소 구경’, 바탕과 흑백 조각은 게임 시작 시 읽는다. Android 앱은 오프라인용으로 전체 그림을 포함한다.

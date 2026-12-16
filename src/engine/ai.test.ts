@@ -46,10 +46,10 @@ describe('AI 보통', () => {
       { seed: 1 },
     );
     s = structuredClone(s);
-    s.owners[5] = { owner: 1, level: 0 }; // 우강면 8만
-    s.pending = { kind: 'tradeOwner', actor: 1, tile: 5, buyer: 0, price: 20 * 10_000 };
+    s.owners[5] = { owner: 1, level: 0 };
+    s.pending = { kind: 'tradeOwner', actor: 1, tile: 5, buyer: 0, price: 40 * 10_000 };
     expect(botAction(s, 1)).toEqual({ type: 'answer', reply: 'accept' });
-    s.pending = { kind: 'tradeOwner', actor: 1, tile: 5, buyer: 0, price: 8 * 10_000 };
+    s.pending = { kind: 'tradeOwner', actor: 1, tile: 5, buyer: 0, price: 16 * 10_000 };
     expect(botAction(s, 1)).toMatchObject({ type: 'answer', reply: 'counter' });
   });
 

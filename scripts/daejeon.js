@@ -25,7 +25,7 @@ const djLayout={
 function daejeonTile(key,level){
   const north=['dongchun','stadium','bridge','spa','lake','midnight'].includes(key);
   const layout=key==='bakery'?[
-    [245,250],[260,273],[287,303],[306,355],[334,374]
+    [245,250],[260,273],[287,303],[306,355],[334,348]
   ][level+1].concat(djLayout.bakery.slice(2)):djLayout[key];
   return illustratedTile(key,level,layout,north,daejeonScenery,true);
 }

@@ -1,3 +1,4 @@
+import {tileLife} from './tile-life.js';
 import {setupChoices} from './choices.js';
 import {landOffer} from '../ui/land-offer';
 import {newSeed} from '../engine/rng';
@@ -431,6 +432,7 @@ async function syncPieces(s, how = {}) {
   }
   drawMarks(s);
   await Promise.all(jobs);
+  if(s===S) refreshTileLife();
 }
 /** 일어서기 연출: 깨끗한 칸을 깔고(평면 그림 가리기), 그림이 바닥선을 축으로 일어선다 */
 function riseFrames(a) {
@@ -1522,6 +1524,14 @@ function ambMake(k, reg) {
   }
   return el.childElementCount ? el : null;
 }
+const accents=city && tileLife(city,ents,()=>({
+  off:lite() || reduceMotion(),
+  hold:paused || document.hidden || !$('home').hidden || cameraMoving || !!GFX.inMotion?.() || view.moving.size>0 || !!$('rollStops') || !!stage.querySelector('.construction'),
+  slow:gfxTier()>=1,
+}));
+function refreshTileLife(){ if(S && accents) accents(S,pieces); }
+GFX.onGfxChange(refreshTileLife);
+window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',refreshTileLife);
 const life=tablet && board36 && mapLife($('amb'), REGIONS,
   ()=>cameraMoving || paused || lite() || !$('home').hidden || (gfxTier()>=1 && !!GFX.inMotion?.()), gfxTier);
 function syncAmbient(s) {
@@ -2495,10 +2505,21 @@ function humanButtons(s, skill) {
         return `<p>통행료를 냈어요. <b>${esc(t.name)}</b>을(를) ${esc(s.players[owner].name)}님에게 사 볼까요?</p><div class="btns"><button data-open-trade="1">흥정하기</button>${B('넘어가기', { type: 'noTrade' }, 'ghost')}</div>`;
       }
       const maxMan = Math.floor(p.cash / 10000), minMan = Math.ceil(min / 10000);
-      return `<p><b>${esc(t.name)}</b>을(를) ${esc(s.players[owner].name)}님에게 사고 싶나요? 최소 ${won(min)}부터 불러요.</p><label class="money">부를 값 <input id="tradePrice" type="number" min="${minMan}" max="${maxMan}" step="1" value="${minMan}"> 만 원</label><div class="btns">${B('흥정하기', { type: 'trade', price: min }, 'primary', p.cash < min)}${B('안 할래요', { type: 'noTrade' }, 'ghost')}</div>`;
+      return `<p><b>${esc(t.name)}</b>을(를) ${esc(s.players[owner].name)}님에게 사고 싶나요? 최소 ${won(min)}부터 불러요.</p><label class="money">부를 값 <input id="tradePrice" required type="number" min="${minMan}" max="${maxMan}" step="1" value="${minMan}"> 만 원</label><div class="btns">${B('흥정하기', { type: 'trade', price: min }, 'primary', p.cash < min)}${B('안 할래요', { type: 'noTrade' }, 'ghost')}</div>`;
     }
-    case 'tradeOwner': return `<p>${esc(s.players[pend.buyer].name)}님이 내 땅 <b>${esc(t.name)}</b>을(를) ${won(pend.price)}에 사고 싶대요.</p><div class="btns">${B('팔기', { type: 'answer', reply: 'accept' })}${B('거절', { type: 'answer', reply: 'reject' }, 'primary')}</div>`;
-    case 'tradeBuyer': return `<p>${esc(s.players[pend.owner].name)}님이 ${won(pend.price)}을(를) 불렀어요.</p><div class="btns">${B('그 값에 사기', { type: 'answer', reply: 'accept' })}${B('안 사기', { type: 'answer', reply: 'reject' }, 'primary')}</div>`;
+    case 'tradeOwner': {
+      const buyer = s.players[pend.buyer];
+      const min = pend.price / R.MAN + 1, max = Math.floor(buyer.cash / R.MAN);
+      const counter = min<=max ? `<label class="money">다시 부를 값 <input id="tradePrice" required type="number" min="${min}" max="${max}" step="1" value="${min}"> 만 원</label>` : '';
+      const reply = counter ? B('다시 제안', {type:'answer',reply:'counter'}) : '';
+      return `<p>${esc(buyer.name)}님이 <b>${esc(t.name)}</b> 매입가로 <b>${won(pend.price)}</b>을 제안했어요.</p>
+        ${counter}<div class="btns">${B(won(pend.price)+'에 팔기', {type:'answer',reply:'accept'})}${reply}${B('거절', {type:'answer',reply:'reject'}, 'ghost')}</div>`;
+    }
+    case 'tradeBuyer': {
+      const short = p.cash < pend.price;
+      return `<p>${esc(s.players[pend.owner].name)}님이 <b>${esc(t.name)}</b> 가격으로 ${won(pend.price)}을 불렀어요.</p>
+        <div class="btns">${B(short ? won(pend.price-p.cash)+' 부족' : '그 값에 사기', {type:'answer',reply:'accept'}, 'primary',short)}${B('안 사기', {type:'answer',reply:'reject'}, 'ghost')}</div>`;
+    }
     case 'pickSpot': case 'travel': case 'festival': case 'raise': return pickButtons(s, pend, p, B);
     default: return `<div class="btns">${B('추천대로 하기', botAction(s, pend.actor), 'primary')}</div>`;
   }
@@ -2632,10 +2653,10 @@ $('act').addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const a = JSON.parse(b.dataset.a);
   if(a.type==='roll' && b.dataset.gauge)a.gauge=Number(b.dataset.gauge);
-  if (a.type === 'trade') {
-    const inp = $('tradePrice'), min = E.tileValue(S, S.pending.tile), cash = S.players[S.pending.actor].cash;
-    const v = inp ? Math.round(Number(inp.value)) * 10000 : min;
-    a.price = Math.min(cash, Math.max(min, Number.isFinite(v) ? v : min));
+  if (a.type === 'trade' || a.reply === 'counter') {
+    const inp = $('tradePrice');
+    if (!inp.reportValidity()) return;
+    a.price = inp.valueAsNumber * R.MAN;
   }
   const r = humanResolve; humanResolve = null;
   choices.close();
@@ -3044,7 +3065,7 @@ function reset(seed,watch=false) {
   if (tutMode) { S = E.stackDeck(S, TUT_CARD); S.forced = TUT_DICE.map((d) => [...d]); S.turnLimit = TUT_TURNS; } // 엔진은 15·20·30턴만 받아서 연습 판 턴 수는 따로 넣는다
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
   applySeason(seasonOf(S.round)); seasonIntro = true;
-  makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S);
+  makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S); refreshTileLife();
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.actions = 0;
 }
 function newGame(seed) { if(mode!=='auto' && !unlocked()){openStore();return} leaveRoom(); reset(seed,true); loop(); }

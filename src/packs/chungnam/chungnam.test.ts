@@ -30,7 +30,7 @@ describe('충남 지역팩', () => {
     expect(lands.filter((n) => n.endsWith('군'))).toHaveLength(7);
   });
 
-  it('권역 5색 × 3칸, 땅값은 판을 돌수록 오른다', () => {
+  it('권역 5색 × 3칸, 시·군별 아파트 매매가 비율로 땅값 결정', () => {
     const groups = chungnam.groups.map((_, g) => chungnam.tiles.filter((t) => t.group === g).map((t) => t.name));
     expect(groups).toEqual([
       ['계룡시', '금산군', '논산시'],
@@ -40,15 +40,15 @@ describe('충남 지역팩', () => {
       ['당진시', '아산시', '천안시'],
     ]);
     const prices = chungnam.tiles.filter((t) => t.kind === 'land').map((t) => t.price ?? 0);
-    expect([...prices].sort((a, b) => a - b)).toEqual(prices);
+    expect(prices.map(p=>p/MAN)).toEqual([23,20,22,19,20,25,20,17,22,22,21,25,24,29,29]);
   });
 
-  it('명소 12곳은 모두 20만 원 (확정안 그대로)', () => {
+  it('명소 12곳은 모두 25만 원', () => {
     const spots = chungnam.tiles.filter((t) => t.kind === 'spot');
     expect(spots.map((t) => t.name).sort()).toEqual(
       ['서해대교','독립기념관', '현충사', '마애여래삼존상', '꽃지해수욕장', '대천해수욕장', '수덕사', '무령왕릉', '공산성', '정림사지', '관촉사', '국립생태원'].sort(),
     );
-    expect(spots.every((t) => t.price === 20 * MAN)).toBe(true);
+    expect(spots.every((t) => t.price === 25 * MAN)).toBe(true);
   });
 
   it('찬스 16장: 좋은 일 8, 나쁜 일 8, 국립생태원 견학은 국립생태원으로', () => {

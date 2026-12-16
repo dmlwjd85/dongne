@@ -5,7 +5,8 @@ export const SALARY = 20 * MAN;
 export const ISLAND_FARE = 10 * MAN;
 export const ISLAND_TURNS = 3;
 export const TRAVEL_FEE = 5 * MAN;
-export const SPOT_TOLL = 5 * MAN;
+export const SPOT_PRICE = 25 * MAN;
+export const SPOT_TOLL = 6 * MAN;
 export const TAX_RATE = 0.1;
 /** 턴 수: 15·20·30턴, 0은 '끝까지'(한 명만 남거나 바로 승리할 때까지) */
 export const TURN_LIMITS = [15, 20, 30, 0] as const;
@@ -24,7 +25,7 @@ export const LEVEL_NAMES = ['땅', '한옥', '아파트', '신도시'] as const;
 export const ERA_NAMES = ['', '조선시대', '근대', '현대'] as const;
 
 /** 명소(관광지)도 키울 수 있다(2026-12-11 "관광지도 업그레이드 가능하게", "랜드마크까지 가야지"):
- *  명소 → 이름난 명소 → 대표 명소 → 랜드마크. 통행료는 (가진 명소 수 × 5만) × 단계 배수.
+ *  명소 → 이름난 명소 → 대표 명소 → 랜드마크. 통행료는 (가진 명소 수 × 6만) × 단계 배수.
  *  값·배수는 AI 대전으로 맞춤(아래 숫자 근거는 PR 설명). 랜드마크는 땅의 신도시처럼 첫 바퀴에는 못 짓고, 흥정·태풍에서 안전. */
 export const SPOT_TOP = 3;
 export const SPOT_BUILD_RATE = [1, 0.5, 1, 1.5] as const;

@@ -40,7 +40,17 @@ export interface ChanceCard {
   effect: string;
 }
 
+export interface MarketRow {
+  /** 만 원/㎡ 단위 거래 중앙값. 지목 '대'는 환산 계수도 남긴다. */
+  median: number;
+  sales: number;
+  landFactor?: number;
+  /** 만 원 단위 게임 기본가 */
+  price: number;
+}
+
 export interface RegionPack {
+  market: Record<string, MarketRow>;
   id: string;
   /** 판 이름 (예: 당진편) */
   name: string;

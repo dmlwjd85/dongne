@@ -19,6 +19,8 @@ export function landOffer(s: GameState, tile: number, ui: 'living' | 'classic'):
   const player = s.players[s.turn];
   const lot = tileOf(s,tile);
   const quotes = landQuotes(s,tile);
+  const row = packOf(s).market[lot.name];
+  const basis = lot.basePrice ? '매입 할증 포함' : row.landFactor ? '대지 거래 환산' : '아파트 실거래 기준';
   const short = quotes[0].balance < 0;
   const salary = regularSalary(s, s.turn);
   const paydays = Math.ceil(-quotes[0].balance / salary);
@@ -37,6 +39,7 @@ export function landOffer(s: GameState, tile: number, ui: 'living' | 'classic'):
   ).join('');
   return `<div class="land-offer" role="group" aria-label="땅 구매 방법 선택">
     <div class="lot-head"><strong>${esc(lot.name)} · ${short ? '땅값' : '구매 선택'}</strong><span>보유 ${won(player.cash)}</span></div>
+    <div class="lot-basis">${basis} · ${row.sales.toLocaleString('ko-KR')}건 · ㎡당 중앙값 ${row.median.toLocaleString('ko-KR')}만 원</div>
     ${player.foreseen === tile ? `<div class="lot-discount">지기삼사 · ${lot.basePrice ? '기본가 반값, 할증액은 그대로' : '두 선택 모두 땅값 반값'}</div>` : ''}
     ${short ? `<div class="lot-saving">땅만 사려면 월급 ${won(salary)}을 <b>${paydays}번</b> 더 모아야 해요.</div>` : ''}
     <div class="lot-pair">${cards}</div>

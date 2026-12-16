@@ -1,0 +1,79 @@
+{
+  "현덕면": {
+    "sales": 62,
+    "median": 501.27,
+    "price": 35
+  },
+  "포승읍": {
+    "sales": 123,
+    "median": 188.39,
+    "price": 13
+  },
+  "안중읍": {
+    "sales": 194,
+    "median": 217.76,
+    "price": 15
+  },
+  "청북읍": {
+    "sales": 107,
+    "median": 241.26,
+    "price": 17
+  },
+  "오성면": {
+    "sales": 5,
+    "median": 29.42,
+    "landFactor": 6.054,
+    "price": 12
+  },
+  "팽성읍": {
+    "sales": 62,
+    "median": 266.13,
+    "price": 19
+  },
+  "서탄면": {
+    "sales": 5,
+    "median": 54.51,
+    "landFactor": 6.054,
+    "price": 23
+  },
+  "진위면": {
+    "sales": 36,
+    "median": 221.41,
+    "price": 16
+  },
+  "고덕면": {
+    "sales": 94,
+    "median": 433.55,
+    "price": 30
+  },
+  "송북동": {
+    "sales": 75,
+    "median": 225.56,
+    "price": 16
+  },
+  "서정동": {
+    "sales": 36,
+    "median": 292.53,
+    "price": 21
+  },
+  "신장동": {
+    "sales": 21,
+    "median": 226.23,
+    "price": 16
+  },
+  "세교동": {
+    "sales": 150,
+    "median": 310.98,
+    "price": 22
+  },
+  "비전동": {
+    "sales": 457,
+    "median": 423.5,
+    "price": 30
+  },
+  "고덕동": {
+    "sales": 441,
+    "median": 684.85,
+    "price": 48
+  }
+}

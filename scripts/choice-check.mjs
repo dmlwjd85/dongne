@@ -50,6 +50,10 @@ try {
     await dialog.locator('button[data-a]:enabled').first().waitFor({timeout:3000});
     assert.equal(await dialog.getAttribute('data-action'),kind);
   }
+  await p.evaluate(()=>ask('tradeOwner',{tile:3,buyer:1,price:300000}));
+  await dialog.locator('#tradePrice').fill('41');
+  await dialog.locator('button[data-a*="counter"]').tap();
+  assert.deepEqual(await p.evaluate(()=>sent.pop()),{type:'answer',reply:'counter',price:410000});
   await p.evaluate(()=>ask('buy',{tile:5}));
   await dialog.locator('.choice-spot img').evaluate(i=>i.decode());
   await p.evaluate(()=>ask('tradeOffer',{tile:3}));

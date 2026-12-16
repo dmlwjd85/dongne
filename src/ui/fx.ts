@@ -252,11 +252,11 @@ export function cardInfo(pack: RegionPack, s: GameState, tile: number): CardInfo
   if (price !== null) {
     if (own) {
       tollNow = toll(s, tile);
-      tollNote = s.festival === tile ? '축제 중이라 2배' : t.kind === 'spot' ? `내 명소 수 × 5만 원${own.level ? ` × ${R.SPOT_TOLL_RATE[own.level]}배(${R.SPOT_LEVEL_NAMES[own.level]})` : ''}` : groupTollRate(s, tile) !== 1 ? `도심 ${groupTollRate(s, tile)}배` : '';
+      tollNote = s.festival === tile ? '축제 중이라 2배' : t.kind === 'spot' ? `내 명소 수 × ${won(R.SPOT_TOLL)}${own.level ? ` × ${R.SPOT_TOLL_RATE[own.level]}배(${R.SPOT_LEVEL_NAMES[own.level]})` : ''}` : groupTollRate(s, tile) !== 1 ? `도심 ${groupTollRate(s, tile)}배` : '';
       if (!tollNote && t.group !== undefined && hasGroup(s, own.owner, t.group)) tollNote = '같은 색 독점 2배';
     } else {
       tollNow = baseToll(s, tile);
-      tollNote = t.kind === 'spot' ? '산 사람의 명소 수 × 5만 원' : groupTollRate(s, tile) !== 1 ? `땅만 샀을 때 · 도심 ${groupTollRate(s, tile)}배` : '땅만 샀을 때';
+      tollNote = t.kind === 'spot' ? `산 사람의 명소 수 × ${won(R.SPOT_TOLL)}` : groupTollRate(s, tile) !== 1 ? `땅만 샀을 때 · 도심 ${groupTollRate(s, tile)}배` : '땅만 샀을 때';
     }
   }
   let owner: CardInfo['owner'] = null;

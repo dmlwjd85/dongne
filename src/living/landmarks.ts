@@ -20,7 +20,8 @@ export function browseLandmarks() {
   dialog.innerHTML = `
     <header><b>${packUi.region} 명소 구경</b><button class="dismiss" aria-label="닫기">닫기 ×</button></header>
     <section>
-      <div class="miniature"><img alt=""></div>
+      <div class="miniature"><img alt="" src="${import.meta.env.BASE_URL}img/destinations/${packId}.webp" class="preview">
+        <span role="status">그림을 불러오는 중…</span></div>
       <div class="story" aria-live="polite">
         <small></small><h2></h2><p></p>
         <div class="tiers" role="group" aria-label="성장 단계"></div>
@@ -29,26 +30,49 @@ export function browseLandmarks() {
     <nav aria-label="명소 이동"><button>‹ 이전</button><select aria-label="명소 선택"></select><button>다음 ›</button></nav>`;
   const list = dialog.querySelector('select')!;
   sites.forEach(t => list.add(new Option(t.name)));
-  const image = dialog.querySelector('img')!;
+  const frame = dialog.querySelector<HTMLElement>('.miniature')!;
+  const status = frame.querySelector('span')!;
+  let revision = 0;
   const stages = Array.from({length: 4}, (_, i) => {
     const button = document.createElement('button');
     button.onclick = () => { level = i; show(); };
     dialog.querySelector('.tiers')!.append(button);
     return button;
   });
-  function show() {
+  function describe() {
     const site = sites[index];
     const names = site.stageNames ?? SPOT_LEVEL_NAMES;
-    list.selectedIndex = index;
     dialog.querySelector('small')!.textContent = String(index + 1).padStart(2,'0') + '  /  ' + sites.length;
     dialog.querySelector('h2')!.textContent = site.name;
     dialog.querySelector('p')!.textContent = site.intro ?? '';
-    image.alt = site.name + ' · ' + names[level];
-    image.src = import.meta.env.BASE_URL + 'img/city/' + packId + '/' + icons[site.name] + '-' + level + '.webp';
     stages.forEach((button,i) => {
       button.textContent = names[i];
       button.setAttribute('aria-pressed', String(i === level));
     });
+  }
+  // Swap the picture and caption together. Slow responses to previous taps
+  // may arrive out of order, especially when browsing several stages quickly.
+  async function show() {
+    const request = ++revision;
+    const site = sites[index];
+    list.selectedIndex = index;
+    frame.setAttribute('aria-busy','true');
+    status.textContent = '그림을 불러오는 중…';
+    const next = new Image();
+    next.alt = site.name + ' · ' + (site.stageNames ?? SPOT_LEVEL_NAMES)[level];
+    next.src = import.meta.env.BASE_URL + 'img/city/' + packId + '/' + icons[site.name] + '-' + level + '.webp';
+    try {
+      await next.decode();
+      if (request !== revision || !dialog.open) return;
+      frame.querySelector('img')!.replaceWith(next);
+      describe();
+      status.textContent = '';
+    } catch {
+      if (request !== revision || !dialog.open) return;
+      status.textContent = '그림을 못 불러왔어요. 단계를 다시 눌러 주세요.';
+    } finally {
+      if (request === revision) frame.setAttribute('aria-busy','false');
+    }
   }
   function go(i: number) {
     index = (i + sites.length) % sites.length;
@@ -66,6 +90,7 @@ export function browseLandmarks() {
   dialog.querySelector<HTMLButtonElement>('.dismiss')!.onclick = () => dialog.close();
   dialog.onclose = () => dialog.remove();
   document.body.append(dialog);
-  show();
+  describe();
   dialog.showModal();
+  void show();
 }

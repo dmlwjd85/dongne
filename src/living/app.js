@@ -58,7 +58,11 @@ export function setupControls() {
 
 export function setupBoard() {
 'use strict';
-if (window.__dn) return;
+const home=document.getElementById('home');
+if (window.__dn) {
+  if (document.getElementById('world').classList.contains('ready')) home.hidden=true;
+  return;
+}
 const { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, TR, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
 const PIMG = PUI.img; // 이 판의 그림 폴더 (판 바탕·칸 그림)
 const board36=pack.tiles.length===36;
@@ -203,6 +207,12 @@ const city = cityArt(pack,TILES);
 world.classList.toggle("raised-board",!!city);
 const board = city && cityBoard(world,stage,city,PIMG,tileBoxes(TILESETS.base));
 const boardReady = board?.init();
+const boarding=$('boarding');
+boarding.classList.toggle('departing',!home.hidden);
+boarding.querySelector('span').textContent=PUI.region+'편을 펼치는 중…';
+boarding.hidden=false;
+home.inert=$('top').inert=$('main').inert=true;
+const retryTimer=setTimeout(()=>{boarding.querySelector('a').hidden=false},8000);
 // 판(마름모처럼 돌아간 네모)의 실제 꼭짓점: 위 (504,138) · 오른쪽 (1946,412) · 아래 (1690,1900) · 왼쪽 (86,1547)
 // 화면에 꽉 차게: 위·아래 꼭짓점(화면 왼쪽 위·오른쪽 아래 테두리 끝)이 살짝 잘릴 만큼 키운다
 const VB = board36 ? {x:116,y:126,w:1800,h:1750} : { x: 86 + 30, y: 138 + 60, w: 1860 - 60, h: 1762 - 120 };
@@ -2365,8 +2375,19 @@ function seasonBase() {
   baseWant = name;
   const imgs = [...document.querySelectorAll('#world>.base>img')];
   const urls = imgs.map((im) => im.dataset.k).map((k) => `${PIMG}tiles/${name}-${k}.webp`);
-  Promise.all([boardReady,...urls.map((u) => { const pre = new Image(); pre.src = u; return pre.decode().catch(() => {}); })])
-    .then(() => { if (baseWant === name) {imgs.forEach((im, i) => { im.src = urls[i]; }); board?.season?.();} });
+  if (imgs.every((im,i)=>im.getAttribute('src')===urls[i])) return;
+  // Swap the complete decoded set in one task. A missing or superseded season
+  // must never clear the current board, even if ownership changes mid-download.
+  const next=imgs.map((im,i)=>{
+    const copy=im.cloneNode(false);
+    copy.src=urls[i];
+    return copy;
+  });
+  Promise.all([boardReady,...next.map(im=>im.decode())]).then(()=>{
+    if(baseWant!==name || !imgs[0]?.isConnected)return;
+    imgs.forEach((im,i)=>im.replaceWith(next[i]));
+    board?.season?.(next);
+  }).catch(()=>{if(baseWant===name)baseWant=''});
 }
 GFX.onGfxChange(seasonBase);
 async function showSeason(round, i) {
@@ -2967,6 +2988,8 @@ async function loop() {
   if (running) return;
   running = true;
   try {
+    await firstPaint;
+    if (my !== gen) return;
     let n = 0;
     if (seasonIntro && S && S.round === 1) { seasonIntro = false; await showSeason(S.round, seasonNow); }
     if (tut) await coach('intro');
@@ -3120,6 +3143,8 @@ function startRoom(r) {
   void roomLoop(my);
 }
 async function roomLoop(my) {
+  // Watch the room immediately, but signal readiness only once the board is visible.
+  if (!world.classList.contains('ready')) await firstPaint;
   while (my === gen && room) {
     if (roomQueue.length) {
       const next = roomQueue.shift();
@@ -3169,6 +3194,8 @@ async function runScene(name) {
   const keepMode = mode;
   reset(7);
   const my = gen;
+  await firstPaint;
+  if(my!==gen)return;
   const go = async (seat, pend, action) => {
     S.turn = seat; S.pending = { ...pend, actor: seat };
     return apply(seat, action, my);
@@ -3421,6 +3448,7 @@ $('pauseVeil').addEventListener('click', () => setPaused(false));
 window.addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input,textarea,select')) return;
   if(e.code==='Space' && e.target.closest?.('.tour-question button,.tour-result button,#choiceLayer button'))return;
+  if (!boarding.hidden) return;
   if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (!$('home') || $('home').hidden) { e.preventDefault(); setPaused(!paused); } }
 });
 window.__dn = { deedPaper, pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
@@ -3437,10 +3465,18 @@ window.__dn = { deedPaper, pause: setPaused, season: (i) => applySeason(i), roll
 makeCorners();
 layoutNames();
 if(!refreshRim)setTimeout(layoutNames, 600);
-{ // 판 바탕 조각 그림이 다 받아진 뒤에 판을 보인다 (작은 조각 그림만 먼저 떠 보이지 않게)
-  const ready = () => world.classList.add('ready');
-  Promise.all([boardReady,...[...document.querySelectorAll('#world>.base>img')].map(im=>im.decode().catch(()=>{}))]).then(ready);
-}
+// Never present a bare stage between the atlas and a game. Prepare the corners
+// and the DOM fallback too. The tablet renderer already awaits its own textures.
+const firstPaint = (async()=>{
+  const images=world.querySelectorAll(':scope > .base img,:scope > .room img,#bshadow,#corners img');
+  await Promise.all([boardReady,...Array.from(images,im=>im.decode().catch(()=>{}))]);
+  world.classList.add('ready');
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  clearTimeout(retryTimer);
+  home.hidden=true;
+  home.inert=$('top').inert=$('main').inert=false;
+  boarding.hidden=true;
+})();
 segOn($('modeSeg'), 'mode', mode);
 const scene = playBuild ? null : qs.get('scene');
 if (scene) runScene(scene); else if (!playBuild && (qs.has('mode') || qs.get('promo')==='1' || qs.has('seed') || qs.has('play'))) newGame(qs.has('seed') ? Number(qs.get('seed')) : undefined);

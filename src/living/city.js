@@ -165,8 +165,8 @@ export function cityBoard(world, stage, art, root, boxes) {
   if(!tablet && params.get('render')!=='gpu'){
     return {async init(){await art.ready;cached()}};
   }
-  let renderer, gray, version=0, mask='', frame=0, camera, failed=false;
-  const baseImgs=[...world.querySelectorAll(':scope > .base img')];
+  let renderer, gray, mask='', frame=0, camera, failed=false;
+  let baseImgs=[...world.querySelectorAll(':scope > .base img')];
   const room=[...world.querySelectorAll('.room img')];
   const shadow=document.getElementById('bshadow');
   const readiness=Promise.all([art.ready,...baseImgs.concat(room,shadow).map(im=>im.decode()),
@@ -256,8 +256,8 @@ export function cityBoard(world, stage, art, root, boxes) {
     tick(begin);
   }
   return {init,move:tablet?null:move,mask(path){if(path!==mask){mask=path;compose()}},
-    season(){
-      const request=++version;
-      Promise.all(baseImgs.map(im=>im.decode())).then(()=>{if(request===version)compose()}).catch(()=>{});
+    season(decoded){
+      baseImgs=decoded;
+      compose();
     }};
 }

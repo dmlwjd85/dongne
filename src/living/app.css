@@ -48,7 +48,16 @@ button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
 /* 판 층에 will-change를 주지 않는다: 주면 브라우저가 화면 배율과 상관없이 원래 크기(거실 그림 4720px 폭 × 화소 배율)로 그려 두려 해서
    태블릿 그림 메모리가 바닥나고, 첫 화면부터 그림이 조각조각 비어 보였다. */
 /* 처음 화면이 떠 있는 동안에는 그 밑의 판을 그리지 않는다 */
-body:has(#home:not([hidden])) #main{visibility:hidden}
+body:has(#home:not([hidden]):not([inert])) #main{visibility:hidden}
+/* Leave the atlas in place until the first complete board has painted behind it. */
+#boarding.departing:not([hidden]){background:none;pointer-events:auto}
+#boarding.departing strong{display:none}
+#boarding.departing span,#boarding.departing a{padding:12px 22px;border-radius:8px;background:#0b2134;
+  color:#ffe4a6;border:1px solid #dfbb70;box-shadow:0 4px 16px #06122280}
+#boarding.departing span::before{content:"";display:inline-block;width:.8em;height:.8em;border:2px solid #f1cf8c44;
+  border-top-color:currentColor;border-radius:50%;margin-right:.7em;vertical-align:-.08em;animation:boarding-spin 1s linear infinite}
+@keyframes boarding-spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#boarding.departing span::before{animation:none}}
 #world>.base{position:absolute;inset:0;width:2048px;height:2048px}
 /* 큰 그림은 조각 그림(tiles)으로 깐다: 확대할 때 휴대폰이 보이는 조각만 다시 풀면 된다 (scripts/tile-board.py, app.js TILESETS) */
 #world .tl{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
@@ -868,7 +877,9 @@ html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 
 .zoom-board{visibility:hidden}
 #world.zooming>.zoom-board{visibility:visible}
-#world.zooming>:is(.live-board,.raised-row){visibility:hidden}
+/* The opaque zoom texture covers the base. Keep the base resident behind it
+   on both hand-offs, even when the compositor uploads the texture a frame late. */
+#world.zooming>.raised-row{visibility:hidden}
 #world.zooming>:is(#signs,#marks,#pulse,#nms,#tfxl){clip-path:var(--roof-cut,none)}
 
 #world.zooming.cached-rim #signs .bp{visibility:hidden}

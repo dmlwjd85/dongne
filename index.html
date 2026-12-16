@@ -10,11 +10,20 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네방네">
 <meta name="theme-color" content="#111013">
+<!-- A deep link and a city change can paint before the map module arrives. -->
+<style>
+html { background:#081b2d }
+#boarding:not([hidden]) { position:fixed;inset:0;z-index:490;display:grid;place-content:center;justify-items:center;
+  gap:12px;background:radial-gradient(ellipse at center,#193d51,#081b2d 74%);color:#fae7ba;font:600 16px system-ui,sans-serif }
+#boarding strong { font:700 clamp(30px,5vw,58px) serif;letter-spacing:.18em;text-indent:.18em;color:#f3d390 }
+#boarding a { color:inherit }
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
 </head>
 <body>
+<div id="boarding" role="status"><strong>동네방네</strong><span>지도를 펼치는 중…</span><a href="" hidden>다시 불러오기</a></div>
 <header id="top">
   <h1><span class="t">동네방네</span><span class="sub">당진편 · 살아 있는 판</span></h1>
   <div class="ctrl">

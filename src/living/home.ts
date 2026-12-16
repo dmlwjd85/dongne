@@ -268,6 +268,7 @@ function app(): void {
 
 function show(): void {
   home.hidden = false;
+  $('boarding').hidden = true;
   audio.setTrack('home');
   sound();
   render();
@@ -307,7 +308,6 @@ function follow(r: Room): void {
     if (r.status() === 'play' && r.state()) {
       unwatch?.();
       unwatch = null;
-      home.hidden = true;
       setSlowPace(true);
       setupBoard();
       w.__dn.startRoom(r);
@@ -391,7 +391,6 @@ panel.addEventListener('click', async (e) => {
   if(act==='access')return unlocked()?render():openStore();
   if((act==='play'||act==='make'||act==='tutorial')&&!unlocked())return openStore();
   if (act === 'play' || act === 'watch' || act === 'tutorial') {
-    home.hidden = true;
     setSlowPace(false);
     setupBoard();
     w.__dn.start(act === 'play' ? 'direct' : act === 'tutorial' ? 'tutorial' : 'auto', { seats: conf.seats, names: conf.names, chars: resolveHere(), turnLimit: conf.turnLimit, aiLevel: conf.aiLevel });

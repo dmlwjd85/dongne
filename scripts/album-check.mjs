@@ -30,10 +30,16 @@ try {
         ['찐빵집','동네 제과점','소문난 빵집','전국구 빵집']);
     }
     const frames = await gallery.evaluate(async el => {
-      const images = new Set(), img = el.querySelector('img');
+      const images = new Set();
       for (let i=0; i<el.querySelectorAll('option').length; i++) {
         for (const b of el.querySelectorAll('.tiers button')) {
           b.click();
+          const until = performance.now()+6000;
+          while(el.querySelector('.miniature').getAttribute('aria-busy')==='true'){
+            if(performance.now()>until)throw Error('명소 그림 표시 시간 초과');
+            await new Promise(requestAnimationFrame);
+          }
+          const img=el.querySelector('.miniature img');
           await img.decode();
           if (!img.naturalWidth || !img.alt.includes(b.textContent)) throw Error(img.src);
           images.add(img.src);

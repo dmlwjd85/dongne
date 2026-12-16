@@ -4,7 +4,7 @@ dialog.landmarks{box-sizing:border-box;width:min(910px,95vw);max-width:none;max-
 .landmarks header{font:700 21px var(--serif);letter-spacing:.05em;border-bottom:1px solid #a78e64}
 .landmarks header button,.landmarks nav button{font-size:16px;white-space:nowrap;color:#fae4b3}
 .landmarks section{display:grid;grid-template-columns:48% 52%;background:#f8eed8;color:#312115}
-.landmarks .miniature{display:grid;place-items:center;background:radial-gradient(ellipse at 55% 58%,#fff9e4 20%,#edd6a4 72%,#b59057);overflow:hidden}
+.landmarks .miniature{position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at 55% 58%,#fff9e4 20%,#edd6a4 72%,#b59057);overflow:hidden}
 .landmarks .miniature img{width:100%;height:clamp(280px,58dvh,490px);object-fit:contain}
 .landmarks .story{padding:clamp(16px,3.2vw,42px);align-self:center}
 .landmarks small{color:#905727;font-weight:700;letter-spacing:.16em;font-variant-numeric:tabular-nums}
@@ -37,3 +37,9 @@ dialog.landmarks{box-sizing:border-box;width:min(910px,95vw);max-width:none;max-
   .landmarks p{font-size:14px;line-height:1.4}
   .landmarks .tiers button{min-height:36px;font-size:14px}
 }
+
+.landmarks .miniature img.preview{width:35%;opacity:.78}
+.landmarks .miniature span:not(:empty){position:absolute;bottom:5%;max-width:90%;border-radius:6px;padding:6px 10px;
+  color:#faebc9;background:#102638;font-size:14px;text-align:center}
+.landmarks .miniature[aria-busy=true] img:not(.preview)+span{animation:album-wait .35s step-end}
+@keyframes album-wait{from{visibility:hidden}to{visibility:visible}}

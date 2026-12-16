@@ -151,7 +151,8 @@ try {
     if(plaques.length!==32)throw Error('테두리 지명 누락');
     function verify(moving) {
       const visible=el=>getComputedStyle(el).visibility==='visible';
-      const live=document.querySelectorAll('.live-board,.raised-row');
+      if (!visible(document.querySelector('.live-board'))) throw Error('확대 전환 중 바탕이 사라짐');
+      const live=document.querySelectorAll('.raised-row');
       if (!flat || visible(flat)!==moving || [...live].some(el=>visible(el)===moving))
         throw Error('카메라와 건물 표시 전환 실패');
       if(plaques.some(el=>visible(el)===moving))throw Error('지명판 전환 실패');

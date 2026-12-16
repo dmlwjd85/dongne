@@ -40,7 +40,9 @@ describe('관전 시티투어',()=>{
       expect(rows).toHaveLength(4);
       expect(rows[0].total).toBe(Math.max(...rows.map(r=>r.total)));
     }
-    pack.tiles.forEach((t,i)=>{if(t.kind==='spot')expect(places.has(i),t.name).toBe(true)});
+    pack.tiles.forEach((t,i)=>{
+      if(t.kind==='spot'||(pack.id==='seoul' && t.kind==='land'))expect(places.has(i),t.name).toBe(true);
+    });
   });
  }
  it('마지막 월급을 받아도 거래를 끝내기 전에는 종료하지 않는다',()=>{

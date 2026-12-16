@@ -43,7 +43,7 @@ export function cityArt(pack, tiles) {
     if (!key) return null;
     const m = placement(tiles[i]);
     const northHome=rail && key==='land' && i>=10 && i<=17;
-    return {m, tile:tiles[i], path: level => assets + (northHome && level>0?'land-north':key) + '-' + level + '.webp'};
+    return {m, key, tile:tiles[i], path: level => assets + (northHome && level>0?'land-north':key) + '-' + level + '.webp'};
   });
   function node(i, level, x, y) {
     const {m,path} = slots[i];

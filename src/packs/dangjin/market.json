@@ -1,0 +1,75 @@
+{
+  "대호지면": {
+    "sales": 2,
+    "median": 10.71,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "정미면": {
+    "sales": 7,
+    "median": 5.69,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "우강면": {
+    "sales": 15,
+    "median": 117.7,
+    "price": 16
+  },
+  "순성면": {
+    "sales": 14,
+    "median": 64.08,
+    "price": 9
+  },
+  "면천면": {
+    "sales": 11,
+    "median": 10.0,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "고대면": {
+    "sales": 6,
+    "median": 90.7,
+    "price": 13
+  },
+  "송산면": {
+    "sales": 40,
+    "median": 176.51,
+    "price": 24
+  },
+  "석문면": {
+    "sales": 4,
+    "median": 109.67,
+    "price": 15
+  },
+  "합덕읍": {
+    "sales": 4,
+    "median": 117.54,
+    "price": 16
+  },
+  "신평면": {
+    "sales": 53,
+    "median": 148.48,
+    "price": 21
+  },
+  "송악읍": {
+    "sales": 167,
+    "median": 213.02,
+    "price": 30
+  },
+  "당진3동": {
+    "sales": 144,
+    "median": 223.69,
+    "price": 31
+  },
+  "당진1동": {
+    "sales": 257,
+    "median": 481.78,
+    "price": 67
+  },
+  "당진2동": {
+    "sales": 131,
+    "median": 271.8,
+    "price": 38
+  }
+}

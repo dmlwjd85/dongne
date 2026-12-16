@@ -203,10 +203,6 @@ html.tablet[data-tier="2"] .pawn.turn .mk{animation:turnpop .34s cubic-bezier(.2
 @keyframes droll{50%{transform:translateY(-4px) rotate(10deg)}}
 #act{border:1px solid var(--hair);padding:10px 12px;background:rgb(0 0 0 / .25);min-height:58px}
 #act p{margin:0 0 8px;font-weight:600}
-/* 누른 뒤 기다리는 동안: 흐림을 겹치지 않는다(패널 .55 × 단추 .35 로 금색 단추가 까맣게 죽어 글씨가 안 보였다) */
-#act.wait p{opacity:.6;transition:opacity .2s}
-#act.wait button:disabled{opacity:1;background:rgb(201 165 92 / .16);border-color:var(--hair);color:var(--text)}
-#act.wait button.ghost:disabled{background:transparent;color:var(--dim)}
 #act p b{font-family:var(--serif);color:var(--gold-hi)}
 #act .btns{display:flex;gap:8px;flex-wrap:wrap}
 #act .btns button{flex:1 1 auto;min-height:44px;font-size:15px}
@@ -771,25 +767,6 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   #tollPop .tchange{margin:1px 0 3px;font-size:16px}
   #tollPop p{margin-top:3px;font-size:12px}
 }
-/* ---------- 내 차례 알림 (팝업) ---------- */
-#turnBanner{position:absolute;inset:0;z-index:88;cursor:pointer}
-#turnBanner .tbg{position:absolute;inset:0;background:radial-gradient(closest-side at 50% 50%,rgb(20 10 4 / .35),rgb(10 5 2 / .72))}
-#turnBanner .tb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:flex-end;gap:18px;padding:18px 34px 18px 22px;border-radius:14px;
-  background:radial-gradient(120% 140% at 30% 0%,#4a2c18,#1a0f0a 70%);border:4px solid #e0be6c;
-  box-shadow:0 0 0 3px var(--c),0 0 0 8px rgb(224 190 108 / .35),0 0 60px 10px rgb(255 214 120 / .35),0 22px 54px rgb(0 0 0 / .7),inset 0 0 0 1px rgb(255 236 180 / .35)}
-#turnBanner .body{flex:none;height:150px;width:auto;margin:-46px 0 -6px;filter:drop-shadow(0 6px 6px rgb(0 0 0 / .5))}
-#turnBanner .tx{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap;padding-bottom:6px}
-#turnBanner .tx b{font-family:var(--serif);font-size:58px;font-weight:900;letter-spacing:.04em;color:#ffe9a8;
-  text-shadow:0 3px 0 #4a2e0c,0 0 20px rgb(255 214 120 / .6)}
-#turnBanner .tx small{margin-top:8px;font-family:var(--serif);font-size:21px;font-weight:700;color:#f1e2bd}
-#turnBanner .tx em{margin-top:10px;font-style:normal;font-size:13px;color:rgb(241 226 189 / .6)}
-@media (max-width:760px){
-  #turnBanner{position:fixed}
-  #turnBanner .tb{gap:10px;padding:12px 20px 12px 12px;border-width:3px}
-  #turnBanner .body{height:110px;margin-top:-34px}
-  #turnBanner .tx b{font-size:38px}#turnBanner .tx small{font-size:15px}
-}
-
 /* ---------------------------------------------------------------- 화면 가볍게(html.lite)
    그림 힘이 약하거나 해상도만 높은 기기: 번짐·그림자·계절 색 보정·배·깃발 흔들림처럼 매 프레임 넓은 면을 다시 칠하는 것을 끈다 */
 html.lite body[data-season] #world :is(.piece img,.cut){filter:none}
@@ -918,3 +895,6 @@ html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 @media (prefers-reduced-motion:no-preference){
   .pawn .figure{transition:transform .18s ease-out}
 }
+
+#world.zooming .tile-life,html.lite .tile-life{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.tile-life{display:none}}

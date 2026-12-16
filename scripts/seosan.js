@@ -120,7 +120,12 @@ function illustratedTile(key,level,[width,height,foot,bloom,ground],north,draw,i
   const c=canvas.getContext('2d');
   c.scale(2,2);
   c.imageSmoothingQuality='high';
-  if(inlaid)drawPlinth(c,level);
+  // Rise along the vertical axis. The base, facade and contact shadow move
+  // together, with the lower edge of the pedestal still seated on the rail.
+  const site = !['hanok','apt','skyline','plot','foundation','hall','lake','midnight','station','cityhall','bam','fireworks','rail'].includes(key);
+  const lift = inlaid && site && level>=0 ? 18+level*4 : 0;
+  c.translate(0,-lift);
+  if(inlaid)drawPlinth(c,level,lift);
   else c.drawImage(ssBases.get(level),0,0,468,576);
   // Same seeded ground across upgrades to avoid a jump while the dust settles.
   let state=key.charCodeAt(1)*83+key.length;
@@ -183,7 +188,8 @@ function illustratedTile(key,level,[width,height,foot,bloom,ground],north,draw,i
   c.restore();
   // Project soft occlusion underneath each illustration, not around the sky.
   const scale=(north?[.91,.94,.955,.97,.985]:[.88,.93,.96,1,1.035])[level+1];
-  const y=foot+(water?6:14)+(level<0?3:0),w=width*scale,h=height*scale*(level<0?.92:1);
+  const y=foot+(water?6:14)+(level<0?3:0),w=width*scale;
+  const h=Math.min(height*scale*(level<0?.92:1),y-lift-14);
   function onSurface(paint){
     c.save();
     const transform=c.getTransform();

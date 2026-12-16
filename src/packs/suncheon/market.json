@@ -1,0 +1,88 @@
+{
+  "주암면": {
+    "sales": 7,
+    "median": 3.02,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "송광면": {
+    "sales": 1,
+    "median": 7.86,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "외서면": {
+    "sales": 1,
+    "median": 2.47,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "낙안면": {
+    "sales": 3,
+    "median": 2.51,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "상사면": {
+    "sales": 3,
+    "median": 4.01,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "별량면": {
+    "sales": 9,
+    "median": 5.89,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "승주읍": {
+    "sales": 14,
+    "median": 33.62,
+    "landFactor": 6.054,
+    "price": 25
+  },
+  "월등면": {
+    "sales": 1,
+    "median": 6.19,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "황전면": {
+    "sales": 2,
+    "median": 3.73,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "서면": {
+    "sales": 92,
+    "median": 378.72,
+    "price": 47
+  },
+  "향동": {
+    "sales": 3,
+    "median": 67.87,
+    "landFactor": 6.054,
+    "price": 51
+  },
+  "왕조동": {
+    "sales": 440,
+    "median": 210.29,
+    "price": 26
+  },
+  "도사동": {
+    "sales": 52,
+    "median": 431.0,
+    "price": 53
+  },
+  "해룡면": {
+    "sales": 338,
+    "median": 456.23,
+    "price": 57
+  },
+  "장천동": {
+    "sales": 1,
+    "median": 60.48,
+    "landFactor": 6.054,
+    "price": 45
+  }
+}

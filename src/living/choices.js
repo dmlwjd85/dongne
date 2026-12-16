@@ -1,0 +1,66 @@
+import './choices.css';
+
+const titles = {
+  roll: '내 차례', skill: '필살기 선택', skillToll: '통행료와 필살기',
+  march: '만세 행진', chancePick: '찬스 카드 선택', island: '무인도 탈출',
+  buy: '땅 구매', spot: '명소 구매', build: '건물 업그레이드', salaryBuild: '월급날 증축',
+  tradeOffer: '흥정하기', tradeOwner: '매입 제안', tradeBuyer: '가격 확인',
+  pickSpot: '명소 선택', travel: '여행지 선택', festival: '축제 열기', raise: '땅 팔기',
+};
+
+// Keep the one live set of action controls and its pointer/keyboard listeners.
+// Folding hides the form without rebuilding it or committing a game action.
+export function setupChoices(cancelAim) {
+  const $ = id => document.getElementById(id);
+  const layer = $('choiceLayer'), panel = $('choiceDialog'), act = $('act');
+  const back = $('choiceBack'), home = act.parentNode;
+  const active = () => act.parentNode === panel;
+  const visible = () => active() && !layer.hidden && !panel.hidden;
+  function fold(on) {
+    cancelAim();
+    panel.hidden = on;
+    back.hidden = !on;
+    (on ? back : panel).focus({preventScroll:true});
+  }
+  $('choiceHide').onclick = () => fold(true);
+  back.onclick = () => fold(false);
+  window.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || layer.hidden ||
+        !$('home').hidden || document.body.classList.contains('sidefull') ||
+        document.querySelector('dialog[open]') || document.fullscreenElement) return;
+    e.preventDefault();
+    fold(!panel.hidden);
+  });
+  return {
+    visible,
+    open({action, hero, color, label, cash, html, paused}) {
+      cancelAim();
+      const title = titles[action] || '행동 선택';
+      $('choiceWho').textContent = action === 'buy' ? label : label + ' · ' + cash;
+      $('choiceTitle').textContent = title;
+      $('choiceHero').src = 'img/' + hero + '-cheer-body.webp';
+      panel.style.setProperty('--seat', color);
+      panel.dataset.action = action;
+      back.textContent = (action === 'roll' ? '주사위 굴리기' : title) + ' 계속하기';
+      act.innerHTML = html;
+      if (!active()) panel.appendChild(act);
+      act.scrollTop = 0;
+      layer.hidden = paused;
+      panel.hidden = false;
+      back.hidden = true;
+      if (!paused && !document.querySelector('dialog[open]') && !document.body.classList.contains('sidefull'))
+        panel.focus({preventScroll:true});
+    },
+    pause(on) {
+      if (on) cancelAim();
+      layer.hidden = on || !active();
+    },
+    close() {
+      if (!active()) return;
+      cancelAim();
+      layer.hidden = true;
+      act.replaceChildren();
+      home.appendChild(act);
+    },
+  };
+}

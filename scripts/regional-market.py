@@ -1,0 +1,121 @@
+"""Offline price build. See docs/regional-market.md. Needs shapely 2 and SGIS boundaries."""
+import gzip
+import json
+import statistics
+import sys
+import urllib.request
+from collections import defaultdict
+from pathlib import Path
+
+import shapely
+
+# Pull each contract month from just one snapshot. No stacking rolling windows.
+sources = {
+    '2cf44bc47e9afedaffb078c9b3b153f46e4eb9c4': ['202607'],
+    'da11052b1bfc85cca5baaa7515cd9ff0f4c7d2d7': ['202608'],
+    '84c56f01c456191d5e49e559b3cf02228a1b2a6b': ['202609'],
+    '7d3af70214e43bc8d19fe921539ed953017fb92a': ['202610', '202611', '202612'],
+}
+provinces = dict(zip('44131 44133 44150 44180 44200 44210 44230 44250 44270 44710 44760 44770 44790 44800 44810 44825'.split(),
+                     '천안시 천안시 공주시 보령시 아산시 서산시 논산시 계룡시 당진시 금산군 부여군 서천군 청양군 홍성군 예산군 태안군'.split(), strict=True))
+# Use the named neighbourhood. Numbered administrative wards with one label
+# on the board share a sample. Keep Dongmun 1 and 2 separate.
+boards = {
+    'dangjin': (['44270'], '대호지면 정미면 우강면 순성면 면천면 고대면 송산면 석문면 합덕읍 신평면 송악읍 당진3동 당진1동 당진2동'),
+    'seosan': (['44210'], '팔봉면 지곡면 대산읍 부석면 인지면 고북면 운산면 해미면 음암면 성연면 동문1동 수석동 석남동 부춘동 동문2동'),
+    'suncheon': (['12150'], '주암면 송광면 외서면 낙안면 상사면 별량면 승주읍 월등면 황전면 서면 향동 왕조동 도사동 해룡면 장천동'),
+    'pyeongtaek': (['41220'], '현덕면 포승읍 안중읍 청북읍 오성면 팽성읍 서탄면 진위면 고덕면 송북동 서정동 신장동 세교동 비전동 고덕동'),
+    'daejeon': (['30110','30140','30170','30200','30230'], '대청동 용운동 산내동 신탄진동 회덕동 송촌동 구즉동 노은동 온천동 관저동 도마동 둔산동 산성동 문화동 은행동'),
+}
+aliases = {'은행선화동': '은행동'}
+for name in '왕조동 신장동 비전동 노은동 온천동 관저동 도마동 둔산동 문화동'.split():
+    for n in '123':
+        aliases[name[:-1] + n + '동'] = name
+
+cache = Path(sys.argv[2])
+cache.mkdir(exist_ok=True, parents=True)
+features = json.loads(Path(sys.argv[1]).read_text())['features']
+samples = defaultdict(list)
+
+def records(code, kind):
+    for rev, months in sources.items():
+        path = cache / (rev[:5] + kind + code + '.gz')
+        if not path.exists():
+            url = f'https://raw.githubusercontent.com/IEBKK/budongsan/{rev}/web/public/data/{kind}/{code}.json'
+            raw = urllib.request.urlopen(url, timeout=40).read()
+            path.write_bytes(gzip.compress(raw))
+        data = json.loads(gzip.decompress(path.read_bytes()))
+        assert data['kind'] == kind and data['code'] == code and set(months) <= set(data['months'])
+        for item in data['items']:
+            if kind == 'land' and item['extra']['jimok'] != '대':
+                continue
+            for tx in item['deals']:
+                if (tx['ym'] in months and tx['area'] > 0 and tx['amount'] > 0
+                        and not tx.get('share')):
+                    yield item, tx['amount'] / tx['area']
+
+for board, (codes, names) in boards.items():
+    for code in codes:
+        shapes = {}
+        for f in features:
+            a = f['properties']
+            if a['sgg'] == ('46150' if code == '12150' else code):
+                name = a['adm_nm'].split()[-1]
+                geometry = shapely.geometry.shape(f['geometry'])
+                shapely.prepare(geometry)
+                shapes[name] = geometry
+        for kind in ('apt','land'):
+            for item, unit in records(code,kind):
+                locality = item["umd"].split()[0]
+                if locality.endswith(("읍","면")) and locality in shapes:
+                    samples[board,locality,kind].append(unit)
+                    continue
+                if item['geo'] != 'exact':
+                    continue
+                for ward, polygon in shapes.items():
+                    if shapely.contains_xy(polygon, item['lng'], item['lat']):
+                        samples[board,aliases.get(ward,ward),kind].append(unit)
+                        break
+for code, city in provinces.items():
+    for _, unit in records(code,'apt'):
+        samples['chungnam',city,'apt'].append(unit)
+boards['chungnam'] = ([], ' '.join(dict.fromkeys(provinces.values())))
+
+median = statistics.median
+# Matched wards give an empirical apartment/lot unit price conversion for
+# rural cells without an apartment market. Do not mix raw units across types.
+pairs = []
+for city, (_, names) in boards.items():
+    for name in names.split():
+        apt, lot = (samples[city,name,k] for k in ('apt','land'))
+        if min(len(apt), len(lot)) >= 5:
+            pairs.append(median(apt)/median(lot))
+factor = round(median(pairs), 3)
+print('Matched districts',len(pairs),'factor',factor)
+for city, (_, names) in boards.items():
+    rows = {}
+    for name in names.split():
+        apt, lot = (samples[city,name,k] for k in ('apt','land'))
+        fallback = len(apt) < 3
+        values = lot if fallback else apt
+        if not values:
+            raise ValueError(f'No comparable trades in {city} {name}')
+        unit = round(median(values),2)
+        rows[name] = dict(sales=len(values), median=unit, **({'landFactor':factor} if fallback else {}))
+    values = {k:round(v['median'] * v.get('landFactor',1) * 100) for k,v in rows.items()}
+    total = sum(values.values())
+    budget = 338 if city=='chungnam' else 302 if city=="dangjin" else 333
+    prices = {name: value*budget//total for name,value in values.items()}
+    left = budget - sum(prices.values())
+    for name in sorted(prices, key=lambda k: values[k]*budget%total, reverse=True)[:left]:
+        prices[name] += 1
+    # At 2 units a 20% toll rounds to zero. Preserve the map budget.
+    for name in prices:
+        while prices[name] < 3:
+            donor = max(prices, key=lambda n: prices[n]*total - values[n]*budget if prices[n]>3 else -10**15)
+            prices[donor] -= 1
+            prices[name] += 1
+    for name, p in prices.items():
+        rows[name]['price'] = p
+    print(city,' '.join(f'{k}{v}'+('*' if 'landFactor' in rows[k] else '') for k,v in prices.items()))
+    Path('src/packs', city, 'market.json').write_text(json.dumps(rows, ensure_ascii=False, indent=2)+'\n')

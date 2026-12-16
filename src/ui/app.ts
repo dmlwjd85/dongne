@@ -479,7 +479,7 @@ export class App {
         const t = tiles[pend.tile];
         if (t.kind === 'land') return this.introCard(pend.tile) + landOffer(s, pend.tile, 'classic');
         const price = buyCost(s, pend.tile);
-        return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(baseToll(s, pend.tile))} (산 명소 수 × 5만 원)</p>`)}
+        return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(baseToll(s, pend.tile))} (산 명소 수 × ${won(R.SPOT_TOLL)})</p>`)}
           <div class="btns">
             <button class="primary" data-act="buy" data-opt="land" data-auto="1">명소 사기 ${won(price)}</button>
             <button class="ghost" data-act="buy" data-opt="skip">안 사기</button>

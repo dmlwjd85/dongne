@@ -1,6 +1,8 @@
+import {tileLife} from './tile-life.js';
+import {setupChoices} from './choices.js';
 import {landOffer} from '../ui/land-offer';
 import {newSeed} from '../engine/rng';
-import {setupScorebook, summary, standings, ultState} from './scorebook.js';
+import {setupScorebook, summary, standings, ultState, ultBlock, ultDescription} from './scorebook.js';
 import {playBuild,unlocked,openStore,purchaseLabel} from './play-store';
 import {createTour} from './tour-view.js';
 import {cast,complete,styles} from './tour';
@@ -430,6 +432,7 @@ async function syncPieces(s, how = {}) {
   }
   drawMarks(s);
   await Promise.all(jobs);
+  if(s===S) refreshTileLife();
 }
 /** 일어서기 연출: 깨끗한 칸을 깔고(평면 그림 가리기), 그림이 바닥선을 축으로 일어선다 */
 function riseFrames(a) {
@@ -1521,6 +1524,14 @@ function ambMake(k, reg) {
   }
   return el.childElementCount ? el : null;
 }
+const accents=city && tileLife(city,ents,()=>({
+  off:lite() || reduceMotion(),
+  hold:paused || document.hidden || !$('home').hidden || cameraMoving || !!GFX.inMotion?.() || view.moving.size>0 || !!$('rollStops') || !!stage.querySelector('.construction'),
+  slow:gfxTier()>=1,
+}));
+function refreshTileLife(){ if(S && accents) accents(S,pieces); }
+GFX.onGfxChange(refreshTileLife);
+window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',refreshTileLife);
 const life=tablet && board36 && mapLife($('amb'), REGIONS,
   ()=>cameraMoving || paused || lite() || !$('home').hidden || (gfxTier()>=1 && !!GFX.inMotion?.()), gfxTier);
 function syncAmbient(s) {
@@ -1631,7 +1642,7 @@ function playersHtml(s) {
     const st = !p.alive ? '파산' : p.island ? `무인도 ${p.island}` : `${pack.tiles[p.pos].name}`;
     const w = E.winProgress(s, k), near = p.alive && threatOf(s, k);
     const low = p.alive && E.isFinale(s) && E.lastPlace(s).includes(k);
-    const sk = SK.skillOf(p.char), ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : E.canUlt(s, k) ? ' ready' : ''}" title="${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(sk.ultText)}">${esc(sk.ult)} · ${ultState(s,k)}</em>` : '';
+    const sk = SK.skillOf(p.char), ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : E.canUlt(s, k) ? ' ready' : ''}" title="${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(ultDescription(s,p.char))}">${esc(sk.ult)} · ${ultState(s,k)}</em>` : '';
     const rail=(n,total)=>`<i style="--count:${total};--fill:${Math.min(100,100*n/total)}%"></i>`;
     const roads=`<span class="roads" aria-hidden="true">${rail(w.spots,w.spotsNeed)}${rail(w.groups,w.groupsNeed)}</span>`;
     const prog = `<em class="wp${near ? ' near' : ''}" title="바로 승리까지">명소 ${w.spots}/${w.spotsNeed} · 독점 ${w.groups}/${w.groupsNeed}${w.groups >= w.groupsNeed && !w.top ? ' · 신도시 필요' : ''}${low ? ' · <span class="low">꼴찌 찬스</span>' : ''}</em>`;
@@ -2406,7 +2417,6 @@ async function warnThreats(s) {
 function showStops(odd){
   $('rollStops')?.remove();
   if(odd==null || !S?.pending)return;
-  turnBannerEl?.remove();
   const origin=S.players[S.pending.actor].pos;
   const layer=document.createElement('div');
   layer.id='rollStops';
@@ -2426,49 +2436,34 @@ function showStops(odd){
   $('world').appendChild(layer);
 }
 const cancelAim=aimControl($('act'),()=>!!humanResolve && !paused,audio,showStops);
-// Keep both prices in view even when the tablet is rotated during a purchase.
-// Only float the choice when the entire turn pane is shorter than the buttons.
-const purchaseView = new ResizeObserver(() => {
-  const act = $('act');
-  if (!humanResolve || act.classList.contains('wait')) return;
-  const space = Math.min($('side').clientHeight, pagesEl.clientHeight);
-  act.classList.toggle('buy-sheet', space < act.offsetHeight + 16);
-  if (act.classList.contains('buy-sheet')) {
-    // A phone's deed sits immediately above the sheet without resizing the board.
-    dock.style.setProperty('--buy-lift', Math.max(0, act.offsetHeight + 6 - $('side').clientHeight) + 'px');
-  } else {
-    act.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-  }
-});
+const choices = setupChoices(cancelAim);
 function actSet(html) {
-  cancelAim();
-  purchaseView.disconnect();
-  const a = $('act');
-  a.classList.remove('wait', 'buy-sheet');
-  a.innerHTML = html;
+  choices.close();
+  $('act').innerHTML = html;
 }
-function humanButtons(s) {
+function humanButtons(s, skill) {
   const pend = s.pending, p = s.players[pend.actor];
   const t = pend.tile !== undefined ? pack.tiles[pend.tile] : null;
   const B = (label, act, cls = '', dis = false) => `<button class="${cls}" data-a='${JSON.stringify(act)}' ${dis ? 'disabled' : ''}>${label}</button>`;
   switch (pend.kind) {
     case 'roll': {
       const sk = SK.skillOf(p.char);
-      if (sk && ultOpenSeq === s.seq && E.canUlt(s, pend.actor)) return ultPanel(s, pend, p, sk, B);
-      const ultBtn = sk && E.canUlt(s, pend.actor) ? `<button class="ult" data-open-ult="1">필살기 <b>${esc(sk.ult)}</b></button>` : '';
-      const note = sk && !p.ult && !E.canUlt(s, pend.actor) ? `<small class="ultNote">${esc(sk.ult)} · 출발을 한 번 지나면 사용 가능</small>` : '';
+      if (skill) return ultPanel(s, pend, p, sk, B);
+      const blocked = ultBlock(s,pend.actor);
+      const ultBtn = sk && !blocked ? `<button class="ult" data-open-ult="1">필살기 <b>${esc(sk.ult)}</b></button>` : '';
+      const note = sk && !p.ult && blocked ? `<small class="ultNote">${esc(sk.ult)} · ${E.canUlt(s,pend.actor) ? blocked : '출발을 한 번 지나면 사용 가능'}</small>` : '';
       if(!p.oneDie && !tut && !s.forced?.length){
         return aimPanel(s,pend.actor,window.DN)+`<div class="btns">${B('주사위 굴리기',{type:'roll'},'primary aim-roll')}${ultBtn}</div>${note}`;
       }
-      return `<p>${humans.size > 1 ? '주사위를 굴려요.' : '내 차례예요.'}${note}</p><div class="btns">${B(`주사위 굴리기${p.oneDie ? ' (1개)' : ''}`, { type: 'roll' }, 'primary')}${ultBtn}</div>`;
+      return `${note}<div class="btns">${B(`주사위 굴리기${p.oneDie ? ' (1개)' : ''}`, { type: 'roll' }, 'primary')}${ultBtn}</div>`;
     }
     case 'skillToll': {
       const amt = E.toll(s, pend.tile);
       return `<p class="ultHead">필살기 <b>명량</b>을 쓸까요?</p><p><b>${esc(t.name)}</b> 통행료는 ${won(amt)}이에요. 명량을 쓰면 내지 않고 오히려 <b>${won(amt)}</b>을 받아요. 한 판에 한 번뿐이에요.</p><div class="btns">${B(`명량! ${won(amt)} 받기`, { type: 'skill' }, 'primary ult')}${B(`그냥 ${won(amt)} 내기`, { type: 'noSkill' }, 'ghost')}</div>`;
     }
     case 'march': {
-      const cells = pend.tiles.map((i) => `<button class="tog" data-tog="${i}" data-cost="${E.marchCost(s, i)}"><b>${esc(pack.tiles[i].name)}</b><small>${won(E.marchCost(s, i))} (60% 할인)</small></button>`).join('');
-      return `<p class="ultHead">만세 행진! 지나온 빈 땅과 명소를 60% 할인받아 사요.</p><p class="muted">가진 돈 ${won(p.cash)}</p><div class="btns pick" data-multi="march" data-max="99" data-cash="${p.cash}">${cells}</div><div class="btns">${B('고른 땅 사기', { type: 'march', tiles: [] }, 'primary', false).replace('<button ', '<button data-multi-go="1" ')}${B('안 사기', { type: 'march', tiles: [] }, 'ghost')}</div>`;
+      const cells = pend.tiles.map((i) => `<button class="tog" data-tog="${i}" data-cost="${E.marchCost(s, i)}"><b>${esc(pack.tiles[i].name)}</b><small>${won(E.marchCost(s, i))} (${pack.tiles[i].basePrice ? '기본가 ' : ''}60% 할인)</small></button>`).join('');
+      return `<p class="ultHead">만세 행진! 지나온 빈 땅과 명소의 기본가를 60% 할인받아요.${pend.tiles.some(i => pack.tiles[i].basePrice) ? ' 할증액은 그대로예요.' : ''}</p><p class="muted">가진 돈 ${won(p.cash)}</p><div class="btns pick" data-multi="march" data-max="99" data-cash="${p.cash}">${cells}</div><div class="btns">${B('고른 땅 사기', { type: 'march', tiles: [] }, 'primary', true).replace('<button ', '<button data-multi-go="1" ')}${B('안 사기', { type: 'march', tiles: [] }, 'ghost')}</div>`;
     }
     case 'chancePick': {
       const cards = pend.cards.map((c) => { const info = pack.chance.find((x) => x.id === c); return B(`<b>${esc(info?.title ?? '')}</b><small>${esc(info?.effect ?? '')}</small>`, { type: 'card', card: c }, info?.good ? 'primary' : ''); }).join('');
@@ -2478,7 +2473,9 @@ function humanButtons(s) {
     case 'buy': {
       if (t.kind === 'land') return landOffer(s, pend.tile, 'living');
       const price = E.buyCost(s, pend.tile);
-      return `<p>${p.foreseen===pend.tile?'지기삼사 반값 · ':''}<b>${esc(t.name)}</b>${finalSound(t.name) ? '을' : '를'} 살까요? <small>통행료 ${won(E.baseToll(s, pend.tile))}부터</small></p><div class="btns">${B(`명소 사기 ${won(price)}`, { type: 'buy', option: 'land' }, 'primary', p.cash < price)}${B('안 사기', { type: 'buy', option: 'skip' }, 'ghost')}</div>`;
+      const art = city?.slots[pend.tile]?.path(0);
+      const card = `<div class="choice-spot">${art ? `<img alt="" src="${art}">` : ''}<div><strong>${esc(t.name)}</strong><small>${esc(t.intro || '')}</small></div></div>`;
+      return `${card}<p>${p.foreseen===pend.tile?'지기삼사 반값 · ':''}통행료 <b>${won(E.baseToll(s, pend.tile))}</b>부터</p><div class="btns">${B(`명소 사기 ${won(price)}`, { type: 'buy', option: 'land' }, 'primary', p.cash < price)}${B('안 사기', { type: 'buy', option: 'skip' }, 'ghost')}</div>`;
     }
     case 'build': {
       const o = s.owners[pend.tile], next = o.level + 1;
@@ -2508,10 +2505,21 @@ function humanButtons(s) {
         return `<p>통행료를 냈어요. <b>${esc(t.name)}</b>을(를) ${esc(s.players[owner].name)}님에게 사 볼까요?</p><div class="btns"><button data-open-trade="1">흥정하기</button>${B('넘어가기', { type: 'noTrade' }, 'ghost')}</div>`;
       }
       const maxMan = Math.floor(p.cash / 10000), minMan = Math.ceil(min / 10000);
-      return `<p><b>${esc(t.name)}</b>을(를) ${esc(s.players[owner].name)}님에게 사고 싶나요? 최소 ${won(min)}부터 불러요.</p><label class="money">부를 값 <input id="tradePrice" type="number" min="${minMan}" max="${maxMan}" step="1" value="${minMan}"> 만 원</label><div class="btns">${B('흥정하기', { type: 'trade', price: min }, 'primary', p.cash < min)}${B('안 할래요', { type: 'noTrade' }, 'ghost')}</div>`;
+      return `<p><b>${esc(t.name)}</b>을(를) ${esc(s.players[owner].name)}님에게 사고 싶나요? 최소 ${won(min)}부터 불러요.</p><label class="money">부를 값 <input id="tradePrice" required type="number" min="${minMan}" max="${maxMan}" step="1" value="${minMan}"> 만 원</label><div class="btns">${B('흥정하기', { type: 'trade', price: min }, 'primary', p.cash < min)}${B('안 할래요', { type: 'noTrade' }, 'ghost')}</div>`;
     }
-    case 'tradeOwner': return `<p>${esc(s.players[pend.buyer].name)}님이 내 땅 <b>${esc(t.name)}</b>을(를) ${won(pend.price)}에 사고 싶대요.</p><div class="btns">${B('팔기', { type: 'answer', reply: 'accept' })}${B('거절', { type: 'answer', reply: 'reject' }, 'primary')}</div>`;
-    case 'tradeBuyer': return `<p>${esc(s.players[pend.owner].name)}님이 ${won(pend.price)}을(를) 불렀어요.</p><div class="btns">${B('그 값에 사기', { type: 'answer', reply: 'accept' })}${B('안 사기', { type: 'answer', reply: 'reject' }, 'primary')}</div>`;
+    case 'tradeOwner': {
+      const buyer = s.players[pend.buyer];
+      const min = pend.price / R.MAN + 1, max = Math.floor(buyer.cash / R.MAN);
+      const counter = min<=max ? `<label class="money">다시 부를 값 <input id="tradePrice" required type="number" min="${min}" max="${max}" step="1" value="${min}"> 만 원</label>` : '';
+      const reply = counter ? B('다시 제안', {type:'answer',reply:'counter'}) : '';
+      return `<p>${esc(buyer.name)}님이 <b>${esc(t.name)}</b> 매입가로 <b>${won(pend.price)}</b>을 제안했어요.</p>
+        ${counter}<div class="btns">${B(won(pend.price)+'에 팔기', {type:'answer',reply:'accept'})}${reply}${B('거절', {type:'answer',reply:'reject'}, 'ghost')}</div>`;
+    }
+    case 'tradeBuyer': {
+      const short = p.cash < pend.price;
+      return `<p>${esc(s.players[pend.owner].name)}님이 <b>${esc(t.name)}</b> 가격으로 ${won(pend.price)}을 불렀어요.</p>
+        <div class="btns">${B(short ? won(pend.price-p.cash)+' 부족' : '그 값에 사기', {type:'answer',reply:'accept'}, 'primary',short)}${B('안 사기', {type:'answer',reply:'reject'}, 'ghost')}</div>`;
+    }
     case 'pickSpot': case 'travel': case 'festival': case 'raise': return pickButtons(s, pend, p, B);
     default: return `<div class="btns">${B('추천대로 하기', botAction(s, pend.actor), 'primary')}</div>`;
   }
@@ -2554,7 +2562,7 @@ function pickButtons(s, pend, p, B) {
 /** 필살기 고르기 화면 (주사위 굴릴 차례에 '필살기' 단추를 누르면) */
 let ultOpenSeq = -1;
 function ultPanel(s, pend, p, sk, B) {
-  const head = `<p class="ultHead">필살기 <b>${esc(sk.ult)}</b> <small>${esc(sk.ultText)} 한 판에 한 번!</small></p>`;
+  const head = `<p class="ultHead">필살기 <b>${esc(sk.ult)}</b> <small>${esc(ultDescription(s,p.char))} 한 판에 한 번!</small></p>`;
   const back = `<button class="ghost" data-close-ult="1">돌아가기</button>`;
   const seat = pend.actor, all = pack.tiles.map((_, i) => i);
   const nm = (i) => esc(pack.tiles[i].name);
@@ -2596,22 +2604,29 @@ function ultPanel(s, pend, p, sk, B) {
       return `${head}<p class="muted">이 필살기는 남의 땅에 걸렸을 때 쓸 수 있어요.</p><div class="btns">${back}</div>`;
   }
 }
+function showChoices() {
+  const {actor, kind, tile} = S.pending;
+  const p = S.players[actor];
+  const skill = kind === 'roll' && ultOpenSeq === S.seq && !ultBlock(S, actor);
+  const action = skill ? 'skill' : kind === 'buy' && pack.tiles[tile].kind === 'spot' ? 'spot' : kind;
+  const heroName = charById(CHARS[actor])?.name;
+  const label = heroName && p.name !== heroName ? p.name + ' · ' + heroName : p.name;
+  choices.open({ action, hero: CHARS[actor], color: colorOf(actor), label, cash: won(p.cash),
+    html: humanButtons(S,skill), paused });
+}
 function askHuman() {
   return new Promise((res) => {
-    const who = humans.size > 1 ? `<p class="whose" style="--c:${colorOf(S.pending.actor)}"><b>${esc(S.players[S.pending.actor].name)}</b>님 차례예요</p>` : '';
-    actSet(who + humanButtons(S));
-    if (!document.body.classList.contains('sidefull')) showPage('pgTurn'); // 휴대폰: 내가 고를 차례면 '이번 차례' 쪽으로
-    if (S.pending.kind === 'buy') {
-      purchaseView.observe($('side'));
-      purchaseView.observe($('tabs'));
-    }
     humanResolve = res;
+    ultOpenSeq = tradeOpenSeq = -1;
+    if (!document.body.classList.contains('sidefull')) showPage('pgTurn');
+    showChoices();
   });
 }
 $('act').addEventListener('click', (e) => {
-  if (e.target.closest('button[data-open-trade]')) { tradeOpenSeq = S.seq; actSet(humanButtons(S)); return; }
-  if (e.target.closest('button[data-open-ult]')) { ultOpenSeq = S.seq; actSet(humanButtons(S)); return; }
-  if (e.target.closest('button[data-close-ult]')) { ultOpenSeq = -1; actSet(humanButtons(S)); return; }
+  if (!humanResolve || paused || !choices.visible()) return;
+  if (e.target.closest('button[data-open-trade]')) { tradeOpenSeq = S.seq; showChoices(); return; }
+  if (e.target.closest('button[data-open-ult]')) { ultOpenSeq = S.seq; showChoices(); return; }
+  if (e.target.closest('button[data-close-ult]')) { ultOpenSeq = -1; showChoices(); return; }
   const tog = e.target.closest('button[data-tog]');
   if (tog) {
     // 여러 칸 고르기 (세종·장영실 필살기, 유관순 만세 행진): 최대 개수와 가진 돈 안에서만 켜진다
@@ -2626,27 +2641,25 @@ $('act').addEventListener('click', (e) => {
     if (go) {
       const a = JSON.parse(go.dataset.a); a.tiles = on().map((x) => Number(x.dataset.tog));
       go.dataset.a = JSON.stringify(a);
-      if (a.type==='skill' && S.players[S.pending.actor].char==='yeongsil') {
-        const total = on().reduce((n,b)=>n+Number(b.dataset.cost),0);
-        go.textContent = a.tiles.length ? '증축하기 · '+won(total) : '70% 할인 증축';
-      }
-      if (box.dataset.multi === 'skill') go.disabled = a.tiles.length === 0;
+      const upgrade = a.type==='skill' && S.players[S.pending.actor].char==='yeongsil';
+      const total = on().reduce((n,b)=>n+Number(b.dataset.cost),0);
+      go.disabled = a.tiles.length === 0;
+      go.textContent = go.disabled ? (upgrade ? '70% 할인 증축' : '고른 땅 사기')
+        : `${a.tiles.length}곳 ${upgrade ? '증축' : '사기'} · ${won(total)}`;
     }
     return;
   }
   const b = e.target.closest('button[data-a]');
-  if (!b || b.disabled || !humanResolve || paused) return;
+  if (!b || b.disabled) return;
   const a = JSON.parse(b.dataset.a);
   if(a.type==='roll' && b.dataset.gauge)a.gauge=Number(b.dataset.gauge);
-  if (a.type === 'trade') {
-    const inp = $('tradePrice'), min = E.tileValue(S, S.pending.tile), cash = S.players[S.pending.actor].cash;
-    const v = inp ? Math.round(Number(inp.value)) * 10000 : min;
-    a.price = Math.min(cash, Math.max(min, Number.isFinite(v) ? v : min));
+  if (a.type === 'trade' || a.reply === 'counter') {
+    const inp = $('tradePrice');
+    if (!inp.reportValidity()) return;
+    a.price = inp.valueAsNumber * R.MAN;
   }
   const r = humanResolve; humanResolve = null;
-  // 누른 단추 자리는 그대로 두고 흐리게만 (통째로 '…'로 바꾸면 패널 높이가 줄었다 늘며 깜빡여 보였다)
-  $('act').querySelectorAll('button,input').forEach((x) => { x.disabled = true; });
-  $('act').classList.add('wait');
+  choices.close();
   r(a);
 });
 
@@ -2750,7 +2763,9 @@ const TIPS = {
   island: () => [PUI.islandLabel, `무인도에서는 최대 ${R.ISLAND_TURNS}차례 쉬어요. 더블이 나오거나 뱃삯 ${won(R.ISLAND_FARE)}을 내면 바로 나가요. 갇혀 있어도 내 땅 통행료는 받아요.`],
   travel: () => ['여행', `여행칸에 서면 다음 차례에 원하는 칸으로 갈 수 있어요(${won(R.TRAVEL_FEE)}). 사고 싶은 빈 땅으로 가 보세요.`],
   festival: () => [`축제(${PUI.festName})`, '내 땅 한 곳을 골라 축제를 열면 기본 통행료가 2배예요. 60만 원을 넘는 부분은 적게 올라요. 세금칸에서 모인 돈도 여기서 받아요.'],
-  tax: () => ['세금', '세금칸에서는 건물값의 10%를 내요. 모인 세금은 축제칸에 서는 사람이 가져가요.'],
+  tax: () => ['세금', pack.taxLand
+    ? '세금 칸에서는 가진 땅의 정가와 건물값을 합쳐 10%를 내요. 명소는 증축한 값만 더해요. 모인 세금은 축제 칸에서 받아요.'
+    : '세금칸에서는 건물값의 10%를 내요. 모인 세금은 축제칸에 서는 사람이 가져가요.'],
   pickSpot: () => ['명소로 순례', '가고 싶은 명소를 골라요. 빈 명소라면 바로 살 수 있어요.'],
   raise: () => ['돈이 모자라요', '내 땅을 반값에 팔아서 갚아야 해요. 다 팔아도 모자라면 파산이에요.'],
   threat: () => ['승리 경고', '누군가 이기기 직전이면 이렇게 알려 줘요. 그 사람이 노리는 땅을 흥정으로 사 오거나, 노리는 명소를 먼저 사서 막아요.'],
@@ -2936,43 +2951,14 @@ async function chancePopup(prev, next, e, evs) {
 
 // ---------------------------------------------------------------- 내 차례 알림: 화면을 살짝 어둡게 덮는 팝업 (기쁜 자세 캐릭터 + 딩동 + 휴대폰 진동)
 // 2.2초 뒤 저절로 닫히고, 아무 데나 누르면 바로 닫힌다
-let turnBannerEl = null;
+// 차례 알림과 실제 선택을 한 창에 담아 두 번 닫지 않아도 된다.
 let bannerTurn = '';
-function turnBanner(k) {
-  if (speed >= 4) return;
-  turnBannerEl?.remove();
-  const el = document.createElement('div');
-  el.id = 'turnBanner';
-  el.setAttribute('role', 'alert');
-  el.style.setProperty('--c', colorOf(k));
-  const many = humans.size > 1;
-  const title = many ? `${esc(S.players[k].name)}님 차례!` : '내 차례!';
-  const what = S.pending && S.pending.kind === 'roll' ? '주사위를 굴려요' : '골라 주세요';
-  el.innerHTML = `<div class="tbg"></div><div class="tb"><img class="body" src="img/${CHARS[k]}-cheer-body.webp" alt=""><span class="tx"><b>${title}</b><small>${esc(charById(CHARS[k])?.name ?? '')} · ${what}</small><em>눌러서 닫기</em></span></div>`;
-  stage.appendChild(el);
-  turnBannerEl = el;
-  audio.fx('myturn');
-  try { navigator.vibrate?.([120, 60, 120]); } catch { /* */ }
-  const fast = reduceMotion();
-  const close = () => {
-    if (turnBannerEl !== el) return;
-    turnBannerEl = null;
-    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
-  };
-  el.addEventListener('pointerdown', close, { once: true });
-  el.querySelector('.tbg').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'backwards' });
-  el.querySelector('.tb').animate([
-    { opacity: 0, transform: 'translate(-50%,-50%) scale(.5)' },
-    { opacity: 1, transform: 'translate(-50%,-50%) scale(1.1)', offset: 0.6 },
-    { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' },
-  ], { duration: fast ? 150 : 420, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'backwards' });
-  if (!fast) el.querySelector('.body').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-10px)' }, { transform: 'translateY(0)' }], { duration: 520, iterations: 3, delay: 300, easing: 'ease-in-out' });
-  setTimeout(close, 2200);
-}
-/** 내 차례가 새로 시작될 때 한 번만 */
 function myTurnStart(actor) {
   const tk = `${S.round}:${actor}`;
-  if (tk !== bannerTurn) { bannerTurn = tk; turnBanner(actor); }
+  if (tk === bannerTurn || speed >= 4) return;
+  bannerTurn = tk;
+  audio.fx('myturn');
+  try { navigator.vibrate?.([120, 60, 120]); } catch { /* */ }
 }
 
 // ---------------------------------------------------------------- 진행
@@ -3050,14 +3036,14 @@ function reset(seed,watch=false) {
   stage.querySelector('.workshop-play')?.oncancel?.();
   mineSeatPick = null;
   gen += 1; running = false;
-  if (humanResolve) { humanResolve = null; }
+  if (humanResolve) { humanResolve = null; choices.close(); }
   $('win').hidden = true;
   $('dicefx').replaceChildren();
   stage.querySelectorAll('.payday,.deed,#tollPop').forEach(el=>el.remove());
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
-  turnBannerEl?.remove(); turnBannerEl = null; bannerTurn = ''; turnHold = null;
+  bannerTurn = ''; turnHold = null;
   trip = [];
   { const tb = document.querySelector('#tabs [data-pg="pgMine"]'), h2 = document.querySelector('#pgMine .sec'); const on = mode === 'auto'; if (tb) tb.textContent = on ? '여행 수첩' : '땅문서 보기'; if (h2) h2.textContent = on ? '여 행 수 첩' : '땅 문 서'; }
   const tutMode = mode === 'tutorial';
@@ -3079,13 +3065,14 @@ function reset(seed,watch=false) {
   if (tutMode) { S = E.stackDeck(S, TUT_CARD); S.forced = TUT_DICE.map((d) => [...d]); S.turnLimit = TUT_TURNS; } // 엔진은 15·20·30턴만 받아서 연습 판 턴 수는 따로 넣는다
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
   applySeason(seasonOf(S.round)); seasonIntro = true;
-  makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S);
+  makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S); refreshTileLife();
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.actions = 0;
 }
 function newGame(seed) { if(mode!=='auto' && !unlocked()){openStore();return} leaveRoom(); reset(seed,true); loop(); }
 
 // ---------------------------------------------------------------- 온라인 방: 판은 방장 기기의 심판이 굴리고, 이 화면은 받은 판을 차례로 연출한다
 function leaveRoom() {
+  choices.close();
   book.close();
   if (roomUnwatch) roomUnwatch();
   roomUnwatch = null;
@@ -3094,6 +3081,8 @@ function leaveRoom() {
 }
 function wakeRoom() { if (roomWake) { const w = roomWake; roomWake = null; w(); } }
 function startRoom(r) {
+  choices.close();
+  bannerTurn = '';
   book.close();
   stopTour();
   if (roomUnwatch) roomUnwatch();
@@ -3124,7 +3113,7 @@ function startRoom(r) {
     if (st.seq > last.seq) {
       roomArrived.set(st.seq, performance.now());
       roomQueue.push(st);
-      if (humanResolve) { const res = humanResolve; humanResolve = null; res(null); } // 시간이 다 돼 자동으로 넘어간 경우
+      if (humanResolve) { const res = humanResolve; humanResolve = null; choices.close(); res(null); } // 시간이 다 돼 자동으로 넘어간 경우
     }
     wakeRoom(); // 새 판이 없어도: 모두의 연출이 끝났다는 소식(턴 맞추기)일 수 있다
   });
@@ -3418,7 +3407,7 @@ $('scene').addEventListener('change', (e) => {
 function setPaused(on) {
   if(on)book.close();
   if (on === paused) return;
-  if(on)cancelAim();
+  choices.pause(on);
   paused = on;
   document.getAnimations().forEach((a) => { try { if (on && a.playState === 'running') a.pause(); else if (!on && a.playState === 'paused') a.play(); } catch (e) { /* 끝난 연출 */ } });
   audio.hold(on); weather.hold(on);
@@ -3431,7 +3420,7 @@ $('pauseBtn').addEventListener('click', () => setPaused(!paused));
 $('pauseVeil').addEventListener('click', () => setPaused(false));
 window.addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input,textarea,select')) return;
-  if(e.code==='Space' && e.target.closest?.('.tour-question button,.tour-result button'))return;
+  if(e.code==='Space' && e.target.closest?.('.tour-question button,.tour-result button,#choiceLayer button'))return;
   if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (!$('home') || $('home').hidden) { e.preventDefault(); setPaused(!paused); } }
 });
 window.__dn = { deedPaper, pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,

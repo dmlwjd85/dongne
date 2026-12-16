@@ -33,19 +33,19 @@ function onMyLot(tile: number, level: Level, more: (s: GameState) => void = () =
 }
 
 describe('증축 통행료 알림', () => {
-  it('한옥 → 아파트: 고대면(14만 원)은 통행료 8만 → 21만, 13만 원 오른다', () => {
+  it('한옥 → 아파트: 고대면(13만 원)은 통행료 8만 → 20만, 12만 원 오른다', () => {
     const prev = onMyLot(T.godae, 1);
     const next = go(prev, 0, { type: 'build', yes: true });
     const rows = tollRises(prev, next, next.events);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ tile: T.godae, seat: 0, name: '고대면', fromName: '한옥', toName: '아파트', before: 8 * MAN, after: 21 * MAN, diff: 13 * MAN });
+    expect(rows[0]).toMatchObject({ tile: T.godae, seat: 0, name: '고대면', fromName: '한옥', toName: '아파트', before: 8 * MAN, after: 20 * MAN, diff: 12 * MAN });
     // 규칙 엔진 값과 같다
     expect(rows[0].before).toBe(toll(prev, T.godae));
     expect(rows[0].after).toBe(toll(next, T.godae));
   });
 
-  it('단계마다 엔진 통행료 그대로: 땅 3만 → 한옥 8만 → 아파트 21만 → 신도시 56만', () => {
-    const want = [3, 8, 21, 56];
+  it('단계마다 엔진 통행료 그대로: 땅 3만 → 한옥 8만 → 아파트 20만 → 신도시 52만', () => {
+    const want = [3, 8, 20, 52];
     for (const lv of [0, 1, 2] as Level[]) {
       const prev = onMyLot(T.godae, lv);
       const next = go(prev, 0, { type: 'build', yes: true });
@@ -59,8 +59,8 @@ describe('증축 통행료 알림', () => {
     const prev = onMyLot(T.godae, 1, (s) => (s.owners[T.myeoncheon] = { owner: 0, level: 0 }));
     const next = go(prev, 0, { type: 'build', yes: true });
     const [r] = tollRises(prev, next, next.events);
-    expect(r.before).toBe(17 * MAN); // 14만 × 0.6 × 2 = 16.8만 → 17만
-    expect(r.after).toBe(42 * MAN); // 14만 × 1.5 × 2
+    expect(r.before).toBe(16 * MAN);
+    expect(r.after).toBe(39 * MAN);
     expect(r.after).toBe(toll(next, T.godae));
   });
 
@@ -68,15 +68,15 @@ describe('증축 통행료 알림', () => {
     const prev = onMyLot(T.dj1, 0);
     const next = go(prev, 0, { type: 'build', yes: true });
     const [r] = tollRises(prev, next, next.events);
-    expect(r.before).toBe(18 * MAN); // 45만 × 0.2 × 2
-    expect(r.after).toBe(54 * MAN); // 45만 × 0.6 × 2
+    expect(r.before).toBe(27 * MAN);
+    expect(r.after).toBe(76 * MAN);
   });
 
-  it('명소: 가진 명소 수 × 5만 원에 단계 배수 (2곳일 때 10만 → 15만)', () => {
+  it('명소: 가진 명소 수 × 6만 원에 단계 배수 (2곳일 때 12만 → 18만)', () => {
     const prev = onMyLot(T.anguk, 0, (s) => (s.owners[T.solmoe] = { owner: 0, level: 0 }));
     const next = go(prev, 0, { type: 'build', yes: true });
     const [r] = tollRises(prev, next, next.events);
-    expect(r).toMatchObject({ name: '안국사지', fromName: '명소', toName: '이름난 명소', before: 10 * MAN, after: 15 * MAN, diff: 5 * MAN });
+    expect(r).toMatchObject({ name: '안국사지', fromName: '명소', toName: '이름난 명소', before: 12 * MAN, after: 18 * MAN, diff: 6 * MAN });
   });
 
   it('월급날 증축도 알린다', () => {
@@ -88,7 +88,7 @@ describe('증축 통행료 알림', () => {
     const next = go(prev, 0, { type: 'salaryBuild', yes: true, tile: T.godae });
     const rows = tollRises(prev, next, next.events);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ before: 8 * MAN, after: 21 * MAN, diff: 13 * MAN });
+    expect(rows[0]).toMatchObject({ before: 8 * MAN, after: 20 * MAN, diff: 12 * MAN });
   });
 
   it('새로 산 칸(땅+한옥)은 증축이 아니라 알리지 않는다', () => {
@@ -118,10 +118,10 @@ describe('증축 통행료 알림', () => {
       s.round = 15;
     });
     const [r] = tollRises(prev, next, built.events);
-    expect(r.after).toBe(toll(next, T.godae)); // 21만 × 1.5 = 31.5만 → 32만
-    expect(r.before).toBe(tollAtLevel(next, T.godae, 1)); // 8.4만 × 1.5 = 12.6만 → 13만
-    expect(r.before).toBe(13 * MAN);
-    expect(r.after).toBe(32 * MAN);
+    expect(r.after).toBe(toll(next, T.godae));
+    expect(r.before).toBe(tollAtLevel(next, T.godae, 1));
+    expect(r.before).toBe(12 * MAN);
+    expect(r.after).toBe(29 * MAN);
   });
 });
 
@@ -150,7 +150,7 @@ describe('알림 글 (tollRiseHtml)', () => {
     const prev = onMyLot(T.godae, 1);
     const next = go(prev, 0, { type: 'build', yes: true });
     const html = tollRiseHtml(tollRises(prev, next, next.events));
-    for (const part of ['통행료가 올랐어요', '고대면', '한옥 → 아파트', '8만 원', '21만 원', '+13만 원', 'role="status"']) expect(html).toContain(part);
+    for (const part of ['통행료가 올랐어요', '고대면', '한옥 → 아파트', '8만 원', '20만 원', '+12만 원', 'role="status"']) expect(html).toContain(part);
   });
 
   it('알릴 것이 없으면 빈 글, 이름의 꺾쇠는 글자로 바꾼다', () => {

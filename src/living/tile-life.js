@@ -1,0 +1,200 @@
+// Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
+// motion in the projected frame, with the same transform and depth as its owner.
+const places = {
+  'spot-1':['motes',54,49], 'spot-2':['door',52,73], 'spot-3':['window',62,60],
+  'spot-4':['door',58,75], 'spot-5':['beacon',89,54], 'spot-6':['wave',64,93],
+  'spot-7':['window',53,59], 'spot-8':['motes',53,60], 'spot-9':['wheel',53,36],
+  'spot-10':['wave',60,83], 'spot-11':['window',58,65], 'spot-12':['leaf',64,56],
+  steel:['smoke',81,23],
+  gwanchok:['motes',58,42],ecorium:['glint',64,59],jeongnim:['motes',57,50],
+  muryeong:['door',49,74],gongsan:['door',44,82],sudeok:['window',52,68],
+  kkotji:['wave',68,83],daecheon:['wave',36,90],triad:['motes',57,52],
+  hyeonchung:['window',57,58],independence:['window',66,49],seohae:['wave',68,87],
+  port:['wave',50,92],marina:['wave',71,69],soriteo:['window',56,70],
+  gallery:['glint',58,56],farm:['windmill',63,44],picnic:['leaf',42,51],
+  utdari:['window',60,56],jinwi:['leaf',54,47],school:['window',63,67],
+  sinjang:['window',61,62],market:['window',57,78],baedari:['wave',63,86],
+  songgwang:['leaf',50,57],juam:['wave',56,47],nagan:['smoke',57,45],
+  dolmen:['motes',55,68],seonam:['wave',54,85],wetland:['wave',64,77],
+  hyanggyo:['window',60,61],drama:['window',61,66],jukdo:['leaf',56,48],
+  waon:['wave',50,63],fort:['leaf',57,47],garden:['motes',56,54],
+  elephant:['wave',57,92],samgilpo:['beacon',51,23],palbong:['leaf',52,46],
+  ganwol:['wave',58,85],haemi:['door',55,81],birdland:['glint',54,39],
+  smile:['motes',60,56],gaesim:['leaf',46,50],bowon:['motes',52,52],
+  pasture:['motes',58,65],daffodil:['window',55,68],dongbu:['window',67,67],
+  dam:['foam',54,82],trail:['leaf',56,44],dongchun:['window',56,80],
+  stadium:['flood',58,63],bridge:['wave',54,94],spa:['mist',56,71],
+  science:['beacon',34,27],hanbit:['beacon',59,20],arboretum:['glint',63,55],
+  safari:['motes',52,68],office:['window',54,56],bakery:['window',56,51],
+  lotte:['glint',54,42],forest:['leaf',50,49],ddp:['glint',54,66],
+  bukchon:['window',52,72],palace:['window',55,64],bukhansan:['leaf',61,62],
+  sangam:['flood',58,52],botanic:['glint',64,48],assembly:['window',58,65],
+  banpo:['rainbow',55,77],museum:['window',57,59],namsan:['beacon',59,15],
+};
+
+const tau = Math.PI*2;
+function paint(c,key,level,north,time) {
+  c.clearRect(0,0,117,144);
+  c.save();
+  const grey = level < 0;
+  const dot = (x,y,r,fill,alpha=1)=>{
+    c.fillStyle = grey ? '#f6f6f6' : fill;
+    c.globalAlpha = Math.min(1,Math.max(0,alpha))*(grey ? .52 : 1);
+    c.beginPath();c.arc(x,y,r,0,tau);c.fill();
+  };
+  const glow = (x,y,f,color='#ffc054',r=3)=>{
+    dot(x,y,r*2.7,color,f*.13);
+    dot(x,y,r*1.65,color,f*.32);
+    dot(x,y,r,color,f*.8);
+    dot(x,y,r*.56,'#fff8c5',f);
+  };
+  const pulse = (dt=0)=>Math.max(0,Math.sin(time*1.55+dt))**2;
+  function pane(x,y,phase){
+    const f=(1+Math.tanh(4*Math.sin(time*.89+phase)))*.47;
+    glow(x,y,f);
+    c.fillStyle='#fff0a3';c.globalAlpha=f*.88;
+    c.fillRect(x-2.3,y-2,4.6,4);
+  }
+  if(key==='land'){
+    if(level===1 || grey){
+      if(grey)glow(57,76,pulse());
+      else{
+        c.translate(54,north?86:80);c.rotate(.21);
+        for(let j=-1;j<2;j++)pane(j*13,0,j*2);
+      }
+    }else if(level===2){
+      c.translate(53,north?76:59);c.rotate(.21);
+      for(let j=0;j<7;j++)pane(((j*3)%7-3)*(north?5:6.8),((j*5)%7-3)*(north?4:6),j*2.4);
+    }else if(level===3){
+      glow(76,north?64:44,pulse(1),'#8aeaff');
+      glow(59,north?47:18,pulse(),'#ff8b69',2.2);
+      glow(46,north?80:70,pulse(-1),'#fff4a2');
+    }else{
+      // Surveyor walking between the two front posts of an empty purchased lot.
+      const x=54+Math.sin(time*.75)*17,y=101+(x-54)*.21;
+      dot(x,y,2.2,'#183a4b');dot(x,y-3,1.9,'#ffd85e');
+    }
+    c.restore();return;
+  }
+
+  const [kind,x,y] = places[key] || ['motes',55,66];
+  const k = grey ? .8 : [.91,.94,.98,1][level];
+  c.translate(58+(x-58)*k,101+(y-101)*k+(grey?9:3-level));
+  c.scale(k,k);
+  switch(kind){
+    case 'door': {
+      const w=3.4*(1+Math.sin(time*.9));
+      c.globalAlpha=grey ? .25 : .62;c.fillStyle=grey?'#eee':'#ffd587';
+      c.fillRect(-w/2,-6,w,12);glow(0,0,w/9);break;
+    }
+    case 'window':
+      c.rotate(.2);
+      for(let n=-1;n<2;n++)glow(10*n,0,pulse(n*1.3),'#ffbe55',3.6);
+      break;
+    case 'beacon': glow(0,0,pulse(),'#ff5e40',3.1);break;
+    case 'glint': {
+      const f=pulse();
+      glow(0,0,f,'#d7f8ff');
+      c.globalAlpha=f*(grey ? .32 : .83);c.fillStyle='#fff';
+      c.fillRect(-.75,-10*f,1.5,20*f);c.fillRect(-7*f,-.75,14*f,1.5);
+      break;
+    }
+    case 'wheel': case 'windmill':
+      // Chase the lamps around the fixed rim, leaving the steel supports still.
+      for(let i=0;i<12;i++){
+        const a=tau*i/12, r=kind==='wheel'?23:12;
+        glow(Math.cos(a)*r*.90,Math.sin(a)*r,Math.max(0,Math.cos(2*a-time*2.4))**3,'#ffad43',2);
+      }
+      break;
+    case 'flood':
+      for(let i=-2;i<=2;i++)glow(i*13,-16+i*2.1,.12+pulse(i*.8)*.84,'#d6f7ff',3);
+      break;
+    case 'rainbow':
+      c.rotate(.23);
+      for(let i=0;i<6;i++)glow(i*7-18,2*Math.sin(time*1.6+i),pulse(-i*.9),['#ef83be','#b0a3ff','#62caff','#8beeba','#ffd26a','#ff8953'][i],4.2);
+      break;
+    case 'wave': case 'foam':
+      for(let i=0;i<6;i++){
+        const u=(time*.47+i*.41)%1;
+        const v=(i%3-1)*13+u*9-5;
+        c.globalAlpha=Math.sin(u*Math.PI)*(grey ? .4 : .92);c.fillStyle='#f6ffff';
+        c.fillRect(v-5,Math.sin(i*4)*6,3+7*u,1.6);
+        if(kind==='foam')dot(v,-15+16*u,2,'#cafbff',Math.sin(u*Math.PI));
+      }
+      break;
+    case 'mist': case 'smoke':
+      for(let i=0;i<5;i++){
+        const u=(time*.32+i*.2)%1;
+        dot(9*u*u+Math.sin(i+time)*1.8,-u*22,2+u*5,'#fff6e1',.54*Math.sin(Math.PI*u));
+      }
+      break;
+    default:
+      for(let i=0;i<4;i++){
+        const u=(time*.23+i*.27)%1;
+        const x=19*Math.sin(5*i+time*.9),y=(u-.5)*35;
+        if(kind==='leaf')dot(x,y,1.9,i%2?'#ffba5a':'#ffdfac',Math.sin(Math.PI*u));
+        else glow(x,y,pulse(i*2),'#fff18b',1.9);
+      }
+  }
+  c.restore();
+}
+
+// One clock. Small transparent surfaces share the sprite's transform, so no
+// map texture, picking geometry or animation state needs to be rebuilt.
+export function tileLife(city,host,mode) {
+  const entries=new Map();
+  let timer=0, elapsed=0, last=0, batch=0;
+  function tick(){
+    timer=0;
+    const {off,hold,slow}=mode();
+    if(off){
+      for(const {c} of entries.values())c.canvas.remove();
+      entries.clear();
+      last=0;return;
+    }
+    if(!hold){
+      const now=performance.now();
+      elapsed+=last?Math.min(180,now-last)/1000:0;
+      last=now;
+      let index=0;
+      for(const [i,{key,level,c}] of entries){
+        if(!c.canvas.isConnected){entries.delete(i);continue}
+        if(index++%3!==batch)continue;
+        paint(c,key,level,i>=10&&i<=17,elapsed+i*3.43);
+      }
+      batch=(batch+1)%3;
+    }else last=0;
+    if(entries.size)timer=setTimeout(tick,hold?200:slow?76:36);
+  }
+  function sync(s,pieces){
+    const {off}=mode();
+    if(off){
+      clearTimeout(timer);
+      tick();
+      return;
+    }
+    city.slots.forEach((slot,i)=>{
+      if(!slot || slot.missing)return;
+      const piece=pieces.get(i)?.el;
+      const img=piece?piece.querySelector('.city-model'):slot.cap;
+      const level=s.owners[i]?.level??-1;
+      const entry=entries.get(i);
+      if(entry?.img===img && entry.level===level && entry.c.canvas.isConnected)return;
+      entry?.c.canvas.remove();
+      const surface=document.createElement('canvas');
+      surface.width=117;surface.height=144;surface.className='tile-life';
+      surface.dataset.tile=i;
+      surface.setAttribute('aria-hidden','true');
+      surface.style.cssText=img.style.cssText;
+      surface.style.visibility='';
+      surface.style.pointerEvents='none';
+      if(!piece)surface.style.zIndex='-1';
+      const c=surface.getContext('2d');
+      if(!c)return;
+      (piece||host).append(surface);
+      entries.set(i,{c,img,key:slot.key,level});
+    });
+    if(!timer)tick();
+  }
+  return sync;
+}

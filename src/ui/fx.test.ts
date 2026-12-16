@@ -227,24 +227,24 @@ describe('소개 카드', () => {
     const s = game();
     const c = cardInfo(dangjin, s, T.ugang);
     expect(c.name).toBe('우강면');
-    expect(c.price).toBe(8 * MAN);
-    expect(c.toll).toBe(2 * MAN); // 1.6만 → 만 원 단위로 2만
+    expect(c.price).toBe(16 * MAN);
+    expect(c.toll).toBe(3 * MAN);
     expect(c.owner).toBeNull();
     expect(c.intro.length).toBeGreaterThan(5);
   });
 
-  it('명소 통행료는 명소 수 × 5만 원', () => {
+  it('명소 통행료는 명소 수 × 6만 원', () => {
     const s = edit(game(), (c) => (c.owners[T.solmoe] = { owner: 1, level: 0 }));
     const c = cardInfo(dangjin, s, T.solmoe);
-    expect(c.toll).toBe(5 * MAN);
+    expect(c.toll).toBe(6 * MAN);
     expect(c.owner).toMatchObject({ seat: 1, name: '사람2', levelName: '명소' });
-    expect(cardInfo(dangjin, game(), T.solmoe).toll).toBe(5 * MAN);
+    expect(cardInfo(dangjin, game(), T.solmoe).toll).toBe(6 * MAN);
   });
 
   it('주인이 지은 건물에 따라 지금 통행료가 바뀐다', () => {
     const s = edit(game(), (c) => (c.owners[T.ugang] = { owner: 0, level: 2 }));
     const c = cardInfo(dangjin, s, T.ugang);
-    expect(c.toll).toBe(8 * MAN * 1.5);
+    expect(c.toll).toBe(16 * MAN * 1.5);
     expect(c.owner?.levelName).toBe('아파트');
   });
 

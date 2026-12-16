@@ -19,6 +19,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/
   args:['--enable-unsafe-swiftshader']});
 try{
   const p=await browser.newPage();
+  const tilesOnly=process.argv.includes('--tiles-only');
   const cornersOnly=process.argv.includes('--corners');
   for(const path of [process.argv[2],'scripts/dangjin/models.js','scripts/inlay.js','scripts/seosan.js',
     'scripts/daejeon-relief.js','scripts/daejeon.js','scripts/places.js','scripts/seoul.js','src/living/geo.js','src/living/cn/art.js'])await p.addScriptTag({path});
@@ -40,7 +41,7 @@ try{
       const north=pack==='land'?key==='land-north':
         pack==='dangjin'?['spot-4','steel','spot-5','spot-6'].includes(key):
         pack==='chungnam'?['jeongnim','muryeong','seohae','gongsan'].includes(key):index>=2&&index<=5;
-      if(dest){
+      if(dest && !tilesOnly){
         const icon=await p.evaluate(({key,pack})=>{
           const [w,h]=(pack==='seoul'?seoulLayout:pack==='daejeon'?djLayout:placeLayout)[key];
           return djRelief(key==='bakery'?'bakery3':key,w,h,425,false).toDataURL();
@@ -57,7 +58,7 @@ try{
       }
       console.log(pack,key);
     }
-    if(!['seoul','daejeon'].includes(pack)||selected)continue;
+    if(tilesOnly||!['seoul','daejeon'].includes(pack)||selected)continue;
     mkdirSync(dest+'/t',{recursive:true});
     // Project corners onto the same four quadrilaterals as render-corners.py.
     const corners=pack==='seoul'?['cityhall','bam','fireworks','rail']:['hall','lake','midnight','station'];

@@ -10,6 +10,8 @@ export interface PackTile {
   name: string;
   /** 땅값(원). 땅과 명소만 */
   price?: number;
+  /** 매입가에 고정 할증이 붙는 경우, 건축비·통행료·할인액을 정하는 할증 전 가격 */
+  basePrice?: number;
   /** 색 묶음 번호 (땅만, 0부터) */
   group?: number;
   /** 소개 카드 한 줄 */
@@ -38,7 +40,17 @@ export interface ChanceCard {
   effect: string;
 }
 
+export interface MarketRow {
+  /** 만 원/㎡ 단위 거래 중앙값. 지목 '대'는 환산 계수도 남긴다. */
+  median: number;
+  sales: number;
+  landFactor?: number;
+  /** 만 원 단위 게임 기본가 */
+  price: number;
+}
+
 export interface RegionPack {
+  market: Record<string, MarketRow>;
   id: string;
   /** 판 이름 (예: 당진편) */
   name: string;
@@ -49,6 +61,8 @@ export interface RegionPack {
   groups: PackGroup[];
   /** 바로 이기는 데 필요한 같은 색 묶음 수 (없으면 규칙 기본값 3). 묶음이 3칸짜리인 판은 2로 낮춘다 */
   winGroups?: number;
+  /** 세금 칸에서 일반 땅의 매입 정가도 건물값과 함께 과세한다. */
+  taxLand?: boolean;
   /** 찬스 카드 16장 문구 (효과 번호는 엔진의 1~16번과 같다) */
   chance: ChanceCard[];
   /** 정해진 칸으로 가는 찬스 카드의 도착 칸 번호 (예: 8번 삽교호 견학 → 22) */

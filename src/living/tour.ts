@@ -1,5 +1,5 @@
 import { botAction } from '../engine/ai';
-import { assets, buildCost, houseCost, tileOf } from '../engine/engine';
+import { assets, buyCost, houseCost, tileOf } from '../engine/engine';
 import type { GameState, Action } from '../engine/types';
 import { MAN } from '../engine/rules';
 
@@ -36,7 +36,7 @@ export function choose(s:GameState,v:Visit):Action {
   const a=botAction(s,q.actor,4);
   if(a.type==='roll' && q.kind==='travel')return {type:'roll',gauge:.75};
   if(q.kind!=='buy')return a;
-  const t=tileOf(s,q.tile), price=buildCost(s,q.tile,0);
+  const t=tileOf(s,q.tile), price=buyCost(s,q.tile);
   if(p.cash<price)return {type:'buy',option:'skip'};
   const house=t.kind==='land' && houseCost(s,q.tile)<=p.cash;
   switch(p.char){
@@ -64,7 +64,7 @@ export function question(s:GameState,v:Visit,a:Action) {
   const q=s.pending;
   if(q?.kind!=='buy'||a.type!=='buy')return null;
   const index=v.offers++;
-  const price=buildCost(s,q.tile,0);
+  const price=buyCost(s,q.tile);
   if(s.players[q.actor].cash<price || ![0,4,8].includes(index))return null;
   v.asked++;
   return {tile:q.tile,price,buy:a.option!=='skip',house:a.option==='house'};

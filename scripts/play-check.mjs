@@ -8,6 +8,11 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
     window.ops=[];
+    let fullscreen=false;
+    window.DongneScreen={postMessage:op=>{
+      if(op==='toggle')fullscreen=!fullscreen;
+      window.DongneScreen.onmessage({data:fullscreen?'on':'off'});
+    }};
     window.DongnePlay={postMessage:raw=>{
       const request=JSON.parse(raw);
       window.ops.push(request);
@@ -16,6 +21,13 @@ try {
     }};
   });
   const url=process.argv[2]||'http://127.0.0.1:3045/dongne/';
+  await page.goto(url+'index.html?pack=seoul');
+  await page.waitForSelector('[data-city-access]');
+  assert.equal(await page.locator('[data-do=play]').count(),0);
+  await page.locator('#home [data-fullscreen]').click();
+  assert.equal(await page.locator('#top [data-fullscreen]').getAttribute('aria-pressed'),'true');
+  await page.locator('#home [data-fullscreen]').click();
+  assert.equal(await page.locator('#home [data-fullscreen]').getAttribute('aria-pressed'),'false');
   await page.goto(url+'index.html?pack=seosan');
   await page.waitForSelector('[data-city-access]');
   assert.equal(await page.locator('[data-do=play],[data-do=tutorial],#scene:visible').count(),0);

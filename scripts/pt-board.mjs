@@ -11,14 +11,17 @@ import seosan from '../src/living/ss/map.json' with {type:'json'};
 import ssIcons from '../src/packs/seosan/models.json' with {type:'json'};
 import daejeon from '../src/living/dj/map.json' with {type:'json'};
 import djIcons from '../src/packs/daejeon/models.json' with {type:'json'};
+import seoul from '../src/living/sl/map.json' with {type:'json'};
+import slIcons from '../src/packs/seoul/models.json' with {type:'json'};
+const sl=process.argv[2]==='seoul';
 const dj=process.argv[2]==='daejeon';
 const ss=process.argv[2]==='seosan';
 const sc=process.argv[2]==='suncheon';
-const map=dj?daejeon:ss?seosan:sc?suncheon:pt, icons=dj?djIcons:ss?ssIcons:sc?scIcons:ptIcons;
+const map=sl?seoul:dj?daejeon:ss?seosan:sc?suncheon:pt, icons=sl?slIcons:dj?djIcons:ss?ssIcons:sc?scIcons:ptIcons;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
 const p=await browser.newPage();
 await p.addScriptTag({content:actionEmblem.toString()});
-const region=dj?'dj':ss?'ss':sc?'sc':'pt';
+const region=sl?'sl':dj?'dj':ss?'ss':sc?'sc':'pt';
 const dest='public/img/'+region+'/';
 for(const dir of ['tiles','t'])fs.mkdirSync(dest+dir,{recursive:true});
 const url=f=>'data:image/webp;base64,'+fs.readFileSync(f).toString('base64');
@@ -33,6 +36,7 @@ const landIds=[1,3,4,6,8,11,16,17,20,21,24,26,29,31,34];
 // Art direction by district, e.g. Daesan and Poseung are working ports,
 // Godeok is a new town, Nagan has thatched cottages. Order follows landIds.
 const settlements={
+  sl:[9,10,8,4,1,6,2,5,11,0,3,9,4,10,7],
   dj:[0,8,5,6,2,7,3,9,8,9,10,11,2,8,10],
   pt:[3,4,5,1,0,7,3,2,9,5,8,10,11,8,9],
   sc:[4,2,0,0,3,5,2,1,3,7,10,8,1,5,9],
@@ -41,9 +45,9 @@ const settlements={
 const sources={
   terrain:atlas(region),towns:atlas('towns'),
   individual:Object.values(icons).map(k=>url(dest+'r/'+k+'.webp')),
-  special:dj?['hall','lake','midnight','station'].map(name=>url('scripts/daejeon-art/'+name+'.webp')):[],
+  special:sl?['cityhall','bam','fireworks','rail'].map(name=>url('scripts/seoul-art/'+name+'.webp')):dj?['hall','lake','midnight','station'].map(name=>url('scripts/daejeon-art/'+name+'.webp')):[],
   rock:url('scripts/seosan-art/cliff.webp'),
-  festival:ss?url('scripts/seosan-art/flowers.webp'):url(dest+'t/corner-17.webp'),
+  festival:sl?null:ss?url('scripts/seosan-art/flowers.webp'):url(dest+'t/corner-17.webp'),
   harbor:ss?atlas('pt-sites'):null
 };
 const symbols={0:0,9:9,17:18,26:27};
@@ -99,13 +103,13 @@ await p.evaluate(async({region,map,frame,sources,landIds,spotIds,settlements})=>
  for(const [n,id] of spotIds.entries()){
    const art=await image(sources.individual[n]);
    // Keep the tower narrow, and put the bakery on the west bank of Daejeoncheon.
-   const width=region==='dj'&&id===22?74:100;
+   const width=region==='sl'?[5,35].includes(id)?65:91:region==='dj'&&id===22?74:100;
    place(id,art,width,Math.min(92,width*art.height/art.width),-7);
    if(region==='dj'&&id===35)drawings.get(id).x-=7;
  }
  // The four actual corner buttons belong on the rim. Inside the map use
  // town hall, island, festival and transport illustrations without a base.
- if(region==='dj'){
+ if(region==='dj'||region==='sl'){
    for(const [j,id] of [0,9,18,27].entries())place(id,await image(sources.special[j]),92,84,-7);
  }else{
    place(0,towns[11],95,81,-6);
@@ -196,7 +200,7 @@ const home=await p.evaluate(async ({models,land,northLand,corners})=>{
    c.drawImage(models[i]?await im(models[i]):(north?northHouses:houses)[i%3],x-w/2,y-w*.73,w,w*16/13);
  }
  return board.toDataURL('image/webp',.9);
-},{models:Object.fromEntries(spotIds.map((id,n)=>[id,url('public/img/city/'+(dj?'daejeon':ss?'seosan':sc?'suncheon':'pyeongtaek')+'/'+Object.values(icons)[n]+'-2.webp')])),
+},{models:Object.fromEntries(spotIds.map((id,n)=>[id,url('public/img/city/'+(sl?'seoul':dj?'daejeon':ss?'seosan':sc?'suncheon':'pyeongtaek')+'/'+Object.values(icons)[n]+'-2.webp')])),
   northLand:[1,2,3].map(i=>url('public/img/city/land-north-'+i+'.webp')),
   land:[1,2,3].map(i=>url('public/img/city/land-'+i+'.webp')),corners});
 save('home',home);

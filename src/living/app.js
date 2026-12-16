@@ -1,3 +1,4 @@
+import {newSeed} from '../engine/rng';
 import {setupScorebook, summary, standings, ultState} from './scorebook.js';
 import {playBuild,unlocked,openStore,purchaseLabel} from './play-store';
 import {createTour} from './tour-view.js';
@@ -15,8 +16,46 @@ import {turnSeat,holdSeat,TURN_RING_HTML,TURN_ARROW_HTML} from './turn-mark';
 /* 동네방네 당진편 · 살아 있는 판
  * 규칙은 규칙 엔진(src/engine, dn.ts가 window.DN으로 넘겨 줌)이 정하고,
  * 이 파일은 판 위에 말·건물 조각을 놓고 움직이는 화면만 맡는다. */
-(() => {
+// Let players browse the atlas without decoding the board, grayscale layer or room.
+export function setupControls() {
+  const $ = id => document.getElementById(id);
+  const {audio} = window.DN, GFX=window.GFX;
+  function soundLabels() {
+    $('voiceBtn').textContent = audio.voiceOn ? '음성 켬' : '음성 끔';
+    $('voiceBtn').classList.toggle('on', audio.voiceOn);
+    $('bgmBtn').textContent = audio.bgmOn ? '음악 켬' : '음악 끔';
+    $('bgmBtn').classList.toggle('on', audio.bgmOn);
+  }
+  function gfxLabels() {
+    for (const id of ['gfxBtn', 'hGfx']) { const b = $(id); if (b) { b.textContent = GFX.gfxLabel(); b.classList.toggle('on', !GFX.isLite()); } }
+  }
+  for (const id of ['gfxBtn', 'hGfx']) $(id)?.addEventListener('click', () => { GFX.cycleGfx(); gfxLabels(); });
+  // 화질: 고화질 ↔ 빠른 반응. 그리는 방식이 처음에 정해지므로 화면을 다시 불러온다(게임 중이면 먼저 묻는다).
+  for (const id of ['resBtn', 'hRes']) {
+    const b = $(id);
+    if (!b || !GFX.resLabel) continue;
+    b.textContent = GFX.resLabel();
+    b.classList.toggle('on', !!GFX.fastRes);
+    b.addEventListener('click', () => {
+      const playing = $('home').hidden;
+      const next = GFX.fastRes ? '고화질' : '빠른 반응';
+      if (playing && !confirm(`화질을 '${next}'(으)로 바꾸려면 화면을 다시 불러와요. 지금 게임은 처음부터 다시 시작해요. 바꿀까요?`)) return;
+      GFX.switchRes();
+    });
+  }
+  // 가볍게로 바뀌면(사람이 고르거나, 버벅임을 재서 자동으로) 확대해 둔 화면을 판 전체로 되돌린다
+  GFX.onGfxChange(() => gfxLabels());
+  gfxLabels();
+  $('voiceBtn').addEventListener('click', () => { audio.toggleVoice(); soundLabels(); });
+  $('bgmBtn').addEventListener('click', () => { audio.toggleBgm(); soundLabels(); });
+  soundLabels();
+  const qs = new URLSearchParams(location.search);
+  if (!playBuild && (qs.get('scene') || qs.has('mode') || qs.get('promo')==='1' || qs.has('seed') || qs.has('play'))) setupBoard();
+}
+
+export function setupBoard() {
 'use strict';
+if (window.__dn) return;
 const { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, TR, seatColor, esc, charById, audio, arriveLine, buyLine, guideLine, gradeOf, SEASONS, seasonOf, seasonSpan, Weather } = window.DN;
 const PIMG = PUI.img; // 이 판의 그림 폴더 (판 바탕·칸 그림)
 const board36=pack.tiles.length===36;
@@ -700,17 +739,18 @@ function splitName(t) {
   if (dot > 0 && dot < c.length - 1) return [c.slice(0, dot).join(''), c.slice(dot + 1).join('')];
   return [c.slice(0, h).join(''), c.slice(h).join('')];
 }
-// 테두리 이름 칸: 칸 바깥 단청 띠 위에 칸마다 이름 칸을 깐다 (땅은 색 묶음 색, 명소는 남색+금빛, 찬스·세금은 회색).
+// 테두리 이름 칸: 윗줄은 칸 앞, 다른 줄은 바깥 단청 띠 위에 깐다 (땅은 색 묶음 색, 명소는 남색+금빛, 찬스·세금은 회색).
 // 글자는 판 바깥에서 볼 때 바로 읽히게: 아래·왼쪽·오른쪽 줄은 글자 위쪽이 판 가운데를 향하고, 위쪽 줄은 아래에서 읽히게 바로 세운다.
 // 띠 자리(칸 바깥 변에서 떨어진 거리, 안쪽·바깥쪽)는 판 그림에서 잰 값. 바깥 변 번호: 0 위 · 1 오른쪽 · 2 아래 · 3 왼쪽
 // 왼쪽 줄은 판 가장자리가 칸에 가까워(약 80) 바깥 끝을 66으로 줄인다 (예전 82: 이름 칸이 판 밖으로 튀어나왔다)
 const BAND = { 0: [26, 63], 1: [31, 75], 2: [35, 82], 3: [19, 60] };
-// 당진판 윗줄은 현판 크기와 각도를 유지한 채 판 안쪽으로 당긴다.
-const northInset = board36 ? 12 : 0;
 // 판 한 변에 놓인 칸은 바깥 변이 같다 (모서리 바로 옆 칸은 가장 먼 변으로 고르면 옆 변이 잡혀서 변 번호로 정한다)
 const sideOf = (i) => (i > I_START && i < I_ISLAND ? 1 : i > I_ISLAND && i < I_FEST ? 0 : i > I_FEST && i < I_TRAVEL ? 3 : 2);
-function outerEdge(i) {
-  const q = railTiles[i].q, k = sideOf(i), a = q[k], b = q[(k + 1) % 4];
+function plaqueEdge(i) {
+  // 윗줄은 실제 버튼의 앞변을 따라간다. 다른 세 줄과 양 끝 귀퉁이는 기존 위치 유지.
+  const k = sideOf(i);
+  const q = k===0 ? TILES[i].q : railTiles[i].q;
+  const edge = k===0 ? 2 : k, a = q[edge], b = q[(edge + 1) % 4];
   return { k, a, b, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
 }
 /** 이름 칸 글자: 한 줄로 넉넉히 들어가면 한 줄, 아니면 두 줄. 크기는 판 전체가 같게(uniform) 맞춘다 */
@@ -721,27 +761,29 @@ function plaqueLen(i) {
 }
 // Use the tangent of each edge, not the normal of an individual projected square.
 // Fit the complete place name, reserving room for the landmark star.
-function plaqueHtml(i,f) {
-  const tile=pack.tiles[i];
-  const {k,m}=outerEdge(i);
+function plaqueFrame(i) {
+  const {k,m}=plaqueEdge(i);
   const first=[I_ISLAND+1,1,I_TRAVEL+1,I_FEST+1][k];
   const last=[I_FEST-1,I_ISLAND-1,N-1,I_TRAVEL-1][k];
-  const A=outerEdge(first).m,B=outerEdge(last).m;
+  const A=plaqueEdge(first).m,B=plaqueEdge(last).m;
   const dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy);
   const ux=dx/len,uy=dy/len;
   const d=(m[0]-A[0])*ux+(m[1]-A[1])*uy;
-  const [inner,outer]=BAND[k], mid=(inner+outer)/2 - (k===0 ? northInset : 0);
+  // Leave room for the bevel below a purchased tile. Keep the baseline fixed before and after purchase.
+  const [inner,outer]=BAND[k], mid=k===0 ? -((outer-inner)/2+19) : (inner+outer)/2;
   const cx=A[0]+d*ux-uy*mid,cy=A[1]+d*uy+ux*mid;
   const ang=Math.atan2(k===0?-uy:uy,k===0?-ux:ux)*180/Math.PI;
-  const L=plaqueLen(i);
+  return {k,cx,cy,ang,inner,outer,L:plaqueLen(i)};
+}
+function plaqueHtml(i,f) {
+  const tile=pack.tiles[i];
+  const {k,cx,cy,ang,inner,outer,L}=plaqueFrame(i);
   const label=tile.name;
   const units=nameLen(label)+(tile.kind==='spot'?.72:0);
   const fs=Math.min(f,31,(L-8)/units*1.16);
   const fit=Math.min(1,(L-8)/(fs*units));
   const kind = tile.kind === 'land' ? 'land' : tile.kind === 'spot' ? `spot${tile.historic ? ' old' : ''}` : 'etc';
   const g = tile.kind === 'land' ? pack.groups[tile.group]?.color : '';
-  // North homes have a lower roofline baked into the image. Keep each
-  // name centred at the same width before and after the purchase.
   const textTransform=`scaleX(${fit})`;
   const tag = tile.kind === 'spot' ? '<i class="st" aria-hidden="true">★</i>' : '';
   return `<div class="bp ${kind}${k === 0 ? ' tp' : ''}" data-i="${i}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:${L.toFixed(1)}px;height:${(outer-inner).toFixed(1)}px;font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${ang.toFixed(2)}deg)${g ? `;--g:${g}` : ''}"><span style="transform:${textTransform}">${tag}${esc(label)}</span></div>`;
@@ -782,6 +824,14 @@ function layoutNames() {
     return {x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};
   });
   const inter = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  // Keep the older illustrated maps' auto-placed captions clear of the new nameplates.
+  for(let i=I_ISLAND+1;i<I_FEST;i++){
+    const {cx,cy,ang,L,inner,outer}=plaqueFrame(i);
+    const a=ang*Math.PI/180, h=outer-inner;
+    const wBox=Math.abs(L*Math.cos(a))+Math.abs(h*Math.sin(a));
+    const hBox=Math.abs(L*Math.sin(a))+Math.abs(h*Math.cos(a));
+    placed.push({x:cx-wBox/2,y:cy-hBox/2,w:wBox,h:hBox});
+  }
   const pad = mf * 0.18;
   const keys = Object.keys(REGIONS).sort((a, b) => REGIONS[a].c[1] - REGIONS[b].c[1] || REGIONS[a].c[0] - REGIONS[b].c[0]);
   // Keep each caption with its illustration. Share tight gaps between the
@@ -900,10 +950,7 @@ function paintNames(s) {
     }
     el.classList.toggle('own', !!o);
     if (o) el.style.setProperty('--o', colorOf(o.owner)); else el.style.removeProperty('--o');
-    if (el.classList.contains('bp')) {
-      el.classList.toggle('built',!!o && (pack.tiles[i].kind==='spot' || o.level>0));
-      continue;
-    } // 테두리 이름 칸은 제자리에서 주인 색 줄만 붙는다
+    if (el.classList.contains('bp')) continue; // 테두리 이름 칸은 제자리에서 주인 색 줄만 붙는다
     // 산 칸: 건물 그림이 이름을 가리지 않도록 칸 앞에 세운 현판으로 (말·건물보다 위 층)
     const want = o ? signs : nms;
     if (el.parentNode !== want) {
@@ -936,7 +983,7 @@ function makePawns() {
     el.style.setProperty('--c', colorOf(k));
     // 자기 색 받침과 자기 색 테두리: 비슷한 옷 색이라도 누구 말인지 바로 보이게
     // 차례 표시(turn-mark.ts): 발밑 금빛 고리는 받침 아래에, 머리 위 화살표는 맨 위에. 차례일 때만 보인다
-    el.innerHTML = `${TURN_RING_HTML}<div class="sh"></div><div class="base"></div><img src="${pawnImage(CHARS[k],'front')}" alt="${NAMES[k]}">${TURN_ARROW_HTML}`;
+    el.innerHTML = `<div class="figure">${TURN_RING_HTML}<div class="sh"></div><div class="base"></div><img src="${pawnImage(CHARS[k],'front')}" alt="${NAMES[k]}">${TURN_ARROW_HTML}</div>`;
     ents.appendChild(el);
     pawnEls.push(el);
   }
@@ -2076,11 +2123,13 @@ async function throwDiceRun(next, e, evs) {
 }
 
 // ---------------------------------------------------------------- 한 행동 적용 + 화면 연출
+let seededGame = false;
 async function apply(actor, action, myGen) {
-  let r = E.act(S, actor, action);
+  const act = seededGame ? E.act : E.actLive;
+  let r = act(S, actor, action);
   if (!r.ok) {
     const t = E.timeoutAction(S);
-    r = t ? E.act(S, actor, t) : r;
+    r = t ? act(S, actor, t) : r;
     if (!r.ok) { errors.push(`엔진 거절: ${r.error}`); console.error(r.error); return false; }
   }
   const prev = S, next = r.state;
@@ -2397,8 +2446,8 @@ function humanButtons(s) {
       return `<p class="ultHead">필살기 <b>명량</b>을 쓸까요?</p><p><b>${esc(t.name)}</b> 통행료는 ${won(amt)}이에요. 명량을 쓰면 내지 않고 오히려 <b>${won(amt)}</b>을 받아요. 한 판에 한 번뿐이에요.</p><div class="btns">${B(`명량! ${won(amt)} 받기`, { type: 'skill' }, 'primary ult')}${B(`그냥 ${won(amt)} 내기`, { type: 'noSkill' }, 'ghost')}</div>`;
     }
     case 'march': {
-      const cells = pend.tiles.map((i) => `<button class="tog" data-tog="${i}" data-cost="${E.marchCost(s, i)}"><b>${esc(pack.tiles[i].name)}</b><small>${won(E.marchCost(s, i))} (반값)</small></button>`).join('');
-      return `<p class="ultHead">만세 행진! 지나온 빈 땅을 골라 반값에 사요.</p><p class="muted">가진 돈 ${won(p.cash)}</p><div class="btns pick" data-multi="march" data-max="99" data-cash="${p.cash}">${cells}</div><div class="btns">${B('고른 땅 사기', { type: 'march', tiles: [] }, 'primary', false).replace('<button ', '<button data-multi-go="1" ')}${B('안 사기', { type: 'march', tiles: [] }, 'ghost')}</div>`;
+      const cells = pend.tiles.map((i) => `<button class="tog" data-tog="${i}" data-cost="${E.marchCost(s, i)}"><b>${esc(pack.tiles[i].name)}</b><small>${won(E.marchCost(s, i))} (60% 할인)</small></button>`).join('');
+      return `<p class="ultHead">만세 행진! 지나온 빈 땅과 명소를 60% 할인받아 사요.</p><p class="muted">가진 돈 ${won(p.cash)}</p><div class="btns pick" data-multi="march" data-max="99" data-cash="${p.cash}">${cells}</div><div class="btns">${B('고른 땅 사기', { type: 'march', tiles: [] }, 'primary', false).replace('<button ', '<button data-multi-go="1" ')}${B('안 사기', { type: 'march', tiles: [] }, 'ghost')}</div>`;
     }
     case 'chancePick': {
       const cards = pend.cards.map((c) => { const info = pack.chance.find((x) => x.id === c); return B(`<b>${esc(info?.title ?? '')}</b><small>${esc(info?.effect ?? '')}</small>`, { type: 'card', card: c }, info?.good ? 'primary' : ''); }).join('');
@@ -2406,8 +2455,8 @@ function humanButtons(s) {
     }
     case 'island': return `<p>무인도 탈출 기회 ${p.island}번 · 더블이면 바로 나가요.</p><div class="btns">${p.ticket ? B('탈출권 쓰기', { type: 'ticket' }) : ''}${B(`뱃삯 ${won(R.ISLAND_FARE)} 내기`, { type: 'payIsland' }, '', p.cash < R.ISLAND_FARE)}${B('굴리기', { type: 'roll' }, 'primary')}</div>`;
     case 'buy': {
-      const price = t.price ?? 0;
-      return `<p><b>${esc(t.name)}</b>${finalSound(t.name) ? '을' : '를'} 살까요? <small>통행료 ${won(E.baseToll(s, pend.tile))}부터</small></p><div class="btns">${B(`${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}`, { type: 'buy', option: 'land' }, 'primary', p.cash < price)}${t.kind === 'land' ? B(`땅+한옥 ${won(E.houseCost(s, pend.tile))}`, { type: 'buy', option: 'house' }, '', p.cash < E.houseCost(s, pend.tile)) : ''}${B('안 사기', { type: 'buy', option: 'skip' }, 'ghost')}</div>`;
+      const price = E.buyCost(s, pend.tile);
+      return `<p>${p.foreseen===pend.tile?'지기삼사 반값 · ':''}<b>${esc(t.name)}</b>${finalSound(t.name) ? '을' : '를'} 살까요? <small>통행료 ${won(E.baseToll(s, pend.tile))}부터</small></p><div class="btns">${B(`${t.kind === 'spot' ? '명소' : '땅만'} 사기 ${won(price)}`, { type: 'buy', option: 'land' }, 'primary', p.cash < price)}${t.kind === 'land' ? B(`땅+한옥 ${won(E.houseCost(s, pend.tile))}`, { type: 'buy', option: 'house' }, '', p.cash < E.houseCost(s, pend.tile)) : ''}${B('안 사기', { type: 'buy', option: 'skip' }, 'ghost')}</div>`;
     }
     case 'build': {
       const o = s.owners[pend.tile], next = o.level + 1;
@@ -2499,7 +2548,7 @@ function ultPanel(s, pend, p, sk, B) {
     }
     case 'yeongsil': {
       const list = E.yeongsilTiles(s, seat);
-      return head + multi(list, (i) => ({ cost: 0, text: `${esc(E.levelName(s, i, s.owners[i].level))} → ${esc(E.levelName(s, i, s.owners[i].level + 1))}` }), SK.YEONGSIL_TILES, '공짜로 올리기');
+      return head + multi(list, (i) => ({ cost: E.yeongsilCost(s,i), text: `${won(E.yeongsilCost(s,i))} · ${esc(E.levelName(s, i, s.owners[i].level))} → ${esc(E.levelName(s, i, s.owners[i].level + 1))}` }), SK.YEONGSIL_TILES, '70% 할인 증축');
     }
     case 'saimdang': {
       const list = E.saimdangTiles(s, seat);
@@ -2508,7 +2557,7 @@ function ultPanel(s, pend, p, sk, B) {
     case 'seondeok': {
       const n = pack.tiles.length;
       const cells = [];
-      for (let k = 2; k <= 12; k += 1) { const i = (p.pos + k) % n; cells.push(B(`<b>${k}</b><small>${nm(i)}</small>`, { type: 'skill', sum: k })); }
+      for (let k = 2; k <= 12; k += 1) { const i = (p.pos + k) % n; cells.push(B(`<b>${k}</b><small>${nm(i)}${!s.owners[i] && pack.tiles[i].price?' · '+won(E.seondeokCost(s,i)):''}</small>`, { type: 'skill', sum: k })); }
       return `${head}<div class="btns pick sums">${cells.join('')}</div><div class="btns">${back}</div>`;
     }
     case 'heojun': {
@@ -2520,7 +2569,7 @@ function ultPanel(s, pend, p, sk, B) {
       return `${head}<p>지금 쓰면 <b>${won(got)}</b>을 모으고 한 번 더 굴려요.</p><div class="btns">${B(`독립자금! ${won(got)} 모으기`, { type: 'skill' }, 'primary ult')}${back}</div>`;
     }
     case 'gwansun':
-      return `${head}<p>지금 주사위를 굴리고, 지나가는 빈 땅을 반값에 골라 사요.</p><div class="btns">${B('만세 행진하며 굴리기', { type: 'skill' }, 'primary ult')}${back}</div>`;
+      return `${head}<p>지금 주사위를 굴리고, 지나가는 빈 땅과 명소를 60% 할인받아 사요.</p><div class="btns">${B('만세 행진하며 굴리기', { type: 'skill' }, 'primary ult')}${back}</div>`;
     default:
       return `${head}<p class="muted">이 필살기는 남의 땅에 걸렸을 때 쓸 수 있어요.</p><div class="btns">${back}</div>`;
   }
@@ -2551,6 +2600,10 @@ $('act').addEventListener('click', (e) => {
     if (go) {
       const a = JSON.parse(go.dataset.a); a.tiles = on().map((x) => Number(x.dataset.tog));
       go.dataset.a = JSON.stringify(a);
+      if (a.type==='skill' && S.players[S.pending.actor].char==='yeongsil') {
+        const total = on().reduce((n,b)=>n+Number(b.dataset.cost),0);
+        go.textContent = a.tiles.length ? '증축하기 · '+won(total) : '70% 할인 증축';
+      }
       if (box.dataset.multi === 'skill') go.disabled = a.tiles.length === 0;
     }
     return;
@@ -2951,6 +3004,7 @@ function showWin(s) {
   window.__dn.finished = true;
 }
 function reset(seed,watch=false) {
+  seededGame = seed != null || mode === 'tutorial';
   book.close();
   stopTour();
   if(watch && tourOn()){
@@ -2994,7 +3048,7 @@ function reset(seed,watch=false) {
     if (kind === 'human') humans.add(k);
     return { id: `p${k}`, name: kind === 'human' ? (cfg.names[i] || NAMES[k]) : (charById(CHARS[k])?.name ?? NAMES[k]), bot: kind !== 'human', char: CHARS[k], ...(kind !== 'human' ? { botLevel: visit ? 4 : tutMode ? 1 : cfg.aiLevel } : {}) };
   });
-  S = E.createGame(seats, { pack: pack.id, seed: seed ?? (Date.now() & 0x7fffffff), turnLimit: mode === 'direct' ? cfg.turnLimit : tutMode ? TUT_TURNS : 20 });
+  S = E.createGame(seats, { pack: pack.id, seed: seed ?? newSeed(), turnLimit: mode === 'direct' ? cfg.turnLimit : tutMode ? TUT_TURNS : 20 });
   visit?.feature(S);
   if (tutMode) { S = E.stackDeck(S, TUT_CARD); S.forced = TUT_DICE.map((d) => [...d]); S.turnLimit = TUT_TURNS; } // 엔진은 15·20·30턴만 받아서 연습 판 턴 수는 따로 넣는다
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
@@ -3113,7 +3167,7 @@ async function runScene(name) {
     if(my!==gen)return;
     window.__dn.sceneDone=null;
     const lot=pack.tiles.findIndex((t,i)=>i>=28 && t.kind==='land');
-    const focus = { daejeon: '성심당', seosan: '해미읍성', suncheon: '송광사' }[pack.id];
+    const focus = { seoul: '남산서울타워', daejeon: '성심당', seosan: '해미읍성', suncheon: '송광사' }[pack.id];
     const spot=pack.tiles.findIndex((t,i)=>focus ? t.name===focus : i>=28 && t.kind==='spot');
     actSet('<div class="plan"><b>도시의 성장</b><span>주거지와 명소의 건축 과정을 살펴보세요.</span></div>');
     const replay=()=>{
@@ -3329,35 +3383,6 @@ $('modeSeg').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   mode = b.dataset.mode; segOn($('modeSeg'), 'mode', mode); newGame();
 });
-function soundLabels() {
-  $('voiceBtn').textContent = audio.voiceOn ? '음성 켬' : '음성 끔';
-  $('voiceBtn').classList.toggle('on', audio.voiceOn);
-  $('bgmBtn').textContent = audio.bgmOn ? '음악 켬' : '음악 끔';
-  $('bgmBtn').classList.toggle('on', audio.bgmOn);
-}
-function gfxLabels() {
-  for (const id of ['gfxBtn', 'hGfx']) { const b = $(id); if (b) { b.textContent = GFX.gfxLabel(); b.classList.toggle('on', !lite()); } }
-}
-for (const id of ['gfxBtn', 'hGfx']) $(id)?.addEventListener('click', () => { GFX.cycleGfx(); gfxLabels(); });
-// 화질: 고화질 ↔ 빠른 반응. 그리는 방식이 처음에 정해지므로 화면을 다시 불러온다(게임 중이면 먼저 묻는다).
-for (const id of ['resBtn', 'hRes']) {
-  const b = $(id);
-  if (!b || !GFX.resLabel) continue;
-  b.textContent = GFX.resLabel();
-  b.classList.toggle('on', !!GFX.fastRes);
-  b.addEventListener('click', () => {
-    const playing = $('home').hidden;
-    const next = GFX.fastRes ? '고화질' : '빠른 반응';
-    if (playing && !confirm(`화질을 '${next}'(으)로 바꾸려면 화면을 다시 불러와요. 지금 게임은 처음부터 다시 시작해요. 바꿀까요?`)) return;
-    GFX.switchRes();
-  });
-}
-// 가볍게로 바뀌면(사람이 고르거나, 버벅임을 재서 자동으로) 확대해 둔 화면을 판 전체로 되돌린다
-GFX.onGfxChange(() => gfxLabels());
-gfxLabels();
-$('voiceBtn').addEventListener('click', () => { audio.toggleVoice(); soundLabels(); });
-$('bgmBtn').addEventListener('click', () => { audio.toggleBgm(); soundLabels(); });
-soundLabels();
 $('scene').addEventListener('change', (e) => {
   const v = e.target.value; e.target.value = '';
   if (v === 'new') newGame(); else if (v) runScene(v);
@@ -3403,7 +3428,6 @@ if(!refreshRim)setTimeout(layoutNames, 600);
 }
 segOn($('modeSeg'), 'mode', mode);
 const scene = playBuild ? null : qs.get('scene');
-// 주소에 장면·방식·시드가 없으면 홈 화면(home.ts)에서 고를 때까지 기다린다
-if (scene) runScene(scene); else if (!playBuild && (qs.has('mode') || qs.get('promo')==='1' || qs.has('seed') || qs.has('play'))) newGame(qs.has('seed') ? Number(qs.get('seed')) : undefined); else window.__dn.atHome = true;
+if (scene) runScene(scene); else if (!playBuild && (qs.has('mode') || qs.get('promo')==='1' || qs.has('seed') || qs.has('play'))) newGame(qs.has('seed') ? Number(qs.get('seed')) : undefined);
 if (qs.has('season')) applySeason(Number(qs.get('season')) % 4); // 검수용: 계절 바로 보기
-})();
+}

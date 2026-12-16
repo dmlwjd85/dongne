@@ -13,6 +13,12 @@ const djAnchors = {
   dongchun:  [.77,.64,.955,.295,1.64],
   dam:       [.84,.47,.90,.325,1.37],
   bridge:    [.79,.84,.92,.422,1.34],
+  palace:    [.84,.52,.95,.053,1.81],
+  assembly:  [.81,.42,.94,.145,1.24],
+  museum:    [.87,.29,.81,.109,1.20],
+  rail:      [.86,.51,.92,.143,1.40],
+  cityhall:  [.72,.59,.93,.16,1.22],
+  banpo:     [.95,.62,.94,.445,1.4],
   hanok:     [.73,.58,.93,.147,1.45],
   apt:       [.80,.26,.94,.126,1.26],
   'spot-2':  [.69,.55,.89,.226,1.24],
@@ -96,7 +102,7 @@ function daejeonProjector(){
         const x=(u-corner)*width,y=(v-eave)*height;
         // The span and spillway have uprights above the deck. Folding
         // them back at the cornice would make the suspension rods lean.
-        const roof=name==='bridge'||name==='dam'?0:(m*x-y)/(m+s);
+        const roof=name==='bridge'||name==='dam'||name==='banpo'?0:(m*x-y)/(m+s);
         const q=Math.max(0,x,roof);
         const elevation=((base-v)*height+m*(x-q)-s*q)/-up.y;
         point=V((x-q)/across.x,elevation,-s*q/near.y);

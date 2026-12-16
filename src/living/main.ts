@@ -8,10 +8,22 @@ import './geo.js';
 import './art.js';
 import './regions.js';
 import './cn/art.js';
-import './packart'; // 고른 판의 그림 자리로 바꿔 끼운다 (화면 코드보다 먼저)
-import './app.js';
-import './home';
+import { setupArt } from './packart';
+import { setupControls } from './app.js';
+import { setupHome } from './home';
 import './empire.css';
+import './atlas.css';
 import { pwa } from '../pwa';
 
-if (!['tablet','play'].includes(import.meta.env.MODE)) pwa.start(import.meta.env.BASE_URL);
+setupArt().then(() => {
+  setupControls();
+  setupHome();
+  if (!['tablet','play'].includes(import.meta.env.MODE)) pwa.start(import.meta.env.BASE_URL);
+}).catch(error => {
+  console.error(error);
+  const retry = document.createElement('div');
+  retry.className = 'load-failed';
+  retry.innerHTML = '<p>지도를 불러오지 못했어요. 연결을 확인해 주세요.</p><button>다시 시도</button> <a href="?pack=dangjin">당진편 열기</a>';
+  retry.querySelector('button')!.onclick = () => location.reload();
+  document.body.append(retry);
+});

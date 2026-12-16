@@ -1,5 +1,5 @@
 // These maps have their own 36 regions and use the full-width illustrated tiles.
-export const hasCityMap = id => ['pyeongtaek','suncheon','seosan','daejeon'].includes(id);
+export const hasCityMap = id => ['pyeongtaek','suncheon','seosan','daejeon','seoul'].includes(id);
 
 // Keep the original illustration and recorded file numbers independent of board order.
 export function layout36(geo,art,regions,packId){
@@ -68,7 +68,7 @@ export function layout36(geo,art,regions,packId){
 }
 
 // Use the local spacing along the rim and grow the other axis inward.
-// Keep the original outer edges for the nameplates, including the fixed north row.
+// Three sides keep the original outer edge. The north labels use the widened buttons’ front edge.
 export function wideButtons(rail){
   return rail.map((t,i)=>{
     if(i%9===0)return {...t,depth:t.depth*1.105};

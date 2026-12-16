@@ -957,6 +957,142 @@
     "djn-season-spring": {
       "tag": "[cheerful]",
       "text": "봄이 왔어요! 벚꽃이 피는 대전으로 출발!"
+    },
+    "sl-arrive-0": {
+      "tag": "[cheerful]",
+      "text": "서울시청에서 출발해요!"
+    },
+    "sl-arrive-1": {
+      "tag": "[cheerful]",
+      "text": "예술의전당이 있는 서초구예요."
+    },
+    "sl-arrive-2": {
+      "tag": "[cheerful]",
+      "text": "찬스 카드를 뽑아 볼까요?"
+    },
+    "sl-arrive-3": {
+      "tag": "[cheerful]",
+      "text": "빌딩 사이에 왕릉이 있는 강남구예요."
+    },
+    "sl-arrive-4": {
+      "tag": "[cheerful]",
+      "text": "석촌호수가 반기는 송파구예요."
+    },
+    "sl-arrive-5": {
+      "tag": "[cheerful]",
+      "text": "구름 위까지 솟은 롯데월드타워예요!"
+    },
+    "sl-arrive-6": {
+      "tag": "[cheerful]",
+      "text": "성동구 성수동 수제화 거리에 왔어요."
+    },
+    "sl-arrive-7": {
+      "tag": "[cheerful]",
+      "text": "서울숲에서 꽃사슴을 찾아봐요."
+    },
+    "sl-arrive-8": {
+      "tag": "[cheerful]",
+      "text": "성곽길을 따라 성북구에 왔어요."
+    },
+    "sl-arrive-9": {
+      "tag": "[cheerful]",
+      "text": "한강의 무인도, 밤섬에 도착했어요."
+    },
+    "sl-arrive-10": {
+      "tag": "[cheerful]",
+      "text": "은빛 물결을 닮은 동대문디자인플라자예요."
+    },
+    "sl-arrive-11": {
+      "tag": "[cheerful]",
+      "text": "중랑천을 따라 노원구로 왔어요."
+    },
+    "sl-arrive-12": {
+      "tag": "[cheerful]",
+      "text": "북촌한옥마을 골목을 조용히 걸어 봐요."
+    },
+    "sl-arrive-13": {
+      "tag": "[cheerful]",
+      "text": "조선의 첫 궁궐, 경복궁이에요."
+    },
+    "sl-arrive-14": {
+      "tag": "[cheerful]",
+      "text": "세 봉우리가 우뚝 솟은 북한산이에요."
+    },
+    "sl-arrive-16": {
+      "tag": "[cheerful]",
+      "text": "한옥마을이 있는 은평구예요."
+    },
+    "sl-arrive-17": {
+      "tag": "[cheerful]",
+      "text": "독립문이 있는 서대문구예요."
+    },
+    "sl-arrive-18": {
+      "tag": "[cheerful]",
+      "text": "서울세계불꽃축제가 시작돼요!"
+    },
+    "sl-arrive-19": {
+      "tag": "[cheerful]",
+      "text": "서울월드컵경기장에서 힘껏 응원해요!"
+    },
+    "sl-arrive-20": {
+      "tag": "[cheerful]",
+      "text": "옛 나루터가 있던 마포구예요."
+    },
+    "sl-arrive-21": {
+      "tag": "[cheerful]",
+      "text": "김포공항이 있는 강서구예요."
+    },
+    "sl-arrive-22": {
+      "tag": "[cheerful]",
+      "text": "서울식물원에서 열대 숲을 만나요."
+    },
+    "sl-arrive-24": {
+      "tag": "[cheerful]",
+      "text": "디지털 산업의 중심, 구로구예요."
+    },
+    "sl-arrive-25": {
+      "tag": "[cheerful]",
+      "text": "초록빛 돔이 보이는 국회의사당이에요."
+    },
+    "sl-arrive-26": {
+      "tag": "[cheerful]",
+      "text": "여의도를 품은 영등포구예요."
+    },
+    "sl-arrive-27": {
+      "tag": "[cheerful]",
+      "text": "서울역에서 여행을 떠나요!"
+    },
+    "sl-arrive-28": {
+      "tag": "[cheerful]",
+      "text": "반포대교에서 달빛무지개분수를 만나요."
+    },
+    "sl-arrive-29": {
+      "tag": "[cheerful]",
+      "text": "기차를 타고 용산구에 왔어요."
+    },
+    "sl-arrive-30": {
+      "tag": "[cheerful]",
+      "text": "세금을 낼 차례예요."
+    },
+    "sl-arrive-31": {
+      "tag": "[cheerful]",
+      "text": "덕수궁 돌담길이 있는 중구예요."
+    },
+    "sl-arrive-32": {
+      "tag": "[cheerful]",
+      "text": "국립중앙박물관에서 우리 역사를 만나요."
+    },
+    "sl-arrive-34": {
+      "tag": "[cheerful]",
+      "text": "광화문광장이 있는 종로구예요."
+    },
+    "sl-arrive-35": {
+      "tag": "[cheerful]",
+      "text": "남산서울타워에서 서울의 밤을 내려다봐요!"
+    },
+    "sl-season-spring": {
+      "tag": "[cheerful]",
+      "text": "봄이 왔어요! 한강 따라 벚꽃이 피는 서울로 출발!"
     }
   },
   "chars": {

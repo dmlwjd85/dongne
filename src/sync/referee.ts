@@ -1,5 +1,5 @@
 import { botAction } from '../engine/ai';
-import { act, timeLimit, timeoutAction } from '../engine/engine';
+import { actLive, timeLimit, timeoutAction } from '../engine/engine';
 import type { Action, ActionResult, GameState } from '../engine/types';
 
 export interface RefereeOptions {
@@ -38,7 +38,7 @@ export class Referee {
   }
 
   apply(seat: number, action: Action): ActionResult {
-    const r = act(this.state, seat, action);
+    const r = actLive(this.state, seat, action);
     if (r.ok) {
       this.state = r.state;
       this.schedule();

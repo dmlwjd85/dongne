@@ -47,7 +47,7 @@ describe('출발과 월급', () => {
     expect(s.players[0].laps).toBe(1);
   });
 
-  it.each(['dangjin','chungnam','pyeongtaek','suncheon','seosan','daejeon'])('%s 출발 도착은 월급만 두 배, 증축과 바퀴 수는 한 번', (pack) => {
+  it.each(['dangjin','chungnam','pyeongtaek','suncheon','seosan','daejeon','seoul'])('%s 출발 도착은 월급만 두 배, 증축과 바퀴 수는 한 번', (pack) => {
     const base = createGame([0,1].map(i=>({id:String(i),name:String(i),bot:false})),{pack,seed:7});
     base.players[0].pos = 32;
     base.owners[1] = {owner:0,level:0};

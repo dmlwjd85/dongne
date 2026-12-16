@@ -42,10 +42,10 @@ const advice={
   yeongsil:'두 곳을 한꺼번에 키울 수 있어요. 지나갈 길의 통행료를 살펴보세요.',
   heojun:'통행료를 많이 냈다면 현금이 빠르게 늘 수 있어요.',
   jeongho:'멀리 있는 명소에도 한 번에 갈 수 있어요. 빈 명소 수를 확인하세요.',
-  kimgu:'독립자금에 대비해 현금 20만 원을 남겨 두세요.',
+  kimgu:'독립자금에 대비해 현금 25만 원을 남겨 두세요.',
   gwansun:'이 인물 앞에 빈 땅이 이어지면 한 번에 여러 곳을 살 수 있어요.',
   saimdang:'빈 명소가 바로 랜드마크가 될 수 있어요. 필요한 곳부터 챙기세요.',
-  seondeok:'한 번에 두 번 움직일 수 있어요. 완성 직전인 색 묶음을 살펴보세요.'
+  seondeok:'도착할 빈 땅을 직접 골라 반값에 살 수 있어요. 완성 직전인 색 묶음을 살펴보세요.'
 };
 function route(label,n,goal){
   return '<span class="sb-track"><span>'+label+' <b>'+n+'/'+goal+'</b></span><i style="--pct:'+Math.min(100,100*n/goal)+'%"></i></span>';

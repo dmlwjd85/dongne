@@ -1,5 +1,5 @@
 import { Sfx } from '../audio/sfx';
-import { assets, baseToll, buildCost, hasGroup, houseCost, ownedBy, sellValue, tileValue, toll, totalSell, tradeWorthPopup, won } from '../engine/engine';
+import { assets, buyCost, baseToll, buildCost, hasGroup, houseCost, ownedBy, sellValue, tileValue, toll, totalSell, tradeWorthPopup, won } from '../engine/engine';
 import * as R from '../engine/rules';
 import type { Action, GameEvent, GameState, Level, Owned, Pending } from '../engine/types';
 import { getPack } from '../packs';
@@ -476,7 +476,7 @@ export class App {
       }
       case 'buy': {
         const t = tiles[pend.tile];
-        const price = t.price ?? 0;
+        const price = buyCost(s, pend.tile);
         const house = houseCost(s, pend.tile);
         return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(baseToll(s, pend.tile))}${t.kind === 'spot' ? ' (산 명소 수 × 5만 원)' : ''}</p>`)}
           <div class="btns">

@@ -18,6 +18,7 @@
 <header id="top">
   <h1><span class="t">동네방네</span><span class="sub">당진편 · 살아 있는 판</span></h1>
   <div class="ctrl">
+    <button data-fullscreen hidden></button>
     <button id="homeBtn" class="ghost" aria-label="처음 화면으로">처음 화면</button>
     <div class="seg" id="modeSeg" role="group" aria-label="진행 방식">
       <button data-mode="auto" class="on">시티투어</button>
@@ -101,7 +102,7 @@
 <div id="win" hidden></div>
 <div id="home" hidden>
   <div class="hglow" aria-hidden="true"></div>
-  <img class="hboard" src="/img/base.webp" alt="" width="2048" height="2048" decoding="async">
+  <section id="atlas" aria-label="전국 여행 지도"></section>
   <div class="hcol">
     <span class="hkick">당 진 편</span>
     <h1>동네방네</h1>
@@ -115,6 +116,7 @@
     </div>
   </div>
   <div class="hfoot">
+    <button data-fullscreen hidden></button>
     <span class="hsnd"><button id="hVoice" class="ghost">음성 켬</button><button id="hBgm" class="ghost">음악 켬</button><button id="hGfx" class="ghost">화면 연출: 가볍게</button><button id="hRes" class="ghost">화질: 고화질</button></span>
     <span id="hVer"></span>
   </div>

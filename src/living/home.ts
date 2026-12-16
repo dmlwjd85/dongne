@@ -1,6 +1,6 @@
 import {openStore,playBuild,unlocked,purchaseLabel} from './play-store';
 /* 홈 화면 (시안 D · 밤의 판)
- * 주소에 장면·방식이 없으면 app.js가 판을 멈춰 두고(window.__dn.atHome) 여기서 고를 때까지 기다린다.
+ * 주소에 장면·방식이 없으면 게임을 시작할 때까지 판을 그리지 않는다.
  * 왼쪽 판에서 세 가지 중 하나를 고른다:
  *  - 이 기기로: 자리 4개를 사람·AI·빈자리로 정하고 바로 시작 (사람이 여럿이면 한 기기로 돌아가며)
  *  - 방 만들기: 교실(큰 화면에 판, 학생은 각자 기기) 또는 집(모두 각자 기기) 방을 열고, 4자리 번호로 모은 뒤 시작
@@ -8,10 +8,10 @@ import {openStore,playBuild,unlocked,purchaseLabel} from './play-store';
  * 턴 수(15·20·30·끝까지), AI 수준, 연출 속도는 공통 설정.
  * 위 띠의 "처음 화면" 단추로 언제든 돌아온다. */
 import './home.css';
-import { browseLandmarks } from './landmarks';
+import {setupBoard} from './app.js';
+import { setupAtlas, setupFullscreen } from './atlas';
 import { pwa, BUILD } from '../pwa';
 import { PACK_LIST, packId, packUi, setPack } from './packsel';
-import { PITCH, pitchHtml } from './pitch';
 import { getNet } from '../sync/net';
 import { GuestRoom, HostRoom, isRoomCode, setSlowPace, type Room, type RoomMode } from '../sync/room';
 import { CHARACTERS } from '../characters';
@@ -27,7 +27,6 @@ interface Conf {
   aiLevel: 1 | 2 | 3 | 4;
 }
 interface Dn {
-  atHome?: boolean;
   start(mode: 'direct' | 'auto' | 'tutorial', conf?: Conf): void;
   startRoom(room: Room): void;
   stop(): void;
@@ -38,26 +37,12 @@ interface Mix {
   setTrack(name: string): void;
 }
 
+export function setupHome() {
 const w = window as unknown as { __dn: Dn; DN: { audio: Mix } };
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const home = $('home');
 const panel = $('hPanel');
 const audio = w.DN.audio;
-
-/** 판 그림 오른쪽 빈자리에 고른 판의 고장 이름과 소개를 띄운다 (글은 pitch.ts, 모양은 home.css 의 .hpitch) */
-const pitch = PITCH[packId];
-if (pitch) {
-  const el = document.createElement('aside');
-  el.className = 'hpitch';
-  el.setAttribute('aria-label', `${packUi.region} 소개`);
-  el.innerHTML = pitchHtml(packUi.region, pitch);
-  const browse = document.createElement('button');
-  browse.className = 'browse';
-  browse.textContent = '명소 구경  ›';
-  browse.onclick = browseLandmarks;
-  el.append(browse);
-  home.querySelector('.hboard')?.after(el);
-}
 
 const COLORS = ['sejong', 'sunsin', 'yeongsil', 'heojun', 'jeongho', 'kimgu', 'gwansun', 'saimdang', 'seondeok'].map((id) => CHARACTERS.find((c) => c.id === id)!);
 const KEY = 'dongne-home-conf';
@@ -83,9 +68,21 @@ function save() {
 }
 
 let tab: 'here' | 'make' | 'join' = 'here';
+try {
+  if (sessionStorage.getItem('dongne-make') === packId) tab = 'make';
+  sessionStorage.removeItem('dongne-make');
+} catch { /* 사생활 보호 모드 */ }
 let room: Room | null = null;
 let unwatch: (() => void) | null = null;
 let busy = false;
+setupFullscreen();
+const updateAtlas = setupAtlas((id) => {
+  if (room || busy || tab === 'join' || id === packId) return;
+  if (tab === 'make') {
+    try { sessionStorage.setItem('dongne-make', id); } catch { /* 사생활 보호 모드 */ }
+  }
+  setPack(id);
+}, () => panel.querySelector<HTMLButtonElement>('.go.primary')?.click());
 let msg = '';
 let joinCode = '';
 let pickSeat = -1; // 이 기기로: 말을 고르는 중인 자리
@@ -129,7 +126,8 @@ const seg = (name: string, cur: string | number, items: [string | number, string
 
 /** 어느 고장 판으로 할지 (바꾸면 화면을 다시 불러온다) */
 const packName = (id: string): string => PACK_LIST.find((p) => p.id === id)?.name ?? id;
-const packRow = (): string => `<div class="hrow"><span>판</span>${seg('pack', packId, PACK_LIST.map((p) => [p.id, p.name] as [string, string]))}</div>`;
+const packRow = (): string => `<div class="destination"><span>여행지</span><b>${packUi.region}편</b><button data-do="atlas">지도에서 변경</button></div>`;
+
 
 function common(): string {
   return `<div class="hrow"><span>턴 수</span>${seg('turnLimit', conf.turnLimit, [[15, '15턴'], [20, '20턴'], [30, '30턴'], [0, '끝까지']])}</div>
@@ -230,6 +228,8 @@ function render(): void {
   const body = shop ? packRow()+`<button class="go primary" data-do="watch">무료 시티투어 <small>AI 네 명에게 훈수를 둬 보세요</small></button>
     <button class="go" data-do="access" data-city-access>${esc(purchaseLabel())}</button>
     <p class="hhint">직접 플레이와 방 만들기는 도시 이용권으로 열려요. 다른 사람의 방에는 무료로 참가할 수 있어요.</p>` : tab === 'here' ? hereHtml() : tab === 'make' ? makeHtml() : joinHtml();
+  updateAtlas(!!room || busy || tab==='join', tab==='here' && !room && !busy
+    ? (shop ? '무료 시티투어' : packUi.region+'편 시작하기') : '');
   const focus = document.activeElement as HTMLInputElement | null;
   const keep = focus && panel.contains(focus) && focus.tagName === 'INPUT' ? { id: focus.id, i: focus.dataset.i, pos: focus.selectionStart } : null;
   panel.innerHTML = `<div class="htabs" role="tablist">${tabs}</div><div class="hbody">${body}${msg ? `<p class="hmsg" role="alert">${esc(msg)}</p>` : ''}</div>`;
@@ -309,6 +309,7 @@ function follow(r: Room): void {
       unwatch = null;
       home.hidden = true;
       setSlowPace(true);
+      setupBoard();
       w.__dn.startRoom(r);
       room = null; // 이제 판(app.js)이 방을 쥔다. 홈으로 돌아오면 그쪽에서 나간다
       return;
@@ -342,6 +343,12 @@ async function withNet<T>(job: () => Promise<T>): Promise<T | null> {
 
 panel.addEventListener('click', async (e) => {
   const t = e.target as HTMLElement;
+  if (t.closest('[data-do=atlas]')) {
+    const pin=$('atlas').querySelector<HTMLButtonElement>('[aria-pressed=true]')!;
+    $('atlas').scrollIntoView({block:'start'});
+    pin.focus({preventScroll:true});
+    return;
+  }
   const tb = t.closest<HTMLElement>('[data-tab]');
   if (tb) {
     tab = tb.dataset.tab as typeof tab;
@@ -352,7 +359,6 @@ panel.addEventListener('click', async (e) => {
   if (sb) {
     const name = sb.closest<HTMLElement>('[data-seg]')!.dataset.seg!;
     const v = sb.dataset.v!;
-    if (name === 'pack') return setPack(v);
     if (name.startsWith('seat')) conf.seats[Number(name.slice(4))] = v as SeatKind;
     else if (name === 'turnLimit') conf.turnLimit = Number(v);
     else if (name === 'aiLevel') conf.aiLevel = Number(v) as 1 | 2 | 3 | 4;
@@ -387,6 +393,7 @@ panel.addEventListener('click', async (e) => {
   if (act === 'play' || act === 'watch' || act === 'tutorial') {
     home.hidden = true;
     setSlowPace(false);
+    setupBoard();
     w.__dn.start(act === 'play' ? 'direct' : act === 'tutorial' ? 'tutorial' : 'auto', { seats: conf.seats, names: conf.names, chars: resolveHere(), turnLimit: conf.turnLimit, aiLevel: conf.aiLevel });
     return;
   }
@@ -455,7 +462,7 @@ pwa.onChange(app);
 app();
 
 if(playBuild)document.addEventListener('city-owned',()=>{if(!home.hidden && !room)render()});
-if (w.__dn.atHome) show();
+if (!w.__dn) show();
 // 방의 판으로 바꿔 다시 불러왔으면 그 방에 저절로 다시 들어간다
 try {
   const aj = JSON.parse(sessionStorage.getItem(AUTOJOIN) ?? 'null') as { code: string; name: string } | null;
@@ -467,3 +474,4 @@ try {
     void doJoin(aj.name);
   }
 } catch { /* */ }
+}

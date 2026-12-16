@@ -11,7 +11,7 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 
 ## 도시 추가
 
-1. 당진과 충남을 포함한 6개 판은 한 변에 모서리를 포함해 10칸씩, 한 바퀴에 36칸이다. 새 도시의 칸 수에 맞춰 src/packs/<id>/index.ts에 규칙 데이터를 넣고 src/packs/index.ts와 src/living/packsel.ts에 등록한다. 지도, 타일, 구역, 글자 위치는 충남편처럼 PACKART와 packart.ts에 연결한다. 칸 위치가 달라지면 PACKART[id].GEO.tiles에 각 칸의 중심 c와 네 꼭짓점 q를 지정한다. 칸 수나 규칙을 바꿀 때는 게임 엔진과 화면도 별도로 검증한다.
+1. 당진과 충남을 포함한 7개 판은 한 변에 모서리를 포함해 10칸씩, 한 바퀴에 36칸이다. 새 도시의 칸 수에 맞춰 src/packs/<id>/index.ts에 규칙 데이터를 넣고 src/packs/index.ts와 src/living/packsel.ts에 등록한다. 지도, 타일, 구역, 글자 위치는 충남편처럼 PACKART와 packart.ts에 연결한다. 칸 위치가 달라지면 PACKART[id].GEO.tiles에 각 칸의 중심 c와 네 꼭짓점 q를 지정한다. 칸 수나 규칙을 바꿀 때는 게임 엔진과 화면도 별도로 검증한다.
 2. src/packs/<id>/models.json에 명소의 게임 내 이름과 그림 파일 접두사(예: spot-1)를 짝지어 넣는다. 명소 그림은 public/img/city/<id>/ 아래에 둔다. 주거는 공통 land 그림을 사용한다.
 3. 접두사에 --1.webp(구매 전), -0.webp(구매), -1.webp, -2.webp, -3.webp를 붙인다. 13:16 비율의 투명 WebP에 같은 시점과 바닥 기준점을 유지한다. 구매할 때는 기존 버튼과 새 버튼을 한 프레임에 교체하고 하나만 움직인다. 칸 윗면과의 정렬은 src/living/city.js의 placement가 담당한다.
 4. npm test로 이름과 누락 파일을 확인한 뒤 gallery에서 단계별 위치, 깃발, 말, 지명을 확인한다. 이 패키지에는 게임용으로 렌더링한 결과물이 들어 있다. 새 지역의 원본 모델과 지도는 따로 제작해야 한다.
@@ -26,7 +26,7 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 - 도시 선택 화면과 중앙 지도, 계절별 지도, 확대 및 축소 장면에서 이전 그림이 남아 있지 않은지 확인한다. 태블릿용 그림은 한 장으로 미리 합성한다.
 - 새 도시의 첫 명소는 그 도시를 대표하는 곳으로 고른다. 첫 화면의 ‘명소 구경’에서 명소 이름과 소개, 네 단계 그림이 맞는지 차례대로 보고, 실제 판에서 작은 크기로 봐도 단계 간 변화가 드러나는지 확인한다.
 
-### 주거와 여섯 도시의 명소
+### 주거와 일곱 지역의 명소
 
 [주거와 경기장 변경 전후](docs/miniatures.webp) · [대전월드컵경기장 확대 화면](docs/daejeon-stadium.webp)
 
@@ -38,6 +38,7 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 | 순천 | [12곳](docs/suncheon-landmarks.webp) | [60장](docs/suncheon-levels.webp) |
 | 서산 | [12곳](docs/seosan-landmarks.webp) | [60장](docs/seosan-levels.webp) |
 | 대전 | [12곳](docs/daejeon-landmarks.webp) | [60장](docs/daejeon-levels.webp) |
+| 서울 | [12곳](docs/seoul-landmarks.webp) | [60장](docs/seoul-levels.webp) |
 
 - 공통 주거와 명소의 원화는 `scripts/places/`와 `scripts/daejeon-art/`에 있다. 실제 지형과 건축물의 특징을 작은 칸에 맞게 그렸으며 조경과 부속 시설은 게임용으로 각색했다. 충남과 서산에 함께 나오는 마애여래삼존상은 같은 원화에 다른 길과 조경을 입힌다.
 - `scripts/inlay.js`에서 한 번에 한 칸의 옆면과 바닥을 그린다. 눌린 칸과 올라온 칸은 같은 윗면을 쓴다. `scripts/places.js`에서 지형과 장식, `scripts/daejeon.js`에서 경기장 조명과 성심당 성장 단계를 지정한다. 경기장 지붕과 잔디의 방향을 함께 맞추고 깃발, 투광등, 우승컵이 추가되는 순서를 확인한다.
@@ -49,10 +50,34 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 ```sh
 export CHROMIUM=/usr/bin/chromium
 node scripts/render-miniatures.mjs /path/to/three.min.js --all
-for city in daejeon pyeongtaek suncheon seosan
+for city in seoul daejeon pyeongtaek suncheon seosan
 do
   node scripts/pt-board.mjs "$city"
 done
+```
+
+### 전국 여행 지도와 서울편
+
+[시작 화면](docs/travel-map.webp) · [서울편의 첫 차례](docs/seoul-turn.webp) · [모든 건물을 올린 서울편](docs/seoul-board.webp)
+
+- 전국 지도는 통계청 SGIS 경계 자료를 참고한 게임용 삽화다. 지형과 명소는 식별하기 쉽게 과장했다. 지도 위 점과 선택 단추의 중심은 각각 그림 너비와 높이에 대한 백분율이다. 새 도시를 추가하면 `src/living/atlas.ts`의 `stops`와 `public/img/destinations/`의 작은 그림도 함께 추가한다.
+- 첫 화면에서는 국토 삽화, 작은 명소 그림과 선택한 판의 좌표를 읽는다. 서울 등 도시별 좌표는 Vite가 분리한다. 당진과 충남의 공통 판 구성과 각 지역의 규칙·설명은 본문에 포함한다. 게임판 큰 그림은 ‘게임판 보기’, 명소 그림은 ‘명소 구경’, 바탕과 흑백 조각은 게임 시작 시 읽는다. Android 앱은 오프라인용으로 전체 그림을 포함한다.
+- 서울 25개 구를 다섯 생활권의 15칸으로 묶었다. 칸 이름은 대표 구이며 여러 구가 있는 칸은 소개에 포함된 구를 함께 기록했다. 관광지 12곳은 4단계로 성장한다. 남산서울타워는 전망대에서 시작해 소나무 산책길과 사랑의 자물쇠, 케이블카가 있는 야경으로 이어진다.
+- 윗줄 이름표는 앞면의 모서리 두 점을 이은 선에 맞춘다. 두 귀퉁이는 바깥쪽에 남긴다. 확대용 합성 그림과 평상시 그림을 모두 확인한다.
+- `?pack=seoul`로 시작한다. 명소의 각 단계를 확인하려면 `?pack=seoul&scene=workshop`을 사용한다. 서울 안내 음성은 지원되는 기기의 한국어 음성 합성을 이용한다.
+
+```sh
+# 지도 경계를 변경할 때만 실행
+python3 scripts/pt-geometry.py HangJeongDong_ver20250101.geojson seoul
+
+export CHROMIUM=/usr/bin/chromium
+node scripts/render-miniatures.mjs /path/to/three.min.js --pack=seoul
+node scripts/pt-board.mjs seoul
+
+# 빌드와 미리보기 서버 실행 후
+node scripts/atlas-check.mjs http://localhost:4181/dongne/
+node scripts/tablet-check.mjs http://localhost:4181/dongne/ seoul
+node scripts/landmark-check.mjs http://localhost:4181/dongne/ seoul
 ```
 
 ### 대전편의 시점 맞추기

@@ -11,7 +11,7 @@ import static com.android.billingclient.api.BillingClient.BillingResponseCode.*;
 
 final class CityBilling {
     private static final List<String> CITIES=Arrays.asList(
-        "city_chungnam","city_pyeongtaek","city_suncheon","city_seosan","city_daejeon");
+        "city_chungnam","city_pyeongtaek","city_suncheon","city_seosan","city_daejeon","city_seoul");
     private final Activity host;
     private final BillingClient client;
     private final Set<String> owned=new HashSet<>(), acknowledging=new HashSet<>();

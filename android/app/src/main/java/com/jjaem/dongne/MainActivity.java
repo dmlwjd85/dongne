@@ -2,6 +2,10 @@ package com.jjaem.dongne;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.net.Uri;
 import android.view.WindowManager;
 import android.webkit.*;
@@ -15,6 +19,25 @@ public final class MainActivity extends Activity {
     private static final String PAGE = ORIGIN + "/dongne/index.html";
     private WebView game;
     private CityBilling billing;
+    private boolean fullscreen;
+
+    private void applyFullscreen() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController bars = getWindow().getInsetsController();
+            if (bars == null) return;
+            if (fullscreen) {
+                bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                bars.hide(WindowInsets.Type.systemBars());
+            } else {
+                bars.show(WindowInsets.Type.systemBars());
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(fullscreen
+                ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                  | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                : View.SYSTEM_UI_FLAG_VISIBLE);
+        }
+    }
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -47,6 +70,17 @@ public final class MainActivity extends Activity {
         });
         // Only the bundled page can request purchases. No interface in third-party frames.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            // HTML fullscreen is not consistently exposed by Android WebView.
+            WebViewCompat.addWebMessageListener(game,"DongneScreen",Collections.singleton(ORIGIN),
+                (view,message,origin,main,reply) -> {
+                    if (!main || !ORIGIN.equals(origin.toString()) || message.getType()!=0) return;
+                    String op = message.getData();
+                    if ("toggle".equals(op)) {
+                        fullscreen = !fullscreen;
+                        applyFullscreen();
+                    } else if (!"sync".equals(op)) return;
+                    reply.postMessage(fullscreen ? "on" : "off");
+                });
             billing = new CityBilling(this);
             WebViewCompat.addWebMessageListener(game,"DongnePlay",Collections.singleton(ORIGIN),
                 (view,message,origin,main,reply) -> {
@@ -60,6 +94,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         game.onResume();
+        if (fullscreen) applyFullscreen();
         if(billing!=null)billing.refresh();
     }
     @Override protected void onPause() { game.onPause(); super.onPause(); }

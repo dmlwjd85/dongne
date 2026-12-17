@@ -9,10 +9,13 @@ describe('모든 도시의 거래 자료와 명소 가치', () => {
       expect(land.map(t=>t.name).sort()).toEqual(Object.keys(pack.market).sort());
       const basis = land.map(t=>pack.market[t.name]);
       const budget = basis.reduce((sum,m)=>sum+m.price,0);
+      expect(budget).toBe(pack.id==='dangjin' ? 302 : pack.id==='chungnam' ? 338 : 333);
       const total = basis.reduce((sum,m)=>sum+m.median*(m.landFactor??1),0);
       for (const t of land) {
         const row = pack.market[t.name];
         expect(row.sales).toBeGreaterThan(0);
+        if (row.sales<3 || row.landFactor!==undefined) expect(row.landFactor,t.name).toBeGreaterThan(0);
+        if (pack.id!=='seoul') expect(t.price,t.name).toBe(row.price*MAN);
         expect(row.median).toBeGreaterThan(0);
         expect(t.basePrice??t.price,t.name).toBe(row.price*MAN);
         expect(row.price).toBeGreaterThanOrEqual(3);

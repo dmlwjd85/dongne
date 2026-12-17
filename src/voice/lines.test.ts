@@ -1,3 +1,5 @@
+import { PACKS } from '../packs';
+import { PACK_UI } from '../living/packsel';
 import { seosan } from '../packs/seosan';
 import { suncheon } from '../packs/suncheon';
 import { pyeongtaek } from '../packs/pyeongtaek';
@@ -12,6 +14,22 @@ import { CHARACTERS } from '../characters';
 const syllables = (t: string) => t.replace(/[^가-힣0-9A-Za-z]/g, '').length;
 
 describe('더빙 대본', () => {
+  // 서산의 '동문1동'처럼 녹음 대본에서 띄어쓰기와 번호를 발음대로 쓸 수 있다.
+  const spoken = (text:string) => text.replace(/\s/g,'').replace(/([1-9])동/g,(_,n)=>'영일이삼사오육칠팔구'[Number(n)]+'동');
+  for (const [id,pack] of Object.entries(PACKS)) {
+    if (id==='dangjin'||id==='chungnam') continue; // 두 원판의 녹음 번호는 아래에서 별도 검증한다.
+    it(id+' 봄 인사와 모든 도착 대본이 그 지역의 칸에 맞는다',()=>{
+      const prefix=PACK_UI[id].voice;
+      expect(prefix).toBeTruthy();
+      expect(guideLine(prefix+'season-spring')?.text.trim()).toBeTruthy();
+      for (const [i,t] of pack.tiles.entries()) {
+        const key=prefix+'arrive-'+(t.kind==='chance'?2:i);
+        const text=guideLine(key)?.text.trim();
+        expect(text,key).toBeTruthy();
+        if (t.kind==='land'||t.kind==='spot') expect(spoken(text!),key).toContain(spoken(t.name));
+      }
+    });
+  }
   it('36칸 모두 도착 안내가 있고 5초 안에 읽힐 길이다', () => {
     dangjin.tiles.forEach((_, i) => {
       const l = arriveLine(i);

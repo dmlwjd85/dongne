@@ -9,6 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "city:check": "vitest run src/packs src/living/city src/living/pitch src/living/tour src/voice/lines",
+    "city:review": "node scripts/city-review.mjs",
     "play": "node scripts/play-solo.mjs"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
-const places = {
+export const places = {
   'spot-1':['motes',54,49], 'spot-2':['door',52,73], 'spot-3':['window',62,60],
   'spot-4':['door',58,75], 'spot-5':['beacon',89,54], 'spot-6':['wave',64,93],
   'spot-7':['window',53,59], 'spot-8':['motes',53,60], 'spot-9':['wheel',53,36],

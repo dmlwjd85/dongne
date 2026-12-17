@@ -1,6 +1,7 @@
 // Run against a production Vite preview. Inspect every selectable destination and the rendered north rail.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { cityIds } from './city-packs.mjs';
 import { mkdirSync } from 'node:fs';
 const [root='http://localhost:4181/dongne/',out]=process.argv.slice(2);
 if(out)mkdirSync(out,{recursive:true});
@@ -17,7 +18,7 @@ try{
   await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/tiles/'))),false);
   const ids=await chart.locator('button').evaluateAll(els=>els.map(e=>e.dataset.v));
-  assert.equal(new Set(ids).size,7);
+  assert.deepEqual([...ids].sort(),cityIds);
   for(const [width,height] of [[320,640],[390,844],[740,360],[844,390],[1024,768],[1280,720],[1920,1080],[1366,768]]){
     await page.setViewportSize({width,height});
     await page.waitForTimeout(150);

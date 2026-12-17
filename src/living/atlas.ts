@@ -4,7 +4,7 @@ import { browseLandmarks } from './landmarks';
 
 // Percentages on the illustrated atlas, then the centres of the separate touch labels.
 // Keep dense west-coast locations at their pins, move only their labels out to sea.
-const stops: Record<string,[number,number,number,number]> = {
+export const stops: Record<string,[number,number,number,number]> = {
   seoul:[38.4,17,17,12], pyeongtaek:[40.5,28.4,64,26],
   dangjin:[33,31.5,15,26], seosan:[30,34.5,13,40],
   chungnam:[34,38.5,16,54], daejeon:[44.5,42,69,44],

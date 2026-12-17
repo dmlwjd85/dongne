@@ -13,15 +13,18 @@ import daejeon from '../src/living/dj/map.json' with {type:'json'};
 import djIcons from '../src/packs/daejeon/models.json' with {type:'json'};
 import seoul from '../src/living/sl/map.json' with {type:'json'};
 import slIcons from '../src/packs/seoul/models.json' with {type:'json'};
-const sl=process.argv[2]==='seoul';
-const dj=process.argv[2]==='daejeon';
-const ss=process.argv[2]==='seosan';
-const sc=process.argv[2]==='suncheon';
-const map=sl?seoul:dj?daejeon:ss?seosan:sc?suncheon:pt, icons=sl?slIcons:dj?djIcons:ss?ssIcons:sc?scIcons:ptIcons;
+// An unknown id used to fall through to the Pyeongtaek output directory.
+const city=process.argv[2] ?? 'pyeongtaek';
+const boards={
+  pyeongtaek:['pt',pt,ptIcons], suncheon:['sc',suncheon,scIcons],
+  seosan:['ss',seosan,ssIcons], daejeon:['dj',daejeon,djIcons], seoul:['sl',seoul,slIcons],
+};
+if(!Object.hasOwn(boards,city))throw Error('지도 생성 설정이 없는 도시 '+city);
+const [region,map,icons]=boards[city];
+const sl=city==='seoul', dj=city==='daejeon', ss=city==='seosan';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
 const p=await browser.newPage();
 await p.addScriptTag({content:actionEmblem.toString()});
-const region=sl?'sl':dj?'dj':ss?'ss':sc?'sc':'pt';
 const dest='public/img/'+region+'/';
 for(const dir of ['tiles','t'])fs.mkdirSync(dest+dir,{recursive:true});
 const url=f=>'data:image/webp;base64,'+fs.readFileSync(f).toString('base64');
@@ -204,7 +207,7 @@ const home=await p.evaluate(async ({models,land,northLand,corners})=>{
    c.drawImage(models[i]?await im(models[i]):(north?northHouses:houses)[i%3],x-w/2,y-w*.73,w,w*16/13);
  }
  return board.toDataURL('image/webp',.9);
-},{models:Object.fromEntries(spotIds.map((id,n)=>[id,url('public/img/city/'+(sl?'seoul':dj?'daejeon':ss?'seosan':sc?'suncheon':'pyeongtaek')+'/'+Object.values(icons)[n]+'-2.webp')])),
+},{models:Object.fromEntries(spotIds.map((id,n)=>[id,url('public/img/city/'+city+'/'+Object.values(icons)[n]+'-2.webp')])),
   northLand:[1,2,3].map(i=>url('public/img/city/land-north-'+i+'.webp')),
   land:[1,2,3].map(i=>url('public/img/city/land-'+i+'.webp')),corners});
 save('home',home);

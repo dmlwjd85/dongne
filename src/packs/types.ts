@@ -1,6 +1,6 @@
 /**
  * 지역팩 모양. 게임 규칙(엔진)은 이 모양만 보고 움직인다.
- * 새 시·도는 이 모양대로 데이터만 하나 더 만들면 된다.
+ * 새 시·도는 docs/city-creation.md에 따라 지도·명소·안내·시티투어도 연결한다.
  */
 export type TileKind = 'start' | 'land' | 'spot' | 'chance' | 'island' | 'festival' | 'travel' | 'tax';
 

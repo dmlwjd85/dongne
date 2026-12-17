@@ -8,7 +8,10 @@ describe('관전 시티투어',()=>{
  for(const pack of Object.values(PACKS)){
   it(pack.name+' 네 코스에서 명소 전체를 방문하고, 매번 네 사람 모두 월급 정산까지 마친다',()=>{
     const places=new Set<number>();
-    for(const seed of T.routes(pack.id)){
+    const routes=T.routes(pack.id);
+    expect(routes).toHaveLength(4);
+    expect(new Set(routes).size).toBe(4);
+    for(const seed of routes){
       let s=createGame(seats,{pack:pack.id,seed,turnLimit:20});
       const v=T.newVisit(),questions=[],tips=new Set<string>(),seen=new Set<string>();
       while(!T.complete(s) && s.seq<100){

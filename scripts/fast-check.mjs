@@ -1,6 +1,7 @@
 // Run against the built preview. DPR 2 tests 4K compositing, not physical tablet performance.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import { cityIds } from './city-packs.mjs';
 const url=new URL(process.argv[2]||'http://localhost:4181/dongne/');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 try {
@@ -9,7 +10,7 @@ try {
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('response',res=>{if(res.status()>=400)errors.push(res.url())});
-  for(const pack of ['dangjin','chungnam','pyeongtaek','suncheon','seosan','daejeon','seoul']){
+  for(const pack of cityIds){
     url.search='?pack='+pack+'&mode=direct&quality=full&res=fast&seed=7';
     await page.goto(url.href);
     await page.waitForSelector('#world.ready');
@@ -39,8 +40,9 @@ try {
     assert.equal(stats.texture,1280);
     assert.ok(stats.near>1.30 && stats.min>=0 && stats.max<=9);
     assert.deepEqual(stats.errors,[]);
-    const arrival={suncheon:'sc-arrive-9',seosan:'ss-arrive-9',daejeon:'djn-arrive-9',seoul:'sl-arrive-9'}[pack];
-    if(!arrival)continue;
+    assert.equal(await page.evaluate(()=>DN.pack.id),pack);
+    const arrival=await page.evaluate(()=>DN.arriveLine(9)?.key);
+    assert.ok(arrival,pack+' 무인도 도착 안내');
     await page.mouse.click(16,130);
     const cues=await page.evaluate(async()=>{
       const calls=[],audio=window.DN.audio,say=audio.say.bind(audio);

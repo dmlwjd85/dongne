@@ -5,15 +5,6 @@ import { chromium } from 'playwright';
 
 const url = new URL(process.argv[2] || 'http://localhost:4181/dongne/');
 const pack = process.argv[3] ?? 'dangjin';
-const scenes = {
-  dangjin:['고대면','당진제철소','아미미술관'],
-  chungnam:['공주시','서해대교','독립기념관'],
-  seoul:['강서구','경복궁','남산서울타워'],
-  daejeon:['송촌동','엑스포다리','성심당'],
-  seosan:['고북면','해미읍성','서산동부시장'],
-  suncheon:['별량면','선암사','순천만국가정원'],
-  pyeongtaek:['팽성읍','농업생태원','배다리생태공원']
-};
 url.search = '?pack='+pack+'&mode=direct&seed=7&quality=full';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
@@ -44,7 +35,7 @@ try {
       const gray=pen.isPointInPath(window.initialGray,...__dn.TILES[i].c,'evenodd');
       if(gray!==(kind==='land'||kind==='spot'))throw Error('시작 시 색상 오류 '+name);
     });
-    if(['pyeongtaek','suncheon','seosan','daejeon','seoul'].includes(DN.pack.id)){
+    if(!['dangjin','chungnam'].includes(DN.pack.id)){
       const labels=[...document.querySelectorAll('#nms .pt-map-name')];
       if(labels.length!==31)throw Error('지도 지명 누락');
       const boxes=labels.map(el=>el.getBoundingClientRect());
@@ -205,7 +196,10 @@ try {
   assert.equal(await page.locator('#signs .bp.own').count(),0);
   url.searchParams.set('scene','arrival');
   await page.goto(url.href);
-  for (const name of scenes[pack]) {
+  // The arrival and payday scenes use fixed tile numbers, including on new boards.
+  const sceneTiles=pack==='dangjin'?[12,13,8]:[11,13,35];
+  const names=await page.evaluate(ids=>ids.map(i=>DN.pack.tiles[i].name),sceneTiles);
+  for (const name of names) {
     const zone=page.locator('.arrival-zone').filter({hasText:name});
     await zone.waitFor();
     const result=await zone.evaluate(el=>{
@@ -253,12 +247,13 @@ try {
   assert.match(await payday.innerText(), /월급 두 배/);
   const notice=page.locator('.salary-upgrade[role="status"]');
   await notice.waitFor();
+  const particle=(names[0].charCodeAt(names[0].length-1)-0xac00)%28?'을':'를';
   const who=await page.evaluate(()=>window.__dn.state().players[0].name);
   assert.equal((await notice.locator('p').innerText()).replace(/\s+/g,' '),
-    `${who}님이 ${scenes[pack][0]}${['chungnam','seoul'].includes(pack)?'를':'을'} 아파트로 업그레이드했습니다.`);
+    `${who}님이 ${names[0]}${particle} 아파트로 업그레이드했습니다.`);
   await page.waitForFunction(()=>window.__dn.sceneDone==='salary');
   assert.equal(await page.locator('.salary-upgrade,#dicefx .dt').count(),0);
-  assert.equal(await page.evaluate(i=>window.__dn.state().owners[i].level,pack==='dangjin'?12:11),2);
+  assert.equal(await page.evaluate(i=>window.__dn.state().owners[i].level,sceneTiles[0]),2);
   const cues=await page.evaluate(()=>window.calls.filter(key=>['fx/double','say/double','say/salary-double','fx/hammer'].includes(key)));
   assert.deepEqual(cues,['fx/double','say/double','say/salary-double','fx/hammer']);
   assert.equal(await payday.count(),0);

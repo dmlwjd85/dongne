@@ -1,15 +1,23 @@
 // Exercise the actual baked assets and check dormant states on a local tablet board.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import { cityIds, modelsFor } from './city-packs.mjs';
+import { places } from '../src/living/tile-life.js';
+import { hasCityMap } from '../src/living/dangjin36.js';
 const root = process.argv[2] || 'http://localhost:4181/dongne/';
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
 try {
-  for (const id of ['seoul','dangjin','daejeon','seosan','chungnam','pyeongtaek','suncheon']) {
+  for (const id of cityIds) {
+    if (!['dangjin','chungnam'].includes(id)) assert.ok(hasCityMap(id),id+' 지도 연결');
+    for(const [name,key] of Object.entries(modelsFor(id))) {
+      assert.ok(Object.hasOwn(places,key),id+' '+name+' 움직임 누락');
+    }
     const p = await browser.newPage({viewport:{width:1440,height:900},hasTouch:true,serviceWorkers:'block'});
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     await p.goto(root+'?mode=direct&pack='+id+'&quality=full&render=tablet&seed=7&speed=4');
     await p.waitForSelector('.aim-roll');
+    assert.equal(await p.evaluate(()=>DN.pack.id),id);
     await p.evaluate(()=>__dn.stop());
     await p.waitForTimeout(420);
     const result=await p.evaluate(async()=>{

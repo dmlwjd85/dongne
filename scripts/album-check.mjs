@@ -1,6 +1,7 @@
 // Run against npm run preview. Verify all city selectors and served artwork.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import { cityIds, modelsFor } from './city-packs.mjs';
 
 const url = new URL(process.argv[2] || 'http://127.0.0.1:4181/dongne/');
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM});
@@ -11,14 +12,15 @@ try {
   page.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
   await page.goto(url.href);
   const ids = await page.locator('[data-seg=pack] button').evaluateAll(els=>els.map(b=>b.dataset.v));
-  assert.ok(ids.includes('daejeon') && ids.includes('seoul'));
+  assert.deepEqual([...ids].sort(),cityIds);
   for (const id of ids) {
     url.search = '?pack=' + id;
     await page.goto(url.href);
     await page.locator('.browse').click();
     const gallery = page.locator('dialog.landmarks');
     const count = await gallery.locator('option').count();
-    assert.ok(count >= 12);
+    assert.equal(count,Object.keys(modelsFor(id)).length,id);
+    assert.equal(await page.locator('.chart [aria-pressed=true]').getAttribute('data-v'),id);
     if (id==='seoul') {
       assert.equal(await gallery.locator('h2').textContent(),'남산서울타워');
       assert.deepEqual(await gallery.locator('.tiers button').allTextContents(),

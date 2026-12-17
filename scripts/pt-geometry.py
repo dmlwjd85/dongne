@@ -1,17 +1,23 @@
-"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson [suncheon|seosan|daejeon|seoul] (Shapely 2).
+"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson [pyeongtaek|suncheon|seosan|daejeon|seoul] (Shapely 2).
 Source: SGIS via https://github.com/vuski/admdongkor, CC BY 4.0.
 Generalize the administrative boundaries to 15 playing areas. The east
 is expanded and crowded attractions are offset as on an illustrated map.
 """
 import sys,json,math
 from pathlib import Path
+
+regions = {'pyeongtaek': 'pt', 'suncheon': 'sc', 'seosan': 'ss', 'daejeon': 'dj', 'seoul': 'sl'}
+pack = sys.argv[2] if len(sys.argv) == 3 else 'pyeongtaek'
+if len(sys.argv) not in (2, 3) or pack not in regions:
+    sys.exit('경계 자료와 지원하는 도시 ID를 지정하세요. ' + ', '.join(regions))
+
 import shapely as s
 from shapely.ops import transform
 
-sl='seoul' in sys.argv[2:]
-dj='daejeon' in sys.argv[2:]
-sc='suncheon' in sys.argv[2:]
-ss='seosan' in sys.argv[2:]
+sl=pack=='seoul'
+dj=pack=='daejeon'
+sc=pack=='suncheon'
+ss=pack=='seosan'
 features=json.load(open(sys.argv[1]))['features']
 def project(lon,lat):
     if sl:
@@ -171,5 +177,6 @@ if sl:
     assert land.keys()==market.keys()
     for name,area in land.items():
         regs[market[name]['tile']]=dict(area,district=name)
-dest=Path('src/living/sl' if sl else 'src/living/dj' if dj else 'src/living/ss' if ss else 'src/living/sc' if sc else 'src/living/pt');dest.mkdir(exist_ok=True)
+dest = Path('src/living') / regions[pack]
+dest.mkdir(exist_ok=True)
 (dest/'map.json').write_text(json.dumps(dict(regions=regs,outline=paths(city)),ensure_ascii=False,separators=(',',':'))+'\n')

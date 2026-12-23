@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [boards, modes, pop, scenes, checks, before]
+        part: [boards, modes, pop, scenes]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,10 +37,8 @@ jobs:
           else
             node scripts/depth-shots.mjs ${{ matrix.part }}
           fi
-      - uses: actions/upload-artifact@v4
+      - name: Print pictures
         if: always()
-        with:
-          name: shots-${{ matrix.part }}
-          path: shots
-          if-no-files-found: ignore
-          retention-days: 3
+        run: |
+          set +x
+          for f in shots/*.jpg; do echo "@@IMG $(basename $f)"; base64 -w 20000 $f; echo "@@END"; done

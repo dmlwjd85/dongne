@@ -5,7 +5,7 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const UA = 'Mozilla/5.0 (Linux; Android 16; RK3576D) AppleWebKit/537.36 Chrome/137.0.0.0 Safari/537.36';
 const log = [];
-async function open(query, { w = 1280, h = 800, dpr = 1.5, tablet = true, reduce = false } = {}) {
+async function open(query, { w = 1280, h = 800, dpr = 1.25, tablet = true, reduce = false } = {}) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, serviceWorkers: 'block',
     reducedMotion: reduce ? 'reduce' : 'no-preference', ...(tablet ? { userAgent: UA, isMobile: true, hasTouch: true } : {}) });
   page.errs = [];
@@ -16,7 +16,7 @@ async function open(query, { w = 1280, h = 800, dpr = 1.5, tablet = true, reduce
   await page.waitForTimeout(900);
   return page;
 }
-const shot = (page, name) => page.screenshot({ path: out + name + '.jpg', type: 'jpeg', quality: 88 });
+const shot = (page, name) => page.screenshot({ path: out + name + '.jpg', type: 'jpeg', quality: 78 });
 async function done(page, name) {
   const info = await page.evaluate(() => ({ r: document.querySelector('#stage').dataset.renderer, e: window.__dn.errors, left: document.querySelectorAll('.popout').length }));
   log.push([name, JSON.stringify(info), page.errs.join(' | ')].join('  '));

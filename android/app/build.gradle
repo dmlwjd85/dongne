@@ -1,5 +1,22 @@
 plugins { id 'com.android.application' }
 
+def admob = new Properties()
+def admobFile = rootProject.file('admob.properties')
+if (admobFile.exists()) admobFile.withInputStream { admob.load(it) }
+def envOr = { String env, String key, String fallback ->
+    def value = System.getenv(env)
+    (value != null && !value.trim().isEmpty()) ? value.trim() : (admob.getProperty(key) ?: fallback)
+}
+def flag = { String env, String key, boolean fallback ->
+    def raw = envOr(env, key, fallback ? 'true' : 'false')
+    raw.equalsIgnoreCase('true') || raw == '1'
+}
+def admobAppId = envOr('DONGNE_ADMOB_APP_ID', 'appId', 'ca-app-pub-3940256099942544~3347511713')
+def rewardedUnitId = envOr('DONGNE_ADMOB_REWARDED_UNIT_ID', 'rewardedUnitId', 'ca-app-pub-3940256099942544/5224354917')
+def childDirected = flag('DONGNE_ADMOB_CHILD_DIRECTED', 'childDirected', true)
+def maxRating = envOr('DONGNE_ADMOB_MAX_RATING', 'maxAdContentRating', 'G')
+def nonPersonalized = flag('DONGNE_ADMOB_NON_PERSONALIZED', 'nonPersonalized', true)
+
 android {
     namespace 'com.jjaem.dongne'
     compileSdk 36
@@ -9,7 +26,13 @@ android {
         targetSdk 36
         versionCode = (project.findProperty('buildNumber') ?: '1').toInteger()
         versionName '1.0.0'
+        manifestPlaceholders.admobAppId = admobAppId
+        buildConfigField 'String', 'ADMOB_REWARDED_UNIT_ID', "\"${rewardedUnitId}\""
+        buildConfigField 'boolean', 'ADMOB_CHILD_DIRECTED', childDirected ? 'true' : 'false'
+        buildConfigField 'String', 'ADMOB_MAX_AD_CONTENT_RATING', "\"${maxRating}\""
+        buildConfigField 'boolean', 'ADMOB_NON_PERSONALIZED', nonPersonalized ? 'true' : 'false'
     }
+    buildFeatures { buildConfig true }
     signingConfigs {
         if (System.getenv('DONGNE_KEYSTORE')) {
             upload {
@@ -35,6 +58,7 @@ android {
 dependencies {
     implementation 'androidx.webkit:webkit:1.14.0'
     implementation 'com.android.billingclient:billing:8.3.0'
+    implementation 'com.google.android.gms:play-services-ads:25.6.0'
 }
 
 tasks.register('bundleGame', Exec) {

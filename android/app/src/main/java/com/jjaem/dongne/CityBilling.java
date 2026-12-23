@@ -10,6 +10,7 @@ import org.json.*;
 import static com.android.billingclient.api.BillingClient.BillingResponseCode.*;
 
 final class CityBilling {
+    static final String REMOVE_ADS="dongne_remove_ads";
     private static final List<String> CITIES=Arrays.asList(
         "city_chungnam","city_pyeongtaek","city_suncheon","city_seosan","city_daejeon","city_seoul");
     private final Activity host;
@@ -17,9 +18,9 @@ final class CityBilling {
     private final Set<String> owned=new HashSet<>(), acknowledging=new HashSet<>();
     private JavaScriptReplyProxy page;
     private ProductDetails details;
-    private String city;
-    private boolean connecting,closed;
+    private boolean connecting,closed,pendingRemove;
     private int revision;
+    private Runnable onOwnedChanged;
 
     CityBilling(Activity activity) {
         host=activity;
@@ -34,14 +35,21 @@ final class CityBilling {
             })).build();
     }
 
+    void setOnOwnedChanged(Runnable callback){onOwnedChanged=callback;}
+
+    boolean adsRemoved(){
+        if(owned.contains(REMOVE_ADS))return true;
+        for(String id:CITIES)if(owned.contains(id))return true;
+        return false;
+    }
+
     void handle(String raw,JavaScriptReplyProxy reply) {
         if(closed || raw==null)return;
         try {
             JSONObject msg=new JSONObject(raw);
-            String id=msg.getString("product");
-            if(!CITIES.contains(id) && !"city_dangjin".equals(id))return;
+            String id=msg.optString("product",REMOVE_ADS);
+            if(!REMOVE_ADS.equals(id) && !CITIES.contains(id) && !"city_dangjin".equals(id))return;
             page=reply;
-            if(!id.equals(city)){city=id;details=null;revision++;}
             switch(msg.getString("op")){
                 case "sync":refresh();break;
                 case "buy":buy();break;
@@ -57,7 +65,8 @@ final class CityBilling {
     }
 
     void refresh() {
-        if(closed || page==null || connecting)return;
+        if(closed || connecting)return;
+        if(page==null && onOwnedChanged==null)return;
         if(client.isReady()){query();return;}
         connecting=true;
         client.startConnection(new BillingClientStateListener(){
@@ -84,18 +93,20 @@ final class CityBilling {
             for(Purchase p:purchases){
                 if(!host.getPackageName().equals(p.getPackageName()) || p.getPurchaseToken().isEmpty())continue;
                 for(String id:p.getProducts()){
-                    if(!CITIES.contains(id))continue;
+                    if(!CITIES.contains(id) && !REMOVE_ADS.equals(id))continue;
                     if(p.getPurchaseState()==Purchase.PurchaseState.PURCHASED){
                         owned.add(id);
                         if(!p.isAcknowledged())acknowledge(p.getPurchaseToken());
-                    }else if(id.equals(city) && p.getPurchaseState()==Purchase.PurchaseState.PENDING)pending=true;
+                    }else if(p.getPurchaseState()==Purchase.PurchaseState.PENDING)pending=true;
                 }
             }
+            pendingRemove=pending;
+            if(onOwnedChanged!=null)onOwnedChanged.run();
             details=null;
             if(pending){send("pending");return;}
-            if(owned.contains(city)||!CITIES.contains(city)){send("ok");return;}
+            if(adsRemoved()){send("ok");return;}
             QueryProductDetailsParams.Product item=QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(city).setProductType(BillingClient.ProductType.INAPP).build();
+                .setProductId(REMOVE_ADS).setProductType(BillingClient.ProductType.INAPP).build();
             client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder()
                 .setProductList(Collections.singletonList(item)).build(),(status,products)->host.runOnUiThread(()->{
                     if(closed || current!=revision)return;
@@ -110,9 +121,9 @@ final class CityBilling {
         return details==null?null:details.getOneTimePurchaseOfferDetails();
     }
     private void buy(){
-        if(owned.contains(city)){send("ok");return;}
+        if(adsRemoved()){send("ok");return;}
         ProductDetails.OneTimePurchaseOfferDetails offer=offer();
-        if(offer==null || !details.getProductId().equals(city)){send("unavailable");return;}
+        if(offer==null || details==null || !REMOVE_ADS.equals(details.getProductId())){send("unavailable");return;}
         BillingFlowParams.ProductDetailsParams.Builder item=BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(details);
         String token=offer.getOfferToken();
@@ -132,11 +143,12 @@ final class CityBilling {
         if(closed || page==null)return;
         try {
             JSONObject data=new JSONObject();
-            data.put("status",status);
+            data.put("status",pendingRemove && "pending".equals(status)?"pending":status);
             data.put("owned",new JSONArray(owned));
+            data.put("adsRemoved",adsRemoved());
             data.put("price",offer()==null?"":offer().getFormattedPrice());
             page.postMessage(data.toString());
         } catch(JSONException | IllegalStateException ignored) {}
     }
-    void close(){closed=true;page=null;client.endConnection();}
+    void close(){closed=true;page=null;onOwnedChanged=null;client.endConnection();}
 }

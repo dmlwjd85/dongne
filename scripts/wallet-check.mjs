@@ -19,8 +19,9 @@ const city=async(page,name)=>{ // 찾기 창으로 도시를 고른다
   await page.locator('.city-find input').fill(name);
   await page.locator('.city-find [data-v]').first().click();
 };
-/** 차례가 온 기기의 선택 단추를 눌러 승리 화면까지 간다. 방장이 무인도에 서면 친구가 굴려야 판이 끝난다 */
+/** 차례가 온 기기의 선택 단추를 눌러 승리 화면까지 간다. 무인도에 서면 승리를 따지지 않고 차례가 넘어가므로 무인도에 닿지 않는 26번 칸에서 굴린다 */
 async function playOut(page,done,winner,...others){
+  await page.evaluate(()=>(__dn.room?.ref?.state??__dn.state()).players.forEach(p=>{p.pos=26}));
   for(let i=0;i<40;i++){
     if(await done.isVisible())return;
     await page.evaluate(w=>(__dn.room?.ref?.state??__dn.state()).players.forEach((p,k)=>{if(k!==w)p.alive=false}),winner);

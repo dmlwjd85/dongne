@@ -22,7 +22,7 @@ async function done(page, name) {
   log.push([name, JSON.stringify(info), page.errs.join(' | ')].join('  '));
   await page.close();
 }
-const packs = ['dangjin', 'chungnam', 'pyeongtaek', 'suncheon', 'seosan', 'daejeon', 'seoul', 'cheonan'];
+const packs = ['dangjin', 'chungnam', 'pyeongtaek', 'suncheon', 'seosan', 'daejeon', 'seoul', 'cheonan', 'gyeongju'];
 async function boards(list, name, opt, extra = '') {
   for (const id of list) {
     const page = await open(`pack=${id}&mode=direct&seed=7&quality=full${extra}`, opt);
@@ -49,7 +49,7 @@ async function pop(page, seat, who, name, tile, own) {
   await page.waitForTimeout(300);
 }
 try {
-  if (part === 'boards') await boards(packs, 'tab', {});
+  if (part === 'boards') await boards(['gyeongju'], 'tab', {});
   if (part === 'modes') {
     await boards(['dangjin', 'seoul'], 'pc', { tablet: false, w: 1440, h: 900, dpr: 1 });
     await boards(['cheonan'], 'gpu', { tablet: false, w: 1440, h: 900, dpr: 1 }, '&render=gpu');

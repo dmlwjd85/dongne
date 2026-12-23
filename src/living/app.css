@@ -911,3 +911,19 @@ html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 
 #world.zooming .tile-life,html.lite .tile-life{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.tile-life{display:none}}
+
+/* 무인도 구덩이: 갇힌 말은 바닥에 있으니 조금 작게. 차례가 오면 알아보게 커지되 구덩이를 넘지 않는다 */
+.pawn.inpit .figure{transform:scale(.8)}
+.pawn.turn.inpit:not(.out) .figure{transform:scale(1.14)}
+.pawn.inpit .base{box-shadow:0 0 0 1.5px #f3dfa8}
+
+/* 필살기 때 튀어나온 인물 (pop-out.js): 판과 액자, 옆 안내판보다 위, 안내 띠(#cap)와 고르는 창보다 아래.
+   손이 닿는 곳은 그대로 밑의 단추이고, 크기와 투명도만 바꾼다 */
+.pawn.leapt .figure{visibility:hidden}
+.popout{position:absolute;left:0;top:0;width:0;height:0;z-index:75;pointer-events:none}
+.popdim{position:absolute;left:0;top:0;background:rgb(10 8 22 / .3)}
+.popfig{position:absolute;will-change:transform}
+.popfig img{position:absolute;max-width:none;user-select:none}
+.popbody{inset:0;width:100%;height:100%}
+.popshade{transform:translate(5%,2.6%)}
+.popfoot{position:absolute;left:4%;right:4%;bottom:-1.5%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgb(8 8 20 / .62),rgb(8 8 20 / 0))}

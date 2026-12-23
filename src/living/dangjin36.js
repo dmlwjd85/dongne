@@ -62,6 +62,9 @@ export function layout36(geo,art,regions,packId){
     const [x,y,w,h]=reg.box;
     r[i]={...reg,c:[x+w/2,y+h/2]};
   }
+  // 상자 바닥에서 솟을 명소(box-map.js). 네모나게 오려진 들판·다리·시가지 조각은 바닥에 그대로 둔다.
+  const lifts={6:20,9:8,11:16,12:16,13:15,15:14,20:16,21:6,23:10,24:12,28:16};
+  for(const i of Object.keys(r))r[i]={...r[i],lift:lifts[i] ?? 0};
   r[8]={...r[8],c:[1246,1050],r:82}; // museum and garden
   r[35]={...r[35],c:[764,1131],r:75}; // circular flower beds
   return {...layout,regions:r};

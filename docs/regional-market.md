@@ -4,7 +4,7 @@
 
 ## 실거래 자료
 
-- 당진·충남·평택·순천·서산·대전·천안은 국토교통부 [아파트 매매](https://www.data.go.kr/data/15126468/openapi.do) 및 [토지 매매](https://www.data.go.kr/data/15126466/openapi.do) 공개자료를 가공한 [IEBKK/budongsan 수집본](https://github.com/IEBKK/budongsan/tree/7d3af70214e43bc8d19fe921539ed953017fb92a/web/public/data)을 이용한다. 계약월은 2026년 7~12월이다. 12월분은 16일 기준 일부이며 월별 수집 시점, 신고 지연 및 이후 해제에 따라 집계는 달라질 수 있다. 거래 목록에 수록된 표본만 계산한다.
+- 당진·충남·평택·순천·서산·대전·천안·경주는 국토교통부 [아파트 매매](https://www.data.go.kr/data/15126468/openapi.do) 및 [토지 매매](https://www.data.go.kr/data/15126466/openapi.do) 공개자료를 가공한 [IEBKK/budongsan 수집본](https://github.com/IEBKK/budongsan/tree/7d3af70214e43bc8d19fe921539ed953017fb92a/web/public/data)을 이용한다. 계약월은 2026년 7~12월이다. 12월분은 16일 기준 일부이며 월별 수집 시점, 신고 지연 및 이후 해제에 따라 집계는 달라질 수 있다. 거래 목록에 수록된 표본만 계산한다.
 - 월간 자료가 중복되지 않게 [가격 산정 스크립트](../scripts/regional-market.py)에서 계약월별로 수집본 한 개만 지정했다. 공개 수집기에서 해제 거래를 걸러 낸 뒤 단가를 산출할 수 없는 자료와 지분 거래를 제외한다.
 - [통계청 SGIS](https://sgis.kostat.go.kr/) 행정동 경계의 [2025년 1월 가공본](https://github.com/vuski/admdongkor/tree/master/ver20250101)을 이용했다. 통계청 공공누리 제1유형, 가공본 CC BY 4.0. 읍·면은 거래지 이름을 우선하고 동은 단지 좌표를 경계에 대조해 대표 행정동에 배정한다. 송북동 등은 칸에 적힌 대표 동을 기준으로 한다. 왕조동 등 하나의 명칭으로 합친 번호 동은 함께 집계한다. 충남은 시·군 단위로 집계하고 천안시는 두 구를 합친다.
 - 서울은 [별도 표본과 기간](../public/img/sl/source.txt)을 유지한다. 2025년 11월~2026년 10월의 대표 구 아파트 매매 거래 41,263건이다.
@@ -24,3 +24,5 @@
 - `boards`에 시군구 코드와 판의 대표 행정동 이름을 넣는다. 경계가 변경된 경우 코드와 번호 동 병합 규칙을 먼저 맞춘다. 새로운 자료로 갱신하면 기준 월과 환산 계수 및 표본을 함께 재검토한다.
 - Python 3.10 이상과 Shapely 2 환경에서 `python3 scripts/regional-market.py HangJeongDong_ver20250101.geojson <캐시폴더>`로 집계한다. 서울은 `scripts/seoul-market.py`를 사용한다. 수집본 및 캐시는 저장소 밖에 둔다.
 - 지역팩에 `market`을 연결한다. 땅은 `market[name].price * MAN`, 명소는 `SPOT_PRICE`를 쓴다. `npm test`로 등록된 모든 도시에서 자료 누락, 거래 비율, 가격과 명소 가치를 검사한다. 시티투어 네 코스가 모든 명소를 방문하는지도 확인한다.
+
+경주는 경주시(47130)의 아파트 815건과 대지 13건을 사용한다. 2025년 경계의 중부동은 통합 황오동으로 묶는다. 용강동으로 신고된 거래는 옛 경계가 천북면에 걸치더라도 용강동에 한 번만 배정한다. [후보표와 대조한 내역](소개글-출처-경주.md)을 참고한다.

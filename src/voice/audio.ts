@@ -257,7 +257,8 @@ export class AudioMix {
   private async playOne(key: string, valid?: () => boolean): Promise<void> {
     if (!this.voiceOn || (valid && !valid())) return;
     const ctx = this.ensure();
-    if ((key.startsWith('djn-') || key.startsWith('sl-')) && GUIDE[key] && !this.has(`voice/${key}.mp3`)) {
+    // Match regional guide lines by purpose so a new pack cannot silently lose narration.
+    if (/^[a-z]+-(arrive-[0-9]+|season-[a-z]+)$/.test(key) && GUIDE[key] && !this.has(`voice/${key}.mp3`)) {
       return this.narrate(GUIDE[key].text);
     }
     const my = this.vgen;

@@ -11,7 +11,7 @@ export const CITY_PACK_PRODUCTS = [
 
 export const REMOVE_ADS_PRODUCT = 'dongne_remove_ads';
 
-/** 앱이든 웹이든 일곱 고장을 모두 직접 플레이하고 방을 만들 수 있다. */
+/** 앱이든 웹이든 모든 고장을 직접 플레이하고 방을 만들 수 있다. */
 export function regionUnlocked(): boolean {
   return true;
 }

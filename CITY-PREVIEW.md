@@ -35,6 +35,7 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 | 순천 | [12곳](docs/suncheon-landmarks.webp) | [60장](docs/suncheon-levels.webp) |
 | 서산 | [12곳](docs/seosan-landmarks.webp) | [60장](docs/seosan-levels.webp) |
 | 대전 | [12곳](docs/daejeon-landmarks.webp) | [60장](docs/daejeon-levels.webp) |
+| 천안 | [12곳](docs/cheonan-landmarks.webp) | [60장](docs/cheonan-levels.webp) |
 | 서울 | [12곳](docs/seoul-landmarks.webp) | [60장](docs/seoul-levels.webp) |
 
 - 공통 주거와 명소의 원화는 `scripts/places/`와 `scripts/daejeon-art/`에 있다. 실제 지형과 건축물의 특징을 작은 칸에 맞게 그렸으며 조경과 부속 시설은 게임용으로 각색했다. 충남과 서산에 함께 나오는 마애여래삼존상은 같은 원화에 다른 길과 조경을 입힌다.
@@ -49,10 +50,25 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 ```sh
 export CHROMIUM=/usr/bin/chromium
 node scripts/render-miniatures.mjs /path/to/three.min.js --all
-for city in seoul daejeon pyeongtaek suncheon seosan
+for city in cheonan seoul daejeon pyeongtaek suncheon seosan
 do
   node scripts/pt-board.mjs "$city"
 done
+```
+
+### 천안편 · 옛길과 철길
+
+[전국 지도](docs/cheonan-atlas.webp) · [실제 판](docs/cheonan-board.webp) · [네 모서리](docs/cheonan-corners.webp) · [천안호두과자와 천안삼거리의 네 단계](docs/cheonan-pair.webp) · [명소 선정 근거와 교과 연결](docs/소개글-출처-천안.md)
+
+- `?pack=cheonan`에서 명소 구경을 열면 천안호두과자가 가장 먼저 나온다. `?pack=cheonan&scene=workshop`으로 건설 장면을 본다. 도착 안내는 한국어 음성 합성과 자막을 사용한다.
+- 천안삼거리는 옛길과 주변 공원의 영남루를 함께 보여 준다. 천안호두과자는 역전 수레에서 기념품점으로 성장한다. 긴 이름은 중앙 지도와 테두리에서만 줄였다.
+- `scripts/cheonan-art`에 원화와 소품을 두고 `scripts/cheonan.js`에서 단계마다 배치한다. [가격 산정](docs/regional-market.md)에 이어 아래 명령으로 그림을 다시 만든다.
+
+```sh
+python3 scripts/pt-geometry.py HangJeongDong_ver20250101.geojson cheonan
+node scripts/render-miniatures.mjs /path/to/three.min.js --pack=cheonan
+node scripts/pt-board.mjs cheonan
+convert scripts/cheonan-art/walnut.webp -resize 100x100 -quality 90 public/img/destinations/cheonan.webp
 ```
 
 ### 전국 여행 지도와 서울편

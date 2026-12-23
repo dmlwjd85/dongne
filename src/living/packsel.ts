@@ -20,6 +20,8 @@ export interface PackUi {
   festName: string;
   /** 가운데 지도 위 지명 — 출발·무인도·축제·여행 순 */
   mapNames: (string | null)[];
+  /** 폭이 좁은 판 테두리와 중앙 지도에서만 쓸 줄임말 */
+  shortNames?: Record<string, string>;
   /** 두 줄로 나눌 때 끊는 자리 */
   splitAt: Record<string, number>;
   /** 도착 안내 음성 이름의 머리말 ('' = 당진편 arrive-<칸>, 'cn-' = cn-arrive-<칸>). 음성이 없으면 null */
@@ -66,6 +68,17 @@ export const PACK_UI: Record<string, PackUi> = {
     mapNames:['순천시청','솔섬','갈대축제','순천역'],
     splitAt:{'순천만국가정원':3,'순천드라마촬영장':5,'순천만갈대축제':3,'죽도봉공원':3,'고인돌공원':3},
     voice:'sc-',
+  },
+  cheonan: {
+    img:'img/ca/', region:'천안', kick:'천 안 편',
+    corners:[['출발','천안시청'],['무인도','천호지'],['축제','천안흥타령춤축제'],['여행','천안역']],
+    islandLabel:'무인도(천호지)', festName:'천안흥타령춤축제',
+    mapNames:['천안시청','천호지','흥타령춤축제','천안역'],
+    splitAt:{'태학산자연휴양림':3,'독립기념관':2,'병천순대거리':2,'유관순열사사적지':5,'홍대용과학관':3,
+      '성성호수공원':2,'천안종합운동장':4,'뚜쥬루 빵돌가마마을':3,'천안삼거리':2,'천안호두과자':2,'천안흥타령춤축제':5},
+    shortNames:{'뚜쥬루 빵돌가마마을':'빵돌가마마을','태학산자연휴양림':'태학산휴양림',
+      '유관순열사사적지':'유관순사적지','천안종합운동장':'종합운동장'},
+    voice:'ca-',
   },
   seoul: {
     img:'img/sl/', region:'서울', kick:'서 울 편',

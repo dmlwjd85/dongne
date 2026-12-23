@@ -1093,6 +1093,142 @@
     "sl-season-spring": {
       "tag": "[cheerful]",
       "text": "봄이 왔어요! 한강 따라 벚꽃이 피는 서울로 출발!"
+    },
+    "ca-arrive-0": {
+      "tag": "[cheerful]",
+      "text": "천안시청에서 출발해요!"
+    },
+    "ca-arrive-1": {
+      "tag": "[cheerful]",
+      "text": "호두나무가 자라는 광덕면이에요."
+    },
+    "ca-arrive-2": {
+      "tag": "[cheerful]",
+      "text": "천안에서 만난 찬스!"
+    },
+    "ca-arrive-3": {
+      "tag": "[cheerful]",
+      "text": "풍세면 들녘에 도착했어요."
+    },
+    "ca-arrive-4": {
+      "tag": "[cheerful]",
+      "text": "천안천을 따라 신방동으로!"
+    },
+    "ca-arrive-5": {
+      "tag": "[cheerful]",
+      "text": "광덕사 호두나무를 찾아봐요."
+    },
+    "ca-arrive-6": {
+      "tag": "[cheerful]",
+      "text": "목천읍에 도착했어요."
+    },
+    "ca-arrive-7": {
+      "tag": "[cheerful]",
+      "text": "태학산자연휴양림에서 숨을 크게 들이쉬어요."
+    },
+    "ca-arrive-8": {
+      "tag": "[cheerful]",
+      "text": "아우내장터가 있는 병천면이에요."
+    },
+    "ca-arrive-9": {
+      "tag": "[cheerful]",
+      "text": "천호지에서 잠시 쉬어 가요."
+    },
+    "ca-arrive-10": {
+      "tag": "[cheerful]",
+      "text": "독립기념관 겨레의 탑이 보여요."
+    },
+    "ca-arrive-11": {
+      "tag": "[cheerful]",
+      "text": "벚꽃길이 아름다운 북면이에요."
+    },
+    "ca-arrive-12": {
+      "tag": "[cheerful]",
+      "text": "병천순대거리에서 따끈한 순댓국 한 그릇!"
+    },
+    "ca-arrive-13": {
+      "tag": "[cheerful]",
+      "text": "유관순열사사적지에서 만세 운동을 기억해요."
+    },
+    "ca-arrive-14": {
+      "tag": "[cheerful]",
+      "text": "홍대용과학관에서 밤하늘을 살펴봐요."
+    },
+    "ca-arrive-16": {
+      "tag": "[cheerful]",
+      "text": "전철을 타고 직산읍으로!"
+    },
+    "ca-arrive-17": {
+      "tag": "[cheerful]",
+      "text": "성거산 아래 성거읍에 왔어요."
+    },
+    "ca-arrive-18": {
+      "tag": "[cheerful]",
+      "text": "천안흥타령춤축제에서 함께 춤춰요!"
+    },
+    "ca-arrive-19": {
+      "tag": "[cheerful]",
+      "text": "각원사 청동 불상을 찾아봐요."
+    },
+    "ca-arrive-20": {
+      "tag": "[cheerful]",
+      "text": "배꽃이 피는 성환읍이에요."
+    },
+    "ca-arrive-21": {
+      "tag": "[cheerful]",
+      "text": "백석동에 도착했어요."
+    },
+    "ca-arrive-22": {
+      "tag": "[cheerful]",
+      "text": "성성호수공원에서 물새를 찾아봐요."
+    },
+    "ca-arrive-24": {
+      "tag": "[cheerful]",
+      "text": "시청이 있는 불당동이에요."
+    },
+    "ca-arrive-25": {
+      "tag": "[cheerful]",
+      "text": "천안종합운동장에서 힘껏 응원해요!"
+    },
+    "ca-arrive-26": {
+      "tag": "[cheerful]",
+      "text": "쌍용동에 도착했어요."
+    },
+    "ca-arrive-27": {
+      "tag": "[cheerful]",
+      "text": "천안역에서 기차로 떠나요!"
+    },
+    "ca-arrive-28": {
+      "tag": "[cheerful]",
+      "text": "뚜쥬루 빵돌가마마을에 고소한 냄새가 가득해요."
+    },
+    "ca-arrive-29": {
+      "tag": "[cheerful]",
+      "text": "성정동에 도착했어요."
+    },
+    "ca-arrive-30": {
+      "tag": "[cheerful]",
+      "text": "세금을 내는 날이에요."
+    },
+    "ca-arrive-31": {
+      "tag": "[cheerful]",
+      "text": "터미널이 있는 신안동이에요."
+    },
+    "ca-arrive-32": {
+      "tag": "[cheerful]",
+      "text": "천안삼거리에서 어느 길로 갈까요?"
+    },
+    "ca-arrive-34": {
+      "tag": "[cheerful]",
+      "text": "봉명동에 도착했어요."
+    },
+    "ca-arrive-35": {
+      "tag": "[cheerful]",
+      "text": "갓 구운 천안호두과자를 한 입에 쏙!"
+    },
+    "ca-season-spring": {
+      "tag": "[cheerful]",
+      "text": "성환에 하얀 배꽃이 피는 봄, 천안 여행을 떠나요!"
     }
   },
   "chars": {

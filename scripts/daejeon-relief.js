@@ -5,6 +5,12 @@
 // The four shops have different dimensions. Never rotate the sign or lean
 // the verticals to fit the board. Change the depth of the return wall instead.
 const djAnchors = {
+  samgeori:  [.81,.55,.91,.035,1.47],
+  yugwan:    [.83,.37,.88,.025,1.36],
+  walnut:    [.78,.39,.95,.055,1.41],
+  shopca:    [.75,.42,.93,.115,1.26],
+  cartca:    [.73,.34,.88,.155,1.18],
+  cach:      [.87,.43,.89,.03,1.40],
   bakery0:   [.78,.48,.96,.134,1.42],
   bakery1:   [.76,.43,.94,.155,1.33],
   bakery2:   [.80,.34,.95,.171,1.46],
@@ -146,7 +152,7 @@ function daejeonProjector(){
         // Align the long axis of the oval pitch with the near lip.
         // The open bowl has no fold line across its grass or canopy.
         const x=(u-.5)*width;
-        point=floor(x,v*height+h+(name==='stadium'?.112*x:0));
+        point=floor(x,v*height+h+((name==='stadium'||name==='casport') ? .112*x : 0));
         point.y=h/-up.y;
       }
       position.setXYZ(i,point.x,point.y,point.z);

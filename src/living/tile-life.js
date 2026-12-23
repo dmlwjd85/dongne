@@ -1,6 +1,10 @@
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
 export const places = {
+  gwangdeok:['leaf',56,40],taehak:['window',55,65],kyore:['glint',38,34],
+  sundae:['mist',58,78],yugwan:['motes',56,68],hongdae:['glint',82,39],
+  gakwon:['motes',57,44],seongseong:['wave',61,83],casport:['flood',56,59],
+  oven:['smoke',65,31],samgeori:['leaf',31,49],walnut:['window',55,68],
   'spot-1':['motes',54,49], 'spot-2':['door',52,73], 'spot-3':['window',62,60],
   'spot-4':['door',58,75], 'spot-5':['beacon',89,54], 'spot-6':['wave',64,93],
   'spot-7':['window',53,59], 'spot-8':['motes',53,60], 'spot-9':['wheel',53,36],

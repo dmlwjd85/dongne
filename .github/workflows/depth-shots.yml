@@ -6,44 +6,46 @@ on:
 permissions:
   contents: read
 jobs:
-  shots:
+  compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        part: [play1, play2, play3, fast]
+        try: [1, 2]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.part == 'before' && 'main' || github.sha }}
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: npm
       - run: npm ci
-      - run: npx tsc --noEmit
+      - run: sudo apt-get install -y -q fonts-noto-cjk > /dev/null && npx playwright install --with-deps chromium > /dev/null
+      - run: |
+          port=4181
+          for v in main:e8ace3ce54c61b77c284967ae30f54083e6c3ee8 clip:97fb418 now:0a050fc7ebc3400dcd3bb2fbc0516fabcae693c1; do
+            git worktree add -q ../w-${v%%:*} ${v##*:}; ln -s "$PWD/node_modules" ../w-${v%%:*}/node_modules
+            (cd ../w-${v%%:*} && npx vite build > /dev/null 2>&1 && (npx vite preview --port $port --strictPort > /dev/null 2>&1 &)); port=$((port+1))
+          done
+          sleep 4
+          for r in 1 2 3; do port=4181; for v in main clip now; do
+            echo "== $v"; (cd ../w-$v && node scripts/tablet-check.mjs http://localhost:$port/dongne/ dangjin 2>&1 | grep -E "fps|p95|worst|Error" | tr -d '\n'); echo; port=$((port+1)); done; done
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
       - run: npx vite build
       - run: sudo apt-get install -y -q fonts-noto-cjk > /dev/null && npx playwright install --with-deps chromium > /dev/null
       - run: |
           npx vite preview --port 4181 --strictPort > /dev/null 2>&1 &
           sleep 4
-          if [ "${{ matrix.part }}" = checks ]; then
-            for p in dangjin seoul gyeongju; do echo "== $p"; node scripts/tablet-check.mjs http://localhost:4181/dongne/ $p || true; done
-            for c in transition deed fast tile-life; do echo "== $c"; node scripts/$c-check.mjs http://localhost:4181/dongne/ || true; done
-          elif [ "${{ matrix.part }}" = before ]; then
-            for p in dangjin seoul; do echo "== $p"; node scripts/tablet-check.mjs http://localhost:4181/dongne/ $p || true; done
-            for c in transition deed fast tile-life; do echo "== $c"; node scripts/$c-check.mjs http://localhost:4181/dongne/ || true; done
-          else
-            case "${{ matrix.part }}" in
-              play1) node scripts/play-shots.mjs 11 dangjin;;
-              play2) node scripts/play-shots.mjs 23 seoul;;
-              play3) node scripts/play-shots.mjs 37 gyeongju;;
-              fast) node scripts/play-shots.mjs 5 cheonan fast;;
-            esac
-          fi
-      - name: Print pictures
-        if: always()
-        run: |
-          set +x
+          node scripts/depth-shots.mjs boards
           for f in shots/*.jpg; do echo "@@IMG $(basename $f)"; base64 -w 20000 $f; echo "@@END"; done

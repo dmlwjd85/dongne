@@ -45,8 +45,18 @@ export function boxGeometry(tiles,illustrated,depth=BOX_DEPTH) {
 export const sinkPoint = ({k,x,y},[a,b]) => [a*k+x,b*k+y];
 const near = n => Math.round(n*10)/10;
 
-/** 지도 구역 좌표를 상자 바닥으로 옮긴다. 오려 낸 명소 그림(box)은 바닥에서 솟은 만큼(lift) 위에 있다 */
-export function sinkRegions(regions,sink) {
+/** 바닥 밖으로 나간 점을 가장 가까운 가장자리로 당긴다 (floor는 시계 방향 네 꼭짓점) */
+function within(p,floor) {
+  floor?.forEach((a,i)=>{
+    const b=floor[(i+1)%4],u=[b[0]-a[0],b[1]-a[1]],len=Math.hypot(...u);
+    const out=((p[0]-a[0])*u[1]-(p[1]-a[1])*u[0])/len+3; // 점선 굵기의 절반만큼 안쪽
+    if(out>0)p=[p[0]-u[1]/len*out,p[1]+u[0]/len*out];
+  });
+  return p;
+}
+
+/** 지도 구역 좌표를 상자 바닥으로 옮긴다. 구역의 테두리는 벽을 타고 오르지 않게 바닥(floor) 안에 둔다. 오려 낸 명소 그림(box)은 바닥에서 솟은 만큼(lift) 위에 있다 */
+export function sinkRegions(regions,sink,floor) {
   const at=(p,up=0)=>{const [a,b]=sinkPoint(sink,p);return [near(a),near(b-up)]};
   return Object.fromEntries(Object.entries(regions).map(([key,reg])=>{
     const r={...reg};
@@ -56,7 +66,7 @@ export function sinkRegions(regions,sink) {
     if(reg.r)r.r=near(reg.r*sink.k);
     if(reg.box){const [x,y,w,h]=reg.box;r.box=[...at([x,y],lift),near(w*sink.k),near(h*sink.k)]}
     if(reg.img && reg.box){const [x,y,w,h]=r.box;r.c=[x+w/2,y+h/2]} // 확대 중심은 늘 명소 그림의 한가운데
-    if(reg.zone)r.zone=reg.zone.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,a,b)=>at([+a,+b]).join(','));
+    if(reg.zone)r.zone=reg.zone.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,a,b)=>within(sinkPoint(sink,[+a,+b]),floor).map(near).join(','));
     if(reg.amb){
       const amb={...reg.amb};
       for(const way of ['a','b','fish'])if(amb[way])amb[way]=at(amb[way]);

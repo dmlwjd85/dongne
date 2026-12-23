@@ -12,7 +12,7 @@ type BoxModule = {
   BOX_DEPTH: number;
   boxGeometry(tiles: unknown[], illustrated: boolean, depth?: number): Box;
   sinkPoint(sink: Sink, p: Point): Point;
-  sinkRegions(regions: Record<string, Region>, sink: Sink): Record<string, Region>;
+  sinkRegions(regions: Record<string, Region>, sink: Sink, floor?: Point[]): Record<string, Region>;
 };
 type Place = { left: number; top: number; w: number; h: number };
 type PopModule = {
@@ -72,7 +72,7 @@ describe('깊은 상자 판', () => {
     // 위와 왼쪽 벽이 보여야 깊어 보인다
     expect(g.floor[0][1] - g.rim[0][1]).toBeGreaterThan(60);
     expect(g.floor[3][0] - g.rim[3][0]).toBeGreaterThan(30);
-    const moved = box.sinkRegions(regions, g.sink);
+    const moved = box.sinkRegions(regions, g.sink, g.floor);
     expect(Object.keys(moved)).toEqual(Object.keys(regions));
     for (const [key, r] of Object.entries(moved)) {
       expect(inside(r.c, g.rim), `${id} ${key}`).toBe(true);
@@ -80,6 +80,9 @@ describe('깊은 상자 판', () => {
       if (r.zone) {
         expect(r.zone).toMatch(/^M.+Z$/);
         expect(r.zone.match(/[A-Z]/g)).toEqual(regions[key].zone?.match(/[A-Z]/g));
+        // 점선이 상자 벽을 타고 오르지 않는다
+        const points = r.zone.match(/-?[\d.]+,-?[\d.]+/g)?.map((p) => p.split(',').map(Number) as Point) ?? [];
+        expect(points.every((p) => inside(p, g.floor)), `${id} ${key} 테두리`).toBe(true);
       }
       if (r.img && r.box) statSync(`public/${r.img}`);
     }

@@ -223,7 +223,7 @@ layTiles();
 const city = cityArt(pack,TILES);
 // 깊은 상자 판(box-map.js): 지도가 상자 바닥으로 내려가므로 지도 위의 자리도 모두 같이 옮긴다
 if(city?.box){
-  window.REGIONS=city.regions=sinkRegions(window.REGIONS || {},city.box.sink);
+  window.REGIONS=city.regions=sinkRegions(window.REGIONS || {},city.box.sink,city.box.floor);
   if(window.MAPLAND)window.MAPLAND=window.MAPLAND.map(poly=>poly.map(p=>sinkPoint(city.box.sink,p)));
 }
 world.classList.toggle("raised-board",!!city);
@@ -751,9 +751,7 @@ function drawMarks(s, pulse = null) {
   board?.mask?.(mask.join(' '),{zones:open.join(' '),keys:openKeys});
   const clip = $('ungray');
   if (stage.dataset.renderer!=='tablet' && clip._h !== g) { clip.innerHTML = g; clip._h = g; }
-  // 지도 가장자리 구역의 점선이 상자 벽을 타고 올라가지 않게 바닥 안에서만 그린다
-  const floor = city?.box?.floor;
-  let h = floor ? `<clipPath id="boxfloor"><polygon points="${floor.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ')}"/></clipPath><g clip-path="url(#boxfloor)">${zh}</g>` : zh;
+  let h = zh;
   for (let i = 0; i < N; i += 1) {
     const o = s.owners[i];
     if (!o || city?.slots[i]) continue;

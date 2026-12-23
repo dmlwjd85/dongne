@@ -49,7 +49,7 @@ async function pop(page, seat, who, name, tile, own) {
   await page.waitForTimeout(300);
 }
 try {
-  if (part === 'boards') await boards(['gyeongju'], 'tab', {});
+  if (part === 'boards') await boards(['dangjin','gyeongju'], 'tab', {});
   if (part === 'modes') {
     await boards(['dangjin', 'seoul'], 'pc', { tablet: false, w: 1440, h: 900, dpr: 1 });
     await boards(['cheonan'], 'gpu', { tablet: false, w: 1440, h: 900, dpr: 1 }, '&render=gpu');

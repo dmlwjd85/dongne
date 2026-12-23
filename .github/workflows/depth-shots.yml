@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [boards, pop]
+        part: [boards, checks]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,7 +29,7 @@ jobs:
           npx vite preview --port 4181 --strictPort > /dev/null 2>&1 &
           sleep 4
           if [ "${{ matrix.part }}" = checks ]; then
-            for p in dangjin chungnam pyeongtaek suncheon seosan daejeon seoul cheonan; do echo "== $p"; node scripts/tablet-check.mjs http://localhost:4181/dongne/ $p || true; done
+            for p in dangjin seoul gyeongju; do echo "== $p"; node scripts/tablet-check.mjs http://localhost:4181/dongne/ $p || true; done
             for c in transition deed fast tile-life; do echo "== $c"; node scripts/$c-check.mjs http://localhost:4181/dongne/ || true; done
           elif [ "${{ matrix.part }}" = before ]; then
             for p in dangjin seoul; do echo "== $p"; node scripts/tablet-check.mjs http://localhost:4181/dongne/ $p || true; done

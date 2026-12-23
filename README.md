@@ -28,4 +28,4 @@
 
 ## 배포
 
-[동네방네 웹 주소](https://dmlwjd85.github.io/dongne/)는 GitHub Actions의 Deploy GitHub Pages 작업으로 안내 페이지만 올리며, Google Play 스토어의 동네방네 앱으로 이동해요. 앱 빌드는 [Android 앱 등록 안내](android/README.md)를 참고하세요.
+[동네방네 웹 게임](https://dmlwjd85.github.io/dongne/)은 GitHub Actions의 Deploy GitHub Pages 작업으로 배포해요. [Android 앱 등록 안내](android/README.md)도 참고하세요.

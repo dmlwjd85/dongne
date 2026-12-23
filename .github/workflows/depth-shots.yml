@@ -1,0 +1,46 @@
+# 화면 확인용 임시 작업. 검토 가지에는 넣지 않는다.
+name: Depth shots
+on:
+  push:
+    branches: [claude/depth-illusions-shots]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [boards, modes, pop, scenes, checks, before]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.part == 'before' && 'main' || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vite build
+      - run: sudo apt-get install -y -q fonts-noto-cjk > /dev/null && npx playwright install --with-deps chromium > /dev/null
+      - run: |
+          npx vite preview --port 4181 --strictPort > /dev/null 2>&1 &
+          sleep 4
+          if [ "${{ matrix.part }}" = checks ]; then
+            for p in dangjin chungnam pyeongtaek suncheon seosan daejeon seoul cheonan; do echo "== $p"; node scripts/tablet-check.mjs http://localhost:4181/dongne/ $p || true; done
+            for c in transition deed fast tile-life; do echo "== $c"; node scripts/$c-check.mjs http://localhost:4181/dongne/ || true; done
+          elif [ "${{ matrix.part }}" = before ]; then
+            for p in dangjin seoul; do echo "== $p"; node scripts/tablet-check.mjs http://localhost:4181/dongne/ $p || true; done
+            for c in transition deed fast tile-life; do echo "== $c"; node scripts/$c-check.mjs http://localhost:4181/dongne/ || true; done
+          else
+            node scripts/depth-shots.mjs ${{ matrix.part }}
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.part }}
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 3

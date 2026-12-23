@@ -11,6 +11,7 @@ const selected=process.argv.find(arg=>arg.startsWith('--only='))?.slice(7).split
 const sources={};
 for(const dir of ['scripts/seosan-art/','scripts/daejeon-art/','scripts/places/','scripts/seoul-art/','scripts/cheonan-art/','scripts/gyeongju-art/']){
   for(const file of readdirSync(dir)){
+    if(file==='gjexpo.webp')continue; // Rebuilt below with the board's camera.
     if(file.endsWith('.webp'))sources[file.split('.')[0]]='data:image/webp;base64,'+readFileSync(dir+file).toString('base64');
   }
 }
@@ -19,13 +20,14 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/
   args:['--enable-unsafe-swiftshader']});
 try{
   const p=await browser.newPage();
-  const tilesOnly=process.argv.includes('--tiles-only');
+  const printsOnly=process.argv.includes('--prints-only');
+  const tilesOnly=printsOnly||process.argv.includes('--tiles-only');
   const cornersOnly=process.argv.includes('--corners');
-  for(const path of [process.argv[2],'scripts/dangjin/models.js','scripts/inlay.js','scripts/seosan.js',
-    'scripts/daejeon-relief.js','scripts/daejeon.js','scripts/places.js','scripts/seoul.js','scripts/cheonan.js','scripts/gyeongju.js','src/living/geo.js','src/living/cn/art.js'])await p.addScriptTag({path});
+  for(const path of [process.argv[2],'scripts/dangjin/models.js','scripts/inlay.js','scripts/printed-face.js','scripts/seosan.js',
+    'scripts/daejeon-relief.js','scripts/daejeon.js','scripts/places.js','scripts/seoul.js','scripts/cheonan.js','scripts/gyeongju-tower.js','scripts/gyeongju.js','src/living/geo.js','src/living/cn/art.js'])await p.addScriptTag({path});
   await p.evaluate(async art=>{
     await loadSeosan(art);
-    if(ssArt.has("gjexpo"))gyeongjuTower();
+    gyeongjuTower();
     djRelief=daejeonProjector();
   },sources);
   for(const pack of packs){
@@ -50,7 +52,8 @@ try{
         execFileSync('convert',['png:-','-trim','+repage','-resize','252x208','-quality','92',dest+'/r/'+key+'.webp'],
           {input:Buffer.from(icon.split(',')[1],'base64')});
       }
-      const levels=key==='foundation'?[0]:key==='land-north'?[1,2,3]:[-1,0,1,2,3];
+      if(printsOnly && ['foundation','land-north'].includes(key))continue;
+      const levels=printsOnly?[-1]:key==='foundation'?[0]:key==='land-north'?[1,2,3]:[-1,0,1,2,3];
       for(const level of levels){
         const data=await p.evaluate(({key,level,pack,north})=>pack==='gyeongju'?gyeongjuTile(key,level):pack==='cheonan'?cheonanTile(key,level):pack==='seoul'?seoulTile(key,level):pack==='daejeon'?daejeonTile(key,level):
           placeTile(key,level,north),{key,level,pack,north});

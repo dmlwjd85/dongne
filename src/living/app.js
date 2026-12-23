@@ -4,7 +4,8 @@ import {setupChoices} from './choices.js';
 import {landOffer} from '../ui/land-offer';
 import {newSeed} from '../engine/rng';
 import {setupScorebook, summary, standings, ultState, ultBlock, ultDescription} from './scorebook.js';
-import {playBuild,unlocked,openStore,purchaseLabel} from './play-store';
+import {playBuild} from './play-store';
+import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
 import {createTour} from './tour-view.js';
 import {cast,complete,styles} from './tour';
 import {construct,prepareSite} from './construction.js';
@@ -1810,6 +1811,8 @@ function stratHtml(s, k) {
     ${threat.length ? `<p class="warnx">조심: ${threat.join(', ')}님이 바로 승리에 가까워요</p>` : ''}</div>`;
 }
 $('mine').addEventListener('click', (ev) => {
+  const ad = ev.target.closest('[data-ad]');
+  if (ad?.dataset.ad === 'story') { void offerBonusStory(); return; }
   const v = ev.target.closest('[data-view]');
   if (v && S) { mineByWin = v.dataset.view === 'win'; renderSide(S); return; }
   const b = ev.target.closest('[data-mine]');
@@ -2775,6 +2778,7 @@ function passportHtml() {
   return `<div class="pass"><div class="phead"><b>${PUI.region} 여행 수첩</b><span>도장 <em>${n}</em>/${N}</span>${n >= N ? '<strong class="dr">${PUI.region} 박사!</strong>' : ''}</div>
     <div class="pbar"><i style="width:${(n / N * 100).toFixed(1)}%"></i></div>
     <p class="hint">시티투어에서 말이 선 칸마다 도장이 찍혀요. ${N}칸을 다 모으면 ${PUI.region} 박사! 이번 여행에서 들른 곳은 빛나요.</p>
+    ${adsOffered() ? '<button type="button" class="pass-ad" data-ad="story">광고 보고 숨은 이야기 듣기</button>' : ''}
     <div class="pgrid">${cells}</div></div>`;
 }
 function diaryHtml() {
@@ -3058,12 +3062,13 @@ function showWin(s) {
   book.close();
   const reason = { bankrupt: '다른 사람이 모두 파산', monopoly: `같은 색 땅 ${E.winGroups(s)}묶음 독점 + 그 안에 신도시`, spots: `명소 ${R.WIN_SPOTS}곳`, turns: '정해진 턴이 끝나 재산이 가장 많음' }[s.winner.reason];
   const names = s.winner.seats.map((k) => s.players[k].name).join(', ');
-  $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}${tourOn() ? diaryHtml() : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : tourOn() ? '다시 시티투어' : '새 게임'}</button></div>`;
+  $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}${tourOn() ? diaryHtml() : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : tourOn() ? '다시 시티투어' : '새 게임'}</button>${adsOffered() && !room ? '<button type="button" id="winCheer">무료 플레이 응원 보기</button>' : ''}</div>`;
   $('win').hidden = false;
   $('win').classList.toggle('withDiary', tourOn() && trip.length > 0);
   if (tut) $('toHome').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
   if (room) { $('again').textContent = '처음 화면'; $('again').onclick = () => { $('win').hidden = true; $('homeBtn').click(); }; }
   else $('again').onclick = () => { $('win').hidden = true; newGame(); };
+  if ($('winCheer')) $('winCheer').onclick = () => { void offerCheer(); };
   actSet('<p class="muted">판이 끝났어요.</p>');
   window.__dn.finished = true;
 }
@@ -3076,9 +3081,8 @@ function reset(seed,watch=false) {
       region:PUI.region,pack,promo:qs.get('promo')==='1',sleep,actSet,setHtml,say:talk,fast:()=>speed>=4,paused:()=>paused,
       model:(tile,level)=>city?.slots[tile]?.path(level),portrait:id=>pawnImage(id,'front'),
       diary:diaryHtml,replay:()=>newGame(),home:()=>$('homeBtn').click(),
-      playLabel:()=>unlocked()?'내가 직접 해볼래!':purchaseLabel(),
+      playLabel:()=>'내가 직접 해볼래!',
       play:()=>{
-        if(!unlocked()){openStore();return}
         const seats=cfg.seats.includes('human')?cfg.seats:['human','ai','ai','ai'];
         window.__dn.start('direct',{seats});
       },
@@ -3120,7 +3124,7 @@ function reset(seed,watch=false) {
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S); refreshTileLife();
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.actions = 0;
 }
-function newGame(seed) { if(mode!=='auto' && !unlocked()){openStore();return} leaveRoom(); reset(seed,true); loop(); }
+function newGame(seed) { leaveRoom(); reset(seed,true); loop(); }
 
 // ---------------------------------------------------------------- 온라인 방: 판은 방장 기기의 심판이 굴리고, 이 화면은 받은 판을 차례로 연출한다
 function leaveRoom() {

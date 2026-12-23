@@ -1,6 +1,7 @@
 import * as Tour from './tour';
 import {won} from '../engine/engine';
 import {esc} from '../ui/text';
+import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
 import './tour.css';
 
 const $=id=>document.getElementById(id);
@@ -146,6 +147,7 @@ export function createTour({pack,region,promo,model,portrait,actSet,setHtml,say,
       <ol class="tour-ranks">${result}</ol>
       <p>${head}</p>${promo?'':`<button class="primary" id="tourPlay">${esc(playLabel())}</button>
       <div class="tour-vote"><button id="again">다시 관전</button><button id="tourHome">다른 도시</button></div>
+      ${adsOffered()?'<div class="tour-vote"><button id="tourStory">광고 보고 숨은 이야기</button><button id="tourCheer">무료 플레이 응원</button></div>':''}
       <details><summary>여행 일기${recap}</summary>${diary()}</details>`}</div>`;
     win.hidden=false;
     if(promo){
@@ -155,6 +157,8 @@ export function createTour({pack,region,promo,model,portrait,actSet,setHtml,say,
       $('again').onclick=replay;
       $('tourPlay').onclick=play;
       $('tourHome').onclick=home;
+      if($('tourStory'))$('tourStory').onclick=()=>{void offerBonusStory()};
+      if($('tourCheer'))$('tourCheer').onclick=()=>{void offerCheer()};
     }
   }
   return {seed:route(pack.id),promo,stop,step,record,feature,finish,season:()=>Math.min(3,Math.floor(visit.rolls/5))};

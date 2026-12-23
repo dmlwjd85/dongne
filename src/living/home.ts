@@ -1,4 +1,5 @@
-import {openStore,playBuild,unlocked,purchaseLabel} from './play-store';
+import {openStore,playBuild,adsRemoved} from './play-store';
+import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
 /* 홈 화면 (시안 D · 밤의 판)
  * 주소에 장면·방식이 없으면 게임을 시작할 때까지 판을 그리지 않는다.
  * 왼쪽 판에서 세 가지 중 하나를 고른다:
@@ -155,10 +156,14 @@ function hereHtml(): string {
     });
     pick = cardsHtml(res[pickSeat], taken, `말 고르기 <small>${esc(conf.names[pickSeat] || `${pickSeat + 1}번 자리`)} · 사람 자리를 눌러 바꿔요</small>`);
   }
+  const ads = adsOffered()
+    ? `<div class="hgo2"><button class="go" data-do="bonus">광고 보고 고장 이야기 <small>선택 · 승부는 그대로</small></button>
+    <button class="go" data-do="cheer">무료 플레이 응원 <small>선택형 광고</small></button></div>`
+    : '';
   return `${packRow()}<div class="hseats">${rows}</div>${pick}${common()}
     <button class="go primary" data-do="play">시작하기 <small>${people ? `사람 ${people} · AI ${conf.seats.filter((k) => k === 'ai').length}` : 'AI끼리'}</small></button>
     <div class="hgo2"><button class="go" data-do="tutorial">튜토리얼 <small>처음이라면 여기부터</small></button>
-    <button class="go" data-do="watch">시티투어 <small>${packUi.region} 한 바퀴 · AI 훈수</small></button></div>`;
+    <button class="go" data-do="watch">시티투어 <small>${packUi.region} 한 바퀴 · AI 훈수</small></button></div>${ads}`;
 }
 
 function makeHtml(): string {
@@ -224,12 +229,9 @@ function render(): void {
     .map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${l}</button>`)
     .join('');
   // 방은 방장이 고른 판으로 한다(판이 몇 개가 되든). 참가자는 방의 판으로 바꿔 연다 (2026-12-11 요청)
-  const shop = tab!=='join' && !room && !unlocked();
-  const body = shop ? packRow()+`<button class="go primary" data-do="watch">무료 시티투어 <small>AI 네 명에게 훈수를 둬 보세요</small></button>
-    <button class="go" data-do="access" data-city-access>${esc(purchaseLabel())}</button>
-    <p class="hhint">직접 플레이와 방 만들기는 도시 이용권으로 열려요. 다른 사람의 방에는 무료로 참가할 수 있어요.</p>` : tab === 'here' ? hereHtml() : tab === 'make' ? makeHtml() : joinHtml();
+  const body = tab === 'here' ? hereHtml() : tab === 'make' ? makeHtml() : joinHtml();
   updateAtlas(!!room || busy || tab==='join', tab==='here' && !room && !busy
-    ? (shop ? '무료 시티투어' : packUi.region+'편 시작하기') : '');
+    ? packUi.region+'편 시작하기' : '');
   const focus = document.activeElement as HTMLInputElement | null;
   const keep = focus && panel.contains(focus) && focus.tagName === 'INPUT' ? { id: focus.id, i: focus.dataset.i, pos: focus.selectionStart } : null;
   panel.innerHTML = `<div class="htabs" role="tablist">${tabs}</div><div class="hbody">${body}${msg ? `<p class="hmsg" role="alert">${esc(msg)}</p>` : ''}</div>`;
@@ -252,7 +254,7 @@ function app(): void {
   // 설치 단추는 늘 보인다: 바로 설치할 수 있으면 설치 창, 아니면 기기별 방법을 알려 준다
   const ib = $('hInstall') as HTMLButtonElement;
   if(playBuild){
-    ib.textContent='도시 이용권 · 구매 복원';
+    ib.textContent=adsRemoved()?'광고 제거됨 · 구매 복원':'광고 제거 · 구매 복원';
     return;
   }
   ib.textContent = pwa.installed ? '앱으로 설치됨' : '앱으로 설치';
@@ -388,8 +390,9 @@ panel.addEventListener('click', async (e) => {
   const b = t.closest<HTMLElement>('[data-do]');
   if (!b) return;
   const act = b.dataset.do;
-  if(act==='access')return unlocked()?render():openStore();
-  if((act==='play'||act==='make'||act==='tutorial')&&!unlocked())return openStore();
+  if(act==='access')return openStore();
+  if(act==='bonus'){void offerBonusStory();return}
+  if(act==='cheer'){void offerCheer();return}
   if (act === 'play' || act === 'watch' || act === 'tutorial') {
     setSlowPace(false);
     setupBoard();
@@ -460,7 +463,7 @@ $('hVer').textContent = `버전 ${BUILD}`;
 pwa.onChange(app);
 app();
 
-if(playBuild)document.addEventListener('city-owned',()=>{if(!home.hidden && !room)render()});
+if(playBuild)document.addEventListener('ads-changed',()=>{app();if(!home.hidden && !room)render()});
 if (!w.__dn) show();
 // 방의 판으로 바꿔 다시 불러왔으면 그 방에 저절로 다시 들어간다
 try {

@@ -654,6 +654,8 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 #dock .pcard .pstory em{display:inline-block;margin-right:6px;padding:0 6px;font-style:normal;font-size:12px;font-weight:800;border-radius:3px;color:#fff;background:#6d604c;vertical-align:1px}
 #dock .pcard .pstory em.k-eat{background:#c0632a}#dock .pcard .pstory em.k-see{background:#2f7a8c}#dock .pcard .pstory em.k-old{background:#7a4a2a}#dock .pcard .pstory em.k-fun{background:#7a55a8}
 #dock .pcard .pmeta{margin-top:auto;font-size:11px;color:#8a7a5e;text-align:right}
+.pass-ad{display:block;width:100%;margin:8px 0;min-height:40px}
+#winCheer{margin-top:8px}
 @media (max-width:760px){#dock .pcard{gap:8px;padding:8px}#dock .pcard .pic{flex-basis:96px;height:80px}#dock .pcard .bld{width:48px}#dock .pcard h4{font-size:17px}#dock .pcard .pstory{font-size:13px;line-height:1.4}}
 /* ---------- 시티투어: 여행 수첩 ---------- */
 .pass .phead{display:flex;align-items:baseline;gap:10px;font-family:var(--serif)}

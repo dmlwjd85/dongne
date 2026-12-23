@@ -19,6 +19,7 @@ public final class MainActivity extends Activity {
     private static final String PAGE = ORIGIN + "/dongne/index.html";
     private WebView game;
     private CityBilling billing;
+    private RewardedAds ads;
     private boolean fullscreen;
 
     private void applyFullscreen() {
@@ -68,7 +69,7 @@ public final class MainActivity extends Activity {
                 return req.isForMainFrame() && !PAGE.equals(u.buildUpon().clearQuery().fragment(null).build().toString());
             }
         });
-        // Only the bundled page can request purchases. No interface in third-party frames.
+        // Only the bundled page can request purchases or optional rewarded ads.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             // HTML fullscreen is not consistently exposed by Android WebView.
             WebViewCompat.addWebMessageListener(game,"DongneScreen",Collections.singleton(ORIGIN),
@@ -82,10 +83,17 @@ public final class MainActivity extends Activity {
                     reply.postMessage(fullscreen ? "on" : "off");
                 });
             billing = new CityBilling(this);
+            ads = new RewardedAds(this);
+            billing.setOnOwnedChanged(() -> ads.setAdsRemoved(billing.adsRemoved()));
             WebViewCompat.addWebMessageListener(game,"DongnePlay",Collections.singleton(ORIGIN),
                 (view,message,origin,main,reply) -> {
                     if(main && ORIGIN.equals(origin.toString()) && message.getType()==0)
                         billing.handle(message.getData(),reply);
+                });
+            WebViewCompat.addWebMessageListener(game,"DongneAds",Collections.singleton(ORIGIN),
+                (view,message,origin,main,reply) -> {
+                    if(main && ORIGIN.equals(origin.toString()) && message.getType()==0)
+                        ads.handle(message.getData(),reply);
                 });
         }
         game.loadUrl(PAGE);
@@ -100,6 +108,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() { game.onPause(); super.onPause(); }
     @Override protected void onDestroy() {
         if(billing!=null)billing.close();
+        if(ads!=null)ads.close();
         game.destroy();
         super.onDestroy();
     }

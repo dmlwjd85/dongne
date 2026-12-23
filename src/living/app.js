@@ -1236,7 +1236,10 @@ async function leapOut(seat, char) {
   if (near) {
     const k = W < 700 ? 2.3 : 2.2, aim = popAim(frame);
     // 위쪽 칸에서는 거실 그림 밖이 보이지 않을 만큼만 발밑을 내린다
-    aim[1] = Math.max(.5, Math.min(aim[1], (at[1] + 290) * camFit().s * k / H));
+    const s = camFit().s;
+    aim[1] = Math.max(.5, Math.min(aim[1], (at[1] + 290) * s * k / H));
+    // 왼쪽 칸에서는 빈 탁자 대신 판이 보이게 인물이 왼쪽에 선다
+    aim[0] = Math.max(.24, Math.min(aim[0], (at[0] + 60) * s * k * (board36 ? Math.min(1.28, W / (1860 * s)) : 1) / W));
     camZ = { pt: at, k, at: aim };
     await moveCamera(D(420));
     if (turn !== gen) return true;
@@ -3308,7 +3311,7 @@ async function runScene(name) {
     if(my!==gen)return;
     window.__dn.sceneDone=null;
     const lot=pack.tiles.findIndex((t,i)=>i>=28 && t.kind==='land');
-    const focus = { cheonan: '천안호두과자', seoul: '남산서울타워', daejeon: '성심당', seosan: '해미읍성', suncheon: '송광사' }[pack.id];
+    const focus = { gyeongju: '불국사', cheonan: '천안호두과자', seoul: '남산서울타워', daejeon: '성심당', seosan: '해미읍성', suncheon: '송광사' }[pack.id];
     const spot=pack.tiles.findIndex((t,i)=>focus ? t.name===focus : i>=28 && t.kind==='spot');
     actSet('<div class="plan"><b>도시의 성장</b><span>주거지와 명소의 건축 과정을 살펴보세요.</span></div>');
     const replay=()=>{

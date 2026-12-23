@@ -1,5 +1,5 @@
 // These maps have their own 36 regions and use the full-width illustrated tiles.
-export const hasCityMap = id => ['pyeongtaek','suncheon','seosan','daejeon','seoul','cheonan'].includes(id);
+export const hasCityMap = id => ['pyeongtaek','suncheon','seosan','daejeon','seoul','cheonan','gyeongju'].includes(id);
 
 // Keep the original illustration and recorded file numbers independent of board order.
 export function layout36(geo,art,regions,packId){

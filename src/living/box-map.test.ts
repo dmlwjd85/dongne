@@ -44,8 +44,9 @@ function board(id: string) {
   const made = plan.layout36(copy(page.GEO), copy(art), copy(regions), id);
   const tiles = plan.wideButtons(made.geo.tiles.map((t) => {
     const [tl, tr, br, bl] = t.q, half = (a: number, b: number) => (a - b) / 2;
-    return { ...t, depth: 1, u: [half(tr[0] + br[0], tl[0] + bl[0]), half(tr[1] + br[1], tl[1] + bl[1])],
-      v: [half(bl[0] + br[0], tl[0] + tr[0]), half(bl[1] + br[1], tl[1] + tr[1])] };
+    const u: Point = [half(tr[0] + br[0], tl[0] + bl[0]), half(tr[1] + br[1], tl[1] + bl[1])];
+    const v: Point = [half(bl[0] + br[0], tl[0] + tr[0]), half(bl[1] + br[1], tl[1] + tr[1])];
+    return { ...t, depth: 1, u, v, w: Math.hypot(...u), d: Math.hypot(...v) };
   }));
   return { tiles, regions: made.regions, illustrated: plan.hasCityMap(id) };
 }
@@ -88,7 +89,7 @@ describe('깊은 상자 판', () => {
 describe('무인도 구덩이와 튀어나오는 인물 그림', () => {
   // 새 도시는 scripts/island-pit.py 를 돌린 뒤 여기에 넣는다. 그 전에는 예전 귀퉁이 그림이 나온다
   it('도시마다 구덩이 그림이 있다', () => {
-    for (const id of ['dangjin', 'chungnam', 'pyeongtaek', 'suncheon', 'seosan', 'daejeon', 'seoul', 'cheonan'])
+    for (const id of ['dangjin', 'chungnam', 'pyeongtaek', 'suncheon', 'seosan', 'daejeon', 'seoul', 'cheonan', 'gyeongju'])
       expect(statSync(`public/${PACK_UI[id].img}t/corner-9-pit.webp`).size, id).toBeGreaterThan(0);
   });
 

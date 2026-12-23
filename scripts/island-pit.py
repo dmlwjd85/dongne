@@ -41,6 +41,8 @@ CITIES = {
     'seoul': dict(dir='sl/', **LACQUER, isle=None, crown=None),
     'cheonan': dict(dir='ca/', **LACQUER, isle=None, crown=[(158, 250), (160, 100), (225, 40), (295, 34), (345, 62), (408, 120),
                     (430, 190), (430, 270)]),
+    'gyeongju': dict(dir='gj/', **LACQUER, isle=None, crown=[(104, 250), (100, 130), (140, 84), (180, 46), (262, 52), (330, 66),
+                     (395, 104), (450, 146), (458, 196), (410, 222)]),
 }
 
 

@@ -1,4 +1,4 @@
-"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson [pyeongtaek|suncheon|seosan|daejeon|seoul|cheonan] (Shapely 2).
+"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson [pyeongtaek|suncheon|seosan|daejeon|seoul|cheonan|gyeongju] (Shapely 2).
 Source: SGIS via https://github.com/vuski/admdongkor, CC BY 4.0.
 Generalize the administrative boundaries to 15 playing areas. The east
 is expanded and crowded attractions are offset as on an illustrated map.
@@ -6,7 +6,7 @@ is expanded and crowded attractions are offset as on an illustrated map.
 import sys,json,math
 from pathlib import Path
 
-regions = {'pyeongtaek': 'pt', 'suncheon': 'sc', 'seosan': 'ss', 'daejeon': 'dj', 'seoul': 'sl', 'cheonan': 'ca'}
+regions = {'pyeongtaek': 'pt', 'suncheon': 'sc', 'seosan': 'ss', 'daejeon': 'dj', 'seoul': 'sl', 'cheonan': 'ca', 'gyeongju': 'gj'}
 pack = sys.argv[2] if len(sys.argv) == 3 else 'pyeongtaek'
 if len(sys.argv) not in (2, 3) or pack not in regions:
     sys.exit('경계 자료와 지원하는 도시 ID를 지정하세요. ' + ', '.join(regions))
@@ -14,6 +14,7 @@ if len(sys.argv) not in (2, 3) or pack not in regions:
 import shapely as s
 from shapely.ops import transform
 
+gj=pack=='gyeongju'
 ca=pack=='cheonan'
 sl=pack=='seoul'
 dj=pack=='daejeon'
@@ -21,6 +22,11 @@ sc=pack=='suncheon'
 ss=pack=='seosan'
 features=json.load(open(sys.argv[1]))['features']
 def project(lon,lat):
+    if gj:
+        # Expand the dense old capital between the western hills and Bomun.
+        import numpy as np
+        return (np.interp(lon,[128.97,129.13,129.19,129.22,129.25,129.34,129.54],[503,711,812,988,1120,1280,1568]),
+                np.interp(lat,[35.63,35.75,35.81,35.84,35.87,35.94,36.05],[1480,1318,1170,979,784,622,451]))
     if ca:
         # Make room around the railway in the narrow western basin.
         import numpy as np
@@ -52,7 +58,7 @@ def project(lon,lat):
 def board(x,y):
     if pack=="pyeongtaek":x-=53
     return round(x-.2*(y-1000)),round(y+.2*(x-1024))
-codes={'ca':{'44131','44133'},'ss':{'44210'},'sc':{'46150'},'pt':{'41220'}}
+codes={'gj':{'47130'},'ca':{'44131','44133'},'ss':{'44210'},'sc':{'46150'},'pt':{'41220'}}
 def in_city(code):
     if sl:return False  # Seoul is grouped by gu below.
     if dj:return code.startswith('30')
@@ -78,6 +84,10 @@ if dj:
         26:'둔산1동 둔산2동 둔산3동 갈마1동 갈마2동 월평1동 월평2동 월평3동 만년동',
         29:'산성동', 31:'문화1동 문화2동 유천1동 유천2동 태평1동 태평2동 오류동 용두동',
         34:'은행선화동 목동 중촌동 대흥동 문창동 석교동 대사동 부사동'}
+if gj:
+    groups={1:'양남면',3:'문무대왕면',4:'감포읍',6:'안강읍',8:'강동면',11:'천북면',
+            16:'외동읍 내남면',17:'불국동',20:'월성동 보덕동',21:'선도동',24:'현곡면',
+            26:'건천읍 서면 산내면',29:'황오동 황남동 성건동 중부동',31:'황성동 동천동',34:'용강동'}
 if ca:
     groups={1:'광덕면',3:'풍세면',4:'신방동 청룡동',6:'목천읍 성남면 수신면',
             8:'병천면 동면',11:'북면',16:'직산읍',17:'성거읍 입장면',20:'성환읍',
@@ -152,6 +162,13 @@ if ca:
     spots={5:(597,1337),7:(722,1243),10:(1210,1060),12:(1367,1105),13:(1461,1197),14:(1350,1213),
            19:(1120,808),22:(746,714),25:(633,823),28:(904,1181),32:(1027,1075),35:(949,995)}
     corners={0:(619,892),9:(995,745),18:(535,798),27:(918,917)}
+if gj:
+    anchor={1:(1370,1363),3:(1360,1200),4:(1465,1007),6:(805,533),8:(1120,534),11:(1155,714),
+            16:(1075,1340),17:(1174,1215),20:(1137,1062),21:(708,1008),24:(756,763),26:(614,1158),
+            29:(843,942),31:(915,816),34:(1017,739)}
+    spots={5:(1448,1329),7:(1494,1217),10:(1513,1097),12:(998,571),13:(1267,1009),14:(1305,1123),
+           19:(989,1054),22:(1036,1190),25:(1060,973),28:(815,1106),32:(919,988),35:(1225,1257)}
+    corners={0:(1063,878),9:(1232,888),18:(906,1191),27:(679,1166)}
 regs={}
 areas=s.coverage_simplify([s.union_all([districts[n] for n in names.split()]) for names in groups.values()],3.4)
 city=s.union_all(areas).buffer(1).buffer(-1).simplify(3)

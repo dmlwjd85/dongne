@@ -21,6 +21,7 @@ provinces = dict(zip('44131 44133 44150 44180 44200 44210 44230 44250 44270 4471
 # Use the named neighbourhood. Numbered administrative wards with one label
 # on the board share a sample. Keep Dongmun 1 and 2 separate.
 boards = {
+    'gyeongju': (['47130'], '양남면 문무대왕면 감포읍 안강읍 강동면 천북면 외동읍 불국동 월성동 선도동 현곡면 건천읍 황오동 황성동 용강동'),
     'dangjin': (['44270'], '대호지면 정미면 우강면 순성면 면천면 고대면 송산면 석문면 합덕읍 신평면 송악읍 당진3동 당진1동 당진2동'),
     'seosan': (['44210'], '팔봉면 지곡면 대산읍 부석면 인지면 고북면 운산면 해미면 음암면 성연면 동문1동 수석동 석남동 부춘동 동문2동'),
     'suncheon': (['12150'], '주암면 송광면 외서면 낙안면 상사면 별량면 승주읍 월등면 황전면 서면 향동 왕조동 도사동 해룡면 장천동'),
@@ -68,6 +69,11 @@ for board, (codes, names) in boards.items():
         for kind in ('apt','land'):
             for item, unit in records(code,kind):
                 locality = item["umd"].split()[0]
+                # The 2025 boundary cuts through the new Yonggang complex.
+                # Keep the reported legal dong, and merge the old Jungbu ward below.
+                if board == 'gyeongju' and locality == '용강동':
+                    samples[board, locality, kind].append(unit)
+                    continue
                 if locality.endswith(("읍","면")) and locality in shapes:
                     samples[board,locality,kind].append(unit)
                     continue
@@ -75,6 +81,8 @@ for board, (codes, names) in boards.items():
                     continue
                 for ward, polygon in shapes.items():
                     if shapely.contains_xy(polygon, item['lng'], item['lat']):
+                        if board == 'gyeongju' and ward == '중부동':
+                            ward = '황오동'
                         samples[board,aliases.get(ward,ward),kind].append(unit)
                         break
 for code, city in provinces.items():

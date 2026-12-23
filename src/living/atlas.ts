@@ -9,7 +9,8 @@ export const stops: Record<string,[number,number,number,number]> = {
   dangjin:[33,31.5,15,26], seosan:[30,34.5,13,40],
   chungnam:[34,38.5,16,54], daejeon:[44.5,42,69,46],
   cheonan:[42,32.5,68,31],
-  suncheon:[46,68.7,69,71],
+  gyeongju:[71,54,84,61],
+  suncheon:[46,68.7,69,77],
 };
 const url = import.meta.env.BASE_URL;
 function preview() {

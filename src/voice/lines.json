@@ -1229,6 +1229,142 @@
     "ca-season-spring": {
       "tag": "[cheerful]",
       "text": "성환에 하얀 배꽃이 피는 봄, 천안 여행을 떠나요!"
+    },
+    "gj-arrive-0": {
+      "tag": "[cheerful]",
+      "text": "경주시청에서 출발해요!"
+    },
+    "gj-arrive-1": {
+      "tag": "[cheerful]",
+      "text": "양남면 바닷길을 걸어요."
+    },
+    "gj-arrive-2": {
+      "tag": "[cheerful]",
+      "text": "경주 여행 중에 찬스!"
+    },
+    "gj-arrive-3": {
+      "tag": "[cheerful]",
+      "text": "문무대왕면에서 감은사지로!"
+    },
+    "gj-arrive-4": {
+      "tag": "[cheerful]",
+      "text": "감포읍에 도착했어요."
+    },
+    "gj-arrive-5": {
+      "tag": "[cheerful]",
+      "text": "양남 주상절리에서 돌부채를 찾아요."
+    },
+    "gj-arrive-6": {
+      "tag": "[cheerful]",
+      "text": "안강읍 들판에 왔어요."
+    },
+    "gj-arrive-7": {
+      "tag": "[cheerful]",
+      "text": "파도 사이에 문무대왕릉이 보여요."
+    },
+    "gj-arrive-8": {
+      "tag": "[cheerful]",
+      "text": "형산강을 따라 강동면으로!"
+    },
+    "gj-arrive-9": {
+      "tag": "[cheerful]",
+      "text": "보문호에서 쉬어 가요."
+    },
+    "gj-arrive-10": {
+      "tag": "[cheerful]",
+      "text": "감포항 등대가 보여요."
+    },
+    "gj-arrive-11": {
+      "tag": "[cheerful]",
+      "text": "천북면에 도착했어요."
+    },
+    "gj-arrive-12": {
+      "tag": "[cheerful]",
+      "text": "양동마을에서 초가와 기와집을 찾아봐요."
+    },
+    "gj-arrive-13": {
+      "tag": "[cheerful]",
+      "text": "경주엑스포대공원에서 경주타워를 올려다봐요."
+    },
+    "gj-arrive-14": {
+      "tag": "[cheerful]",
+      "text": "토함산 석굴암에 도착했어요."
+    },
+    "gj-arrive-16": {
+      "tag": "[cheerful]",
+      "text": "외동읍에서 울산으로 길이 이어져요."
+    },
+    "gj-arrive-17": {
+      "tag": "[cheerful]",
+      "text": "불국동에 도착했어요."
+    },
+    "gj-arrive-18": {
+      "tag": "[cheerful]",
+      "text": "신라문화제에 초대받았어요!"
+    },
+    "gj-arrive-19": {
+      "tag": "[cheerful]",
+      "text": "첨성대에서 별을 헤아려 봐요."
+    },
+    "gj-arrive-20": {
+      "tag": "[cheerful]",
+      "text": "월성동에 도착했어요."
+    },
+    "gj-arrive-21": {
+      "tag": "[cheerful]",
+      "text": "선도동에서 돌거북을 찾아요."
+    },
+    "gj-arrive-22": {
+      "tag": "[cheerful]",
+      "text": "국립경주박물관에서 신라의 종을 만나요."
+    },
+    "gj-arrive-24": {
+      "tag": "[cheerful]",
+      "text": "현곡면에서 형산강을 바라봐요."
+    },
+    "gj-arrive-25": {
+      "tag": "[cheerful]",
+      "text": "동궁과 월지에 불이 켜졌어요."
+    },
+    "gj-arrive-26": {
+      "tag": "[cheerful]",
+      "text": "건천읍에 도착했어요."
+    },
+    "gj-arrive-27": {
+      "tag": "[cheerful]",
+      "text": "경주역에서 기차 여행을 떠나요!"
+    },
+    "gj-arrive-28": {
+      "tag": "[cheerful]",
+      "text": "황리단길 골목에서 간식을 골라 봐요."
+    },
+    "gj-arrive-29": {
+      "tag": "[cheerful]",
+      "text": "옛 경주역이 있는 황오동이에요."
+    },
+    "gj-arrive-30": {
+      "tag": "[cheerful]",
+      "text": "세금을 내는 날이에요."
+    },
+    "gj-arrive-31": {
+      "tag": "[cheerful]",
+      "text": "황성동 소나무 숲을 걸어요."
+    },
+    "gj-arrive-32": {
+      "tag": "[cheerful]",
+      "text": "대릉원에서 목련을 찾아봐요."
+    },
+    "gj-arrive-34": {
+      "tag": "[cheerful]",
+      "text": "용강동에 도착했어요."
+    },
+    "gj-arrive-35": {
+      "tag": "[cheerful]",
+      "text": "불국사 돌다리를 찾아봐요."
+    },
+    "gj-season-spring": {
+      "tag": "[cheerful]",
+      "text": "보문호에 벚꽃이 피는 봄, 경주로 떠나요!"
     }
   },
   "chars": {

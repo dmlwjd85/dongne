@@ -4,12 +4,12 @@ import {chromium} from 'playwright';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 
-const regions={land:null,cheonan:'ca',seoul:'sl',daejeon:'dj',dangjin:null,chungnam:null,pyeongtaek:'pt',suncheon:'sc',seosan:'ss'};
+const regions={land:null,gyeongju:'gj',cheonan:'ca',seoul:'sl',daejeon:'dj',dangjin:null,chungnam:null,pyeongtaek:'pt',suncheon:'sc',seosan:'ss'};
 const packs=process.argv.includes('--all')?Object.keys(regions):
   [process.argv.find(arg=>arg.startsWith('--pack='))?.slice(7)||'daejeon'];
 const selected=process.argv.find(arg=>arg.startsWith('--only='))?.slice(7).split(',');
 const sources={};
-for(const dir of ['scripts/seosan-art/','scripts/daejeon-art/','scripts/places/','scripts/seoul-art/','scripts/cheonan-art/']){
+for(const dir of ['scripts/seosan-art/','scripts/daejeon-art/','scripts/places/','scripts/seoul-art/','scripts/cheonan-art/','scripts/gyeongju-art/']){
   for(const file of readdirSync(dir)){
     if(file.endsWith('.webp'))sources[file.split('.')[0]]='data:image/webp;base64,'+readFileSync(dir+file).toString('base64');
   }
@@ -22,9 +22,10 @@ try{
   const tilesOnly=process.argv.includes('--tiles-only');
   const cornersOnly=process.argv.includes('--corners');
   for(const path of [process.argv[2],'scripts/dangjin/models.js','scripts/inlay.js','scripts/seosan.js',
-    'scripts/daejeon-relief.js','scripts/daejeon.js','scripts/places.js','scripts/seoul.js','scripts/cheonan.js','src/living/geo.js','src/living/cn/art.js'])await p.addScriptTag({path});
+    'scripts/daejeon-relief.js','scripts/daejeon.js','scripts/places.js','scripts/seoul.js','scripts/cheonan.js','scripts/gyeongju.js','src/living/geo.js','src/living/cn/art.js'])await p.addScriptTag({path});
   await p.evaluate(async art=>{
     await loadSeosan(art);
+    if(ssArt.has("gjexpo"))gyeongjuTower();
     djRelief=daejeonProjector();
   },sources);
   for(const pack of packs){
@@ -43,7 +44,7 @@ try{
         pack==='chungnam'?['jeongnim','muryeong','seohae','gongsan'].includes(key):index>=2&&index<=5;
       if(dest && !tilesOnly){
         const icon=await p.evaluate(({key,pack})=>{
-          const [w,h]=(pack==='cheonan'?caLayout:pack==='seoul'?seoulLayout:pack==='daejeon'?djLayout:placeLayout)[key];
+          const [w,h]=(pack==='gyeongju'?gjLayout:pack==='cheonan'?caLayout:pack==='seoul'?seoulLayout:pack==='daejeon'?djLayout:placeLayout)[key];
           return djRelief(key==='bakery'?'bakery3':key,w,h,425,false).toDataURL();
         },{key,pack});
         execFileSync('convert',['png:-','-trim','+repage','-resize','252x208','-quality','92',dest+'/r/'+key+'.webp'],
@@ -51,22 +52,22 @@ try{
       }
       const levels=key==='foundation'?[0]:key==='land-north'?[1,2,3]:[-1,0,1,2,3];
       for(const level of levels){
-        const data=await p.evaluate(({key,level,pack,north})=>pack==='cheonan'?cheonanTile(key,level):pack==='seoul'?seoulTile(key,level):pack==='daejeon'?daejeonTile(key,level):
+        const data=await p.evaluate(({key,level,pack,north})=>pack==='gyeongju'?gyeongjuTile(key,level):pack==='cheonan'?cheonanTile(key,level):pack==='seoul'?seoulTile(key,level):pack==='daejeon'?daejeonTile(key,level):
           placeTile(key,level,north),{key,level,pack,north});
         const file=key==='foundation'?key:key+'-'+level;
         writeFileSync(models+'/'+file+'.webp',Buffer.from(data.split(',')[1],'base64'));
       }
       console.log(pack,key);
     }
-    if(tilesOnly||!['seoul','daejeon','cheonan'].includes(pack)||selected)continue;
+    if(tilesOnly||!['seoul','daejeon','cheonan','gyeongju'].includes(pack)||selected)continue;
     mkdirSync(dest+'/t',{recursive:true});
     // Project corners onto the same four quadrilaterals as render-corners.py.
-    const corners=pack==='cheonan'?['cach','cheonho','danceca','railca']:pack==='seoul'?['cityhall','bam','fireworks','rail']:['hall','lake','midnight','station'];
+    const corners=pack==='gyeongju'?['gjhall','bomun','sillafest','gjrail']:pack==='cheonan'?['cach','cheonho','danceca','railca']:pack==='seoul'?['cityhall','bam','fireworks','rail']:['hall','lake','midnight','station'];
     for(const [index,key] of corners.entries()){
       const id=[0,9,17,26][index];
       const data=await p.evaluate(async([key,i,pack])=>{
         const [x,y,w,h]=window.PACKART.chungnam.ART.corners[i],{c,q}=window.GEO.tiles[i];
-        const image=new Image();image.src=pack==='cheonan'?cheonanTile(key,2):pack==='seoul'?seoulTile(key,2):daejeonTile(key,2);await image.decode();
+        const image=new Image();image.src=pack==='gyeongju'?gyeongjuTile(key,2):pack==='cheonan'?cheonanTile(key,2):pack==='seoul'?seoulTile(key,2):daejeonTile(key,2);await image.decode();
         const canvas=document.createElement('canvas');canvas.width=w*3;canvas.height=h*3;
         const ctx=canvas.getContext('2d');
         const [a,b,,d]=q;

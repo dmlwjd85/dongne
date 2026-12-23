@@ -32,7 +32,7 @@ function ownedNote(): string {
   if (owned.has(REMOVE_ADS_PRODUCT)) return '이 기기에서 광고가 제거되어 있어요.';
   if (CITY_PACK_PRODUCTS.some((id) => owned.has(id)))
     return '예전에 지역팩을 구매하셔서 광고 제거 혜택이 적용되어 있어요.';
-  return '전국 일곱 고장은 모두 무료예요. 광고는 원할 때만 보는 선택형이에요.';
+  return '모든 고장을 무료로 여행할 수 있어요. 광고는 원할 때만 보는 선택형이에요.';
 }
 function update() {
   if (typeof document === 'undefined') return;

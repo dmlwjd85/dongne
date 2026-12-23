@@ -1,4 +1,4 @@
-"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson [pyeongtaek|suncheon|seosan|daejeon|seoul] (Shapely 2).
+"""python scripts/pt-geometry.py HangJeongDong_ver20250101.geojson [pyeongtaek|suncheon|seosan|daejeon|seoul|cheonan] (Shapely 2).
 Source: SGIS via https://github.com/vuski/admdongkor, CC BY 4.0.
 Generalize the administrative boundaries to 15 playing areas. The east
 is expanded and crowded attractions are offset as on an illustrated map.
@@ -6,7 +6,7 @@ is expanded and crowded attractions are offset as on an illustrated map.
 import sys,json,math
 from pathlib import Path
 
-regions = {'pyeongtaek': 'pt', 'suncheon': 'sc', 'seosan': 'ss', 'daejeon': 'dj', 'seoul': 'sl'}
+regions = {'pyeongtaek': 'pt', 'suncheon': 'sc', 'seosan': 'ss', 'daejeon': 'dj', 'seoul': 'sl', 'cheonan': 'ca'}
 pack = sys.argv[2] if len(sys.argv) == 3 else 'pyeongtaek'
 if len(sys.argv) not in (2, 3) or pack not in regions:
     sys.exit('경계 자료와 지원하는 도시 ID를 지정하세요. ' + ', '.join(regions))
@@ -14,12 +14,18 @@ if len(sys.argv) not in (2, 3) or pack not in regions:
 import shapely as s
 from shapely.ops import transform
 
+ca=pack=='cheonan'
 sl=pack=='seoul'
 dj=pack=='daejeon'
 sc=pack=='suncheon'
 ss=pack=='seosan'
 features=json.load(open(sys.argv[1]))['features']
 def project(lon,lat):
+    if ca:
+        # Make room around the railway in the narrow western basin.
+        import numpy as np
+        return (np.interp(lon,[127.0,127.078,127.1,127.13,127.16,127.2,127.29,127.43],[510,565,622,782,975,1115,1360,1570]),
+                np.interp(lat,[36.61,36.68,36.75,36.8,36.84,36.91,36.98],[1460,1330,1180,970,770,585,461]))
     if sl:
         # The old city between the mountains and the Han is dense with sites.
         import numpy as np
@@ -44,10 +50,15 @@ def project(lon,lat):
     v=1000+3760*(37.025-lat)
     return (u if u<1000 else 1000+(u-1000)*1.06),v
 def board(x,y):
-    if not (sl or dj or ss or sc):x-=53
+    if pack=="pyeongtaek":x-=53
     return round(x-.2*(y-1000)),round(y+.2*(x-1024))
+codes={'ca':{'44131','44133'},'ss':{'44210'},'sc':{'46150'},'pt':{'41220'}}
+def in_city(code):
+    if sl:return False  # Seoul is grouped by gu below.
+    if dj:return code.startswith('30')
+    return code in codes[regions[pack]]
 districts={a['properties']['adm_nm'].split()[-1]:transform(project,s.geometry.shape(a['geometry'])).buffer(0)
-    for a in features if (dj and a['properties']['sgg'].startswith('30')) or (not dj and a['properties']['sgg']==('44210' if ss else '46150' if sc else '41220'))}
+           for a in features if in_city(a['properties']['sgg'])}
 groups={1:'현덕면',3:'포승읍',4:'안중읍',6:'청북읍',8:'오성면',11:'팽성읍',16:'서탄면',
         17:'진위면',20:'고덕면',21:'송북동 지산동 송탄동',24:'서정동 중앙동',26:'신장1동 신장2동',
         29:'세교동 원평동 통복동 동삭동',31:'비전1동 비전2동 용이동 신평동',34:'고덕동'}
@@ -67,6 +78,12 @@ if dj:
         26:'둔산1동 둔산2동 둔산3동 갈마1동 갈마2동 월평1동 월평2동 월평3동 만년동',
         29:'산성동', 31:'문화1동 문화2동 유천1동 유천2동 태평1동 태평2동 오류동 용두동',
         34:'은행선화동 목동 중촌동 대흥동 문창동 석교동 대사동 부사동'}
+if ca:
+    groups={1:'광덕면',3:'풍세면',4:'신방동 청룡동',6:'목천읍 성남면 수신면',
+            8:'병천면 동면',11:'북면',16:'직산읍',17:'성거읍 입장면',20:'성환읍',
+            21:'백석동',24:'불당1동 불당2동',26:'쌍용1동 쌍용2동 쌍용3동',
+            29:'성정1동 성정2동 부성1동 부성2동',31:'신안동 원성1동 원성2동',
+            34:'봉명동 일봉동 중앙동 문성동'}
 if sl:
     wards={}
     for a in features:
@@ -128,6 +145,13 @@ if sl:
     spots={5:(1425,1143),7:(1262,1040),10:(1164,900),12:(1068,703),13:(982,799),14:(998,640),
            19:(731,877),22:(590,941),25:(776,1114),28:(1075,1182),32:(997,1140),35:(1075,1011)}
     corners={0:(991,893),9:(848,1016),18:(865,1168),27:(946,981)}
+if ca:
+    anchor={1:(650,1370),3:(864,1268),4:(815,1119),6:(1200,1192),8:(1450,1090),11:(1340,842),
+            16:(850,649),17:(1135,641),20:(776,521),21:(714,829),24:(628,915),26:(720,1004),
+            29:(856,800),31:(1025,889),34:(825,1007)}
+    spots={5:(597,1337),7:(722,1243),10:(1210,1060),12:(1367,1105),13:(1461,1197),14:(1350,1213),
+           19:(1120,808),22:(746,714),25:(633,823),28:(904,1181),32:(1027,1075),35:(949,995)}
+    corners={0:(619,892),9:(995,745),18:(535,798),27:(918,917)}
 regs={}
 areas=s.coverage_simplify([s.union_all([districts[n] for n in names.split()]) for names in groups.values()],3.4)
 city=s.union_all(areas).buffer(1).buffer(-1).simplify(3)
@@ -168,7 +192,7 @@ for i,area in zip(groups,areas):
     p=area.difference(s.union_all(markers))
     regs[i]=dict(c=board(*anchor[i]),r=42,zone=paths(p))
     assert p.covers(s.Point(*anchor[i])),i
-if not (sl or dj or sc or ss):regs[5]['amb']=dict(t='boat',a=board(535,1252),b=board(706,1324),always=True)
+if pack=="pyeongtaek":regs[5]['amb']=dict(t='boat',a=board(535,1252),b=board(706,1324),always=True)
 if sl:
     # Keep the geometry solver's iteration order and coordinates stable. Only the
     # perimeter indices change when the districts are ranked by market price.

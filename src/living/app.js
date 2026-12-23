@@ -801,7 +801,7 @@ function plaqueFrame(i) {
 function plaqueHtml(i,f) {
   const tile=pack.tiles[i];
   const {k,cx,cy,ang,inner,outer,L}=plaqueFrame(i);
-  const label=tile.name;
+  const label=PUI.shortNames?.[tile.name] ?? tile.name;
   const units=nameLen(label)+(tile.kind==='spot'?.72:0);
   const fs=Math.min(f,31,(L-8)/units*1.16);
   const fit=Math.min(1,(L-8)/(fs*units));
@@ -861,7 +861,7 @@ function layoutNames() {
   // labels on either side, without changing the POI or camera coordinates.
   const illustrated=hasCityMap(pack.id);
   const labels=illustrated ? keys.map(k=>{
-    const r=REGIONS[k],kind=pack.tiles[k].kind,label=MAP_NAME[k] ?? r.name;
+    const r=REGIONS[k],kind=pack.tiles[k].kind,label=MAP_NAME[k] ?? PUI.shortNames?.[r.name] ?? r.name;
     const size=Math.min(26,mf*.88,138/label.length)*(kind==='spot' ? .94 : 1);
     return {k,kind,label,size,x:r.c[0],y:r.c[1]+(kind==='land'?24:46),width:size*label.length};
   }).sort((a,b)=>a.x-b.x) : [];
@@ -3241,7 +3241,7 @@ async function runScene(name) {
     if(my!==gen)return;
     window.__dn.sceneDone=null;
     const lot=pack.tiles.findIndex((t,i)=>i>=28 && t.kind==='land');
-    const focus = { seoul: '남산서울타워', daejeon: '성심당', seosan: '해미읍성', suncheon: '송광사' }[pack.id];
+    const focus = { cheonan: '천안호두과자', seoul: '남산서울타워', daejeon: '성심당', seosan: '해미읍성', suncheon: '송광사' }[pack.id];
     const spot=pack.tiles.findIndex((t,i)=>focus ? t.name===focus : i>=28 && t.kind==='spot');
     actSet('<div class="plan"><b>도시의 성장</b><span>주거지와 명소의 건축 과정을 살펴보세요.</span></div>');
     const replay=()=>{

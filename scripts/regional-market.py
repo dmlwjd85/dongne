@@ -25,10 +25,11 @@ boards = {
     'seosan': (['44210'], '팔봉면 지곡면 대산읍 부석면 인지면 고북면 운산면 해미면 음암면 성연면 동문1동 수석동 석남동 부춘동 동문2동'),
     'suncheon': (['12150'], '주암면 송광면 외서면 낙안면 상사면 별량면 승주읍 월등면 황전면 서면 향동 왕조동 도사동 해룡면 장천동'),
     'pyeongtaek': (['41220'], '현덕면 포승읍 안중읍 청북읍 오성면 팽성읍 서탄면 진위면 고덕면 송북동 서정동 신장동 세교동 비전동 고덕동'),
+    'cheonan': (['44131','44133'], '광덕면 풍세면 신방동 목천읍 병천면 북면 직산읍 성거읍 성환읍 백석동 불당동 쌍용동 성정동 신안동 봉명동'),
     'daejeon': (['30110','30140','30170','30200','30230'], '대청동 용운동 산내동 신탄진동 회덕동 송촌동 구즉동 노은동 온천동 관저동 도마동 둔산동 산성동 문화동 은행동'),
 }
 aliases = {'은행선화동': '은행동'}
-for name in '왕조동 신장동 비전동 노은동 온천동 관저동 도마동 둔산동 문화동'.split():
+for name in '불당동 쌍용동 성정동 왕조동 신장동 비전동 노은동 온천동 관저동 도마동 둔산동 문화동'.split():
     for n in '123':
         aliases[name[:-1] + n + '동'] = name
 
@@ -85,7 +86,9 @@ median = statistics.median
 # Matched wards give an empirical apartment/lot unit price conversion for
 # rural cells without an apartment market. Do not mix raw units across types.
 pairs = []
-for city, (_, names) in boards.items():
+# Freeze the original calibration cohort so adding a board cannot reprice old ones.
+for city in ('dangjin','seosan','suncheon','pyeongtaek','daejeon','chungnam'):
+    _, names = boards[city]
     for name in names.split():
         apt, lot = (samples[city,name,k] for k in ('apt','land'))
         if min(len(apt), len(lot)) >= 5:

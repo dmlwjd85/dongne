@@ -1,3 +1,4 @@
+import { PACKS } from '../packs';
 import {describe, expect, it} from 'vitest';
 import {
   CITY_PACK_PRODUCTS,
@@ -8,8 +9,8 @@ import {
 } from './access';
 
 describe('전국 고장 개방과 광고 제거 호환', () => {
-  it('일곱 고장 모두 구매 없이 열린다', () => {
-    expect(['dangjin', 'chungnam', 'pyeongtaek', 'suncheon', 'seosan', 'daejeon', 'seoul']).toHaveLength(7);
+  it('천안편도 구매 없이 열린다', () => {
+    expect(Object.keys(PACKS)).toContain('cheonan');
     expect(regionUnlocked()).toBe(true);
   });
 

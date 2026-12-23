@@ -11,17 +11,20 @@ import seosan from '../src/living/ss/map.json' with {type:'json'};
 import ssIcons from '../src/packs/seosan/models.json' with {type:'json'};
 import daejeon from '../src/living/dj/map.json' with {type:'json'};
 import djIcons from '../src/packs/daejeon/models.json' with {type:'json'};
+import cheonan from '../src/living/ca/map.json' with {type:'json'};
+import caIcons from '../src/packs/cheonan/models.json' with {type:'json'};
 import seoul from '../src/living/sl/map.json' with {type:'json'};
 import slIcons from '../src/packs/seoul/models.json' with {type:'json'};
 // An unknown id used to fall through to the Pyeongtaek output directory.
 const city=process.argv[2] ?? 'pyeongtaek';
 const boards={
+  cheonan:['ca',cheonan,caIcons],
   pyeongtaek:['pt',pt,ptIcons], suncheon:['sc',suncheon,scIcons],
   seosan:['ss',seosan,ssIcons], daejeon:['dj',daejeon,djIcons], seoul:['sl',seoul,slIcons],
 };
 if(!Object.hasOwn(boards,city))throw Error('지도 생성 설정이 없는 도시 '+city);
 const [region,map,icons]=boards[city];
-const sl=city==='seoul', dj=city==='daejeon', ss=city==='seosan';
+const ss=city==='seosan';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
 const p=await browser.newPage();
 await p.addScriptTag({content:actionEmblem.toString()});
@@ -43,18 +46,24 @@ const seoulTowns={
   마포구:11,강서구:0,구로구:3,영등포구:9,용산구:4,중구:10,종로구:7,
 };
 const settlements={
+  ca:[2,0,8,7,5,2,6,3,0,9,10,8,11,7,5],
   sl:landIds.map(id=>seoulTowns[seoul.regions[id].district]),
   dj:[0,8,5,6,2,7,3,9,8,9,10,11,2,8,10],
   pt:[3,4,5,1,0,7,3,2,9,5,8,10,11,8,9],
   sc:[4,2,0,0,3,5,2,1,3,7,10,8,1,5,9],
   ss:[4,3,4,0,3,1,2,7,5,8,10,3,5,11,8]
 };
+const cornerArt={
+  ca:['cach','cheonho','danceca','railca'],
+  sl:['cityhall','bam','fireworks','rail'],
+  dj:['hall','lake','midnight','station']
+}[region];
 const sources={
   terrain:atlas(region),towns:atlas('towns'),
   individual:Object.values(icons).map(k=>url(dest+'r/'+k+'.webp')),
-  special:sl?['cityhall','bam','fireworks','rail'].map(name=>url('scripts/seoul-art/'+name+'.webp')):dj?['hall','lake','midnight','station'].map(name=>url('scripts/daejeon-art/'+name+'.webp')):[],
+  special:(cornerArt??[]).map(name=>url('scripts/'+city+'-art/'+name+'.webp')),
   rock:url('scripts/seosan-art/cliff.webp'),
-  festival:sl?null:ss?url('scripts/seosan-art/flowers.webp'):url(dest+'t/corner-17.webp'),
+  festival:cornerArt?null:ss?url('scripts/seosan-art/flowers.webp'):url(dest+'t/corner-17.webp'),
   harbor:ss?atlas('pt-sites'):null
 };
 const symbols={0:0,9:9,17:18,26:27};
@@ -116,7 +125,7 @@ await p.evaluate(async({region,map,frame,sources,landIds,spotIds,settlements})=>
  }
  // The four actual corner buttons belong on the rim. Inside the map use
  // town hall, island, festival and transport illustrations without a base.
- if(region==='dj'||region==='sl'){
+ if(sources.special.length){
    for(const [j,id] of [0,9,18,27].entries())place(id,await image(sources.special[j]),92,84,-7);
  }else{
    place(0,towns[11],95,81,-6);

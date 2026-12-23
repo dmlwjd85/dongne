@@ -36,7 +36,12 @@ describe('음성 차례 지키기', () => {
   });
 });
 
-describe('대전 도착 안내', () => {
+describe.each([
+  ['대전','djn-arrive-35','성심당','djn-arrive-22'],
+  ['천안 옛길','ca-arrive-32','천안삼거리','ca-arrive-35'],
+  ['천안 먹거리','ca-arrive-35','천안호두과자','ca-season-spring'],
+  ['천안 계절','ca-season-spring','성환','ca-arrive-32'],
+])('%s 지역 안내', (_,key,word,next) => {
   it('한국어 기기 음성이 완료 신호를 누락해도 차례를 돌려주고 음소거하면 즉시 멈춘다', async () => {
     const synth = {
       getVoices: () => [{lang:'ko-KR', localService:true}],
@@ -48,11 +53,11 @@ describe('대전 도착 안내', () => {
     try {
       const mix = new AudioMix('/', []);
       mix.voiceOn = true;
-      const first = mix.say('djn-arrive-35');
-      expect(synth.speak.mock.calls[0][0].text).toContain('성심당');
+      const first = mix.say(key);
+      expect(synth.speak.mock.calls[0][0].text).toContain(word);
       await vi.advanceTimersByTimeAsync(5500);
       await first;
-      const second = mix.say('djn-arrive-22');
+      const second = mix.say(next);
       mix.stopVoice();
       await second;
       expect(synth.cancel).toHaveBeenCalledTimes(2);

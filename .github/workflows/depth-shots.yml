@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [boards, checks]
+        part: [play1, play2, play3, fast]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +35,12 @@ jobs:
             for p in dangjin seoul; do echo "== $p"; node scripts/tablet-check.mjs http://localhost:4181/dongne/ $p || true; done
             for c in transition deed fast tile-life; do echo "== $c"; node scripts/$c-check.mjs http://localhost:4181/dongne/ || true; done
           else
-            node scripts/depth-shots.mjs ${{ matrix.part }}
+            case "${{ matrix.part }}" in
+              play1) node scripts/play-shots.mjs 11 dangjin;;
+              play2) node scripts/play-shots.mjs 23 seoul;;
+              play3) node scripts/play-shots.mjs 37 gyeongju;;
+              fast) node scripts/play-shots.mjs 5 cheonan fast;;
+            esac
           fi
       - name: Print pictures
         if: always()

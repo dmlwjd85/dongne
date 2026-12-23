@@ -19,13 +19,15 @@ const city=async(page,name)=>{ // 찾기 창으로 도시를 고른다
   await page.locator('.city-find input').fill(name);
   await page.locator('.city-find [data-v]').first().click();
 };
-/** 내 차례의 선택 단추를 눌러 승리 화면까지 간다. 진행 중에 판 상태가 새로 쓰일 수 있어 상대 파산은 매번 다시 적는다 */
-async function playOut(page,done,winner){
+/** 차례가 온 기기의 선택 단추를 눌러 승리 화면까지 간다. 방장이 무인도에 서면 친구가 굴려야 판이 끝난다 */
+async function playOut(page,done,winner,...others){
   for(let i=0;i<40;i++){
     if(await done.isVisible())return;
     await page.evaluate(w=>(__dn.room?.ref?.state??__dn.state()).players.forEach((p,k)=>{if(k!==w)p.alive=false}),winner);
-    const act=page.locator('#choiceDialog button[data-a]:visible:enabled,#act button[data-a]:visible:enabled').first();
-    if(await act.isVisible())await act.click({timeout:2000}).catch(()=>{});
+    for(const p of [page,...others]){
+      const act=p.locator('#choiceDialog button[data-a]:visible:enabled,#act button[data-a]:visible:enabled').first();
+      if(await act.isVisible())await act.click({timeout:2000}).catch(()=>{});
+    }
     await page.waitForTimeout(500);
   }
   await done.waitFor({timeout:30000});
@@ -131,7 +133,7 @@ try{
   await guest.waitForSelector('#world.ready');
   assert.equal(await guest.evaluate(()=>DN.pack.id),'daejeon');
   await host.locator('.aim-roll').waitFor({timeout:60000});
-  await playOut(host,host.locator('#win .gain'),1);
+  await playOut(host,host.locator('#win .gain'),1,guest);
   await guest.locator('#win .gain').waitFor({timeout:60000});
   await snap(guest,'win-friend');
   await snap(host,'win-friend-host');

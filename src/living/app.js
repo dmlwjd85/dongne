@@ -6,6 +6,8 @@ import {newSeed} from '../engine/rng';
 import {setupScorebook, summary, standings, ultState, ultBlock, ultDescription} from './scorebook.js';
 import {playBuild} from './play-store';
 import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
+import {claimWin,isOpen,stateOf,wallet,winPoints} from './points';
+import {PLACES} from './places';
 import {createTour} from './tour-view.js';
 import {cast,complete,styles} from './tour';
 import {construct,prepareSite} from './construction.js';
@@ -3058,13 +3060,29 @@ async function loop() {
     if (my === gen) running = false;
   }
 }
+/** 이긴 사람이 이 기기에 앉아 있으면 포인트를 적는다. 튜토리얼·시티투어·검수용 판은 세지 않는다.
+ * 교실 방의 큰 화면은 앉는 자리가 없으므로, 학생 누구든 이기면 반이 함께 모으는 포인트를 받는다(그래야 선생님 기기도 새 도시를 연다). */
+let gameId = '';
+function winGain(s) {
+  const classScreen = room?.kind === 'host' && room.mode === 'tv';
+  if (tut || mode !== 'direct' || (!room && seededGame) || !(humans.size || classScreen)) return '';
+  const people = s.players.filter((p) => !p.bot).length;
+  if (!s.winner.seats.some((k) => (classScreen ? !s.players[k].bot : humans.has(k)))) return `<p class="gain lost">이번 판은 포인트가 없어요. ${classScreen ? '학생이' : ''} 이기면 ${winPoints(people)}포인트를 받아요.</p>`;
+  // 온라인 방은 끝난 판이 어느 기기에서나, 다시 들어와도 같으므로 그 값으로 같은 판인지 안다
+  const { gained, points } = claimWin(room ? `${room.code}:${s.seq}:${s.rng}` : gameId, people);
+  const w = wallet();
+  const next = PLACES.some((p) => ['pick','ready'].includes(stateOf(w, p.id)));
+  return `<div class="gain" role="status"><b>${gained ? `+${gained} 포인트` : '이미 받은 판이에요'}</b><span>${!gained ? '' : classScreen ? '우리 반이 함께 모아요 · ' : people > 1 ? '친구와 함께한 판 · ' : ''}모은 포인트 ${points}</span></div>
+    ${next ? '<button type="button" id="openCities">새 도시 열러 가기</button> ' : ''}`;
+}
 function showWin(s) {
   book.close();
   const reason = { bankrupt: '다른 사람이 모두 파산', monopoly: `같은 색 땅 ${E.winGroups(s)}묶음 독점 + 그 안에 신도시`, spots: `명소 ${R.WIN_SPOTS}곳`, turns: '정해진 턴이 끝나 재산이 가장 많음' }[s.winner.reason];
   const names = s.winner.seats.map((k) => s.players[k].name).join(', ');
-  $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}${tourOn() ? diaryHtml() : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : tourOn() ? '다시 시티투어' : '새 게임'}</button>${adsOffered() && !room ? '<button type="button" id="winCheer">무료 플레이 응원 보기</button>' : ''}</div>`;
+  $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}${winGain(s)}${tourOn() ? diaryHtml() : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : tourOn() ? '다시 시티투어' : '새 게임'}</button>${adsOffered() && !room ? '<button type="button" id="winCheer">무료 플레이 응원 보기</button>' : ''}</div>`;
   $('win').hidden = false;
   $('win').classList.toggle('withDiary', tourOn() && trip.length > 0);
+  if ($('openCities')) $('openCities').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
   if (tut) $('toHome').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
   if (room) { $('again').textContent = '처음 화면'; $('again').onclick = () => { $('win').hidden = true; $('homeBtn').click(); }; }
   else $('again').onclick = () => { $('win').hidden = true; newGame(); };
@@ -3074,6 +3092,7 @@ function showWin(s) {
 }
 function reset(seed,watch=false) {
   seededGame = seed != null || mode === 'tutorial';
+  gameId = `${Date.now().toString(36)}-${newSeed().toString(36)}`;
   book.close();
   stopTour();
   if(watch && tourOn()){
@@ -3081,8 +3100,9 @@ function reset(seed,watch=false) {
       region:PUI.region,pack,promo:qs.get('promo')==='1',sleep,actSet,setHtml,say:talk,fast:()=>speed>=4,paused:()=>paused,
       model:(tile,level)=>city?.slots[tile]?.path(level),portrait:id=>pawnImage(id,'front'),
       diary:diaryHtml,replay:()=>newGame(),home:()=>$('homeBtn').click(),
-      playLabel:()=>'내가 직접 해볼래!',
+      playLabel:()=>isOpen(pack.id)?'내가 직접 해볼래!':'이 도시 열러 가기',
       play:()=>{
+        if(!isOpen(pack.id)){$('homeBtn').click();return}
         const seats=cfg.seats.includes('human')?cfg.seats:['human','ai','ai','ai'];
         window.__dn.start('direct',{seats});
       },

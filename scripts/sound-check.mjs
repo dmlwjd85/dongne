@@ -1,6 +1,7 @@
 // Real MP3 playback against the built board, including a stalled first dice frame.
 // The timestamps are browser events, not measurements at a physical speaker.
 import {chromium} from 'playwright';
+import { openAllCities } from './city-packs.mjs';
 import assert from 'node:assert/strict';
 
 const url=new URL(process.argv[2]||'http://localhost:4181/dongne/');
@@ -61,6 +62,7 @@ try{
       observer.observe(document.querySelector('#dicefx'),{childList:true});
     });
   });
+  await openAllCities(page);
   await page.goto(url.href);
   await page.locator('.depart').tap();
   const heard=name=>page.waitForFunction(n=>log.some(e=>e.name===n),name,{timeout:18000});

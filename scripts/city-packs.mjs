@@ -11,3 +11,10 @@ export function modelsFor(id) {
   if (!cityIds.includes(id)) throw Error('등록되지 않은 지역팩 ' + id);
   return JSON.parse(readFileSync(new URL(id + '/models.json', root), 'utf8'));
 }
+
+/** 도시 개방과 상관없는 검사에서 모든 판을 열어 둔다. page.goto 앞에 부른다. */
+export async function openAllCities(page) {
+  await page.addInitScript(ids => {
+    localStorage['dongne-wallet'] ??= JSON.stringify({ points: 0, first: ids[0], open: ids, games: [] });
+  }, cityIds);
+}

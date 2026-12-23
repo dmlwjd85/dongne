@@ -10,7 +10,7 @@ if (!cityIds.includes(id)) {
 const root = new URL(url);
 if (!root.pathname.endsWith('/')) root.pathname += '/';
 root.search = root.hash = '';
-for (const check of ['atlas','album','landmark','tablet','deed','fast','tile-life']) {
+for (const check of ['atlas','wallet','album','landmark','tablet','deed','fast','tile-life']) {
   const local = check==='landmark' || check==='tablet';
   console.log('\n▶',check,local?id:'전체 지역');
   execFileSync(process.execPath,['scripts/'+check+'-check.mjs',root.href,...(local?[id]:[])],

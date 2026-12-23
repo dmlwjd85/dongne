@@ -1,0 +1,159 @@
+/* 전국 여행 지도에 놓이는 도시 86곳과 도시를 묶은 권역 8곳.
+ * 판이 아직 없는 도시도 미리 적어 둔다. src/packs 에 같은 id 로 판을 등록하면
+ * 지도·찾기·포인트 개방에 저절로 들어간다(따로 고칠 코드 없음).
+ * 여기 없는 고장(군 등)의 판을 만들 때만 한 줄을 더한다. points.test.ts 가 빠진 판을 잡는다. */
+import { PACKS } from '../packs';
+
+export type RegionId = 'north' | 'south' | 'gangwon' | 'chungcheong' | 'gyeongbuk' | 'jeolla' | 'gyeongnam' | 'jeju';
+
+export interface Place {
+  id: string;
+  name: string;
+  region: RegionId;
+  /** 그림 지도(public/img/korea.webp) 위 위치, 백분율 */
+  x: number;
+  y: number;
+  /** 대표 명소. 판이 없는 동안 카드에 한 줄로 보여 준다 */
+  spot: string;
+}
+
+/** 권역 이름과 전국 지도에서 이름표를 놓을 자리(백분율) */
+export const REGIONS: { id: RegionId; name: string; x: number; y: number }[] = [
+  { id: 'north', name: '수도권 북부', x: 36, y: 11 },
+  { id: 'south', name: '수도권 남부', x: 38, y: 25.5 },
+  { id: 'gangwon', name: '강원', x: 65, y: 18 },
+  { id: 'chungcheong', name: '충청', x: 42, y: 40 },
+  { id: 'gyeongbuk', name: '대구·경북', x: 65, y: 38 },
+  { id: 'jeolla', name: '전라', x: 36, y: 59 },
+  { id: 'gyeongnam', name: '부산·경남', x: 63, y: 57 },
+  { id: 'jeju', name: '제주', x: 32, y: 91 },
+];
+
+const rows: Record<RegionId, [id: string, name: string, x: number, y: number, spot: string][]> = {
+  north: [
+    ['seoul', '서울', 38.4, 17, '남산서울타워'],
+    ['incheon', '인천', 34.5, 19.5, '인천 차이나타운'],
+    ['gimpo', '김포', 34.7, 16.4, '애기봉평화생태공원'],
+    ['paju', '파주', 35.6, 13.7, '임진각'],
+    ['goyang', '고양', 36.3, 15.5, '행주산성'],
+    ['yangju', '양주', 39.5, 13.3, '회암사지'],
+    ['dongducheon', '동두천', 39.8, 11.3, '소요산'],
+    ['pocheon', '포천', 41.8, 11.6, '비둘기낭 폭포'],
+    ['uijeongbu', '의정부', 39.3, 14.1, '부대찌개거리'],
+    ['guri', '구리', 40.7, 16.7, '동구릉'],
+    ['namyangju', '남양주', 42, 16.1, '정약용유적지'],
+    ['hanam', '하남', 41.9, 17.9, '이성산성'],
+    ['bucheon', '부천', 35.4, 18.4, '한국만화박물관'],
+  ],
+  south: [
+    ['gwangmyeong', '광명', 36.8, 18.8, '광명동굴'],
+    ['anyang', '안양', 38.1, 20.6, '안양예술공원'],
+    ['gwacheon', '과천', 38.6, 19.8, '서울대공원'],
+    ['gunpo', '군포', 37.8, 21.3, '수리산'],
+    ['uiwang', '의왕', 38.3, 21.7, '철도박물관'],
+    ['ansan', '안산', 36.3, 22.3, '시화호조력발전소'],
+    ['siheung', '시흥', 35.9, 21, '오이도'],
+    ['suwon', '수원', 39.4, 23.6, '수원 화성'],
+    ['seongnam', '성남', 40.6, 20.1, '판교테크노밸리'],
+    ['yongin', '용인', 41.6, 24.1, '에버랜드'],
+    ['hwaseong', '화성', 36.4, 25.1, '융건릉'],
+    ['osan', '오산', 40.2, 25.8, '독산성'],
+    ['pyeongtaek', '평택', 40.5, 28.4, '진위천유원지'],
+    ['anseong', '안성', 43.3, 28.5, '칠장사'],
+    ['icheon', '이천', 45.4, 23.7, '예스파크'],
+    ['yeoju', '여주', 48.4, 23.4, '세종대왕릉'],
+    ['gwangjugg', '광주(경기)', 42.6, 20.2, '남한산성'],
+  ],
+  gangwon: [
+    ['chuncheon', '춘천', 49.9, 12.8, '남이섬'],
+    ['wonju', '원주', 52.7, 22.8, '치악산'],
+    ['gangneung', '강릉', 67.2, 15.4, '오죽헌'],
+    ['donghae', '동해', 69.3, 19.9, '무릉계곡'],
+    ['taebaek', '태백', 69, 26.5, '검룡소'],
+    ['sokcho', '속초', 61.9, 7.4, '설악산'],
+    ['samcheok', '삼척', 70.3, 21.6, '죽서루'],
+  ],
+  chungcheong: [
+    ['cheongju', '청주', 46.4, 36.1, '고인쇄박물관'],
+    ['chungju', '충주', 52.7, 29.5, '중앙탑'],
+    ['jecheon', '제천', 56.7, 26.9, '의림지'],
+    ['sejong', '세종', 43.3, 39.4, '정부세종청사'],
+    ['daejeon', '대전', 44.5, 42, '성심당'],
+    ['chungnam', '충남', 34, 38.5, '무령왕릉'],
+    ['cheonan', '천안', 42, 32.5, '천안호두과자'],
+    ['gongju', '공주', 40.8, 39.8, '무령왕릉'],
+    ['boryeong', '보령', 32.9, 41.8, '대천해수욕장'],
+    ['asan', '아산', 39.6, 32.9, '외암민속마을'],
+    ['seosan', '서산', 30, 34.5, '마애여래삼존상'],
+    ['nonsan', '논산', 40.3, 44.7, '관촉사'],
+    ['gyeryong', '계룡', 42.5, 43.2, '사계고택'],
+    ['dangjin', '당진', 33, 31.5, '왜목마을'],
+  ],
+  gyeongbuk: [
+    ['daegu', '대구', 61.5, 50.7, '서문시장'],
+    ['pohang', '포항', 73.3, 47.8, '호미곶 해맞이광장'],
+    ['gyeongju', '경주', 71.2, 50.8, '불국사'],
+    ['gimcheon', '김천', 55, 45.7, '직지사'],
+    ['andong', '안동', 64.3, 37.7, '하회마을'],
+    ['gumi', '구미', 58.2, 46.1, '금오산'],
+    ['yeongju', '영주', 62.9, 33.2, '부석사'],
+    ['yeongcheon', '영천', 66.9, 48.7, '보현산천문대'],
+    ['sangju', '상주', 55.8, 40.7, '경천대'],
+    ['mungyeong', '문경', 56.3, 37.3, '고모산성'],
+    ['gyeongsan', '경산', 63.4, 51.6, '갓바위'],
+  ],
+  jeolla: [
+    ['jeonju', '전주', 40.8, 51.4, '전주한옥마을'],
+    ['gunsan', '군산', 34.8, 48.6, '군산근대역사박물관'],
+    ['iksan', '익산', 38.1, 49, '미륵사지'],
+    ['jeongeup', '정읍', 36.4, 56.4, '내장산'],
+    ['namwon', '남원', 44.4, 59.8, '광한루원'],
+    ['gimje', '김제', 36.9, 51.7, '금산사'],
+    ['gwangju', '광주', 36, 64.7, '무등산'],
+    ['mokpo', '목포', 28.6, 71.4, '유달산'],
+    ['yeosu', '여수', 48.4, 72.1, '오동도'],
+    ['suncheon', '순천', 46, 68.7, '순천만국가정원'],
+    ['naju', '나주', 33.5, 67.6, '금성관'],
+    ['gwangyang', '광양', 49, 68.9, '광양매화마을'],
+  ],
+  gyeongnam: [
+    ['busan', '부산', 65.9, 63.7, '해운대해수욕장'],
+    ['ulsan', '울산', 71, 56.9, '태화강 국가정원'],
+    ['changwon', '창원', 60.3, 62.7, '진해해양공원'],
+    ['jinju', '진주', 54, 64, '진주성'],
+    ['tongyeong', '통영', 57.3, 69.6, '세병관'],
+    ['sacheon', '사천', 53.6, 67.4, '사천바다케이블카'],
+    ['gimhae', '김해', 63.2, 62.8, '수로왕릉'],
+    ['miryang', '밀양', 62, 57.7, '얼음골'],
+    ['geoje', '거제', 59.5, 69.1, '해금강'],
+    ['yangsan', '양산', 65.6, 60.9, '통도사'],
+  ],
+  jeju: [
+    ['jeju', '제주', 32.1, 90.5, '용두암'],
+    ['seogwipo', '서귀포', 32.1, 95.7, '한라산'],
+  ],
+};
+
+export const PLACES: Place[] = REGIONS.flatMap(({ id: region }) =>
+  rows[region].map(([id, name, x, y, spot]) => ({ id, name, region, x, y, spot })));
+
+const byId = new Map(PLACES.map((p) => [p.id, p]));
+export const placeOf = (id: string): Place | undefined => byId.get(id);
+export const placesIn = (region: RegionId): Place[] => PLACES.filter((p) => p.region === region);
+
+/** 게임판이 만들어진 도시인가 */
+export const built = (id: string): boolean => Object.hasOwn(PACKS, id);
+
+const HEAD = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const heads = (text: string) => [...text].map((ch) => {
+  const n = ch.charCodeAt(0) - 0xac00;
+  return n >= 0 && n < 11172 ? HEAD[Math.floor(n / 588)] : ch;
+}).join('');
+
+/** 이름으로 찾기: "수원", "수", 첫소리 "ㅅㅇ" 모두 된다 */
+export function findPlaces(query: string): Place[] {
+  const q = query.replace(/\s/g, '');
+  if (!q) return PLACES;
+  const byHead = /^[ㄱ-ㅎ]+$/.test(q);
+  return PLACES.filter((p) => (byHead ? heads(p.name) : p.name).includes(q));
+}

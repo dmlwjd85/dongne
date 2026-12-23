@@ -44,8 +44,9 @@ function board(id: string) {
   const made = plan.layout36(copy(page.GEO), copy(art), copy(regions), id);
   const tiles = plan.wideButtons(made.geo.tiles.map((t) => {
     const [tl, tr, br, bl] = t.q, half = (a: number, b: number) => (a - b) / 2;
-    return { ...t, depth: 1, u: [half(tr[0] + br[0], tl[0] + bl[0]), half(tr[1] + br[1], tl[1] + bl[1])],
-      v: [half(bl[0] + br[0], tl[0] + tr[0]), half(bl[1] + br[1], tl[1] + tr[1])] };
+    const u: Point = [half(tr[0] + br[0], tl[0] + bl[0]), half(tr[1] + br[1], tl[1] + bl[1])];
+    const v: Point = [half(bl[0] + br[0], tl[0] + tr[0]), half(bl[1] + br[1], tl[1] + tr[1])];
+    return { ...t, depth: 1, u, v, w: Math.hypot(...u), d: Math.hypot(...v) };
   }));
   return { tiles, regions: made.regions, illustrated: plan.hasCityMap(id) };
 }

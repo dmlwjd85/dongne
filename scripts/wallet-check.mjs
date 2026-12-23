@@ -19,10 +19,11 @@ const city=async(page,name)=>{ // 찾기 창으로 도시를 고른다
   await page.locator('.city-find input').fill(name);
   await page.locator('.city-find [data-v]').first().click();
 };
-/** 내 차례의 선택 단추를 눌러 승리 화면까지 간다 */
-async function playOut(page,done){
+/** 내 차례의 선택 단추를 눌러 승리 화면까지 간다. 진행 중에 판 상태가 새로 쓰일 수 있어 상대 파산은 매번 다시 적는다 */
+async function playOut(page,done,winner){
   for(let i=0;i<40;i++){
     if(await done.isVisible())return;
+    await page.evaluate(w=>(__dn.room?.ref?.state??__dn.state()).players.forEach((p,k)=>{if(k!==w)p.alive=false}),winner);
     const act=page.locator('#choiceDialog button[data-a]:visible:enabled,#act button[data-a]:visible:enabled').first();
     if(await act.isVisible())await act.click({timeout:2000}).catch(()=>{});
     await page.waitForTimeout(500);
@@ -75,8 +76,7 @@ try{
   await page.goto(root+'?speed=4');
   await page.locator('[data-do=play]').click();
   await page.locator('.aim-roll').waitFor();
-  await page.evaluate(()=>__dn.state().players.forEach((p,k)=>{if(k)p.alive=false}));
-  await playOut(page,page.locator('#win .gain'));
+  await playOut(page,page.locator('#win .gain'),0);
   await snap(page,'win-solo');
   assert.equal((await wallet(page)).points,5);
 
@@ -131,8 +131,7 @@ try{
   await guest.waitForSelector('#world.ready');
   assert.equal(await guest.evaluate(()=>DN.pack.id),'daejeon');
   await host.locator('.aim-roll').waitFor({timeout:60000});
-  await host.evaluate(()=>__dn.room.ref.state.players.forEach((p,k)=>{if(k!==1)p.alive=false}));
-  await playOut(host,host.locator('#win .gain'));
+  await playOut(host,host.locator('#win .gain'),1);
   await guest.locator('#win .gain').waitFor({timeout:60000});
   await snap(guest,'win-friend');
   await snap(host,'win-friend-host');

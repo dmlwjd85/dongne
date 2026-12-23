@@ -56,6 +56,20 @@ do
 done
 ```
 
+### 경주편 · 돌계단에서 연못까지
+
+[전국 지도](docs/gyeongju-atlas.webp) · [첫 판](docs/gyeongju-start.webp) · [실제 판](docs/gyeongju-board.webp) · [네 모서리](docs/gyeongju-corners.webp) · [단계별 60장](docs/gyeongju-levels.webp) · [명소 확대](docs/gyeongju-zoom.webp) · [조사표](docs/소개글-출처-경주.md)
+
+- `?pack=gyeongju`의 명소 구경은 불국사부터 시작한다. `?pack=gyeongju&scene=workshop`은 불국사의 성장 장면이다. 도착 안내는 기기 한국어 음성 합성과 자막을 사용한다.
+- 앞쪽 석단과 계단, 첨성대의 열린 꼭대기, 황리단길 지붕 사이로 이어지는 골목, 월지의 반사광을 기준으로 시점을 대조한다. 명소 전용 원화는 `scripts/gyeongju-art`에 두고 아홉 처마의 빈 공간과 단계별 조경은 `scripts/gyeongju.js`에서 만든다.
+
+```sh
+python3 scripts/pt-geometry.py HangJeongDong_ver20250101.geojson gyeongju
+node scripts/render-miniatures.mjs /path/to/three.min.js --pack=gyeongju
+node scripts/pt-board.mjs gyeongju
+convert scripts/gyeongju-art/cheom.webp -resize 100x100 -quality 94 public/img/destinations/gyeongju.webp
+```
+
 ### 천안편 · 옛길과 철길
 
 [전국 지도](docs/cheonan-atlas.webp) · [실제 판](docs/cheonan-board.webp) · [네 모서리](docs/cheonan-corners.webp) · [천안호두과자와 천안삼거리의 네 단계](docs/cheonan-pair.webp) · [명소 선정 근거와 교과 연결](docs/소개글-출처-천안.md)

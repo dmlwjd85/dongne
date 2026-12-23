@@ -41,7 +41,7 @@ try{
   await snap(page,'first-pick-city');
   await city(page,'서울');
   assert.match(await page.locator('.journey h2').textContent(),/서울/);
-  assert.ok(await page.locator('.depart').isDisabled()); // 큰 고장은 처음에 고를 수 없고 까닭을 알려 준다
+  assert.ok(await page.locator('.depart').isHidden()); // 큰 고장은 처음에 고를 수 없고 까닭을 알려 준다
   assert.match(await page.locator('.journey .fare p').textContent(),/처음에 고를 수 없어요/);
   await snap(page,'first-pick-big');
   await page.locator('.whole').click();

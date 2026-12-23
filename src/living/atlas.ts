@@ -117,11 +117,11 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
     const tooBig = wallet().first === null && state === 'locked'; // 처음 도시를 고르는 중인데 고를 수 없는 고장
     const status = state === 'locked'
       ? `<div class="fare"><span>${LOCK}포인트 <b>${points}</b> / ${cost}<small>${people}</small></span><i style="--pct:${Math.min(100, 100 * points / cost)}%"></i>${
-        tooBig ? `<p>사람이 많은 큰 고장은 처음에 고를 수 없어요. ${POINT_RULES.firstMax}포인트 이하인 시에서 시작해 포인트를 모아 열어 보세요.</p>` : ''}</div>`
+        tooBig ? `<p>큰 고장은 처음에 고를 수 없어요. ${POINT_RULES.firstMax}포인트 이하인 시에서 시작해 포인트를 모아 보세요.</p>` : ''}</div>`
       : `<div class="fare ${state}"><span>${state === 'open' ? '✓ 열린 도시' : state === 'pick' ? `처음 하나는 무료<small>원래 ${cost}포인트 · ${people}</small>` : state === 'ready' ? COIN + `<em><b>${cost}</b>포인트면 열려요</em><small>${people}</small>` : `준비 중인 도시<small>${people}</small>`}</span></div>`;
     const label = state === 'pick' ? '처음 도시로 고르기'
       : state === 'ready' ? '도시 열기'
-      : tooBig ? '처음에는 고를 수 없어요'
+      : tooBig ? ''
       : state === 'locked' ? `${short}포인트 더 모으기`
       : state === 'open' ? (id === packId ? action : name + '편으로 떠나기') : '';
     const hide = !label || locked;

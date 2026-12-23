@@ -60,7 +60,7 @@ function drawPlinth(ctx,level,lift=0){
 
 // Local surface coordinates. All ornament stays inside the same rim. Seeded
 // flecks and paving keep their registration between construction stages.
-function pave({c,ground,rnd,line,oval,wash}){
+function pave({c,ground,rnd,line,oval,wash,paths=true}){
   const sea=ground==='sea'||ground==='beach',city=ground==='plaza'||ground==='glass';
   const colors=sea?['#123c59','#14778c','#51b4b6','#0c5674']:
     ground==='glass'?['#535868','#b8d5d8','#eae8d6','#588189']:
@@ -122,7 +122,7 @@ function pave({c,ground,rnd,line,oval,wash}){
     }
     const wood=ground==='wood';
     if(wood)paving(-45,28,1,9,90,11,['#a86a46','#cd915b','#ba7846']);
-    else for(let i=0;i<7;i++){
+    else if(paths)for(let i=0;i<7;i++){
       const x=ground==='grass'?Math.sin(i*.9)*14:0,y=37+i*14;
       const width=ground==='grass' ? 29 : 53;
       for(const [offset,color] of [[3,'#544e3d'],[0,i%2?'#d9c8a7':'#efe0c4']]){

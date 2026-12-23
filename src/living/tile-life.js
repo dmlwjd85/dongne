@@ -1,8 +1,8 @@
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
 export const places = {
-  yangnam:['wave',58,86],munmu:['wave',59,79],gampo:['beacon',75,25],
-  yangdong:['leaf',38,52],gjexpo:['glint',71,28],grotto:['motes',54,62],
+  yangnam:['wave',62,99],munmu:['wave',59,99],gampo:['beacon',76,26],
+  yangdong:['leaf',38,52],gjexpo:['glint',73,35],grotto:['motes',54,62],
   cheom:['motes',45,37],bellgj:['glint',53,63],wolji:['wave',57,90],
   hwangri:['window',70,69],daereung:['leaf',60,59],bulguk:['motes',68,50],
   gwangdeok:['leaf',56,40],taehak:['window',55,65],kyore:['glint',38,34],
@@ -44,10 +44,9 @@ const tau = Math.PI*2;
 function paint(c,key,level,north,time) {
   c.clearRect(0,0,117,144);
   c.save();
-  const grey = level < 0;
   const dot = (x,y,r,fill,alpha=1)=>{
-    c.fillStyle = grey ? '#f6f6f6' : fill;
-    c.globalAlpha = Math.min(1,Math.max(0,alpha))*(grey ? .52 : 1);
+    c.fillStyle = fill;
+    c.globalAlpha = Math.min(1,Math.max(0,alpha));
     c.beginPath();c.arc(x,y,r,0,tau);c.fill();
   };
   const glow = (x,y,f,color='#ffc054',r=3)=>{
@@ -64,12 +63,9 @@ function paint(c,key,level,north,time) {
     c.fillRect(x-2.3,y-2,4.6,4);
   }
   if(key==='land'){
-    if(level===1 || grey){
-      if(grey)glow(57,76,pulse());
-      else{
-        c.translate(54,north?86:80);c.rotate(.21);
-        for(let j=-1;j<2;j++)pane(j*13,0,j*2);
-      }
+    if(level===1){
+      c.translate(54,north?86:80);c.rotate(.21);
+      for(let j=-1;j<2;j++)pane(j*13,0,j*2);
     }else if(level===2){
       c.translate(53,north?76:59);c.rotate(.21);
       for(let j=0;j<7;j++)pane(((j*3)%7-3)*(north?5:6.8),((j*5)%7-3)*(north?4:6),j*2.4);
@@ -86,13 +82,13 @@ function paint(c,key,level,north,time) {
   }
 
   const [kind,x,y] = places[key] || ['motes',55,66];
-  const k = grey ? .8 : [.91,.94,.98,1][level];
-  c.translate(58+(x-58)*k,101+(y-101)*k+(grey?9:3-level));
+  const k = [.91,.94,.98,1][level];
+  c.translate(58+(x-58)*k,101+(y-101)*k+(3-level));
   c.scale(k,k);
   switch(kind){
     case 'door': {
       const w=3.4*(1+Math.sin(time*.9));
-      c.globalAlpha=grey ? .25 : .62;c.fillStyle=grey?'#eee':'#ffd587';
+      c.globalAlpha=.62;c.fillStyle='#ffd587';
       c.fillRect(-w/2,-6,w,12);glow(0,0,w/9);break;
     }
     case 'window':
@@ -103,7 +99,7 @@ function paint(c,key,level,north,time) {
     case 'glint': {
       const f=pulse();
       glow(0,0,f,'#d7f8ff');
-      c.globalAlpha=f*(grey ? .32 : .83);c.fillStyle='#fff';
+      c.globalAlpha=f*.83;c.fillStyle='#fff';
       c.fillRect(-.75,-10*f,1.5,20*f);c.fillRect(-7*f,-.75,14*f,1.5);
       break;
     }
@@ -125,7 +121,7 @@ function paint(c,key,level,north,time) {
       for(let i=0;i<6;i++){
         const u=(time*.47+i*.41)%1;
         const v=(i%3-1)*13+u*9-5;
-        c.globalAlpha=Math.sin(u*Math.PI)*(grey ? .4 : .92);c.fillStyle='#f6ffff';
+        c.globalAlpha=Math.sin(u*Math.PI)*.92;c.fillStyle='#f6ffff';
         c.fillRect(v-5,Math.sin(i*4)*6,3+7*u,1.6);
         if(kind==='foam')dot(v,-15+16*u,2,'#cafbff',Math.sin(u*Math.PI));
       }
@@ -149,7 +145,7 @@ function paint(c,key,level,north,time) {
 
 // One clock. Small transparent surfaces share the sprite's transform, so no
 // map texture, picking geometry or animation state needs to be rebuilt.
-export function tileLife(city,host,mode) {
+export function tileLife(city,mode) {
   const entries=new Map();
   let timer=0, elapsed=0, last=0, batch=0;
   function tick(){
@@ -184,9 +180,14 @@ export function tileLife(city,host,mode) {
     city.slots.forEach((slot,i)=>{
       if(!slot || slot.missing)return;
       const piece=pieces.get(i)?.el;
-      const img=piece?piece.querySelector('.city-model'):slot.cap;
-      const level=s.owners[i]?.level??-1;
+      const img=piece?.querySelector('.city-model');
+      const level=s.owners[i]?.level;
       const entry=entries.get(i);
+      if(!img || level==null || level<0){
+        entry?.c.canvas.remove();
+        entries.delete(i);
+        return;
+      }
       if(entry?.img===img && entry.level===level && entry.c.canvas.isConnected)return;
       entry?.c.canvas.remove();
       const surface=document.createElement('canvas');
@@ -196,10 +197,9 @@ export function tileLife(city,host,mode) {
       surface.style.cssText=img.style.cssText;
       surface.style.visibility='';
       surface.style.pointerEvents='none';
-      if(!piece)surface.style.zIndex='-1';
       const c=surface.getContext('2d');
       if(!c)return;
-      (piece||host).append(surface);
+      piece.append(surface);
       entries.set(i,{c,img,key:slot.key,level});
     });
     if(!timer)tick();

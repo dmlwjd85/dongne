@@ -659,6 +659,8 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 #win .gain{display:grid;gap:2px;margin:0 auto 16px;padding:12px 18px;border:1px solid var(--gold);border-radius:6px;background:rgb(201 165 92 / .12);color:var(--text)}
 #win .gain b{font:800 26px var(--serif);color:var(--gold-hi)}
 #win p.gain{border-color:var(--hair);background:none;font-size:14px;color:var(--dim)}
+#win p.gain.found{margin-top:16px}
+#win p.gain.found b{font:700 16px var(--sans)}
 @media (max-width:760px){#dock .pcard{gap:8px;padding:8px}#dock .pcard .pic{flex-basis:96px;height:80px}#dock .pcard .bld{width:48px}#dock .pcard h4{font-size:17px}#dock .pcard .pstory{font-size:13px;line-height:1.4}}
 /* ---------- 시티투어: 여행 수첩 ---------- */
 .pass .phead{display:flex;align-items:baseline;gap:10px;font-family:var(--serif)}

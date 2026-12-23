@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PACKS } from '../packs';
-import { PLACES, built, findPlaces, isSi, placeOf, placesIn, REGIONS } from './places';
-import { POINT_RULES, addWin, canBeFirst, cleanWallet, costOf, openCity, priceList, stateOf, visitedBefore, winPoints } from './points';
+import { PLACES, PROVINCE, TOWN_LIST, built, findPlaces, findTowns, placeOf, placesIn, REGIONS } from './places';
+import { POINT_RULES, addWin, cleanWallet, costOf, moveAfter, nearCount, offOf, openCity, priceList, priceOf, setHome, settleHome, stateOf, visitedBefore, winPoints } from './points';
+import { NEAR, TOWNS } from './neighbors';
 import { frameOf, placeTags, project } from './atlas-layout';
 
 const fresh = cleanWallet(null);
@@ -18,29 +19,90 @@ describe('승리 포인트', () => {
   });
 });
 
+const NOW = Date.UTC(2026, 11, 24), DAY = 86_400_000;
+const live = (home: string) => setHome(fresh, home, NOW)!;
+
+describe('사는 도시', () => {
+  it('크기와 상관없이 무료로 열린다', () => {
+    for (const id of ['dangjin', 'seoul', 'daejeon']) expect(live(id)).toMatchObject({ home: id, free: id, open: [id], points: 0 });
+  });
+  it('85개 시와 76개 군 어디에 살아도 지금 할 수 있는 판이 하나 열린다', () => {
+    expect(TOWN_LIST).toHaveLength(PLACES.length - 1 + TOWNS.length);
+    expect(TOWN_LIST.some((t) => t.id === PROVINCE)).toBe(false);
+    expect(new Set(TOWN_LIST.map((t) => t.id)).size).toBe(TOWN_LIST.length);
+    for (const t of TOWN_LIST) {
+      const w = live(t.id);
+      expect(w.open, t.name).toHaveLength(1);
+      expect(built(w.open[0]), t.name).toBe(true);
+    }
+  });
+  it('판이 나오면 저절로 열리고, 그동안 열려 있던 도시도 남는다', () => {
+    const waiting = { ...fresh, home: 'seoul', free: 'dangjin', open: ['dangjin'] };
+    expect(settleHome(waiting)).toMatchObject({ free: 'seoul', open: ['dangjin', 'seoul'] });
+    expect(settleHome(live('태안군'))).toEqual(live('태안군'));
+  });
+  it('바꾸면 무료 도시만 옮겨 가고, 포인트로 연 도시는 남는다', () => {
+    const w = { ...live('dangjin'), open: ['dangjin', 'seosan'] };
+    const moved = setHome(w, 'seoul', NOW)!;
+    expect(moved).toMatchObject({ home: 'seoul', free: 'seoul', open: ['seosan', 'seoul'], moved: NOW });
+    expect(setHome(moved, 'daejeon', NOW + DAY)).toBeNull();
+    expect(moveAfter(moved, NOW)).toBe(NOW + POINT_RULES.moveDays * DAY);
+    const again = setHome(moved, 'seosan', NOW + POINT_RULES.moveDays * DAY)!;
+    expect(again).toMatchObject({ home: 'seosan', free: null, open: ['seosan'] }); // 이미 산 도시는 무료 도시로 바뀌지 않는다
+    expect(setHome(w, 'dangjin', NOW)).toBeNull();
+    expect(setHome(w, '없는곳', NOW)).toBeNull();
+  });
+  it('하던 사람이 골라도 열려 있던 도시를 잃지 않는다', () => {
+    const w = setHome({ ...fresh, open: ['dangjin', 'daejeon'] }, 'dangjin', NOW)!;
+    expect(w).toMatchObject({ free: null, open: ['dangjin', 'daejeon'], moved: null });
+    expect(setHome(w, 'seoul', NOW)!.open).toEqual(['dangjin', 'daejeon', 'seoul']);
+  });
+  it('이름, 첫소리, 시를 붙인 이름, 광역시의 군으로 찾는다', () => {
+    const names = (q: string) => findTowns(q).map((t) => t.name);
+    expect(names('성남시')).toEqual(['성남']);
+    expect(names('서울특별시')).toEqual(['서울']);
+    expect(names('태안')).toEqual(['태안군']);
+    expect(names('울주군')).toEqual(['울산']);
+    expect(names('ㅌㅇ')).toEqual(expect.arrayContaining(['통영', '태안군']));
+    expect(names('고성')).toEqual(['고성군(강원)', '고성군(경남)']);
+    expect(names('충남')).toEqual([]);
+  });
+});
+
+describe('이웃 도시 할인', () => {
+  it('이웃은 서로 이웃이고 모두 지도에 있는 도시다', () => {
+    const ids = PLACES.map((p) => p.id);
+    expect(Object.keys(NEAR).sort()).toEqual([...ids].sort());
+    for (const [id, near] of Object.entries(NEAR)) {
+      expect(near.length, id).toBeGreaterThan(0);
+      for (const n of near) expect(NEAR[n], `${id} · ${n}`).toContain(id);
+    }
+    for (const [name, , , , near] of TOWNS) {
+      expect(near.length, name).toBeGreaterThan(0);
+      for (const n of near) expect(ids, name).toContain(n);
+    }
+  });
+  it('이웃이 하나면 30%, 둘 이상이면 50%까지만 깎는다', () => {
+    const one = live('dangjin');
+    expect([nearCount(one, 'seosan'), offOf(one, 'seosan'), costOf('seosan'), priceOf(one, 'seosan')]).toEqual([1, 0.3, 6, 4]);
+    expect(offOf(one, 'gyeongju')).toBe(0);
+    const three = { ...one, open: ['dangjin', 'cheonan', 'chungnam'] };
+    expect([nearCount(three, 'pyeongtaek'), offOf(three, 'pyeongtaek')]).toEqual([3, 0.5]);
+    for (const p of PLACES) expect(priceOf(three, p.id), p.id).toBeGreaterThanOrEqual(1);
+  });
+  it('판이 없는 사는 곳의 이웃도 깎아 준다', () => {
+    expect(offOf(live('태안군'), 'seosan')).toBe(0.5); // 사는 태안군과 먼저 열린 충남
+  });
+  it('깎인 값만큼만 쓴다', () => {
+    const w = { ...live('dangjin'), points: 4 };
+    expect(stateOf({ ...w, points: 3 }, 'seosan')).toBe('locked');
+    expect(openCity(w, 'seosan')).toMatchObject({ points: 0, free: 'dangjin', open: ['dangjin', 'seosan'] });
+  });
+});
+
 describe('도시 열기', () => {
-  it('처음 하나는 무료이고 한 번뿐이다', () => {
-    expect(stateOf(fresh, 'dangjin')).toBe('pick');
-    const first = openCity(fresh, 'dangjin')!;
-    expect(first).toMatchObject({ first: 'dangjin', open: ['dangjin'], points: 0 });
-    expect(stateOf(first, 'seosan')).toBe('locked');
-    expect(openCity(first, 'seosan')).toBeNull();
-  });
-  it('처음에는 10포인트 이하인 시만 고를 수 있다', () => {
-    for (const { id, name } of PLACES) {
-      expect(canBeFirst(id), name).toBe(isSi(id) && costOf(id) <= POINT_RULES.firstMax);
-      if (built(id)) expect(stateOf(fresh, id), name).toBe(canBeFirst(id) ? 'pick' : 'locked');
-    }
-    for (const id of ['seoul', 'busan', 'daejeon', 'sejong', 'chungnam']) {
-      expect(isSi(id), id).toBe(false);
-      expect(openCity(fresh, id), id).toBeNull();
-    }
-    expect(PLACES.some((p) => built(p.id) && canBeFirst(p.id))).toBe(true); // 고를 곳이 하나도 없으면 시작할 수 없다
-    // 첫 도시를 고르기 전이라도 포인트가 넉넉하면 큰 도시는 값을 치르고 연다
-    expect(openCity({ ...fresh, points: costOf('seoul') }, 'seoul')).toMatchObject({ first: null, open: ['seoul'], points: 0 });
-  });
   it('포인트가 값만큼 있어야 열고, 연 도시는 다시 사지 않는다', () => {
-    const w = { ...openCity(fresh, 'dangjin')!, points: costOf('seoul') };
+    const w = { ...live('dangjin'), points: costOf('seoul') };
     expect(stateOf({ ...w, points: w.points - 1 }, 'seoul')).toBe('locked');
     expect(stateOf(w, 'seoul')).toBe('ready');
     const next = openCity(w, 'seoul')!;
@@ -51,10 +113,10 @@ describe('도시 열기', () => {
     const soon = PLACES.find((p) => !built(p.id));
     if (!soon) return; // 모든 도시의 판이 만들어진 뒤
     expect(stateOf(fresh, soon.id)).toBe('soon');
-    expect(openCity({ ...fresh, first: 'dangjin', points: 9999 }, soon.id)).toBeNull();
+    expect(openCity({ ...live('dangjin'), points: 9999 }, soon.id)).toBeNull();
   });
   it('망가진 기록은 버리고 처음부터 쓴다', () => {
-    expect(cleanWallet({ points: -5, open: 'x', first: 3, games: [1, 'a'] })).toEqual({ points: 0, first: null, open: [], games: ['a'] });
+    expect(cleanWallet({ points: -5, open: 'x', home: 'atlantis', free: 3, moved: 'x', games: [1, 'a'] })).toEqual({ points: 0, home: null, free: null, moved: null, open: [], games: ['a'] });
     expect(cleanWallet({ points: 'NaN' }).points).toBe(0);
   });
   it('예전에 고른 도시와 시티투어로 다녀온 도시는 열어 둔다', () => {

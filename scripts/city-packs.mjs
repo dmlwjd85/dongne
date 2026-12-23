@@ -15,6 +15,6 @@ export function modelsFor(id) {
 /** 도시 개방과 상관없는 검사에서 모든 판을 열어 둔다. page.goto 앞에 부른다. */
 export async function openAllCities(page) {
   await page.addInitScript(ids => {
-    localStorage['dongne-wallet'] ??= JSON.stringify({ points: 0, first: ids[0], open: ids, games: [] });
+    localStorage['dongne-wallet'] ??= JSON.stringify({ points: 0, home: 'dangjin', open: ids, games: [] });
   }, cityIds);
 }

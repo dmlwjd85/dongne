@@ -11,6 +11,7 @@ import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
 import './home.css';
 import {setupBoard} from './app.js';
 import { setupAtlas, setupFullscreen } from './atlas';
+import { shouldAskHome } from './hometown';
 import { POINT_RULES, isOpen, wallet, winPoints } from './points';
 import { pwa, BUILD } from '../pwa';
 import { PACK_LIST, packId, packUi, setPack } from './packsel';
@@ -78,7 +79,7 @@ let room: Room | null = null;
 let unwatch: (() => void) | null = null;
 let busy = false;
 setupFullscreen();
-const updateAtlas = setupAtlas({
+const map = setupAtlas({
   select: (id) => {
     if (room || busy || tab === 'join' || id === packId || !isOpen(id)) return;
     if (tab === 'make') {
@@ -141,10 +142,11 @@ function common(): string {
 }
 
 /** 아직 열지 않은 도시에서는 새 판과 방 만들기 대신 지도로 안내한다. 튜토리얼과 시티투어는 모든 도시에서 해 볼 수 있다 */
-const mapFirst = (): string => `<p class="hhint need">${wallet().first === null
-  ? '먼저 지도에서 <b>처음 열 도시</b>를 하나 골라 주세요. 작은 시 하나는 무료예요.'
-  : `<b>${packUi.region}편</b>은 아직 잠겨 있어요. 지도에서 포인트로 열거나 이미 연 도시로 떠나 보세요.`}</p>
-  <button class="go primary" data-do="atlas">지도에서 도시 고르기</button>`;
+const mapFirst = (): string => (wallet().home === null
+  ? `<p class="hhint need">먼저 <b>사는 도시</b>를 골라 주세요. 그 도시는 무료로 열려요.</p>
+  <button class="go primary" data-do="hometown">사는 도시 고르기</button>`
+  : `<p class="hhint need"><b>${packUi.region}편</b>은 아직 잠겨 있어요. 지도에서 포인트로 열거나 이미 연 도시로 떠나 보세요.</p>
+  <button class="go primary" data-do="atlas">지도에서 도시 고르기</button>`);
 
 function hereHtml(): string {
   const res = resolveHere();
@@ -242,7 +244,7 @@ function render(): void {
     .join('');
   // 방은 방장이 고른 판으로 한다(판이 몇 개가 되든). 참가자는 방의 판으로 바꿔 연다 (2026-12-11 요청)
   const body = tab === 'here' ? hereHtml() : tab === 'make' ? makeHtml() : joinHtml();
-  updateAtlas(!!room || busy || tab==='join', tab==='here' && !room && !busy && isOpen(packId)
+  map.update(!!room || busy || tab==='join', tab==='here' && !room && !busy && isOpen(packId)
     ? packUi.region+'편 시작하기' : '');
   const focus = document.activeElement as HTMLInputElement | null;
   const keep = focus && panel.contains(focus) && focus.tagName === 'INPUT' ? { id: focus.id, i: focus.dataset.i, pos: focus.selectionStart } : null;
@@ -402,6 +404,7 @@ panel.addEventListener('click', async (e) => {
   if (!b) return;
   const act = b.dataset.do;
   if(act==='access')return openStore();
+  if(act==='hometown')return void map.pickHome();
   if(act==='bonus'){void offerBonusStory();return}
   if(act==='cheer'){void offerCheer();return}
   if ((act === 'play' || act === 'make') && !isOpen(packId)) return render(); // 다른 탭에서 바뀐 경우
@@ -488,4 +491,6 @@ try {
     void doJoin(aj.name);
   }
 } catch { /* */ }
+// 방에 다시 들어가는 중이거나 바로 판을 연 주소에서는 묻지 않는다
+if (!home.hidden && tab !== 'join' && shouldAskHome()) void map.pickHome();
 }

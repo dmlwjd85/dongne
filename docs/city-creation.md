@@ -56,7 +56,7 @@
 | 4 | `scripts/render-miniatures.mjs`, `scripts/inlay.js`, 도시별 원화·조경, `scripts/pt-board.mjs` | 도시별 입력과 출력 경로를 먼저 연결한다. 명소별 `public/img/city/<id>/<키>--1.webp`와 `-0.webp`부터 `-3.webp`까지 투명 468×576 그림 5장씩을 만든다. `public/img/<코드>/`의 `home`, `base`, `base-s`, `r/`, `tiles/`, `t/`도 갱신한다. 모서리 파일 번호는 호환을 위해 0·9·17·26이다. |
 | 5 | `src/living/tile-life.js`, `app.js`, `city.js` | 명소별 고유 키에 창문, 문, 조명, 회전, 물결 등 장소와 맞는 동작을 배치한다. `workshop`의 대표 명소, 실제 칸의 접지와 확대 중심을 확인한다. |
 | 6 | `src/voice/lines.json`, `src/living/dn.ts`, `tour.ts` | 36칸 도착 안내, 계절 인사, 명소별 이야기와 계절 추천지를 연결한다. 새 판에서 찬스 음성은 2번을 공유한다. 녹음이 없으면 한국어 음성 합성과 자막으로 보완한다. AI 4명이 한 바퀴씩 돌며 네 코스를 합쳐 모든 명소를 보여 준다. 홍보 반복 재생도 확인한다. |
-| 7 | [Android 등록 안내](../android/README.md), `CityBilling.java`, `src/living/play-store.ts` | 도시는 10포인트 이하인 시 가운데 처음 하나를 무료로 고르고 나머지는 승리 포인트로 연다. 돈으로 팔지 않는다. 예전 `city_<id>` 구매는 그 도시 개방과 광고 제거 혜택으로 복원한다. 신규 결제는 `dongne_remove_ads`이다. 실제 스토어 등록과 배포는 요청 범위에 따른다. |
+| 7 | [Android 등록 안내](../android/README.md), `CityBilling.java`, `src/living/play-store.ts` | 도시는 사는 곳 하나가 무료로 열리고 나머지는 승리 포인트로 연다. 판이 없는 도시에 사는 사람에게는 판을 등록하는 순간 저절로 열린다. `places.ts`에 도시를 새로 더하면 `scripts/neighbors.py`로 이웃 표를 다시 만든다. 돈으로 팔지 않는다. 예전 `city_<id>` 구매는 그 도시 개방과 광고 제거 혜택으로 복원한다. 신규 결제는 `dongne_remove_ads`이다. 실제 스토어 등록과 배포는 요청 범위에 따른다. |
 
 ## 5. 실제 플레이에서 판정한다
 

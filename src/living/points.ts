@@ -1,7 +1,8 @@
-/* 승리 포인트와 도시 개방.
+/* 승리 포인트와 도시 개방. 사는 도시는 무료로 열리고, 나머지는 이겨서 모은 포인트로 연다.
  * 숫자는 POINT_RULES 한 곳만 바꾸면 안내 문구와 화면이 함께 바뀐다.
  * 지갑은 이 기기에만 저장한다(로그인이 없다). 브라우저 저장소를 지우거나 기기를 바꾸면 처음부터 모은다. */
-import { PLACES, built, isSi } from './places';
+import { PLACES, PROVINCE, built, townOf } from './places';
+import { NEAR, TOWNS } from './neighbors';
 
 export const POINT_RULES = {
   /** 혼자 하기: 사람은 나 하나이고 나머지는 AI인 판에서 이겼을 때 */
@@ -12,22 +13,28 @@ export const POINT_RULES = {
   averageCost: 20,
   /** 값이 인구를 따라가는 정도. 1이면 인구에 그대로 비례하고, 0.5면 큰 도시와 작은 도시의 차이가 줄어든다(평균은 같다) */
   curve: 1,
-  /** 처음에 무료로 고를 수 있는 가장 비싼 값. 특별시·광역시·특별자치시·도는 값과 상관없이 처음에 고를 수 없다 */
-  firstMax: 10,
+  /** 이웃 할인: 사는 도시나 연 도시와 맞닿은 곳이 하나면 30%, 둘 이상이면 50%. 더 많아도 50%까지다 */
+  nearOff: [0, 0.3, 0.5],
+  /** 사는 도시를 한 번 바꾼 뒤 다시 바꿀 수 있을 때까지 걸리는 날. 처음 한 번은 바로 바꿀 수 있다 */
+  moveDays: 30,
   /** 값을 달리할 도시만 적는다. 예: { seoul: 300 } */
   special: {} as Record<string, number>,
 };
 
 export interface Wallet {
   points: number;
-  /** 처음에 무료로 고른 도시. 아직 안 골랐으면 null */
-  first: string | null;
+  /** 사는 곳(도시 id 또는 군 이름). 이 기기에만 두고 온라인 방에도 보내지 않는다. 아직 안 골랐으면 null */
+  home: string | null;
+  /** 사는 곳 덕분에 무료로 열린 도시. 사는 곳을 바꾸면 닫힌다 */
+  free: string | null;
+  /** 사는 곳을 마지막으로 바꾼 때. 처음 고른 것은 세지 않는다 */
+  moved: number | null;
   open: string[];
   /** 이미 포인트를 준 판. 새로고침이나 다시 들어오기로 두 번 받지 않게 한다 */
   games: string[];
 }
-/** open 열림 · pick 처음 도시로 고를 수 있음 · ready 지금 열 수 있음 · locked 포인트가 모자람 · soon 판이 아직 없음 */
-export type CityState = 'open' | 'pick' | 'ready' | 'locked' | 'soon';
+/** open 열림 · ready 지금 열 수 있음 · locked 포인트가 모자람 · soon 판이 아직 없음 */
+export type CityState = 'open' | 'ready' | 'locked' | 'soon';
 
 const KEY = 'dongne-wallet';
 const KEEP_GAMES = 60;
@@ -41,8 +48,15 @@ export function priceList(curve = POINT_RULES.curve): Record<string, number> {
 const PRICES = priceList();
 export const costOf = (id: string): number => POINT_RULES.special[id] ?? PRICES[id] ?? POINT_RULES.averageCost;
 export const winPoints = (people: number): number => (people > 1 ? POINT_RULES.friendWin * (people - 1) : POINT_RULES.soloWin);
-/** 처음 도시로 무료로 고를 수 있는 곳인가: 값이 firstMax 이하인 시 */
-export const canBeFirst = (id: string): boolean => isSi(id) && costOf(id) <= POINT_RULES.firstMax;
+
+// ---------------------------------------------------------------- 이웃 할인
+const TOWN_NEAR = new Map(TOWNS.map(([name, , , , near]) => [name, near]));
+/** 사는 곳과 연 도시 가운데 이 도시와 맞닿은 곳의 수 */
+export const nearCount = (w: Wallet, id: string): number =>
+  new Set([...w.open, ...(w.home ? [w.home] : [])].filter((at) => at !== id && (NEAR[at] ?? TOWN_NEAR.get(at) ?? []).includes(id))).size;
+export const offOf = (w: Wallet, id: string): number => POINT_RULES.nearOff[Math.min(nearCount(w, id), POINT_RULES.nearOff.length - 1)];
+/** 지금 내가 치를 값: 이웃 할인을 뺀 값(최소 1) */
+export const priceOf = (w: Wallet, id: string): number => Math.max(1, Math.round(costOf(id) * (1 - offOf(w, id))));
 
 // ---------------------------------------------------------------- 규칙 (저장소를 모르는 순수 함수)
 export function cleanWallet(raw: unknown): Wallet {
@@ -51,7 +65,9 @@ export function cleanWallet(raw: unknown): Wallet {
   const points = Number(v.points);
   return {
     points: Number.isFinite(points) ? Math.max(0, Math.floor(points)) : 0,
-    first: typeof v.first === 'string' ? v.first : null,
+    home: typeof v.home === 'string' && townOf(v.home) ? v.home : null,
+    free: typeof v.free === 'string' ? v.free : null,
+    moved: typeof v.moved === 'number' && Number.isFinite(v.moved) ? v.moved : null,
     open: list(v.open),
     games: list(v.games).slice(-KEEP_GAMES),
   };
@@ -60,8 +76,7 @@ export function cleanWallet(raw: unknown): Wallet {
 export function stateOf(w: Wallet, id: string): CityState {
   if (!built(id)) return 'soon';
   if (w.open.includes(id)) return 'open';
-  if (w.first === null && canBeFirst(id)) return 'pick';
-  return w.points >= costOf(id) ? 'ready' : 'locked';
+  return w.points >= priceOf(w, id) ? 'ready' : 'locked';
 }
 
 /** 이긴 판의 포인트를 더한다. 이미 받은 판이면 null */
@@ -70,12 +85,39 @@ export function addWin(w: Wallet, game: string, people: number): Wallet | null {
   return { ...w, points: w.points + winPoints(people), games: [...w.games, game].slice(-KEEP_GAMES) };
 }
 
-/** 도시 열기: 처음 하나(작은 시)는 무료, 그다음부터 포인트를 쓴다. 열 수 없으면 null */
+/** 포인트를 쓰고 도시를 연다. 열 수 없으면 null */
 export function openCity(w: Wallet, id: string): Wallet | null {
-  const state = stateOf(w, id);
-  if (state === 'pick') return { ...w, first: id, open: [...w.open, id] };
-  if (state === 'ready') return { ...w, points: w.points - costOf(id), open: [...w.open, id] };
-  return null;
+  return stateOf(w, id) === 'ready' ? { ...w, points: w.points - priceOf(w, id), open: [...w.open, id] } : null;
+}
+
+/** 사는 곳으로 무료로 열릴 도시. 그 도시의 판이 아직 없으면 가장 가까운 판이다(충남에 있는 곳은 도 전체를 담은 충남편) */
+export function freeCityFor(home: string): string {
+  if (built(home)) return home;
+  const at = townOf(home)!;
+  const near = NEAR[home] ?? TOWN_NEAR.get(home) ?? [];
+  if (at.region === 'chungcheong' && near.includes(PROVINCE) && built(PROVINCE) && !OUTSIDE.has(home)) return PROVINCE;
+  return PLACES.filter((p) => built(p.id) && p.id !== PROVINCE)
+    .reduce((a, b) => (Math.hypot(a.x - at.x, a.y - at.y) <= Math.hypot(b.x - at.x, b.y - at.y) ? a : b)).id;
+}
+/** 충남과 맞닿았지만 충남에 속하지 않는 충청의 도시 */
+const OUTSIDE = new Set(['cheongju', 'sejong', 'daejeon']);
+
+const DAY = 86_400_000;
+/** 사는 곳을 다시 바꿀 수 있는 때. 지금 바꿀 수 있으면 null */
+export function moveAfter(w: Wallet, now: number): number | null {
+  const at = w.moved === null ? 0 : w.moved + POINT_RULES.moveDays * DAY;
+  return w.home !== null && at > now ? at : null;
+}
+/** 사는 곳을 정하거나 바꾼다. 무료로 열린 도시는 언제나 하나뿐이다: 바꾸면 앞의 것이 닫히고 새 도시가 열린다 */
+export function setHome(w: Wallet, home: string, now: number): Wallet | null {
+  if (!townOf(home) || home === w.home || moveAfter(w, now) !== null) return null;
+  const open = w.open.filter((id) => id !== w.free);
+  const id = freeCityFor(home), mine = open.includes(id); // 이미 포인트로 연 도시면 그대로 내 것이다
+  return { ...w, home, free: mine ? null : id, open: mine ? open : [...open, id], moved: w.home === null ? null : now };
+}
+/** 사는 도시의 판이 새로 나왔으면 저절로 연다. 그동안 대신 열려 있던 도시는 그대로 둔다 */
+export function settleHome(w: Wallet): Wallet {
+  return w.home && built(w.home) && !w.open.includes(w.home) ? { ...w, free: w.home, open: [...w.open, w.home] } : w;
 }
 
 /** 이 기능이 없던 때의 기록에서, 마지막에 고른 도시와 시티투어로 다녀온 도시를 찾는다 */
@@ -98,7 +140,7 @@ export function wallet(): Wallet {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      try { return cleanWallet(JSON.parse(raw)); } catch { return memory ?? cleanWallet(null); }
+      try { return settleHome(cleanWallet(JSON.parse(raw))); } catch { return memory ?? cleanWallet(null); }
     }
     if (!memory) {
       const w = { ...cleanWallet(null), open: visitedBefore(Object.keys(localStorage), localStorage.getItem('dongne-pack')) };
@@ -116,6 +158,13 @@ export function unlock(id: string): boolean {
   const next = openCity(wallet(), id);
   if (next) write(next);
   return !!next;
+}
+
+/** 사는 곳 고르기. 무료로 열린 도시의 id 를 돌려준다(바꿀 수 없으면 null) */
+export function chooseHome(home: string): string | null {
+  const next = setHome(wallet(), home, Date.now());
+  if (next) write(next);
+  return next && freeCityFor(home);
 }
 
 /** 예전에 지역팩을 산 사람의 도시는 포인트 없이 열어 둔다 */

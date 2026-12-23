@@ -3,6 +3,7 @@
  * 지도·찾기·포인트 개방에 저절로 들어간다(따로 고칠 코드 없음).
  * 여기 없는 고장(군 등)의 판을 만들 때만 인구와 함께 한 줄을 더한다. points.test.ts 가 빠진 판을 잡는다. */
 import { PACKS } from '../packs';
+import { TOWNS } from './neighbors';
 
 export type RegionId = 'north' | 'south' | 'gangwon' | 'chungcheong' | 'gyeongbuk' | 'jeolla' | 'gyeongnam' | 'jeju';
 
@@ -145,9 +146,14 @@ const byId = new Map(PLACES.map((p) => [p.id, p]));
 export const placeOf = (id: string): Place | undefined => byId.get(id);
 export const placesIn = (region: RegionId): Place[] => PLACES.filter((p) => p.region === region);
 
-/** 특별시·광역시·특별자치시와 도 전체를 담은 판. 나머지는 모두 시다 */
-const WIDE = new Set(['seoul', 'busan', 'daegu', 'incheon', 'gwangju', 'daejeon', 'ulsan', 'sejong', 'chungnam']);
-export const isSi = (id: string): boolean => byId.has(id) && !WIDE.has(id);
+/** 충남 판은 시가 아니라 도 전체를 담는다 */
+export const PROVINCE = 'chungnam';
+/** 사는 곳으로 고를 수 있는 곳: 도시 85곳과 군 76곳. 군은 이름이 곧 id 다 */
+export interface Town { id: string; name: string; region: RegionId; x: number; y: number }
+export const TOWN_LIST: Town[] = [...PLACES.filter((p) => p.id !== PROVINCE),
+  ...TOWNS.map(([name, region, x, y]) => ({ id: name, name, region, x, y }))];
+const townById = new Map(TOWN_LIST.map((t) => [t.id, t]));
+export const townOf = (id: string): Town | undefined => townById.get(id);
 
 /** 게임판이 만들어진 도시인가 */
 export const built = (id: string): boolean => Object.hasOwn(PACKS, id);
@@ -162,6 +168,19 @@ const heads = (text: string) => [...text].map((ch) => {
 export function findPlaces(query: string): Place[] {
   const q = query.replace(/\s/g, '');
   if (!q) return PLACES;
+  return PLACES.filter(matches(q));
+}
+const matches = (q: string) => {
   const byHead = /^[ㄱ-ㅎ]+$/.test(q);
-  return PLACES.filter((p) => (byHead ? heads(p.name) : p.name).includes(q));
+  return (p: { name: string }) => (byHead ? heads(p.name) : p.name).includes(q);
+};
+/** 광역시에 속한 군. 이 이름으로 찾으면 그 광역시가 나온다 */
+const IN_METRO: Record<string, string> = { 강화군: 'incheon', 옹진군: 'incheon', 기장군: 'busan', 달성군: 'daegu', 군위군: 'daegu', 울주군: 'ulsan' };
+/** 사는 곳 찾기: "성남시"처럼 시를 붙여 써도 된다 */
+export function findTowns(query: string): Town[] {
+  const q = query.replace(/\s/g, '').replace(/(.{2,}?)(특별자치시|특별시|광역시|시)$/, '$1');
+  if (!q) return TOWN_LIST;
+  const metro = new Set(Object.keys(IN_METRO).filter((name) => matches(q)({ name })).map((name) => IN_METRO[name]));
+  const hit = matches(q);
+  return TOWN_LIST.filter((t) => hit(t) || metro.has(t.id));
 }

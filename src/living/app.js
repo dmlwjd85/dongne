@@ -3072,7 +3072,7 @@ function winGain(s) {
   const { gained, points } = claimWin(room ? `${room.code}:${s.seq}:${s.rng}` : gameId, people);
   const w = wallet();
   const next = PLACES.some((p) => ['pick','ready'].includes(stateOf(w, p.id)));
-  return `<div class="gain" role="status"><b>${gained ? `+${gained} 포인트` : '이미 받은 판이에요'}</b><span>${!gained ? '' : classScreen ? '우리 반이 함께 모아요 · ' : people > 1 ? '친구와 함께한 판 · ' : ''}모은 포인트 ${points}</span></div>
+  return `<div class="gain" role="status"><b>${gained ? `+${gained} 포인트` : '이미 받은 판이에요'}</b><span>${!gained ? '' : classScreen ? '우리 반이 함께 모아요 · ' : people > 1 ? `친구 ${people - 1}명과 함께한 판 · ` : ''}모은 포인트 ${points}</span></div>
     ${next ? '<button type="button" id="openCities">새 도시 열러 가기</button> ' : ''}`;
 }
 function showWin(s) {
@@ -3261,7 +3261,7 @@ async function runScene(name) {
     if(my!==gen)return;
     window.__dn.sceneDone=null;
     const lot=pack.tiles.findIndex((t,i)=>i>=28 && t.kind==='land');
-    const focus = { cheonan: '천안호두과자', seoul: '남산서울타워', daejeon: '성심당', seosan: '해미읍성', suncheon: '송광사' }[pack.id];
+    const focus = { gyeongju: '불국사', cheonan: '천안호두과자', seoul: '남산서울타워', daejeon: '성심당', seosan: '해미읍성', suncheon: '송광사' }[pack.id];
     const spot=pack.tiles.findIndex((t,i)=>focus ? t.name===focus : i>=28 && t.kind==='spot');
     actSet('<div class="plan"><b>도시의 성장</b><span>주거지와 명소의 건축 과정을 살펴보세요.</span></div>');
     const replay=()=>{

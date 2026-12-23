@@ -5,7 +5,9 @@ function drawPlinth(ctx,level,lift=0){
   const depth=level<0?7:43+lift, id=(level<0?'down':level===3?'crown':'raised')+lift;
   if(!inlayCache.has(id)){
     const el=document.createElement('canvas');
-    el.width=936;el.height=1152;
+    // The caller translates up by lift. Reserve the same amount below the
+    // offscreen cache so the lower rounded corner survives that translation.
+    el.width=936;el.height=(576+lift)*2;
     const c=el.getContext('2d'),angle=Math.atan(.21);
     c.scale(2,2);
     c.translate(234,343);
@@ -53,7 +55,7 @@ function drawPlinth(ctx,level,lift=0){
     plate(0,12,bronze);plate(0,14,'#694328');plate(0,16,'#4d432b');
     inlayCache.set(id,el);
   }
-  ctx.drawImage(inlayCache.get(id),0,0,468,576);
+  ctx.drawImage(inlayCache.get(id),0,0,468,576+lift);
 }
 
 // Local surface coordinates. All ornament stays inside the same rim. Seeded

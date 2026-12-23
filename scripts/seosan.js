@@ -122,7 +122,7 @@ function illustratedTile(key,level,[width,height,foot,bloom,ground],north,draw,i
   c.imageSmoothingQuality='high';
   // Rise along the vertical axis. The base, facade and contact shadow move
   // together, with the lower edge of the pedestal still seated on the rail.
-  const site = !['hanok','apt','skyline','plot','foundation','hall','lake','midnight','station','cityhall','bam','fireworks','rail','cach','cheonho','danceca','railca'].includes(key);
+  const site = !['hanok','apt','skyline','plot','foundation','hall','lake','midnight','station','cityhall','bam','fireworks','rail','cach','cheonho','danceca','railca','gjhall','bomun','sillafest','gjrail'].includes(key);
   const lift = inlaid && site && level>=0 ? 18+level*4 : 0;
   c.translate(0,-lift);
   if(inlaid)drawPlinth(c,level,lift);

@@ -1,6 +1,10 @@
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
 export const places = {
+  yangnam:['wave',58,86],munmu:['wave',59,79],gampo:['beacon',75,25],
+  yangdong:['leaf',38,52],gjexpo:['glint',71,28],grotto:['motes',54,62],
+  cheom:['motes',45,37],bellgj:['glint',53,63],wolji:['wave',57,90],
+  hwangri:['window',70,69],daereung:['leaf',60,59],bulguk:['motes',68,50],
   gwangdeok:['leaf',56,40],taehak:['window',55,65],kyore:['glint',38,34],
   sundae:['mist',58,78],yugwan:['motes',56,68],hongdae:['glint',82,39],
   gakwon:['motes',57,44],seongseong:['wave',61,83],casport:['flood',56,59],

@@ -2,7 +2,7 @@ import { PACK_UI, packId } from './packsel';
 import { PITCH, pitchHtml } from './pitch';
 import { browseLandmarks } from './landmarks';
 import { PLACES, REGIONS, built, findPlaces, placeOf, placesIn, type Place, type RegionId } from './places';
-import { cityState, costOf, unlock, wallet, type CityState } from './points';
+import { POINT_RULES, cityState, costOf, unlock, wallet, type CityState } from './points';
 import { WHOLE, frameOf, placeTags, project } from './atlas-layout';
 
 /* 전국 여행 지도: 권역을 누르면 그 자리로 확대되고, 도시를 누르면 옆 카드가 바뀐다.
@@ -53,7 +53,7 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
   const atlas = document.querySelector<HTMLElement>('#atlas')!;
   atlas.innerHTML = `<div class="travel">
     <div class="cartouche"><strong>전국 여행 지도</strong><span class="purse" role="status"></span></div>
-    <p class="first-pick" hidden><b>처음 열 도시를 하나 골라 주세요.</b> 무료예요. 다른 도시는 이겨서 모은 포인트로 열어요.</p>
+    <p class="first-pick" hidden><b>처음 열 도시를 하나 골라 주세요.</b> ${POINT_RULES.firstMax}포인트 이하인 시는 무료예요. 더 큰 고장은 이겨서 모은 포인트로 열어요.</p>
     <div class="chart" role="group" aria-label="여행지 선택">
       <div class="ground"><img class="korea" src="${url}img/korea.webp" alt="" fetchpriority="high" draggable="false"></div>
       <svg viewBox="0 0 100 100" aria-hidden="true"></svg>
@@ -113,16 +113,20 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
     const ready = built(id);
     const short = Math.max(0, cost - points);
     journey.setAttribute('aria-label', name + ' 소개');
+    const people = `인구 약 ${Math.max(1, Math.round(picked.population / 10000))}만 명`;
+    const tooBig = wallet().first === null && state === 'locked'; // 처음 도시를 고르는 중인데 고를 수 없는 고장
     const status = state === 'locked'
-      ? `<div class="fare"><span>${LOCK}포인트 <b>${points}</b> / ${cost}</span><i style="--pct:${Math.min(100, 100 * points / cost)}%"></i></div>`
-      : `<div class="fare ${state}"><span>${state === 'open' ? '✓ 열린 도시' : state === 'pick' ? '처음 하나는 무료' : state === 'ready' ? COIN + `<em>포인트 <b>${cost}</b>이면 열려요</em>` : '준비 중인 도시'}</span></div>`;
+      ? `<div class="fare"><span>${LOCK}포인트 <b>${points}</b> / ${cost}<small>${people}</small></span><i style="--pct:${Math.min(100, 100 * points / cost)}%"></i>${
+        tooBig ? `<p>사람이 많은 큰 고장은 처음에 고를 수 없어요. ${POINT_RULES.firstMax}포인트 이하인 시에서 시작해 포인트를 모아 열어 보세요.</p>` : ''}</div>`
+      : `<div class="fare ${state}"><span>${state === 'open' ? '✓ 열린 도시' : state === 'pick' ? `처음 하나는 무료<small>원래 ${cost}포인트 · ${people}</small>` : state === 'ready' ? COIN + `<em><b>${cost}</b>포인트면 열려요</em><small>${people}</small>` : `준비 중인 도시<small>${people}</small>`}</span></div>`;
     const label = state === 'pick' ? '처음 도시로 고르기'
       : state === 'ready' ? '도시 열기'
+      : tooBig ? '처음에는 고를 수 없어요'
       : state === 'locked' ? `${short}포인트 더 모으기`
       : state === 'open' ? (id === packId ? action : name + '편으로 떠나기') : '';
     const hide = !label || locked;
     journey.innerHTML = (ready ? pitchHtml(PACK_UI[id].region, PITCH[id])
-      : `<span class="pk">곧 만나요</span><h2>${name}</h2><p class="ph">대표 명소 · ${picked.spot}</p><p class="pb">아직 게임판을 준비하고 있어요. 판이 나오면 포인트로 열 수 있어요.</p>`)
+      : `<span class="pk">곧 만나요</span><h2>${name}</h2><p class="ph">대표 명소 · ${picked.spot}</p><p class="pb">아직 게임판을 준비하고 있어요. 판이 나오면 ${cost}포인트로 열 수 있어요.</p>`)
       + status + `<div class="trip-actions">${ready ? '<button class="browse">명소 구경</button><button class="view-board">게임판 보기</button>' : ''}
       <button class="depart primary" ${hide ? 'hidden' : ''} ${state === 'locked' ? 'disabled' : ''}>${label}</button></div>`;
     if (ready) {
@@ -141,7 +145,7 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
     const { points } = wallet(), cost = costOf(p.id);
     const yes = await ask(state === 'pick'
       ? `${pic}<h2>${p.name}편을 처음 도시로 할까요?</h2><p>무료로 여는 도시는 하나뿐이고, 고른 뒤에는 바꿀 수 없어요.</p>`
-      : `${pic}<h2>${p.name}편을 열까요?</h2><p>포인트 <b>${cost}</b>을 쓰고 <b>${points - cost}</b>이 남아요.</p>`,
+      : `${pic}<h2>${p.name}편을 열까요?</h2><p><b>${cost}</b>포인트를 쓰고 <b>${points - cost}</b>포인트가 남아요.</p>`,
     [['yes', state === 'pick' ? '이 도시로 할래요' : '열기'], ['', '더 둘러보기']]);
     if (yes !== 'yes' || !unlock(p.id)) return refresh();
     refresh();
@@ -211,7 +215,8 @@ function find(choose: (id: string, zoom: boolean) => void) {
     const mine = input.value.trim() ? [] : hits.filter((p) => cityState(p.id) === 'open');
     const group = (title: string, list: Place[]) => list.length ? `<h3>${title}</h3><div>${list.map((p) => {
       const state = cityState(p.id);
-      return `<button data-v="${p.id}" class="${state}" aria-label="${p.name}, ${SAY[state]}">${state === 'locked' ? LOCK : state === 'open' ? '✓ ' : ['pick','ready'].includes(state) ? COIN : ''}${p.name}</button>`;
+      const price = ['pick','ready','locked'].includes(state) ? costOf(p.id) : 0;
+      return `<button data-v="${p.id}" class="${state}" aria-label="${p.name}, ${SAY[state]}${price ? `, ${price}포인트` : ''}">${state === 'locked' ? LOCK : state === 'open' ? '✓ ' : ['pick','ready'].includes(state) ? COIN : ''}${p.name}${price ? `<small>${price}</small>` : ''}</button>`;
     }).join('')}</div>` : '';
     found.innerHTML = group('내가 연 도시', mine) + REGIONS.map((r) => group(r.name, hits.filter((p) => p.region === r.id))).join('')
       || '<p>그런 도시를 찾지 못했어요.</p>';

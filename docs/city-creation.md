@@ -2,6 +2,8 @@
 
 “○○편 추가해줘”라는 요청을 받으면 도시 이름에서 시작해 아래 순서로 한 판을 완성한다. 시·군·구와 광역 지역에 공통으로 적용한다. **아이들이 게임에서 본 곳에 직접 가 보고 싶고, 지역 주민이 이름표를 가려도 자기 고장을 알아보는 것**이 목표다.
 
+전국 후보의 선정 순서와 자료 보완, 오른쪽 위에서 내려다보는 입체 표현은 [전국편 제작 최종안](national-plan.md)을 기준으로 삼는다.
+
 ## 1. 이 고장만의 여행 주제부터 정한다
 
 1. 행정구역과 생활권, 물길·산줄기·교통, 역사와 산업을 조사한다. 시청·군청, 국가유산청, 박물관, 시설 운영기관 등에서 지명, 위치, 대표 건축물과 현재 모습을 확인한다. 교과에서 배우는 개념과 연결되는 명소와 최근 방문·검색 자료에서 주목받는 곳을 함께 살핀다. 조사표에 출처, 기간, 지역 범위와 지표를 적는다. 내비게이션 검색, 실제 방문, 행사 참여는 따로 구분한다. [천안편 사례](소개글-출처-천안.md)를 참고한다.
@@ -49,12 +51,12 @@
 | 순서 | 작업할 곳 | 확인할 내용 |
 | --- | --- | --- |
 | 1 | `src/packs/<id>/`, `src/packs/index.ts` | `index.ts`, `market.json`, `models.json`, `tour.ts`와 도시 전용 테스트를 만들고 `PACKS`에 등록한다. `sea`·`waterfront`는 이순신 기술에도 영향을 준다. |
-| 2 | `src/living/packsel.ts`, `places.ts`, `pitch.ts`, `public/img/destinations/<id>.webp` | `PACK_UI`에 긴 이름 분리, 모서리와 음성 접두사를 등록한다. 전국의 시 86곳은 `places.ts`에 핀 위치가 이미 있으니 지역팩 ID를 그 id와 똑같이 쓴다. 목록에 없는 군만 한 줄을 더한다. 등록한 판은 저절로 포인트로 여는 도시가 된다. `PITCH.picks[0]`이 ‘명소 구경’의 첫 장소다. |
+| 2 | `src/living/packsel.ts`, `places.ts`, `pitch.ts`, `public/img/destinations/<id>.webp` | `PACK_UI`에 긴 이름 분리, 모서리와 음성 접두사를 등록한다. 전국의 시 86곳은 `places.ts`에 핀 위치가 이미 있으니 지역팩 ID를 그 id와 똑같이 쓴다. 목록에 없는 군만 인구와 함께 한 줄을 더한다. 등록한 판은 저절로 포인트로 여는 도시가 된다. `PITCH.picks[0]`이 ‘명소 구경’의 첫 장소다. |
 | 3 | `scripts/pt-geometry.py`, `src/living/<코드>/map.json`, `src/living/dangjin36.js`, `packart.ts` | 실제 경계로 찬스·세금을 제외한 31개 구역의 중심 `c`, 반경 `r`, 윤곽 `zone`을 만든다. `hasCityMap`에 연결하고 선택한 지도의 좌표만 불러온다. |
 | 4 | `scripts/render-miniatures.mjs`, `scripts/inlay.js`, 도시별 원화·조경, `scripts/pt-board.mjs` | 도시별 입력과 출력 경로를 먼저 연결한다. 명소별 `public/img/city/<id>/<키>--1.webp`와 `-0.webp`부터 `-3.webp`까지 투명 468×576 그림 5장씩을 만든다. `public/img/<코드>/`의 `home`, `base`, `base-s`, `r/`, `tiles/`, `t/`도 갱신한다. 모서리 파일 번호는 호환을 위해 0·9·17·26이다. |
 | 5 | `src/living/tile-life.js`, `app.js`, `city.js` | 명소별 고유 키에 창문, 문, 조명, 회전, 물결 등 장소와 맞는 동작을 배치한다. `workshop`의 대표 명소, 실제 칸의 접지와 확대 중심을 확인한다. |
 | 6 | `src/voice/lines.json`, `src/living/dn.ts`, `tour.ts` | 36칸 도착 안내, 계절 인사, 명소별 이야기와 계절 추천지를 연결한다. 새 판에서 찬스 음성은 2번을 공유한다. 녹음이 없으면 한국어 음성 합성과 자막으로 보완한다. AI 4명이 한 바퀴씩 돌며 네 코스를 합쳐 모든 명소를 보여 준다. 홍보 반복 재생도 확인한다. |
-| 7 | [Android 등록 안내](../android/README.md), `CityBilling.java`, `src/living/play-store.ts` | 도시는 처음 하나를 무료로 고르고 나머지는 승리 포인트로 연다. 돈으로 팔지 않는다. 예전 `city_<id>` 구매는 그 도시 개방과 광고 제거 혜택으로 복원한다. 신규 결제는 `dongne_remove_ads`이다. 실제 스토어 등록과 배포는 요청 범위에 따른다. |
+| 7 | [Android 등록 안내](../android/README.md), `CityBilling.java`, `src/living/play-store.ts` | 도시는 10포인트 이하인 시 가운데 처음 하나를 무료로 고르고 나머지는 승리 포인트로 연다. 돈으로 팔지 않는다. 예전 `city_<id>` 구매는 그 도시 개방과 광고 제거 혜택으로 복원한다. 신규 결제는 `dongne_remove_ads`이다. 실제 스토어 등록과 배포는 요청 범위에 따른다. |
 
 ## 5. 실제 플레이에서 판정한다
 

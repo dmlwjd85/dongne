@@ -76,6 +76,8 @@ html.lite .chart .ground{transition:none}
 .journey .fare{display:grid;gap:6px;font-size:clamp(14px,.98vw,20px);color:#ecd9ad}
 .journey .fare span{display:flex;align-items:center;gap:.35em;flex-wrap:wrap}
 .journey .fare em{font-style:normal}
+.journey .fare small{font-size:.86em;opacity:.85}
+.journey .fare p{margin:0;line-height:1.5;color:#ffd9b0}
 .journey .fare b{color:var(--gold-hi)}
 .journey .fare>i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,#f2c04c,#ffe59a) 0/var(--pct) 100% no-repeat,#0008;box-shadow:0 0 0 1px #987b4b}
 .journey .depart:disabled{opacity:.72;filter:saturate(.45);cursor:default}
@@ -99,6 +101,7 @@ html.lite .chart .ground{transition:none}
 .city-find h3{margin:14px 0 7px;font:700 17px var(--serif);color:var(--gold-hi)}
 .city-find .found div{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
 .city-find .found button{min-height:44px;padding:2px 6px;display:flex;align-items:center;justify-content:center;gap:.3em;font-size:16px;white-space:nowrap;color:#f7e6bf;background:#17384a;border:1px solid #d3ae6e}
+.city-find .found small{font-size:.8em;opacity:.85}
 .city-find .found .open{color:#3d2005;background:linear-gradient(170deg,#fff3c4,#efbd58)}
 .city-find .found .ready,.city-find .found .pick{background:#126350;border-color:#a6ffdc}
 .city-find .found .locked{color:#ffd9b0;background:#46301f}

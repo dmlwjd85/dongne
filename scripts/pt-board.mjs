@@ -11,6 +11,8 @@ import seosan from '../src/living/ss/map.json' with {type:'json'};
 import ssIcons from '../src/packs/seosan/models.json' with {type:'json'};
 import daejeon from '../src/living/dj/map.json' with {type:'json'};
 import djIcons from '../src/packs/daejeon/models.json' with {type:'json'};
+import gyeongju from '../src/living/gj/map.json' with {type:'json'};
+import gjIcons from '../src/packs/gyeongju/models.json' with {type:'json'};
 import cheonan from '../src/living/ca/map.json' with {type:'json'};
 import caIcons from '../src/packs/cheonan/models.json' with {type:'json'};
 import seoul from '../src/living/sl/map.json' with {type:'json'};
@@ -18,6 +20,7 @@ import slIcons from '../src/packs/seoul/models.json' with {type:'json'};
 // An unknown id used to fall through to the Pyeongtaek output directory.
 const city=process.argv[2] ?? 'pyeongtaek';
 const boards={
+  gyeongju:['gj',gyeongju,gjIcons],
   cheonan:['ca',cheonan,caIcons],
   pyeongtaek:['pt',pt,ptIcons], suncheon:['sc',suncheon,scIcons],
   seosan:['ss',seosan,ssIcons], daejeon:['dj',daejeon,djIcons], seoul:['sl',seoul,slIcons],
@@ -46,6 +49,7 @@ const seoulTowns={
   마포구:11,강서구:0,구로구:3,영등포구:9,용산구:4,중구:10,종로구:7,
 };
 const settlements={
+  gj:[2,5,7,0,3,6,7,2,5,3,0,8,11,9,10],
   ca:[2,0,8,7,5,2,6,3,0,9,10,8,11,7,5],
   sl:landIds.map(id=>seoulTowns[seoul.regions[id].district]),
   dj:[0,8,5,6,2,7,3,9,8,9,10,11,2,8,10],
@@ -54,6 +58,7 @@ const settlements={
   ss:[4,3,4,0,3,1,2,7,5,8,10,3,5,11,8]
 };
 const cornerArt={
+  gj:['gjhall','bomun','sillafest','gjrail'],
   ca:['cach','cheonho','danceca','railca'],
   sl:['cityhall','bam','fireworks','rail'],
   dj:['hall','lake','midnight','station']
@@ -119,7 +124,7 @@ await p.evaluate(async({region,map,frame,sources,landIds,spotIds,settlements})=>
  for(const [n,id] of spotIds.entries()){
    const art=await image(sources.individual[n]);
    // Keep the tower narrow, and put the bakery on the west bank of Daejeoncheon.
-   const width=region==='sl'?[5,35].includes(id)?65:91:region==='dj'&&id===22?74:100;
+   const width=region==='gj'?[13,19].includes(id)?69:100:region==='sl'?[5,35].includes(id)?65:91:region==='dj'&&id===22?74:100;
    place(id,art,width,Math.min(92,width*art.height/art.width),-7);
    if(region==='dj'&&id===35)drawings.get(id).x-=7;
  }

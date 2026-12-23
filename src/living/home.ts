@@ -11,7 +11,7 @@ import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
 import './home.css';
 import {setupBoard} from './app.js';
 import { setupAtlas, setupFullscreen } from './atlas';
-import { POINT_RULES, isOpen, wallet } from './points';
+import { POINT_RULES, isOpen, wallet, winPoints } from './points';
 import { pwa, BUILD } from '../pwa';
 import { PACK_LIST, packId, packUi, setPack } from './packsel';
 import { getNet } from '../sync/net';
@@ -142,7 +142,7 @@ function common(): string {
 
 /** 아직 열지 않은 도시에서는 새 판과 방 만들기 대신 지도로 안내한다. 튜토리얼과 시티투어는 모든 도시에서 해 볼 수 있다 */
 const mapFirst = (): string => `<p class="hhint need">${wallet().first === null
-  ? '먼저 지도에서 <b>처음 열 도시</b>를 하나 골라 주세요. 무료예요.'
+  ? '먼저 지도에서 <b>처음 열 도시</b>를 하나 골라 주세요. 작은 시 하나는 무료예요.'
   : `<b>${packUi.region}편</b>은 아직 잠겨 있어요. 지도에서 포인트로 열거나 이미 연 도시로 떠나 보세요.`}</p>
   <button class="go primary" data-do="atlas">지도에서 도시 고르기</button>`;
 
@@ -172,7 +172,7 @@ function hereHtml(): string {
     <button class="go" data-do="cheer">무료 플레이 응원 <small>선택형 광고</small></button></div>`
     : '';
   return `${packRow()}<div class="hseats">${rows}</div>${pick}${common()}
-    ${isOpen(packId) ? `<button class="go primary" data-do="play">시작하기 <small>${people ? `이기면 ${people > 1 ? POINT_RULES.friendWin : POINT_RULES.soloWin}포인트` : 'AI끼리'}</small></button>` : mapFirst()}
+    ${isOpen(packId) ? `<button class="go primary" data-do="play">시작하기 <small>${people ? `이기면 ${winPoints(people)}포인트` : 'AI끼리'}</small></button>` : mapFirst()}
     <div class="hgo2"><button class="go" data-do="tutorial">튜토리얼 <small>처음이라면 여기부터</small></button>
     <button class="go" data-do="watch">시티투어 <small>${packUi.region} 한 바퀴 · AI 훈수</small></button></div>${ads}`;
 }
@@ -182,7 +182,7 @@ function makeHtml(): string {
   if (!isOpen(packId)) return packRow() + mapFirst();
   return `${packRow()}<div class="hrow"><span>내 이름</span><input class="hname" id="hMyName" value="${esc(conf.myName)}" maxlength="6" placeholder="이름"></div>
     <div class="hrow"><span>방 종류</span>${seg('roomMode', conf.roomMode, [['tv', '교실 (큰 화면)'], ['home', '집 (각자 기기)']])}</div>
-    <p class="hhint">${conf.roomMode === 'tv' ? '이 기기는 판만 크게 보여 주고, 학생들은 각자 기기로 참가해요. 학생이 이기면 이 기기에도 우리 반 포인트가 쌓여요.' : '나도 한 자리에 앉고, 다른 사람은 각자 기기로 참가해요.'} 빈자리는 AI가 채워요. 친구와 함께한 판을 이기면 ${POINT_RULES.friendWin}포인트를 받아요.</p>
+    <p class="hhint">${conf.roomMode === 'tv' ? '이 기기는 판만 크게 보여 주고, 학생들은 각자 기기로 참가해요. 학생이 이기면 이 기기에도 우리 반 포인트가 쌓여요.' : '나도 한 자리에 앉고, 다른 사람은 각자 기기로 참가해요.'} 빈자리는 AI가 채워요. 이기면 함께한 친구 한 명마다 ${POINT_RULES.friendWin}포인트를 받아요.</p>
     ${common()}
     <button class="go primary" data-do="make" ${busy ? 'disabled' : ''}>${busy ? '여는 중…' : '방 만들기'}</button>`;
 }

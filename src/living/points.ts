@@ -1,15 +1,19 @@
 /* 승리 포인트와 도시 개방.
  * 숫자는 POINT_RULES 한 곳만 바꾸면 안내 문구와 화면이 함께 바뀐다.
  * 지갑은 이 기기에만 저장한다(로그인이 없다). 브라우저 저장소를 지우거나 기기를 바꾸면 처음부터 모은다. */
-import { built } from './places';
+import { PLACES, built, isSi } from './places';
 
 export const POINT_RULES = {
   /** 혼자 하기: 사람은 나 하나이고 나머지는 AI인 판에서 이겼을 때 */
-  soloWin: 100,
-  /** 친구와: 사람이 둘 넘게 앉은 판에서 이겼을 때 (한 기기로 돌아가며, 온라인 방 모두) */
-  friendWin: 150,
-  /** 도시 하나를 여는 값 */
-  cityCost: 200,
+  soloWin: 5,
+  /** 친구와: 함께 앉은 친구 한 명마다. 둘이면 5, 셋이면 10, 넷이면 15 (AI는 세지 않는다) */
+  friendWin: 5,
+  /** 도시를 여는 값의 전국 평균. 도시마다 인구에 비례해 나눈다 */
+  averageCost: 20,
+  /** 값이 인구를 따라가는 정도. 1이면 인구에 그대로 비례하고, 0.5면 큰 도시와 작은 도시의 차이가 줄어든다(평균은 같다) */
+  curve: 1,
+  /** 처음에 무료로 고를 수 있는 가장 비싼 값. 특별시·광역시·특별자치시·도는 값과 상관없이 처음에 고를 수 없다 */
+  firstMax: 10,
   /** 값을 달리할 도시만 적는다. 예: { seoul: 300 } */
   special: {} as Record<string, number>,
 };
@@ -28,8 +32,17 @@ export type CityState = 'open' | 'pick' | 'ready' | 'locked' | 'soon';
 const KEY = 'dongne-wallet';
 const KEEP_GAMES = 60;
 
-export const costOf = (id: string): number => POINT_RULES.special[id] ?? POINT_RULES.cityCost;
-export const winPoints = (people: number): number => (people > 1 ? POINT_RULES.friendWin : POINT_RULES.soloWin);
+/** 전국의 값 표. 인구를 curve 만큼 반영해 평균이 averageCost 가 되게 나눈다(최소 1) */
+export function priceList(curve = POINT_RULES.curve): Record<string, number> {
+  const weight = PLACES.map((p) => p.population ** curve);
+  const unit = POINT_RULES.averageCost * PLACES.length / weight.reduce((a, b) => a + b, 0);
+  return Object.fromEntries(PLACES.map((p, i) => [p.id, Math.max(1, Math.round(weight[i] * unit))]));
+}
+const PRICES = priceList();
+export const costOf = (id: string): number => POINT_RULES.special[id] ?? PRICES[id] ?? POINT_RULES.averageCost;
+export const winPoints = (people: number): number => (people > 1 ? POINT_RULES.friendWin * (people - 1) : POINT_RULES.soloWin);
+/** 처음 도시로 무료로 고를 수 있는 곳인가: 값이 firstMax 이하인 시 */
+export const canBeFirst = (id: string): boolean => isSi(id) && costOf(id) <= POINT_RULES.firstMax;
 
 // ---------------------------------------------------------------- 규칙 (저장소를 모르는 순수 함수)
 export function cleanWallet(raw: unknown): Wallet {
@@ -47,7 +60,7 @@ export function cleanWallet(raw: unknown): Wallet {
 export function stateOf(w: Wallet, id: string): CityState {
   if (!built(id)) return 'soon';
   if (w.open.includes(id)) return 'open';
-  if (w.first === null) return 'pick';
+  if (w.first === null && canBeFirst(id)) return 'pick';
   return w.points >= costOf(id) ? 'ready' : 'locked';
 }
 
@@ -57,7 +70,7 @@ export function addWin(w: Wallet, game: string, people: number): Wallet | null {
   return { ...w, points: w.points + winPoints(people), games: [...w.games, game].slice(-KEEP_GAMES) };
 }
 
-/** 도시 열기: 처음 하나는 무료, 그다음부터 포인트를 쓴다. 열 수 없으면 null */
+/** 도시 열기: 처음 하나(작은 시)는 무료, 그다음부터 포인트를 쓴다. 열 수 없으면 null */
 export function openCity(w: Wallet, id: string): Wallet | null {
   const state = stateOf(w, id);
   if (state === 'pick') return { ...w, first: id, open: [...w.open, id] };

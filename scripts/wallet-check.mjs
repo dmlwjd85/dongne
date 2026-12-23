@@ -41,6 +41,14 @@ try{
   await snap(page,'first-pick-city');
   await city(page,'서울');
   assert.match(await page.locator('.journey h2').textContent(),/서울/);
+  assert.ok(await page.locator('.depart').isDisabled()); // 큰 고장은 처음에 고를 수 없고 까닭을 알려 준다
+  assert.match(await page.locator('.journey .fare p').textContent(),/처음에 고를 수 없어요/);
+  await snap(page,'first-pick-big');
+  await page.locator('.whole').click();
+  // 권역 이름표의 초록 숫자는 처음에 고를 수 있는 도시 수다(당진·서산, 경주, 순천)
+  assert.equal(await page.locator('.tags [data-region] .fresh').allTextContents().then(n=>n.reduce((a,b)=>a+Number(b),0)),4);
+  await snap(page,'first-pick-map');
+  await city(page,'순천');
   await page.locator('.depart').click();
   await snap(page,'first-pick-ask');
   await page.locator('.ticket button[value=""]').click();
@@ -51,8 +59,8 @@ try{
   await snap(page,'opened');
   await Promise.all([page.waitForEvent('load'),page.locator('.ticket .primary').click()]);
   await page.locator('[data-do=play]').waitFor();
-  assert.deepEqual((({first,open,points})=>({first,open,points}))(await wallet(page)),{first:'seoul',open:['seoul'],points:0});
-  assert.equal(await page.evaluate(()=>DN.pack.id),'seoul');
+  assert.deepEqual((({first,open,points})=>({first,open,points}))(await wallet(page)),{first:'suncheon',open:['suncheon'],points:0});
+  assert.equal(await page.evaluate(()=>DN.pack.id),'suncheon');
   await snap(page,'home-open');
 
   // 2. 판이 없는 도시와 포인트가 모자란 도시는 시작할 수 없다
@@ -70,10 +78,10 @@ try{
   await page.evaluate(()=>__dn.state().players.forEach((p,k)=>{if(k)p.alive=false}));
   await playOut(page,page.locator('#win .gain'));
   await snap(page,'win-solo');
-  assert.equal((await wallet(page)).points,100);
+  assert.equal((await wallet(page)).points,5);
 
   // 4. 포인트로 도시 열기
-  await page.evaluate(()=>{const w=JSON.parse(localStorage['dongne-wallet']);w.points=250;localStorage['dongne-wallet']=JSON.stringify(w)});
+  await page.evaluate(()=>{const w=JSON.parse(localStorage['dongne-wallet']);w.points=10;localStorage['dongne-wallet']=JSON.stringify(w)});
   await page.locator('#homeBtn').evaluate(b=>{document.getElementById('win').hidden=true;b.click()});
   await city(page,'당진');
   await snap(page,'ready');
@@ -82,8 +90,8 @@ try{
   await page.locator('.ticket .primary').click();
   await page.locator('.ticket h2',{hasText:'열렸어요'}).waitFor();
   const paid=await wallet(page);
-  assert.equal(paid.points,50);
-  assert.deepEqual(paid.open.sort(),['dangjin','seoul']);
+  assert.equal(paid.points,4); // 당진은 6포인트
+  assert.deepEqual(paid.open.sort(),['dangjin','suncheon']);
   await page.locator('.ticket button[value=""]').click();
   await page.locator('.find').click();
   await snap(page,'find');
@@ -129,7 +137,7 @@ try{
   await snap(guest,'win-friend');
   await snap(host,'win-friend-host');
   assert.match(await host.locator('#win .gain').textContent(),/포인트가 없어요/);
-  assert.equal((await wallet(guest)).points,150);
+  assert.equal((await wallet(guest)).points,5); // 친구 한 명
   // 끝난 방에 다시 들어와도 한 번만 받는다
   await guest.reload();
   await guest.locator('[data-tab=join]').click();
@@ -137,7 +145,7 @@ try{
   await guest.locator('#hJoinName').fill('친구');
   await guest.locator('[data-do=join]').click();
   await guest.locator('#win .gain').waitFor({timeout:60000});
-  assert.equal((await wallet(guest)).points,150);
+  assert.equal((await wallet(guest)).points,5);
   await context.close();
 
   // 7. 교실 방: 자리에 앉지 않는 큰 화면에도 학생이 이기면 반 포인트가 쌓인다
@@ -164,7 +172,7 @@ try{
   await screen.locator('#win .gain').waitFor({timeout:120000});
   await snap(screen,'win-class');
   assert.match(await screen.locator('#win .gain').textContent(),/우리 반/);
-  assert.equal((await wallet(screen)).points,100);
+  assert.equal((await wallet(screen)).points,5);
   assert.deepEqual(errors,[]);
   console.log('PASS first city, solo win, open with points, earlier players, guest in a locked city, classroom');
 }finally{await browser.close()}

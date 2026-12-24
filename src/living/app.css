@@ -846,7 +846,6 @@ html.lite .mglow{display:none}
 .city-view{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #world.city-gpu>:is(.room,#bshadow,.base,#grayl){display:none}
 .city-caps{position:absolute;inset:0;pointer-events:none}
-.city-caps img{filter:grayscale(.93) brightness(.94)}
 .city-caps img[hidden]{display:none}
 #world .piece.city-piece{filter:none}
 #world .piece.city-piece img.city-model{filter:none;max-width:none}
@@ -859,7 +858,7 @@ html.lite #world .piece.city-piece.lm img.city-model{filter:none}
    border would push its centred text upward even with the plaque fixed. */
 #signs .bp.tp.own{border-block-width:.07em;--stripe-height:.18em}
 #signs .bp.tp.own::before{content:'';position:absolute;inset:auto 0 0;height:var(--stripe-height);background:var(--o)}
-html.tablet .city-caps img,html.tablet #world .piece.city-piece img.city-model,
+html.tablet #world .piece.city-piece img.city-model,
 html.tablet #world .pawn img,html.tablet #amb :is(.boat,.car),html.tablet .flag b svg,
 html.tablet .mobj,html.tablet .deed,html.tablet #dicefx .dw,html.tablet .fx-gold {filter:none!important}
 html.tablet #stage::after{box-shadow:none}

@@ -22,6 +22,8 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 - 구매 전 → 구매 → 이름난 명소 → 대표 명소 → 랜드마크 순으로 대표 구조물을 유지하면서 주변 경관을 추가한다. 버튼은 한 번만 그린다. 윗줄 지명은 고정하고 건물이 글자를 과하게 가리지 않는지 살핀다.
 - 도시 선택 화면과 중앙 지도, 계절별 지도, 확대 및 축소 장면에서 이전 그림이 남아 있지 않은지 확인한다. 태블릿용 그림은 한 장으로 미리 합성한다.
 - 새 도시의 첫 명소는 그 도시를 대표하는 곳으로 고른다. 첫 화면의 ‘명소 구경’에서 명소 이름과 소개, 네 단계 그림이 맞는지 차례대로 보고, 실제 판에서 작은 크기로 봐도 단계 간 변화가 드러나는지 확인한다.
+- 구매 전에는 흑백 그림만 칸 안에 인쇄한다. 임시로 튀어 오르는 동작과 옥상 불빛도 구매한 뒤부터 허용한다. [경주편 구매 전후 비교](docs/gyeongju-printed.webp)와 [첫 화면](docs/gyeongju-start.webp)을 우선 참고한다. 예전 지역별 비교표의 구매 전 열은 해당 판 제작 당시의 기록이다.
+- 공통 인쇄면만 다시 만들려면 `node scripts/render-miniatures.mjs /path/to/three.min.js --all --prints-only`를 실행한다. `scripts/tile-life-check.mjs`에서 실제 투명 경계와 흑백, 구매 및 매각 시 동작을 검사하고 `scripts/printed-check.mjs`에서 실제 주사위와 구매 단추를 거쳐 확인한다.
 
 ### 주거와 지역별 명소
 
@@ -39,10 +41,10 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 | 서울 | [12곳](docs/seoul-landmarks.webp) | [60장](docs/seoul-levels.webp) |
 
 - 공통 주거와 명소의 원화는 `scripts/places/`와 `scripts/daejeon-art/`에 있다. 실제 지형과 건축물의 특징을 작은 칸에 맞게 그렸으며 조경과 부속 시설은 게임용으로 각색했다. 충남과 서산에 함께 나오는 마애여래삼존상은 같은 원화에 다른 길과 조경을 입힌다.
-- `scripts/inlay.js`에서 한 번에 한 칸의 옆면과 바닥을 그린다. 눌린 칸과 올라온 칸은 같은 윗면을 쓴다. `scripts/places.js`에서 지형과 장식, `scripts/daejeon.js`에서 경기장 조명과 성심당 성장 단계를 지정한다. 경기장 지붕과 잔디의 방향을 함께 맞추고 깃발, 투광등, 우승컵이 추가되는 순서를 확인한다.
+- `scripts/printed-face.js`에서 구매 전 사진을 칸에 맞춰 인쇄하고, 구매 후에는 `scripts/inlay.js`에서 그린 옆면과 바닥을 쓴다. 두 그림의 가로·세로축과 중심점을 맞춘다. `scripts/places.js`에서 지형과 장식, `scripts/daejeon.js`에서 경기장 조명과 성심당 성장 단계를 지정한다. 경기장 지붕과 잔디의 방향을 함께 맞추고 깃발, 투광등, 우승컵이 추가되는 순서를 확인한다.
 - 윗줄 주거 1~3단계는 `land-north`를 쓴다. 같은 바닥에 건물의 높이만 따로 맞춘다. 구매 전과 구매 직후에는 일반 칸과 같은 그림을 쓴다. 지명을 움직이거나 폭을 줄이지 않는다.
 - 원화와 조명은 제작할 때 합성한다. 화면에는 칸마다 해당 단계의 468×576 WebP 한 장을 표시한다. 원화, 지면 무늬와 그림자를 게임 안에서 다시 계산하지 않는다.
-- ‘화려하게’ 모드에서는 칸마다 117×144 크기의 투명 캔버스에 작은 움직임만 그린다. 새 명소는 `src/living/tile-life.js`에 조명이나 움직이는 부분의 위치를 등록한다. 지붕 여백과 지면 경계, 건축 전후의 정렬을 확인한다. 확대, 주사위 조준, 이동, 건축 중에는 장식을 쉬고 가벼운 모드와 동작 줄이기에서는 끈다.
+- ‘화려하게’ 모드에서는 구매한 칸마다 117×144 크기의 투명 캔버스에 작은 움직임만 그린다. 새 명소는 `src/living/tile-life.js`에 조명이나 움직이는 부분의 위치를 등록한다. 지붕 여백과 지면 경계, 건축 전후의 정렬을 확인한다. 확대, 주사위 조준, 이동, 건축 중에는 장식을 쉬고 가벼운 모드와 동작 줄이기에서는 끈다.
 - `CHROMIUM=/usr/bin/chromium node scripts/tile-life-check.mjs http://127.0.0.1:4289/dongne/`로 로컬 미리보기의 전체 칸과 단계를 확인한다. 검사는 지역팩 폴더에서 새 판을 자동으로 찾는다. [최종 단계 그림 모음](docs/city-models.webp)
 
 아래는 기존 판을 일괄 재생성하는 예다. 새 판을 만들 때는 해당 도시만 지정한다. 개별 제작은 `--all` 대신 `--pack=land` 또는 `--pack=daejeon --only=stadium` 등을 쓴다. 새 도시의 경우 지도, 원화, 모서리 생성기의 지역 분기를 등록한 뒤 실행한다. 지도도 함께 갱신한다. 기존 Python 모델 제작 도구는 옛 그림을 만들기 때문에 마지막에 실행하면 새 그림을 덮어쓴다.
@@ -61,7 +63,7 @@ done
 [전국 지도](docs/gyeongju-atlas.webp) · [첫 판](docs/gyeongju-start.webp) · [실제 판](docs/gyeongju-board.webp) · [네 모서리](docs/gyeongju-corners.webp) · [단계별 60장](docs/gyeongju-levels.webp) · [명소 확대](docs/gyeongju-zoom.webp) · [조사표](docs/소개글-출처-경주.md)
 
 - `?pack=gyeongju`의 명소 구경은 불국사부터 시작한다. `?pack=gyeongju&scene=workshop`은 불국사의 성장 장면이다. 도착 안내는 기기 한국어 음성 합성과 자막을 사용한다.
-- 앞쪽 석단과 계단, 첨성대의 열린 꼭대기, 황리단길 지붕 사이로 이어지는 골목, 월지의 반사광을 기준으로 시점을 대조한다. 명소 전용 원화는 `scripts/gyeongju-art`에 두고 아홉 처마의 빈 공간과 단계별 조경은 `scripts/gyeongju.js`에서 만든다.
+- 앞쪽 석단과 계단, 첨성대의 열린 꼭대기, 황리단길 지붕 사이로 이어지는 골목, 월지의 반사광을 기준으로 시점을 대조한다. 명소 전용 원화는 `scripts/gyeongju-art`에 두고 경주타워는 `scripts/gyeongju-tower.js`에서 판의 축에 맞춰 만든다. 단계별 조경은 `scripts/gyeongju.js`에서 합성한다.
 
 ```sh
 python3 scripts/pt-geometry.py HangJeongDong_ver20250101.geojson gyeongju

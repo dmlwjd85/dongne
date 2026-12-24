@@ -1180,11 +1180,10 @@ async function movePawn(s, k, from, to, opt = {}) {
       const impact=pawnEls[k].animate(bounce,timing);
       cues.fx(pawnEls[k],'step',.84,.79,{run:impact,at:16});
       const slot=city?.slots[to],piece=pieces.get(to)?.el;
-      if(slot){
-        const surface=piece??slot.cap;
+      if(slot && piece){
         city.models?.release(to);
-        await surface.animate(bounce,timing).finished.catch(()=>{});
-        if(turn===gen && surface.isConnected)city.models?.bind(to,piece?.querySelector('.city-model')??slot.cap,piece?POP:0);
+        await piece.animate(bounce,timing).finished.catch(()=>{});
+        if(turn===gen && piece.isConnected)city.models?.bind(to,piece.querySelector('.city-model'),POP);
       }
       if(turn!==gen)return;
     }
@@ -1372,7 +1371,7 @@ async function arriveFx(s, tile) {
     if (hl.base) { const bs = hl.base; bs.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), fill: 'forwards' }).finished.then(() => bs.remove()); } }
   await tilePop(tile, reduce);
 }
-/** 도착한 칸이 톡 솟았다가 통통 자리 잡는다 */
+/** 미구매 칸은 테두리만 강조하고, 소유한 칸과 행동 칸은 통통 튄다. */
 async function tilePop(i, reduce) {
   const t = TILES[i];
   const dur = D(reduce ? 200 : 540);
@@ -1398,13 +1397,9 @@ async function tilePop(i, reduce) {
     if(pieces.get(i)===cur)city?.models?.bind(i,cur.el.querySelector('.city-model'),POP);
     return;
   }
-  if(city?.slots[i]){
-    const cap=city.slots[i].cap;
-    city.models?.release(i);
-    await cap.animate([{translate:'0 0'},{translate:'0 -10px',offset:.45},{translate:'0 0'}],{duration:dur,easing:'ease-in-out'}).finished;
-    if(!cap.hidden)city.models?.bind(i,cap);
-    return;
-  }
+  // Before purchase the ring is the entire arrival effect. The printed
+  // face stays on the board, including in the cached zoom texture.
+  if(city?.slots[i]){await sleep(dur);return}
   if (t.wide && city?.actions.has(i)) {
     // The illustrated action is already on the ground. Bounce only its matching face.
     const face=city.actionFace(i);
@@ -1543,7 +1538,7 @@ function ambMake(k, reg) {
   }
   return el.childElementCount ? el : null;
 }
-const accents=city && tileLife(city,ents,()=>({
+const accents=city && tileLife(city,()=>({
   off:lite() || reduceMotion(),
   hold:paused || document.hidden || !$('home').hidden || cameraMoving || !!GFX.inMotion?.() || view.moving.size>0 || !!$('rollStops') || !!stage.querySelector('.construction'),
   slow:gfxTier()>=1,

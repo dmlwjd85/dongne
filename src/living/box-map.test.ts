@@ -92,7 +92,7 @@ describe('깊은 상자 판', () => {
 describe('무인도 구덩이와 튀어나오는 인물 그림', () => {
   // 새 도시는 scripts/island-pit.py 를 돌린 뒤 여기에 넣는다. 그 전에는 예전 귀퉁이 그림이 나온다
   it('도시마다 구덩이 그림이 있다', () => {
-    for (const id of ['dangjin', 'chungnam', 'pyeongtaek', 'suncheon', 'seosan', 'daejeon', 'seoul', 'cheonan', 'gyeongju'])
+    for (const id of ['dangjin', 'chungnam', 'pyeongtaek', 'suncheon', 'seosan', 'daejeon', 'seoul', 'cheonan', 'gyeongju', 'busan'])
       expect(statSync(`public/${PACK_UI[id].img}t/corner-9-pit.webp`).size, id).toBeGreaterThan(0);
   });
 

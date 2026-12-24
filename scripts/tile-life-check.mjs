@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import { cityIds, modelsFor } from './city-packs.mjs';
 import { places } from '../src/living/tile-life.js';
+import { citySkin } from '../src/living/city-skin.js';
 import { hasCityMap } from '../src/living/dangjin36.js';
 const root = process.argv[2] || 'http://localhost:4181/dongne/';
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
@@ -99,7 +100,7 @@ try {
     },Boolean(process.env.CAPTURE));
     console.log(id,JSON.stringify(result));
     assert.deepEqual(errors,[]);
-    assert.equal(result.prints,Object.keys(modelsFor(id)).length+1);
+    assert.equal(result.prints,Object.keys(modelsFor(id)).length+(citySkin(id)?.land?5:1));
     assert.ok(result.reverted,'소유권 해제 후 평면으로 복귀');
     assert.equal(result.before,0,'구매 전에는 움직이는 오브젝트가 없어야 합니다');
     for(const [count,aligned] of result.levels){assert.equal(count,result.count);assert.ok(aligned)}

@@ -18,6 +18,7 @@ import { arrivalZone, prepareArrival } from './arrival.js';
 import {plaqueCache} from './plaques.js';
 import {mapLife,sparkCanvas} from './tablet.js';
 import {layout36,wideButtons,hasCityMap} from './dangjin36.js';
+import {citySkin} from './city-skin.js';
 import {sinkRegions,sinkPoint} from './box-map.js';
 import {preloadPop,popImages,popPlace,popAim,popOut,clearPop} from './pop-out.js';
 import {preview,cityArt,cityBoard,pawnImage} from './city.js';
@@ -220,7 +221,8 @@ function layTiles() {
   $('grayT').innerHTML = tileBoxes(TILESETS.base).map((t) => `<image href="${PIMG}tiles/gray-${t.k}.webp" x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}"/>`).join('');
   // 거실: 원본 2720×1530을 4720×2655로 늘려 깐다 → 위치·크기는 %로
   const R = TILESETS.room;
-  world.querySelector('.room').innerHTML = tileBoxes(R).map((t) => `<img class="tl" src="img/tiles/room-${t.k}.webp" alt="" decoding="async" style="left:${(t.x / R.W * 100).toFixed(4)}%;top:${(t.y / R.H * 100).toFixed(4)}%;width:${(t.w / R.W * 100).toFixed(4)}%;height:${(t.h / R.H * 100).toFixed(4)}%">`).join('');
+  const roomArt = citySkin(pack.id)?.room ?? 'img/tiles/room'; // 고장마다 다른 자리(city-skin.js)
+  world.querySelector('.room').innerHTML = tileBoxes(R).map((t) => `<img class="tl" src="${roomArt}-${t.k}.webp" alt="" decoding="async" style="left:${(t.x / R.W * 100).toFixed(4)}%;top:${(t.y / R.H * 100).toFixed(4)}%;width:${(t.w / R.W * 100).toFixed(4)}%;height:${(t.h / R.H * 100).toFixed(4)}%">`).join('');
 }
 layTiles();
 const city = cityArt(pack,TILES);
@@ -2587,7 +2589,7 @@ function humanButtons(s, skill) {
     }
     case 'island': return `<p>무인도 탈출 기회 ${p.island}번 · 더블이면 바로 나가요.</p><div class="btns">${p.ticket ? B('탈출권 쓰기', { type: 'ticket' }) : ''}${B(`뱃삯 ${won(R.ISLAND_FARE)} 내기`, { type: 'payIsland' }, '', p.cash < R.ISLAND_FARE)}${B('굴리기', { type: 'roll' }, 'primary')}</div>`;
     case 'buy': {
-      if (t.kind === 'land') return landOffer(s, pend.tile, 'living');
+      if (t.kind === 'land') return landOffer(s, pend.tile, 'living', citySkin(pack.id)?.land?.(t));
       const price = E.buyCost(s, pend.tile);
       const art = city?.slots[pend.tile]?.path(0);
       const card = `<div class="choice-spot">${art ? `<img alt="" src="${art}">` : ''}<div><strong>${esc(t.name)}</strong><small>${esc(t.intro || '')}</small></div></div>`;
@@ -3336,7 +3338,7 @@ async function runScene(name) {
     if(my!==gen)return;
     window.__dn.sceneDone=null;
     const lot=pack.tiles.findIndex((t,i)=>i>=28 && t.kind==='land');
-    const focus = { gyeongju: '불국사', cheonan: '천안호두과자', seoul: '남산서울타워', daejeon: '성심당', seosan: '해미읍성', suncheon: '송광사' }[pack.id];
+    const focus = { busan: '해운대해수욕장', gyeongju: '불국사', cheonan: '천안호두과자', seoul: '남산서울타워', daejeon: '성심당', seosan: '해미읍성', suncheon: '송광사' }[pack.id];
     const spot=pack.tiles.findIndex((t,i)=>focus ? t.name===focus : i>=28 && t.kind==='spot');
     actSet('<div class="plan"><b>도시의 성장</b><span>주거지와 명소의 건축 과정을 살펴보세요.</span></div>');
     const replay=()=>{

@@ -1,6 +1,7 @@
 import {modelCache} from './tablet.js';
 import {northRail,actionEmblem,hasCityMap} from './dangjin36.js';
 import {boxGeometry,paintBox} from './box-map.js';
+import {citySkin} from './city-skin.js';
 // The engine owns prices, ownership and levels. Region data only selects artwork.
 const manifests = import.meta.glob('../packs/*/models.json', { eager: true, import: 'default' });
 const params = new URLSearchParams(location.search);
@@ -36,6 +37,7 @@ export function cityArt(pack, tiles) {
   const models = manifests['../packs/'+pack.id+'/models.json'];
   const rail=tiles.length===36;
   const illustrated=hasCityMap(pack.id);
+  const skin=citySkin(pack.id);
   if ((!preview && !rail) || !models) return null;
   const slots = pack.tiles.map((tile,i) => {
     if(!preview && !illustrated && (i<10 || i>17))return null;
@@ -44,7 +46,8 @@ export function cityArt(pack, tiles) {
     if (!key) return null;
     const m = placement(tiles[i]);
     const northHome=rail && key==='land' && i>=10 && i<=17;
-    return {m, key, tile:tiles[i], path: level => assets + (northHome && level>0?'land-north':key) + '-' + level + '.webp'};
+    const art=key==='land' && skin?.land ? skin.land(tile) : null;
+    return {m, key, tile:tiles[i], lights:art ? skin.lights?.[tile.group] : undefined, path: level => assets + (art ?? (northHome && level>0?'land-north':key)) + '-' + level + '.webp'};
   });
   function node(i, level, x, y) {
     const {m,path} = slots[i];
@@ -80,9 +83,10 @@ export function cityArt(pack, tiles) {
     const ctx=face.getContext('2d');
     ctx.translate(130,130);
     ctx.transform(...t.u,...t.v,0,0);
-    for(const [y,fill] of [[.04,'#814623'],[.018,'#c98f54'],[0,'#fff0cf']]){
+    const [side,edge,top,line]=skin?.action ?? ['#814623','#c98f54','#fff0cf','#a87741'];
+    for(const [y,fill] of [[.04,side],[.018,edge],[0,top]]){
       ctx.beginPath();ctx.roundRect(-.49,-.49+y,.98,.96,.09);
-      ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle='#a87741';ctx.lineWidth=.014;ctx.stroke();
+      ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=line;ctx.lineWidth=.014;ctx.stroke();
     }
     ctx.setTransform(1.26,.25,-.25,1.26,130,129);
     actionEmblem(ctx,pack.tiles[i].kind==='tax');
@@ -96,7 +100,7 @@ export function cityArt(pack, tiles) {
   }
   // 36칸 판은 가운데 지도를 상자 바닥으로 내린다. 지도 좌표도 같은 값으로 옮긴다 (app.js sinkRegions)
   const box=rail ? boxGeometry(tiles,illustrated) : null;
-  return {slots,ready,node,rail,chance,layer,reset,illustrated,tiles,actions,actionFace,box};
+  return {slots,ready,node,rail,chance,layer,reset,illustrated,tiles,actions,actionFace,box,skin};
 }
 
 // Same cubic-bezier as the CSS camera (CAM_CURVE in app.js: .37,0,.63,1). One timeline drives both the GPU and the text layer.
@@ -128,12 +132,12 @@ export function cityBoard(world, stage, art, root, boxes) {
   function sunken(){
     if(!art.box)return;
     paintBox(ctx,{geometry:art.box,regions:art.regions,images:reliefs,cutouts,
-      colour:lay(baseImgs),gray:gray && lay(gray),zones:open.zones,grayKeys:open.keys});
+      colour:lay(baseImgs),gray:gray && lay(gray),zones:open.zones,grayKeys:open.keys,skin:art.skin?.box});
   }
   // Paint only the ivory bed. Baked wooden blocks must not peek out during a lift.
   function bed(){
-    if(art.rail)northRail(ctx,art.actions.size?null:art.chance,art.illustrated);
-    for(const [i,t] of art.tiles.entries()){
+    if(art.rail && !art.skin?.baked)northRail(ctx,art.actions.size?null:art.chance,art.illustrated);
+    for(const [i,t] of art.skin?.baked ? [] : art.tiles.entries()){
       const slot=art.slots[i];
       if(!art.actions.has(i) && (!slot || slot.missing))continue;
       const {c,u,v}=t;

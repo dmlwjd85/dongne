@@ -1365,6 +1365,142 @@
     "gj-season-spring": {
       "tag": "[cheerful]",
       "text": "보문호에 벚꽃이 피는 봄, 경주로 떠나요!"
+    },
+    "bs-arrive-0": {
+      "tag": "[cheerful]",
+      "text": "부산시청에서 출발해요!"
+    },
+    "bs-arrive-1": {
+      "tag": "[cheerful]",
+      "text": "사하구 낙동강 끝에 왔어요."
+    },
+    "bs-arrive-2": {
+      "tag": "[cheerful]",
+      "text": "부산 여행 중에 찬스!"
+    },
+    "bs-arrive-3": {
+      "tag": "[cheerful]",
+      "text": "북구 낙동강 길을 걸어요."
+    },
+    "bs-arrive-4": {
+      "tag": "[cheerful]",
+      "text": "강서구 넓은 들판에 왔어요."
+    },
+    "bs-arrive-5": {
+      "tag": "[cheerful]",
+      "text": "을숙도에서 철새를 만나요."
+    },
+    "bs-arrive-6": {
+      "tag": "[cheerful]",
+      "text": "영도구로 다리를 건너요."
+    },
+    "bs-arrive-7": {
+      "tag": "[cheerful]",
+      "text": "감천문화마을 계단을 올라요."
+    },
+    "bs-arrive-8": {
+      "tag": "[cheerful]",
+      "text": "중구 옛 도심에 왔어요."
+    },
+    "bs-arrive-9": {
+      "tag": "[cheerful]",
+      "text": "오륙도에서 쉬어 가요."
+    },
+    "bs-arrive-10": {
+      "tag": "[cheerful]",
+      "text": "태종대 등대가 보여요."
+    },
+    "bs-arrive-11": {
+      "tag": "[cheerful]",
+      "text": "서구 송도 바다에 왔어요."
+    },
+    "bs-arrive-12": {
+      "tag": "[cheerful]",
+      "text": "자갈치시장에 생선이 가득해요!"
+    },
+    "bs-arrive-13": {
+      "tag": "[cheerful]",
+      "text": "용두산공원 부산타워에 올라요."
+    },
+    "bs-arrive-14": {
+      "tag": "[cheerful]",
+      "text": "임시수도기념관에 도착했어요."
+    },
+    "bs-arrive-16": {
+      "tag": "[cheerful]",
+      "text": "부산진구 서면에 왔어요."
+    },
+    "bs-arrive-17": {
+      "tag": "[cheerful]",
+      "text": "동구 산복도로를 달려요."
+    },
+    "bs-arrive-18": {
+      "tag": "[cheerful]",
+      "text": "부산국제영화제에 초대받았어요!"
+    },
+    "bs-arrive-19": {
+      "tag": "[cheerful]",
+      "text": "부산항에 큰 배가 들어와요."
+    },
+    "bs-arrive-20": {
+      "tag": "[cheerful]",
+      "text": "남구에서 오륙도를 세어 봐요."
+    },
+    "bs-arrive-21": {
+      "tag": "[cheerful]",
+      "text": "금정구 금정산에 왔어요."
+    },
+    "bs-arrive-22": {
+      "tag": "[cheerful]",
+      "text": "범어사 돌기둥 문을 지나요."
+    },
+    "bs-arrive-24": {
+      "tag": "[cheerful]",
+      "text": "동래구 온천에 왔어요."
+    },
+    "bs-arrive-25": {
+      "tag": "[cheerful]",
+      "text": "동래읍성 성벽을 따라 걸어요."
+    },
+    "bs-arrive-26": {
+      "tag": "[cheerful]",
+      "text": "연제구에 도착했어요."
+    },
+    "bs-arrive-27": {
+      "tag": "[cheerful]",
+      "text": "부산역에서 기차 여행을 떠나요!"
+    },
+    "bs-arrive-28": {
+      "tag": "[cheerful]",
+      "text": "해동용궁사 옆에 파도가 쳐요."
+    },
+    "bs-arrive-29": {
+      "tag": "[cheerful]",
+      "text": "기장군 바닷가에 왔어요."
+    },
+    "bs-arrive-30": {
+      "tag": "[cheerful]",
+      "text": "세금을 내는 날이에요."
+    },
+    "bs-arrive-31": {
+      "tag": "[cheerful]",
+      "text": "해운대구에 도착했어요."
+    },
+    "bs-arrive-32": {
+      "tag": "[cheerful]",
+      "text": "광안대교에 불이 켜졌어요!"
+    },
+    "bs-arrive-34": {
+      "tag": "[cheerful]",
+      "text": "수영구 광안리에 왔어요."
+    },
+    "bs-arrive-35": {
+      "tag": "[cheerful]",
+      "text": "해운대해수욕장에서 파도를 타요!"
+    },
+    "bs-season-spring": {
+      "tag": "[cheerful]",
+      "text": "동백섬에 꽃이 피는 봄, 부산으로 떠나요!"
     }
   },
   "chars": {

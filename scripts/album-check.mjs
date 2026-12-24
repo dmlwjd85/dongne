@@ -26,6 +26,11 @@ try {
       assert.deepEqual(await gallery.locator('.tiers button').allTextContents(),
         ['남산 전망대','소나무 산책길','사랑의 자물쇠','케이블카 야경']);
     }
+    if (id==='busan') {
+      assert.equal(await gallery.locator('h2').textContent(),'해운대해수욕장');
+      assert.deepEqual(await gallery.locator('.tiers button').allTextContents(),
+        ['모래사장과 파라솔','파도와 갈매기','모래축제','마린시티 해운대']);
+    }
     if (id==='gyeongju') {
       assert.equal(await gallery.locator('h2').textContent(),'불국사');
       assert.deepEqual(await gallery.locator('.tiers button').allTextContents(),

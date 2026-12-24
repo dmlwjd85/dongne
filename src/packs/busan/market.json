@@ -1,0 +1,77 @@
+{
+  "사하구": {
+    "sales": 908,
+    "median": 288.63,
+    "price": 13
+  },
+  "북구": {
+    "sales": 1266,
+    "median": 384.4,
+    "price": 17
+  },
+  "강서구": {
+    "sales": 577,
+    "median": 487.94,
+    "price": 22
+  },
+  "영도구": {
+    "sales": 218,
+    "median": 265.01,
+    "price": 12
+  },
+  "중구": {
+    "sales": 48,
+    "median": 283.1,
+    "price": 13
+  },
+  "서구": {
+    "sales": 362,
+    "median": 609.21,
+    "price": 28
+  },
+  "부산진구": {
+    "sales": 1620,
+    "median": 477.99,
+    "price": 22
+  },
+  "동구": {
+    "sales": 223,
+    "median": 510.85,
+    "price": 23
+  },
+  "남구": {
+    "sales": 1115,
+    "median": 588.37,
+    "price": 27
+  },
+  "금정구": {
+    "sales": 661,
+    "median": 435.96,
+    "price": 20
+  },
+  "동래구": {
+    "sales": 1024,
+    "median": 600.45,
+    "price": 27
+  },
+  "연제구": {
+    "sales": 963,
+    "median": 624.63,
+    "price": 28
+  },
+  "기장군": {
+    "sales": 654,
+    "median": 361.54,
+    "price": 16
+  },
+  "해운대구": {
+    "sales": 1537,
+    "median": 610.63,
+    "price": 28
+  },
+  "수영구": {
+    "sales": 607,
+    "median": 827.3,
+    "price": 37
+  }
+}

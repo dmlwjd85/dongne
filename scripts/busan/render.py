@@ -1,6 +1,7 @@
 """python render.py <출력 폴더> [--fast] 이름-단계 ...   예) python render.py out gwangan-3 home0-2 corner-start"""
-import sys, os, time
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, time, importlib
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 from kit import *
 import kit
 import spots
@@ -16,14 +17,14 @@ def one(out, name, tier, fast=False, bare=False):
     reset(7)
     fn = None
     if name in spots.SPOTS:
-        fn = spots.SPOTS[name][0]
+        fn = importlib.import_module('marks.'+name).build if os.path.exists(os.path.join(HERE, 'marks', name+'.py')) else spots.SPOTS[name][0]
     elif name == 'blank':
         fn = lambda t: floor(water('#0a5f8c', '#2fc3c9', 1.0, foam=.2))
     else:
         import homes
         fn = homes.ALL[name]
     night = name == 'gwangan' and tier == 3
-    studio(sun=2.0 if night else 3.5, sky=.62 if night else 1.0, warm='#dfe6ff' if night else '#fff1dc',
+    studio(sun=2.0 if night else 3.7, sky=.62 if night else 1.18, warm='#dfe6ff' if night else '#fff1dc',
            skycol=('#8aa8ea', '#d8c4dc') if night else ('#bfe3f5', '#fdf6e8'))
     lift = lift_of(name, tier)
     kit.NOFLOOR = bare

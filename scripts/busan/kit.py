@@ -35,51 +35,137 @@ def hexc(h, a=1.0):
     return tuple(c/12.92 if c <= .04045 else ((c+.055)/1.055)**2.4 for c in v) + (a,)
 
 
-def mat(color, rough=.62, metal=0.0, vary=.16, scale=3.0, bump=0.0, bscale=18.0, glow=0.0, coat=0.0, name=None, alpha=1.0, spec=.4):
+def coords(nt):
+    """기울이기 전의 자리. finish()가 점마다 적어 둔다. 벽돌과 널의 결을 곧게 입힐 때 쓴다."""
+    n = nt.nodes.new('ShaderNodeAttribute')
+    n.attribute_name = 'P0'
+    return n.outputs['Vector']
+
+
+def aged(nt, col, edge=.32, dirt=.62, dist=.42):
+    """틈은 짙게, 모서리는 밝게. 작은 그림에서도 부품이 또렷이 갈라져 보이게 한다."""
+    L = nt.links.new
+    ao = nt.nodes.new('ShaderNodeAmbientOcclusion')
+    ao.samples = 6
+    ao.inputs['Distance'].default_value = dist
+    r = nt.nodes.new('ShaderNodeValToRGB')
+    r.color_ramp.elements[0].position = .30
+    r.color_ramp.elements[1].position = .86
+    r.color_ramp.elements[0].color = (1-dirt, 1-dirt*1.06, 1-dirt*.98, 1)
+    r.color_ramp.elements[1].color = (1, 1, 1, 1)
+    L(ao.outputs['AO'], r.inputs['Fac'])
+    mu = nt.nodes.new('ShaderNodeMix')
+    mu.data_type = 'RGBA'
+    mu.blend_type = 'MULTIPLY'
+    mu.inputs[0].default_value = 1
+    L(col, mu.inputs[6])
+    L(r.outputs['Color'], mu.inputs[7])
+    if not edge:
+        return mu.outputs[2]
+    bv = nt.nodes.new('ShaderNodeBevel')
+    bv.samples = 4
+    bv.inputs['Radius'].default_value = .035
+    ge = nt.nodes.new('ShaderNodeNewGeometry')
+    dt = nt.nodes.new('ShaderNodeVectorMath')
+    dt.operation = 'DOT_PRODUCT'
+    L(bv.outputs['Normal'], dt.inputs[0])
+    L(ge.outputs['Normal'], dt.inputs[1])
+    mr = nt.nodes.new('ShaderNodeMapRange')
+    mr.inputs['From Min'].default_value = .985
+    mr.inputs['From Max'].default_value = .86
+    mr.inputs['To Max'].default_value = edge
+    L(dt.outputs['Value'], mr.inputs['Value'])
+    gate = nt.nodes.new('ShaderNodeMath')      # 안쪽 구석은 밝히지 않는다
+    gate.operation = 'MULTIPLY'
+    L(mr.outputs[0], gate.inputs[0])
+    L(ao.outputs['AO'], gate.inputs[1])
+    mx = nt.nodes.new('ShaderNodeMix')
+    mx.data_type = 'RGBA'
+    mx.blend_type = 'SCREEN'
+    L(gate.outputs[0], mx.inputs[0])
+    L(mu.outputs[2], mx.inputs[6])
+    mx.inputs[7].default_value = (.75, .72, .66, 1)
+    return mx.outputs[2]
+
+
+def bumped(nt, b, fac, strength=.4, distance=.05):
+    bp = nt.nodes.new('ShaderNodeBump')
+    bp.inputs['Strength'].default_value = strength
+    bp.inputs['Distance'].default_value = distance
+    nt.links.new(fac, bp.inputs['Height'])
+    nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+
+
+def noise_node(nt, vec, scale, detail=5, distortion=0.0):
+    n = nt.nodes.new('ShaderNodeTexNoise')
+    n.inputs['Scale'].default_value = scale
+    n.inputs['Detail'].default_value = detail
+    n.inputs['Distortion'].default_value = distortion
+    if vec:
+        nt.links.new(vec, n.inputs['Vector'])
+    return n.outputs['Fac']
+
+
+def ramp(nt, fac, *stops):
+    r = nt.nodes.new('ShaderNodeValToRGB')
+    e = r.color_ramp.elements
+    while len(e) < len(stops):
+        e.new(.5)
+    for k, (p, c) in zip(e, stops):
+        k.position = p
+        k.color = hexc(c) if isinstance(c, str) else (*c[:3], 1)
+    nt.links.new(fac, r.inputs['Fac'])
+    return r.outputs['Color']
+
+
+def mixc(nt, fac, a, b, kind='MIX'):
+    m = nt.nodes.new('ShaderNodeMix')
+    m.data_type = 'RGBA'
+    m.blend_type = kind
+    for sock, v in ((0, fac), (6, a), (7, b)):
+        if hasattr(v, 'is_output'):
+            nt.links.new(v, m.inputs[sock])
+        else:
+            m.inputs[sock].default_value = v if sock == 0 else (hexc(v) if isinstance(v, str) else v)
+    return m.outputs[2]
+
+
+def blank_mat(name, rough=.7, spec=.35, coat=0.0, metal=0.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = rough
+    b.inputs['Specular IOR Level'].default_value = spec
+    b.inputs['Coat Weight'].default_value = coat
+    b.inputs['Metallic'].default_value = metal
+    return m, m.node_tree, b
+
+
+def mat(color, rough=.62, metal=0.0, vary=.16, scale=3.0, bump=0.0, bscale=18.0, glow=0.0, coat=0.0, name=None, alpha=1.0, spec=.4, edge=.3, dirt=.6):
     if scale == 3 and bscale == 40:      # 잔디: 형광빛이 돌지 않게 살짝 가라앉힌다
         r, g, b = (int(color[i:i+2], 16) for i in (1, 3, 5))
         m = (r+g+b)/3
         color = '#%02x%02x%02x' % tuple(int((c+(m-c)*.08)*1.0) for c in (r, g, b))
-    key = (color, rough, metal, vary, scale, bump, bscale, glow, coat, alpha, name)
+    key = (color, rough, metal, vary, scale, bump, bscale, glow, coat, alpha, name, edge, dirt)
     if key in MATS:
         return MATS[key]
-    m = bpy.data.materials.new(name or color)
-    m.use_nodes = True
-    nt = m.node_tree
-    b = nt.nodes['Principled BSDF']
-    b.inputs['Roughness'].default_value = rough
-    b.inputs['Metallic'].default_value = metal
-    b.inputs['Coat Weight'].default_value = coat
-    b.inputs['Specular IOR Level'].default_value = spec
+    m, nt, b = blank_mat(name or color, rough, spec, coat, metal)
     base = tuple(min(c, .80) for c in hexc(color)[:3]) + (1,)   # 흰색이 날아가지 않게
-    if vary or bump:
-        co = nt.nodes.new('ShaderNodeTexCoord')
-        n = nt.nodes.new('ShaderNodeTexNoise')
-        n.inputs['Scale'].default_value = scale
-        n.inputs['Detail'].default_value = 5
-        nt.links.new(co.outputs['Object'], n.inputs['Vector'])
-        r = nt.nodes.new('ShaderNodeValToRGB')
-        r.color_ramp.elements[0].position = .32
-        r.color_ramp.elements[1].position = .68
-        r.color_ramp.elements[0].color = tuple(c*(1-vary) for c in base[:3]) + (1,)
-        r.color_ramp.elements[1].color = tuple(min(1, c*(1+vary)+vary*.02) for c in base[:3]) + (1,)
-        nt.links.new(n.outputs['Fac'], r.inputs['Fac'])
-        nt.links.new(r.outputs['Color'], b.inputs['Base Color'])
-        if bump:
-            n2 = nt.nodes.new('ShaderNodeTexNoise')
-            n2.inputs['Scale'].default_value = bscale
-            n2.inputs['Detail'].default_value = 4
-            nt.links.new(co.outputs['Object'], n2.inputs['Vector'])
-            bp = nt.nodes.new('ShaderNodeBump')
-            bp.inputs['Strength'].default_value = bump
-            bp.inputs['Distance'].default_value = .06
-            nt.links.new(n2.outputs['Fac'], bp.inputs['Height'])
-            nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    co = nt.nodes.new('ShaderNodeTexCoord').outputs['Object']
+    if vary:
+        col = ramp(nt, noise_node(nt, co, scale), (.32, tuple(c*(1-vary) for c in base[:3])), (.68, tuple(min(1, c*(1+vary)+vary*.02) for c in base[:3])))
     else:
-        b.inputs['Base Color'].default_value = base
+        n = nt.nodes.new('ShaderNodeRGB')
+        n.outputs[0].default_value = base
+        col = n.outputs[0]
+    if bump:
+        bumped(nt, b, noise_node(nt, co, bscale, 4), bump, .06)
     if glow:
         b.inputs['Emission Color'].default_value = base
         b.inputs['Emission Strength'].default_value = min(glow, .55+glow*.12)
+    else:
+        col = aged(nt, col, edge, dirt)
+    nt.links.new(col, b.inputs['Base Color'])
     if alpha < 1:
         b.inputs['Alpha'].default_value = alpha
     MATS[key] = m
@@ -688,10 +774,14 @@ def finish(M=SKEW):
     dg = bpy.context.evaluated_depsgraph_get()
     out = []
     for ob in list(bpy.context.scene.objects):
-        if ob.type not in ('MESH', 'CURVE'):
+        if ob.type not in ('MESH', 'CURVE', 'FONT'):
             continue
         me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), depsgraph=dg)
-        me.transform(M @ ob.matrix_world)
+        me.transform(ob.matrix_world)
+        co = [0.0]*(3*len(me.vertices))
+        me.vertices.foreach_get('co', co)
+        me.attributes.new('P0', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', co)
+        me.transform(M)
         out.append((me, ob))
     new = []
     for me, ob in out:

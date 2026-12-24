@@ -68,17 +68,17 @@ def tower_(x, y, z, top, lit=False):
     frustum(x, y, zr, .82, .78, .17, sm)
     zr += .17
     block_rail(octa(x, y, .70), zr, .20, 2)
-    cyl(x, y, zr, .52, .12, sm, r2=.46, n=56)
+    cyl(x, y, zr, .45, .12, sm, r2=.38, n=56)
     # 기둥
-    zs = top-1.74
-    r0, r1 = .435, .355
+    zs = top-1.60
+    r0, r1 = .355, .275
     cyl(x, y, zr+.08, r0, zs-zr-.08, wt, r2=r1, n=64)
     ln = mat('#dedacd', .7, vary=.04, edge=0)
     for k in range(1, 9):
         t = k/9
         cyl(x, y, zr+.08+(zs-zr-.08)*t, r0+(r1-r0)*t+.003, .010, ln, n=56)
     # 골이 난 목: 줄기에서 벌어지는 둥근 깃
-    prof = [(r1+.01, 0), (r1+.055, .02), (r1+.055, .09), (r1+.02, .10), (r1+.12, .17), (r1+.29, .27), (r1+.42, .36), (r1+.47, .42)]
+    prof = [(r1+.01, 0), (r1+.055, .02), (r1+.055, .09), (r1+.02, .10), (r1+.10, .17), (r1+.25, .27), (r1+.36, .36), (r1+.40, .42)]
 
     def neck(u, v):
         i = min(len(prof)-2, int(v*(len(prof)-1)))
@@ -88,11 +88,11 @@ def tower_(x, y, z, top, lit=False):
         return (x+r*k*math.cos(2*pi*u), y+r*k*math.sin(2*pi*u), zs+q)
     surface(neck, 96, 28, sm, smooth=False)
     z1 = zs+.42
-    rd = r1+.50
+    rd = r1+.43
     cyl(x, y, z1-.01, rd-.01, .07, sm, r2=rd+.03, n=64, b=.01)
     cyl(x, y, z1+.05, rd+.05, .06, sm, n=64, b=.015)
     # 창 띠: 유리, 붉은 띠, 유리
-    z2, gh = z1+.11, .80
+    z2, gh = z1+.11, .68
     g2 = glass('#8fc9d4', '#1c4d5e', .06, z2, z2+gh, .10)
     g3 = glass('#ffe9a6', '#f0b650', .06, z2, z2+gh, .75) if lit else g2      # 불 켜진 창
     red = mat('#c5322b', .45, vary=.06, edge=.15)
@@ -110,7 +110,7 @@ def tower_(x, y, z, top, lit=False):
     cyl(x, y, z2, rd-.05, gh, mat('#26343a', .6, vary=.05, edge=0), r2=rd+.04, n=48)
     # 여덟모 갓
     z3 = z2+gh
-    R = 1.10
+    R = .94
     frustum(x, y, z3-.02, R-.10, R, .10, sm)
     frustum(x, y, z3+.08, R, R*1.0, .17, sm)
     frustum(x, y, z3+.25, R*.97, R*.60, .15, sm)
@@ -119,11 +119,11 @@ def tower_(x, y, z, top, lit=False):
         dx, dy = px-x, py-y
         beam((x+dx*R*.985, y+dy*R*.985, z3+.255), (x+dx*R*.60, y+dy*R*.60, z3+.405), .024, seam, n=6)
     frustum(x, y, z3+.40, R*.60, R*.58, .05, seam)
-    cyl(x, y, z3+.44, .34, .15, sm, n=32, b=.012)
-    cyl(x, y, z3+.59, .37, .03, seam, n=32)
+    cyl(x, y, z3+.44, .28, .15, sm, n=32, b=.012)
+    cyl(x, y, z3+.59, .31, .03, seam, n=32)
     with Bits(.006) as b:                                        # 옥상 설비
-        b.box(x-.44, y-.18, z3+.44, .18, .15, .11, mat('#c4c9c6', .5, vary=.05, edge=.4))
-        b.box(x+.42, y+.10, z3+.44, .14, .22, .09, mat('#c4c9c6', .5, vary=.05, edge=.4))
+        b.box(x-.37, y-.14, z3+.44, .18, .15, .11, mat('#c4c9c6', .5, vary=.05, edge=.4))
+        b.box(x+.36, y+.08, z3+.44, .14, .22, .09, mat('#c4c9c6', .5, vary=.05, edge=.4))
         for k in range(8):
             a = pi/8+k*pi/4
             b.box(x+R*.93*math.cos(a), y+R*.93*math.sin(a), z3+.255, .06, .06, .05, mat('#e23b2e' if lit else '#b9b4a6', .4, vary=0, glow=3 if lit else 0), rz=a)

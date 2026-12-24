@@ -1,0 +1,10 @@
+cheonan 48 frames
+chungnam 48 frames
+daejeon 48 frames
+dangjin 52 frames
+gyeongju 48 frames
+pyeongtaek 48 frames
+seosan 48 frames
+seoul 48 frames
+suncheon 48 frames
+exit 0

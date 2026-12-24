@@ -1,0 +1,4 @@
+PASS tablet-fast 5 skip
+PASS cached 5 land
+PASS tablet-fast 3 house
+exit 0

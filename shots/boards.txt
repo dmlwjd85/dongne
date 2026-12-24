@@ -1,0 +1,10 @@
+tab-dangjin  {"r":"tablet","e":[],"left":0}  
+tab-chungnam  {"r":"tablet","e":[],"left":0}  
+tab-pyeongtaek  {"r":"tablet","e":[],"left":0}  
+tab-suncheon  {"r":"tablet","e":[],"left":0}  
+tab-seosan  {"r":"tablet","e":[],"left":0}  
+tab-daejeon  {"r":"tablet","e":[],"left":0}  
+tab-seoul  {"r":"tablet","e":[],"left":0}  
+tab-cheonan  {"r":"tablet","e":[],"left":0}  
+tab-gyeongju  {"r":"tablet","e":[],"left":0}  
+exit 0

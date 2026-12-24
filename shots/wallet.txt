@@ -1,0 +1,2 @@
+PASS home town, move, distance discount, small town bonus, landmark collection, solo win, earlier players, guest in a locked city, classroom
+exit 0

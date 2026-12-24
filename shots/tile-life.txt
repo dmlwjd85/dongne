@@ -1,0 +1,10 @@
+cheonan {"before":0,"prints":13,"reverted":true,"count":27,"levels":[[27,true],[27,true],[27,true],[27,true]],"still":[],"paused":true,"hidden":true,"low":0,"full":27}
+chungnam {"before":0,"prints":13,"reverted":true,"count":27,"levels":[[27,true],[27,true],[27,true],[27,true]],"still":[],"paused":true,"hidden":true,"low":0,"full":27}
+daejeon {"before":0,"prints":13,"reverted":true,"count":27,"levels":[[27,true],[27,true],[27,true],[27,true]],"still":[],"paused":true,"hidden":true,"low":0,"full":27}
+dangjin {"before":0,"prints":14,"reverted":true,"count":27,"levels":[[27,true],[27,true],[27,true],[27,true]],"still":[],"paused":true,"hidden":true,"low":0,"full":27}
+gyeongju {"before":0,"prints":13,"reverted":true,"count":27,"levels":[[27,true],[27,true],[27,true],[27,true]],"still":[],"paused":true,"hidden":true,"low":0,"full":27}
+pyeongtaek {"before":0,"prints":13,"reverted":true,"count":27,"levels":[[27,true],[27,true],[27,true],[27,true]],"still":[],"paused":true,"hidden":true,"low":0,"full":27}
+seosan {"before":0,"prints":13,"reverted":true,"count":27,"levels":[[27,true],[27,true],[27,true],[27,true]],"still":[],"paused":true,"hidden":true,"low":0,"full":27}
+seoul {"before":0,"prints":13,"reverted":true,"count":27,"levels":[[27,true],[27,true],[27,true],[27,true]],"still":[],"paused":true,"hidden":true,"low":0,"full":27}
+suncheon {"before":0,"prints":13,"reverted":true,"count":27,"levels":[[27,true],[27,true],[27,true],[27,true]],"still":[],"paused":true,"hidden":true,"low":0,"full":27}
+exit 0

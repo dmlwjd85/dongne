@@ -1,0 +1,3 @@
+PASS tablet album, first frame, stale and failed season, restart
+PASS cached album, first frame, stale and failed season, restart
+exit 0

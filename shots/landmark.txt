@@ -1,0 +1,6 @@
+gyeongju -1 { spots: 12, homes: 15, errors: [] }
+gyeongju 0 { spots: 12, homes: 15, errors: [] }
+gyeongju 1 { spots: 12, homes: 15, errors: [] }
+gyeongju 2 { spots: 12, homes: 15, errors: [] }
+gyeongju 3 { spots: 12, homes: 15, errors: [] }
+exit 0

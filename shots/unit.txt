@@ -1,0 +1,75 @@
+
+> dongne@0.1.0 test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/home/runner/work/dongne/dongne[39m
+
+ [32m✓[39m src/ui/fx.test.ts [2m([22m[2m34 tests[22m[2m)[22m[32m 66[2mms[22m[39m
+ [32m✓[39m src/engine/engine.test.ts [2m([22m[2m54 tests[22m[2m)[22m[32m 198[2mms[22m[39m
+ [32m✓[39m src/engine/skills.test.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 453[2mms[22m[39m
+   [33m[2m✓[22m[39m AI[2m > [22m9명 모두 AI가 끝까지 막힘 없이 둔다 (수준 1~4) [33m 427[2mms[22m[39m
+ [32m✓[39m src/packs/seoul/seoul.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 365[2mms[22m[39m
+   [33m[2m✓[22m[39m 서울편[2m > [22m15·20·30턴 게임을 각각 10판씩 끝낸다 [33m 343[2mms[22m[39m
+ [32m✓[39m src/living/points.test.ts [2m([22m[2m62 tests[22m[2m)[22m[33m 939[2mms[22m[39m
+   [33m[2m✓[22m[39m 먼 도시 할인[2m > [22m지도의 거리 선이 도시를 실제 거리와 같은 쪽에 둔다 [33m 599[2mms[22m[39m
+ [32m✓[39m src/ui/toll-rise.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/sync/room.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/voice/lines.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m src/living/box-map.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 128[2mms[22m[39m
+ [32m✓[39m src/packs/chungnam/chungnam.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 313[2mms[22m[39m
+   [33m[2m✓[22m[39m 충남편으로 판이 끝까지 돈다 (3칸 묶음·명소 12곳)[2m > [22mAI 넷이 30판을 두어도 막히지 않고 승자가 나온다 [33m 304[2mms[22m[39m
+ [32m✓[39m src/living/city.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 142[2mms[22m[39m
+ [32m✓[39m src/packs/dangjin/dangjin.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/living/frame-governor.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/ui/board.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m src/packs/gyeongju/gyeongju.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 364[2mms[22m[39m
+   [33m[2m✓[22m[39m 경주편[2m > [22m15·20·30턴 게임을 각각 10판씩 끝낸다 [33m 350[2mms[22m[39m
+ [32m✓[39m src/packs/cheonan/cheonan.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 350[2mms[22m[39m
+   [33m[2m✓[22m[39m 천안편[2m > [22m15·20·30턴 게임을 각각 10판씩 끝낸다 [33m 335[2mms[22m[39m
+ [32m✓[39m src/living/sound-cues.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/living/pawn-walk.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/ui/land-offer.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 69[2mms[22m[39m
+ [32m✓[39m src/engine/rules2.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 3847[2mms[22m[39m
+   [33m[2m✓[22m[39m 소수 없애기[2m > [22m한 판을 끝까지 돌려도 돈·통행료·세금 모은 돈이 모두 만 원 정수 (사람 자리 포함, 300판) [33m 3751[2mms[22m[39m
+ [32m✓[39m src/living/frame-rate.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/packs/daejeon/daejeon.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 360[2mms[22m[39m
+   [33m[2m✓[22m[39m 대전편[2m > [22m15·20·30턴 게임을 각각 10판씩 끝낸다 [33m 353[2mms[22m[39m
+ [32m✓[39m src/voice/queue.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 130[2mms[22m[39m
+ [32m✓[39m src/packs/creation.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m src/engine/ai.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1281[2mms[22m[39m
+   [33m[2m✓[22m[39m AI 보통[2m > [22mAI 4명 판이 100번 모두 멈춤 없이 끝난다 (AI가 안 되는 행동을 하지 않는다) [33m 964[2mms[22m[39m
+   [33m[2m✓[22m[39m AI 보통[2m > [22m네 수준(부린이·발품꾼·집장이·큰 손)이 섞인 판 40번이 모두 멈춤 없이 끝난다 [33m 306[2mms[22m[39m
+ [32m✓[39m src/living/tour.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 283[2mms[22m[39m
+ [32m✓[39m src/packs/national-plan.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 137[2mms[22m[39m
+ [32m✓[39m src/engine/dice.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/packs/seosan/seosan.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 374[2mms[22m[39m
+   [33m[2m✓[22m[39m 서산편[2m > [22m15·20·30턴 게임을 각각 10판씩 끝낸다 [33m 365[2mms[22m[39m
+ [32m✓[39m src/characters.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [2m[90m↓[39m[22m src/engine/skills.sim.test.ts [2m([22m[2m1 test[22m[2m | [22m[33m1 skipped[39m[2m)[22m
+ [32m✓[39m src/gfx.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/living/turn-mark.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/packs/pyeongtaek/pyeongtaek.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 336[2mms[22m[39m
+   [33m[2m✓[22m[39m 평택편[2m > [22m15·20·30턴 게임을 각각 10판씩 끝낸다 [33m 331[2mms[22m[39m
+ [32m✓[39m src/packs/market.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m src/living/pitch.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/packs/suncheon/suncheon.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 334[2mms[22m[39m
+   [33m[2m✓[22m[39m 순천편[2m > [22m15·20·30턴 게임을 각각 10판씩 끝낸다 [33m 329[2mms[22m[39m
+ [32m✓[39m src/living/collection.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m src/living/access.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/audio/sfx.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/living/rewarded-ads.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m src/living/season.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+[90mstdout[2m | src/engine/simulate.test.ts[2m > [22m[2m'끝까지' (턴 제한 없음)[2m > [22m[2mAI 넷이 두면 바로 승리나 한 명만 남을 때까지 가서 끝난다
+[22m[39m끝까지 모드 결과 { monopoly: [33m18[39m, bankrupt: [33m14[39m, spots: [33m28[39m } 가장 긴 판 [33m73[39m 턴
+
+ [32m✓[39m src/engine/simulate.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 3649[2mms[22m[39m
+   [33m[2m✓[22m[39m 막힘 없이 끝까지[2m > [22m4명 200판을 아무렇게나 해도 모두 끝난다 [33m 3070[2mms[22m[39m
+   [33m[2m✓[22m[39m '끝까지' (턴 제한 없음)[2m > [22mAI 넷이 두면 바로 승리나 한 명만 남을 때까지 가서 끝난다 [33m 578[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m42 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (43)[39m
+[2m      Tests [22m [1m[32m488 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (489)[39m
+[2m   Start at [22m 01:11:02
+[2m   Duration [22m 8.40s[2m (transform 933ms, setup 0ms, collect 2.54s, tests 14.33s, environment 5ms, prepare 2.31s)[22m
+
+exit 0

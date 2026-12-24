@@ -1,0 +1,15 @@
+scene-dangjin-ult  {"r":"tablet","e":[],"left":0}  
+scene-dangjin-island  {"r":"tablet","e":[],"left":0}  
+scene-seoul-island  {"r":"tablet","e":[],"left":0}  
+scene-chungnam-corners  {"r":"tablet","e":[],"left":0}  
+scene-cheonan-arrival  {"r":"tablet","e":[],"left":0}  
+pit-dangjin  {"r":"tablet","e":[],"left":0}  
+pit-chungnam  {"r":"tablet","e":[],"left":0}  
+pit-pyeongtaek  {"r":"tablet","e":[],"left":0}  
+pit-suncheon  {"r":"tablet","e":[],"left":0}  
+pit-seosan  {"r":"tablet","e":[],"left":0}  
+pit-daejeon  {"r":"tablet","e":[],"left":0}  
+pit-seoul  {"r":"tablet","e":[],"left":0}  
+pit-cheonan  {"r":"tablet","e":[],"left":0}  
+pit-gyeongju  {"r":"tablet","e":[],"left":0}  
+exit 0

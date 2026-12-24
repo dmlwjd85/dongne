@@ -1,0 +1,13 @@
+pc ["sejong",["id","name","bot","char","cash","pos","alive","laps","island","skip","oneDie","ticket","coupon","travel","doubles","ult","tollPaid","rescued","extraRoll","lap"],[2,6]]
+pc collection {"dangjin":["안국사지","솔뫼성지"]} owners [null,null,{"owner":0,"level":0},null,null,null,{"owner":0,"level":0},null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+pc win  wallet {"points":0,"home":"dangjin","free":"dangjin","moved":null,"open":["dangjin"],"games":[]}
+pc errors [] []
+tab ["sejong",["id","name","bot","char","cash","pos","alive","laps","island","skip","oneDie","ticket","coupon","travel","doubles","ult","tollPaid","rescued","extraRoll","lap"],[5,7]]
+tab collection {"gyeongju":["양남 주상절리","문무대왕릉"]} owners [null,null,null,null,null,{"owner":0,"level":0},null,{"owner":0,"level":0},null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+tab win  wallet {"points":0,"home":"gyeongju","free":"gyeongju","moved":null,"open":["gyeongju"],"games":[]}
+tab errors [] []
+phone ["sejong",["id","name","bot","char","cash","pos","alive","laps","island","skip","oneDie","ticket","coupon","travel","doubles","ult","tollPaid","rescued","extraRoll","lap"],[5,7]]
+phone collection {"seoul":["롯데월드타워","서울숲"]} owners [null,null,null,null,null,{"owner":0,"level":0},null,{"owner":0,"level":0},null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+phone win  wallet {"points":0,"home":"seoul","free":"seoul","moved":null,"open":["seoul"],"games":[]}
+phone errors [] []
+exit 0

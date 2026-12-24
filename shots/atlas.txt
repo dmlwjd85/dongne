@@ -1,0 +1,10 @@
+cheonan [ 8, [] ]
+chungnam [ 8, [] ]
+daejeon [ 8, [] ]
+dangjin [ 8, [] ]
+gyeongju [ 8, [] ]
+pyeongtaek [ 8, [] ]
+seosan [ 8, [] ]
+seoul [ 8, [] ]
+suncheon [ 8, [] ]
+exit 0

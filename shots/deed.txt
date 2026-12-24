@@ -1,0 +1,10 @@
+cheonan 9 sizes tested
+chungnam 9 sizes tested
+daejeon 9 sizes tested
+dangjin 9 sizes tested
+gyeongju 9 sizes tested
+pyeongtaek 9 sizes tested
+seosan 9 sizes tested
+seoul 9 sizes tested
+suncheon 9 sizes tested
+exit 0

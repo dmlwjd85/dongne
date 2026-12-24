@@ -1,0 +1,11 @@
+pc-dangjin  {"r":"cached","e":[],"left":0}  
+pc-seoul  {"r":"cached","e":[],"left":0}  
+gpu-cheonan  {"r":"pixi-webgl2","e":[],"left":0}  
+phone-daejeon  {"r":"cached","e":[],"left":0}  
+wide-dangjin  {"r":"cached","e":[],"left":0}  
+season-1  {"r":"tablet","e":[],"left":0}  
+season-2  {"r":"tablet","e":[],"left":0}  
+season-3  {"r":"tablet","e":[],"left":0}  
+lite-pop {"fig":[415,9,966,751],"stage":[0,59,900,800],"side":900}
+lite  {"r":"tablet","e":[],"left":0}  
+exit 0

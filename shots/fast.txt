@@ -1,0 +1,82 @@
+cheonan {
+  texture: 1280,
+  near: 1.3490838490332355,
+  min: 2.6344916004714207,
+  max: 5.845733474298186,
+  count: 32,
+  errors: []
+}
+cheonan [ 'ca-arrive-9', 'island-wait', 'island-double' ]
+chungnam {
+  texture: 1280,
+  near: 1.3490838490332355,
+  min: 2.6344916004714207,
+  max: 5.845733474298186,
+  count: 32,
+  errors: []
+}
+chungnam [ 'cn-arrive-9', 'island-wait', 'island-double' ]
+daejeon {
+  texture: 1280,
+  near: 1.3490838490332355,
+  min: 2.6344916004714207,
+  max: 5.845733474298186,
+  count: 32,
+  errors: []
+}
+daejeon [ 'djn-arrive-9', 'island-wait', 'island-double' ]
+dangjin {
+  texture: 1280,
+  near: 1.3490838490332355,
+  min: 2.6344916004714207,
+  max: 5.845733474298186,
+  count: 32,
+  errors: []
+}
+dangjin [ 'arrive-9', 'island-wait', 'island-double' ]
+gyeongju {
+  texture: 1280,
+  near: 1.3490838490332355,
+  min: 2.6344916004714207,
+  max: 5.845733474298186,
+  count: 32,
+  errors: []
+}
+gyeongju [ 'gj-arrive-9', 'island-wait', 'island-double' ]
+pyeongtaek {
+  texture: 1280,
+  near: 1.3490838490332355,
+  min: 2.6344916004714207,
+  max: 5.845733474298186,
+  count: 32,
+  errors: []
+}
+pyeongtaek [ 'pt-arrive-9', 'island-wait', 'island-double' ]
+seosan {
+  texture: 1280,
+  near: 1.3490838490332355,
+  min: 2.6344916004714207,
+  max: 5.845733474298186,
+  count: 32,
+  errors: []
+}
+seosan [ 'ss-arrive-9', 'island-wait', 'island-double' ]
+seoul {
+  texture: 1280,
+  near: 1.3490838490332355,
+  min: 2.6344916004714207,
+  max: 5.845733474298186,
+  count: 32,
+  errors: []
+}
+seoul [ 'sl-arrive-9', 'island-wait', 'island-double' ]
+suncheon {
+  texture: 1280,
+  near: 1.3490838490332355,
+  min: 2.6344916004714207,
+  max: 5.845733474298186,
+  count: 32,
+  errors: []
+}
+suncheon [ 'sc-arrive-9', 'island-wait', 'island-double' ]
+exit 0

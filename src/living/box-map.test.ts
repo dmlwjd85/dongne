@@ -1,0 +1,122 @@
+import { statSync } from 'node:fs';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { PACKS } from '../packs';
+import { PACK_UI } from './packsel';
+
+// 판 그림 모듈은 자바스크립트라 형을 여기서 적는다
+type Point = [number, number];
+type Sink = { k: number; x: number; y: number };
+type Region = { c: Point; r: number; zone?: string; img?: string; box?: number[]; lift?: number; amb?: { pts?: Point[] } };
+type Box = { rim: Point[]; floor: Point[]; map: Point[]; sink: Sink };
+type BoxModule = {
+  BOX_DEPTH: number;
+  boxGeometry(tiles: unknown[], illustrated: boolean, depth?: number): Box;
+  sinkPoint(sink: Sink, p: Point): Point;
+  sinkRegions(regions: Record<string, Region>, sink: Sink, floor?: Point[]): Record<string, Region>;
+};
+type Place = { left: number; top: number; w: number; h: number };
+type PopModule = {
+  popPlace(frame: { W: number; H: number; right?: number; above?: number; foot: Point; aspect: number }): Place;
+  popAim(frame: { W: number; H: number; right?: number; above?: number; aspect: number }): Point;
+};
+type Layout = {
+  layout36(geo: unknown, art: unknown, regions: unknown, id: string): { geo: { tiles: { q: Point[]; c: Point }[] }; regions: Record<string, Region> };
+  wideButtons(tiles: unknown[]): unknown[];
+  hasCityMap(id: string): boolean;
+};
+const modules = import.meta.glob(['./box-map.js', './pop-out.js', './dangjin36.js'], { eager: true });
+const box = modules['./box-map.js'] as BoxModule, pop = modules['./pop-out.js'] as PopModule, plan = modules['./dangjin36.js'] as Layout;
+const boards = import.meta.glob(['./geo.js', './art.js', './regions.js', './cn/*.js']);
+const maps = import.meta.glob<{ regions: Record<string, Region> }>('./*/map.json', { eager: true, import: 'default' });
+
+type Page = { GEO: unknown; ART: unknown; REGIONS: unknown; PACKART: Record<string, { ART: unknown; REGIONS: unknown }> };
+const page = {} as Page;
+beforeAll(async () => {
+  vi.stubGlobal('window', page);
+  for (const load of Object.values(boards)) await load();
+});
+function board(id: string) {
+  const dir = PACK_UI[id].img.split('/')[1];
+  const own = page.PACKART[id];
+  const art = id === 'dangjin' ? page.ART : page.PACKART.chungnam.ART;
+  const regions = id === 'dangjin' ? page.REGIONS : own ? own.REGIONS : maps[`./${dir}/map.json`].regions;
+  const copy = <T,>(value: T) => structuredClone(value);
+  const made = plan.layout36(copy(page.GEO), copy(art), copy(regions), id);
+  const tiles = plan.wideButtons(made.geo.tiles.map((t) => {
+    const [tl, tr, br, bl] = t.q, half = (a: number, b: number) => (a - b) / 2;
+    const u: Point = [half(tr[0] + br[0], tl[0] + bl[0]), half(tr[1] + br[1], tl[1] + bl[1])];
+    const v: Point = [half(bl[0] + br[0], tl[0] + tr[0]), half(bl[1] + br[1], tl[1] + tr[1])];
+    return { ...t, depth: 1, u, v, w: Math.hypot(...u), d: Math.hypot(...v) };
+  }));
+  return { tiles, regions: made.regions, illustrated: plan.hasCityMap(id) };
+}
+const inside = ([x, y]: Point, shape: Point[]) => shape.reduce((hit, [ax, ay], i) => {
+  const [bx, by] = shape[(i + 1) % shape.length];
+  return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !hit : hit;
+}, false);
+
+describe('깊은 상자 판', () => {
+  it('시안의 절반 깊이로 들어간다', () => {
+    expect(box.BOX_DEPTH).toBe(.5);
+    const { tiles, illustrated } = board('dangjin');
+    const wall = (depth: number) => { const g = box.boxGeometry(tiles, illustrated, depth); return g.floor[0][1] - g.rim[0][1]; };
+    expect(wall(.5) / wall(1)).toBeGreaterThan(.44);
+    expect(wall(.5) / wall(1)).toBeLessThan(.56);
+  });
+
+  for (const id of Object.keys(PACKS)) it(`${id} 지도와 도착 자리가 상자 바닥 안에 있다`, () => {
+    const { tiles, regions, illustrated } = board(id);
+    const g = box.boxGeometry(tiles, illustrated);
+    expect(g.sink.k).toBeGreaterThan(.8);
+    expect(g.sink.k).toBeLessThan(.92);
+    // 위와 왼쪽 벽이 보여야 깊어 보인다
+    expect(g.floor[0][1] - g.rim[0][1]).toBeGreaterThan(60);
+    expect(g.floor[3][0] - g.rim[3][0]).toBeGreaterThan(30);
+    const moved = box.sinkRegions(regions, g.sink, g.floor);
+    expect(Object.keys(moved)).toEqual(Object.keys(regions));
+    for (const [key, r] of Object.entries(moved)) {
+      expect(inside(r.c, g.rim), `${id} ${key}`).toBe(true);
+      expect(r.r).toBeLessThan(regions[key].r);
+      if (r.zone) {
+        expect(r.zone).toMatch(/^M.+Z$/);
+        expect(r.zone.match(/[A-Z]/g)).toEqual(regions[key].zone?.match(/[A-Z]/g));
+        // 점선이 상자 벽을 타고 오르지 않는다
+        const points = r.zone.match(/-?[\d.]+,-?[\d.]+/g)?.map((p) => p.split(',').map(Number) as Point) ?? [];
+        expect(points.every((p) => inside(p, g.floor)), `${id} ${key} 테두리`).toBe(true);
+      }
+      if (r.img && r.box) statSync(`public/${r.img}`);
+    }
+  });
+});
+
+describe('무인도 구덩이와 튀어나오는 인물 그림', () => {
+  // 새 도시는 scripts/island-pit.py 를 돌린 뒤 여기에 넣는다. 그 전에는 예전 귀퉁이 그림이 나온다
+  it('도시마다 구덩이 그림이 있다', () => {
+    for (const id of ['dangjin', 'chungnam', 'pyeongtaek', 'suncheon', 'seosan', 'daejeon', 'seoul', 'cheonan', 'gyeongju'])
+      expect(statSync(`public/${PACK_UI[id].img}t/corner-9-pit.webp`).size, id).toBeGreaterThan(0);
+  });
+
+  it('아홉 인물 모두 그림과 그림자가 있다', () => {
+    for (const who of ['sejong', 'sunsin', 'yeongsil', 'heojun', 'jeongho', 'kimgu', 'gwansun', 'saimdang', 'seondeok'])
+      for (const tail of ['', '-s']) expect(statSync(`public/img/pop/${who}${tail}.webp`).size).toBeGreaterThan(0);
+  });
+
+  it('손끝만 옆 안내판에 걸치고, 어느 칸에서 나와도 화면 안에 선다', () => {
+    for (const [W, H, right, above] of [[1540, 1000, 64, 60], [900, 560, 64, 34], [390, 390, 0, 24]]) {
+      for (const aspect of [.407, .6, .742]) {
+        for (const foot of [[20, 30], [W / 2, H / 2], [W - 10, H - 10]] as Point[]) {
+          const p = pop.popPlace({ W, H, right, above, foot, aspect });
+          expect(p.w / p.h).toBeCloseTo(aspect, 5);
+          expect(p.left + p.w).toBeLessThanOrEqual(W + right + .01);
+          expect(p.left).toBeGreaterThanOrEqual(-p.w * .04 - .01);
+          expect(p.top).toBeGreaterThanOrEqual(-above - .01);
+          expect(p.top + p.h).toBeLessThanOrEqual(H * 1.01);
+        }
+        const [x, y] = pop.popAim({ W, H, right, above, aspect });
+        expect(x).toBeGreaterThanOrEqual(.4);
+        expect(x).toBeLessThanOrEqual(.84);
+        expect(y).toBe(.9);
+      }
+    }
+  });
+});

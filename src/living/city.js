@@ -1,5 +1,6 @@
 import {modelCache} from './tablet.js';
 import {northRail,actionEmblem,hasCityMap} from './dangjin36.js';
+import {boxGeometry,paintBox} from './box-map.js';
 // The engine owns prices, ownership and levels. Region data only selects artwork.
 const manifests = import.meta.glob('../packs/*/models.json', { eager: true, import: 'default' });
 const params = new URLSearchParams(location.search);
@@ -93,7 +94,9 @@ export function cityArt(pack, tiles) {
     el.getContext('2d').drawImage(src,0,0);
     return el;
   }
-  return {slots,ready,node,rail,chance,layer,reset,illustrated,tiles,actions,actionFace};
+  // 36칸 판은 가운데 지도를 상자 바닥으로 내린다. 지도 좌표도 같은 값으로 옮긴다 (app.js sinkRegions)
+  const box=rail ? boxGeometry(tiles,illustrated) : null;
+  return {slots,ready,node,rail,chance,layer,reset,illustrated,tiles,actions,actionFace,box};
 }
 
 // Same cubic-bezier as the CSS camera (CAM_CURVE in app.js: .37,0,.63,1). One timeline drives both the GPU and the text layer.
@@ -109,9 +112,24 @@ function easing(t) {
 
 export function cityBoard(world, stage, art, root, boxes) {
   const base = document.createElement('canvas');
+  base.className='board-bed';
   base.width=base.height=2048;
   const ctx=base.getContext('2d');
   document.getElementById('grayl').after(art.layer);
+  let baseImgs=[...world.querySelectorAll(':scope > .base img')];
+  let gray, mask='', open={zones:'',keys:new Set()};
+  const grayReady=()=>Promise.all(boxes.map(t=>load(root+'tiles/gray-'+t.k+'.webp'))).then(images=>{gray=images});
+  // 상자 바닥에서 솟는 명소 그림. 없거나 늦으면 그 명소만 바닥에 납작하게 남는다
+  const reliefs=new Map();
+  const reliefReady=()=>art.box ? Promise.all(Object.entries(art.regions ?? {}).filter(([,r])=>r.lift>0)
+    .map(([key,r])=>load(r.img).then(image=>reliefs.set(key,image)).catch(()=>{}))) : null;
+  const lay=images=>c=>boxes.forEach((t,i)=>{if(images[i]?.naturalWidth)c.drawImage(images[i],t.x,t.y,t.w,t.h)});
+  const cutouts=new Map(); // 솟은 명소 조각은 한 번 오려 두고 다시 쓴다. 계절이 바뀌면 새로 오린다
+  function sunken(){
+    if(!art.box)return;
+    paintBox(ctx,{geometry:art.box,regions:art.regions,images:reliefs,cutouts,
+      colour:lay(baseImgs),gray:gray && lay(gray),zones:open.zones,grayKeys:open.keys});
+  }
   // Paint only the ivory bed. Baked wooden blocks must not peek out during a lift.
   function bed(){
     if(art.rail)northRail(ctx,art.actions.size?null:art.chance,art.illustrated);
@@ -138,35 +156,53 @@ export function cityBoard(world, stage, art, root, boxes) {
     }
     ctx.resetTransform();
   }
-  function cached(){
+  function paintCached(){
     ctx.resetTransform();
     ctx.clearRect(0,0,2048,2048);
+    sunken();
     bed();
+  }
+  function cached(){
+    paintCached();
     base.style.cssText='position:absolute;inset:0;pointer-events:none';
     base.setAttribute('aria-hidden','true');
     art.layer.before(base);
     stage.dataset.renderer='cached';
   }
   if(!tablet && params.get('render')!=='gpu'){
-    return {async init(){await art.ready;cached()}};
+    let shown=false;
+    return {
+      async init(){
+        // 지도 조각 하나를 못 받아도 판은 펼친다. 그 자리는 다음에 다시 그릴 때 채워진다
+        const pictures=art.box ? [...baseImgs.map(im=>im.decode()),grayReady(),reliefReady()] : [];
+        await Promise.all([art.ready,...pictures.map(p=>p.catch(()=>{}))]);
+        cached();
+        shown=true;
+      },
+      mask(path,zones){
+        if(path===mask)return;
+        mask=path;open=zones ?? open;
+        if(shown && art.box)paintCached();
+      },
+      season(decoded){baseImgs=decoded;cutouts.clear();if(shown && art.box)paintCached()},
+    };
   }
-  let renderer, gray, mask='', frame=0, camera, failed=false;
-  let baseImgs=[...world.querySelectorAll(':scope > .base img')];
+  let renderer, frame=0, camera, failed=false;
   const room=[...world.querySelectorAll('.room img')];
   const shadow=document.getElementById('bshadow');
-  const readiness=Promise.all([art.ready,...baseImgs.concat(room,shadow).map(im=>im.decode()),
-    Promise.all(boxes.map(t=>load(root+'tiles/gray-'+t.k+'.webp'))).then(images=>{gray=images})]);
+  const readiness=Promise.all([art.ready,...baseImgs.concat(room,shadow).map(im=>im.decode()),grayReady(),reliefReady()]);
   function render(){
     if(!camera || !renderer?.draw)return;
     renderer.draw(camera,stage.clientWidth,stage.clientHeight);
   }
   function compose(){
-    if(!gray || !renderer)return;
+    if(!gray)return;
+    if(!renderer){if(failed)paintCached();return}
     ctx.resetTransform();
     ctx.clearRect(0,0,2048,2048);
     const scale=base.width/2048;
     ctx.scale(scale,scale);
-    const draw=images=>boxes.forEach((t,i)=>ctx.drawImage(images[i],t.x,t.y,t.w,t.h));
+    const draw=images=>lay(images)(ctx);
     draw(baseImgs);
     if(mask){
       ctx.save();
@@ -174,6 +210,7 @@ export function cityBoard(world, stage, art, root, boxes) {
       draw(gray);
       ctx.restore();
     }
+    sunken();
     bed();
     renderer.update();
     render();
@@ -240,9 +277,9 @@ export function cityBoard(world, stage, art, root, boxes) {
     }
     tick(begin);
   }
-  return {init,move:tablet?null:move,mask(path){if(path!==mask){mask=path;compose()}},
+  return {init,move:tablet?null:move,mask(path,zones){if(path!==mask){mask=path;open=zones ?? open;compose()}},
     season(decoded){
-      baseImgs=decoded;
+      baseImgs=decoded;cutouts.clear();
       compose();
     }};
 }

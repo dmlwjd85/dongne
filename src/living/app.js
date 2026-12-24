@@ -18,6 +18,8 @@ import { arrivalZone, prepareArrival } from './arrival.js';
 import {plaqueCache} from './plaques.js';
 import {mapLife,sparkCanvas} from './tablet.js';
 import {layout36,wideButtons,hasCityMap} from './dangjin36.js';
+import {sinkRegions,sinkPoint} from './box-map.js';
+import {preloadPop,popImages,popPlace,popAim,popOut,clearPop} from './pop-out.js';
 import {preview,cityArt,cityBoard,pawnImage} from './city.js';
 import {walkPlan} from './pawn-walk';
 import {turnSeat,holdSeat,TURN_RING_HTML,TURN_ARROW_HTML} from './turn-mark';
@@ -111,13 +113,24 @@ const quadPts = (i, grow = 0) => {
 const QS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
 // 산 칸은 버튼처럼 이만큼 튀어나와 있다 (말도 그 위에 선다)
 const POP = 11;
+// 무인도 구덩이(corner-<칸>-pit.webp): 들른 말은 구덩이 테두리에 서고, 갇힌 말은 구덩이 바닥에 선다.
+// 구덩이 그림이 없는 도시는 예전 귀퉁이 그림 그대로 쓴다 (makeCorners가 끈다)
+let islandPit = false;
 const quadPos = (i, q, built = false) => {
   const t = TILES[i], [sx, sy] = QS[q];
   const a = window.ART.tiles[String(i)];
-  const [ka, kb] = built && a && a.slots ? a.slots[q] : [0.3, 0.27];
+  const [ka, kb] = built && a && a.slots ? a.slots[q] : islandPit && i === I_ISLAND ? [0.47, 0.45] : [0.3, 0.27];
   return [t.c[0] + sx * ka * t.u[0] + sy * kb * t.v[0], t.c[1] + sx * ka * t.u[1] + sy * kb * t.v[1] - (built ? POP : 0)];
 };
 const HOME = [2, 3, 0, 1]; // 자리마다 늘 쓰는 분면
+/** 구덩이 바닥에서 자리마다 서는 곳: 뒤쪽 벽에 붙어 서로 가리지 않게 */
+const PIT_DROP = 19;
+const pitPos = (q) => {
+  const t = TILES[I_ISLAND], [sx, sy] = QS[q];
+  const a = sx * 0.17, b = 0.14 + sy * 0.07;
+  return [t.c[0] + a * t.u[0] + b * t.v[0], t.c[1] + a * t.u[1] + b * t.v[1] + PIT_DROP * t.depth];
+};
+const inPit = (s, k) => islandPit && !!s && s.players[k].alive && s.players[k].island > 0 && view.pos[k] === I_ISLAND && !view.moving.has(k);
 
 // ---------------------------------------------------------------- 사람
 const ART_CHARS = ['sejong', 'sunsin', 'yeongsil', 'heojun', 'jeongho', 'kimgu', 'gwansun', 'saimdang', 'seondeok']; // 판 위 그림이 있는 말 캐릭터
@@ -211,6 +224,11 @@ function layTiles() {
 }
 layTiles();
 const city = cityArt(pack,TILES);
+// 깊은 상자 판(box-map.js): 지도가 상자 바닥으로 내려가므로 지도 위의 자리도 모두 같이 옮긴다
+if(city?.box){
+  window.REGIONS=city.regions=sinkRegions(window.REGIONS || {},city.box.sink,city.box.floor);
+  if(window.MAPLAND)window.MAPLAND=window.MAPLAND.map(poly=>poly.map(p=>sinkPoint(city.box.sink,p)));
+}
 world.classList.toggle("raised-board",!!city);
 const board = city && cityBoard(world,stage,city,PIMG,tileBoxes(TILESETS.base));
 const boardReady = board?.init();
@@ -224,6 +242,7 @@ const retryTimer=setTimeout(()=>{boarding.querySelector('a').hidden=false},8000)
 // 화면에 꽉 차게: 위·아래 꼭짓점(화면 왼쪽 위·오른쪽 아래 테두리 끝)이 살짝 잘릴 만큼 키운다
 const VB = board36 ? {x:116,y:126,w:1800,h:1750} : { x: 86 + 30, y: 138 + 60, w: 1860 - 60, h: 1762 - 120 };
 let camZ = null; // null이면 판 전체
+let camNow = [0,0,1,1]; // 지금(또는 옮겨 가는 끝의) 화면 자리: 화면 x = [0] + 판 x × [2], 화면 y = [1] + 판 y × [3]
 const CAM_CURVE = '.37,0,.63,1'; // city.js easing()과 같은 곡선
 function camFit() {
   const W = stage.clientWidth, H = stage.clientHeight;
@@ -231,11 +250,11 @@ function camFit() {
 }
 function camApply(ms = 0) {
   const { W, H, s } = camFit();
-  let cx = VB.x + VB.w / 2, cy = VB.y + VB.h / 2, sc = s, fy = 0.5;
+  let cx = VB.x + VB.w / 2, cy = VB.y + VB.h / 2, sc = s, fx = 0.5, fy = 0.5;
   if (camZ) {
     const small = W < 700;
     sc = s * (camZ.k ?? (small ? 3.4 : tablet ? 2.45 : 3.0));
-    if (camZ.pt) { [cx, cy] = camZ.pt; fy = board36 ? 0.5 : small ? 0.42 : 0.46; } else {
+    if (camZ.pt) { [cx, cy] = camZ.pt; fy = board36 ? 0.5 : small ? 0.42 : 0.46; if (camZ.at) [fx, fy] = camZ.at; } else {
       [cx, cy] = TILES[camZ.tile].c;
       if (!board36) {
         cy -= 30;
@@ -249,7 +268,7 @@ function camApply(ms = 0) {
   // Fit the landscape stage without cropping the rail on narrow screens.
   // Keep zoom/pan affine, so the tablet can move a single cached texture.
   const sx = board36 && s ? sc * Math.min(1.28, W / (1860 * s)) : sc;
-  const camera = [W/2-cx*sx,H*fy-cy*sc,sx,sc];
+  const camera = camNow = [W*fx-cx*sx,H*fy-cy*sc,sx,sc];
   if (board?.move) {
     clearTimeout(world._wc);
     if(ms && !lite()){
@@ -683,9 +702,14 @@ function zoneReveal(pts) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   el.setAttribute('viewBox', '0 0 2048 2048'); el.setAttribute('class', 'grayfade'); el.setAttribute('aria-hidden', 'true');
   const id = `zf${Math.random().toString(36).slice(2, 8)}`;
-  el.innerHTML = `<defs><clipPath id="${id}"><path d="${pts}" clip-rule="evenodd"/></clipPath></defs><g clip-path="url(#${id})">${$('grayT').innerHTML}</g>`;
-  $('grayl').after(el);
+  el.innerHTML = `<defs><clipPath id="${id}"><path d="${pts}" clip-rule="evenodd"/></clipPath></defs><g clip-path="url(#${id})">${sunkGray()}</g>`;
+  (world.querySelector('.board-bed') ?? $('grayl')).after(el);
   el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: D(1400), easing: 'ease-out', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
+}
+/** 구역을 걷어 낼 때 쓰는 흑백 그림: 상자 판이면 바닥으로 내린 크기 */
+function sunkGray() {
+  const s = city?.box?.sink;
+  return s ? `<g transform="matrix(${s.k} 0 0 ${s.k} ${s.x} ${s.y})">${$('grayT').innerHTML}</g>` : $('grayT').innerHTML;
 }
 let zonesLit = new Set();
 /** 판이 땅 테두리(window.MAPLAND: 다각형 목록)를 주면 #mapland 잘라내기를 한 번 만든다 */
@@ -705,7 +729,7 @@ function landClip() {
 function drawMarks(s, pulse = null) {
   // 아직 아무도 안 산 칸은 튀어나온 모양 그대로 두고 색만 회색 톤으로 (산 칸은 원래 색)
   let g = '';
-  const mask=[];
+  const mask=[], open=[], openKeys=new Set(); // open: 상자 바닥에서 흑백으로 남을 구역
   for (let i = 0; i < N; i += 1) {
     if (!properties.has(i) || s.owners[i]) continue;
     const corners=quadPts(i,-2);
@@ -718,7 +742,7 @@ function drawMarks(s, pulse = null) {
   for (const [k, pts] of Object.entries(zones)) {
     if (!properties.has(Number(k))) continue;
     const o = s.owners[Number(k)];
-    if (!o) { mask.push(pts); g += `<path d="${pts}" clip-rule="evenodd"/>`; continue; }
+    if (!o) { mask.push(pts); open.push(pts); openKeys.add(k); g += `<path d="${pts}" clip-rule="evenodd"/>`; continue; }
     lit.add(k);
     zh += `<path class="zone" d="${pts}" fill-rule="evenodd" stroke="${colorOf(o.owner)}"/>`;
   }
@@ -727,7 +751,7 @@ function drawMarks(s, pulse = null) {
   const fresh = [...lit].filter((k) => !zonesLit.has(k));
   if (fresh.length === 1) zoneReveal(zones[fresh[0]]);
   zonesLit = lit;
-  board?.mask?.(mask.join(' '));
+  board?.mask?.(mask.join(' '),{zones:open.join(' '),keys:openKeys});
   const clip = $('ungray');
   if (stage.dataset.renderer!=='tablet' && clip._h !== g) { clip.innerHTML = g; clip._h = g; }
   let h = zh;
@@ -1018,6 +1042,7 @@ function makePawns() {
   audio.preload('double');
   audio.preload('salary-double');
   audio.preload(arriveLine(I_ISLAND)?.key ?? 'arrive-9');
+  preloadPop(CHARS);
   preloadPoses(); // 모습을 바꿀 때 새로 불러오느라 깜빡이지 않게
 }
 /** 말이 보는 쪽 (화면 기준, 그림은 모두 좌우 반전 없이 쓴다).
@@ -1080,8 +1105,10 @@ function layoutPawns(s, animate = true) {
   for (const [t, seats] of by) {
     const sl = slotsFor(s, t, seats);
     for (const k of seats) {
-      const [x, y] = quadPos(t, sl.get(k), isBuilt(s, t));
+      const deep = inPit(s, k);
+      const [x, y] = deep ? pitPos(sl.get(k)) : quadPos(t, sl.get(k), isBuilt(s, t));
       const el = pawnEls[k];
+      el.classList.toggle('inpit', deep);
       if (animate && view.pawnXY[k]) {
         el.style.transition = `transform ${D(260)}ms ease`;
         setTimeout(() => { el.style.transition = ''; }, D(300));
@@ -1149,6 +1176,7 @@ async function movePawn(s, k, from, to, opt = {}) {
   if (board36) prepareArrival(REGIONS[to]);
   const turn=gen;
   view.moving.add(k);
+  pawnEls[k].classList.remove('inpit');
   layoutPawns(s, true); // 남은 사람들 자리 정리
   const q = HOME[k];
   const steps = [];
@@ -1193,6 +1221,43 @@ async function movePawn(s, k, from, to, opt = {}) {
   facePawn(k, 0, 1); // 도착하면 다시 앞을 본다 (왼쪽 앞/오른쪽 앞은 걸어온 쪽 그대로)
   layoutPawns(s, true);
   if(quick || speed>=4 || reduceMotion())await sleep(D(120));
+}
+
+// ---------------------------------------------------------------- 필살기 연출: 인물이 판 액자를 뚫고 튀어나온다 (pop-out.js)
+/** 튀어나왔으면 true. 그림이 없거나 늦으면 아무것도 하지 않고 false (예전처럼 안내 띠만 보인다) */
+async function leapOut(seat, char) {
+  if (speed >= 4 || !ART_CHARS.includes(char)) return false;
+  const turn = gen, still = reduceMotion(), light = lite() || gfxTier() >= 2;
+  const art = await popImages(char);
+  if (!art || turn !== gen || view.moving.has(seat)) return turn !== gen;
+  const main = $('main'), a = stage.getBoundingClientRect(), b = main.getBoundingClientRect();
+  const W = stage.clientWidth, H = stage.clientHeight;
+  // 옆 안내판에는 손끝만, 위 띠에는 머리 끝만 걸친다
+  const frame = { W, H, right: Math.min(64, Math.max(0, b.right - a.right)), above: Math.min(H * .06, Math.max(0, a.top)), aspect: art.aspect };
+  const at = view.pawnXY[seat], prior = camZ, near = !still && !light;
+  if (near) {
+    const k = W < 700 ? 2.3 : 2.2, aim = popAim(frame);
+    // 위쪽 칸에서는 거실 그림 밖이 보이지 않을 만큼만 발밑을 내린다
+    const s = camFit().s;
+    aim[1] = Math.max(.5, Math.min(aim[1], (at[1] + 290) * s * k / H));
+    // 왼쪽 칸에서는 빈 탁자 대신 판이 보이게 인물이 왼쪽에 선다
+    aim[0] = Math.max(.24, Math.min(aim[0], (at[0] + 60) * s * k * (board36 ? Math.min(1.28, W / (1860 * s)) : 1) / W));
+    camZ = { pt: at, k, at: aim };
+    await moveCamera(D(420));
+    if (turn !== gen) return true;
+  }
+  const pawn = pawnEls[seat];
+  const from = { x: camNow[0] + at[0] * camNow[2], y: camNow[1] + at[1] * camNow[3], h: 118 * camNow[3] };
+  pawn.classList.add('leapt'); // 같은 사람이 둘로 보이지 않게
+  try {
+    if (!still) cues.fx(pawn, 'sweep', 1.1, .7);
+    await watchMotion(popOut(main, { art, from, ms: D(near ? 1700 : 1800), fade: still, dim: light ? null : [W, H],
+      origin: [a.left - b.left, a.top - b.top], place: popPlace({ ...frame, foot: [from.x, from.y] }) }));
+  } finally { pawn.classList.remove('leapt'); }
+  await untilResumed();
+  if (turn !== gen) return true;
+  if (near) { camZ = prior; await moveCamera(D(420)); }
+  return true;
 }
 
 // ---------------------------------------------------------------- 도착 연출: 지도 구역 → 칸 (규칙 계산은 기다리기만 하고 건드리지 않는다)
@@ -1575,8 +1640,13 @@ function makeCorners() {
     const img = ART.corners && ART.corners[k];
     if (img) {
       // 판과 같은 구도로 그린 귀퉁이 그림을 그 자리에 그대로 얹는다 (corner-<칸>.webp, 상자 [x,y,w,h])
-      const el = document.createElement('img');
-      el.className = 'corner art'; el.dataset.tile = k; el.alt = name; el.src = `${PIMG}t/corner-${fileId(k)}.webp`;
+      const el = document.createElement('img'), src = `${PIMG}t/corner-${fileId(k)}.webp`;
+      el.className = 'corner art'; el.dataset.tile = k; el.alt = name;
+      islandPit ||= i === I_ISLAND && !!city?.box;
+      if (i === I_ISLAND && islandPit) {
+        el.onerror = () => { el.onerror = null; islandPit = false; el.src = src; if (S && pawnEls.length) layoutPawns(S, false); };
+        el.src = src.replace('.webp', '-pit.webp');
+      } else el.src = src;
       el.style.cssText = `left:${img[0]}px;top:${img[1]}px;width:${img[2]}px;height:${img[3]}px;z-index:${Math.round(backY(i))}`;
       el.style.transformOrigin = `${t.c[0]-img[0]}px ${t.c[1]-img[1]}px`;
       el.style.transform = `scale(${t.depth})`;
@@ -2249,7 +2319,7 @@ async function playEventsRun(prev, next, myGen) {
           posePawn(e.seat, 'cheer-body'); setTimeout(() => { if (!view.moving.has(e.seat)) posePawn(e.seat, null); }, D(2200));
           caption(`<b class="ultcap">필살기</b> ${nm} · ${esc(e.text.replace(/^[^!]*! ?/, ''))}`, D(3200));
           $('players').querySelector(`.pc[data-seat="${e.seat}"]`)?.animate([{ boxShadow: '0 0 0 0 rgb(240 190 60 / .95)' }, { boxShadow: '0 0 0 12px rgb(240 190 60 / 0)' }], { duration: 800, iterations: 2 });
-          await sleep(D(speed >= 4 ? 600 : 1800));
+          if (!(await leapOut(e.seat, e.char)) && myGen === gen) await sleep(D(speed >= 4 ? 600 : 1800));
         } else { caption(`${nm} <b class="pascap">${esc(SK.skillOf(e.char)?.passive ?? '')}</b> ${esc(e.text.replace(/^[^!]*! ?/, ''))}`, D(2200)); await sleep(D(speed >= 4 ? 300 : 900)); }
         break;
       }
@@ -3119,7 +3189,7 @@ function reset(seed,watch=false) {
   gen += 1; running = false;
   if (humanResolve) { humanResolve = null; choices.close(); }
   $('win').hidden = true;
-  $('dicefx').replaceChildren();
+  $('dicefx').replaceChildren(); clearPop();
   stage.querySelectorAll('.payday,.deed,#tollPop').forEach(el=>el.remove());
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
@@ -3171,7 +3241,7 @@ function startRoom(r) {
   const my = gen;
   room = r; roomQueue = [];
   $('win').hidden = true;
-  $('dicefx').replaceChildren();
+  $('dicefx').replaceChildren(); clearPop();
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
   if (coachDone) coachDone();
@@ -3428,6 +3498,19 @@ async function runScene(name) {
     }
     await zoomTo(spots[0]);
     caption('명소를 많이 가질수록 통행료가 올라가요',5000);
+  } else if (name === 'ult') {
+    // 네 사람이 판의 네 변에서 차례로 필살기 모습으로 튀어나온다. 규칙과 돈은 그대로다
+    await boardReady;
+    if (my !== gen) return;
+    S.players.forEach((p, k) => { view.pos[k] = p.pos = [4, 13, 22, 31][k]; });
+    layoutPawns(S, false);
+    await pause(500);
+    for (let k = 0; k < NP(); k += 1) {
+      if (my !== gen) return;
+      caption(`<b class="ultcap">필살기</b> ${esc(charById(CHARS[k])?.name ?? NAMES[k])} · ${esc(SK.skillOf(CHARS[k])?.ult ?? '')}`, D(3200));
+      await leapOut(k, CHARS[k]);
+      await pause(500);
+    }
   } else if (name === 'corners') {
     // Leave the start square clear for the close-up. Only the demo moves the pawns.
     await Promise.all([boardReady, ...[...cornerEls.values()].map(el => el.decode?.())]);
@@ -3520,7 +3603,7 @@ window.__dn = { deedPaper, pause: setPaused, season: (i) => applySeason(i), roll
     mode = m === 'direct' || m === 'tutorial' ? m : 'auto'; segOn($('modeSeg'), 'mode', mode); newGame(); gameMusic();
   },
   startRoom: (r) => { mode = 'direct'; startRoom(r); gameMusic(); },
-  stop: () => { stopTour();stage.querySelector('.workshop-play')?.oncancel?.();setPaused(false); gen += 1; running = false; humanResolve = null; if (coachDone) coachDone(); hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, view, TILES,
+  stop: () => { stopTour();stage.querySelector('.workshop-play')?.oncancel?.();setPaused(false); gen += 1; running = false; humanResolve = null; if (coachDone) coachDone(); hideDock(); audio.stopVoice(); leaveRoom(); }, setSpeed, zoomTo, zoomOut, leapOut, view, TILES,
   // 검수용: 살 수 있는 칸을 모두 주인 있는 상태로 만들어 그림이 서는지 본다 (게임 규칙과 저장값은 건드리지 않음)
   ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); paintNames(S); syncAmbient(S); } };
 makeCorners();

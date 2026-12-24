@@ -19,7 +19,7 @@ try {
   await page.addInitScript(()=>{
     const clip=CanvasRenderingContext2D.prototype.clip;
     CanvasRenderingContext2D.prototype.clip=function(...args){
-      if(this.canvas.width===1536 && args[0] instanceof Path2D && args[1]==='evenodd')
+      if(!window.initialGray && this.canvas.width===1536 && args[0] instanceof Path2D && args[1]==='evenodd')
         window.initialGray=args[0];
       return clip.apply(this,args);
     };

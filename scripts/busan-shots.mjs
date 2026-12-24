@@ -38,7 +38,7 @@ try {
   }
   if (part === 'zoom') {
     const p = await open(Q('busan'), { dpr: 1.25 }); await mixed(p, 3);
-    for (const i of [35, 7, 13, 19, 28, 4]) { await p.evaluate((i) => window.__dn.zoomTo(i, true), i); await p.waitForTimeout(700); await shot(p, 'zoom-' + i); await p.evaluate(() => window.__dn.zoomOut()); await p.waitForTimeout(300); }
+    for (const i of [35, 7, 13, 19, 28, 4, 5, 10, 12, 14, 22, 25, 32]) { await p.evaluate((i) => window.__dn.zoomTo(i, true), i); await p.waitForTimeout(700); await shot(p, 'zoom-' + i); await p.evaluate(() => window.__dn.zoomOut()); await p.waitForTimeout(300); }
     await done(p, 'zoom');
   }
   if (part === 'more') {

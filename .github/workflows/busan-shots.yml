@@ -1,4 +1,4 @@
-# 화면 확인용 임시 작업. 검토 가지에는 넣지 않는다.
+# 속도 비교와 화면 확인용 임시 작업. 검토 가지에는 넣지 않는다.
 name: Busan shots
 on:
   push:
@@ -6,27 +6,9 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  home:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24', cache: npm }
-      - run: npm ci
-      - run: npm test 2>&1 | tail -60
-        shell: bash
-      - run: npm run city:check 2>&1 | tail -30
-        shell: bash
-      - run: npm run build 2>&1 | tail -15
-        shell: bash
-  shots:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [boards, levels, zoom, more, seasons, home]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,40 +19,31 @@ jobs:
       - run: |
           npx vite preview --port 4181 --strictPort > /dev/null 2>&1 &
           sleep 4
-          node scripts/busan-shots.mjs ${{ matrix.part }} || true
+          node scripts/busan-shots.mjs home || true
           for f in shots/*.jpg; do echo "@@IMG $(basename $f)"; base64 -w 20000 $f; echo "@@END"; done
   speed:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24', cache: npm }
-      - run: npm ci
-      - run: npx vite build --mode tablet > /dev/null
-      - run: sudo apt-get install -y -q fonts-noto-cjk > /dev/null && npx playwright install --with-deps chromium > /dev/null
-      - run: |
-          npx vite preview --port 4181 --strictPort > /dev/null 2>&1 &
-          sleep 4
-          for r in 1 2 3 4; do for v in busan gyeongju; do echo "SPEED $v $(node scripts/tablet-check.mjs http://localhost:4181/dongne/ $v 2>&1 | grep -E 'fps|p95|worst|Error' | tr -d '\n')"; done; done
-        shell: bash
-  review:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        check: [atlas, wallet, album, landmark, tablet, deed, fast, tile-life]
+        v: [asis, room, land, both, seoul, daejeon]
+        n: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '24', cache: npm }
       - run: npm ci
-      - run: npx vite build --mode tablet > /dev/null
+      - run: |
+          f=src/living/city-skin.js
+          case ${{ matrix.v }} in room|both) sed -i "/^    room:/d" $f;; esac
+          case ${{ matrix.v }} in land|both) sed -i "/^    land:/d" $f;; esac
+          grep -c "^    room:\|^    land:" $f || true
+          npx vite build --mode tablet > /dev/null
       - run: sudo apt-get install -y -q fonts-noto-cjk > /dev/null && npx playwright install --with-deps chromium > /dev/null
       - run: |
           npx vite preview --port 4181 --strictPort > /dev/null 2>&1 &
           sleep 4
-          node scripts/${{ matrix.check }}-check.mjs http://localhost:4181/dongne/ ${{ contains(fromJSON('["landmark","tablet"]'), matrix.check) && 'busan' || '' }} 2>&1 | cut -c1-600 | tail -60
-          for f in test-results/landmarks/busan-l*.webp; do [ -f "$f" ] && { echo "@@IMG $(basename $f)"; base64 -w 20000 $f; echo "@@END"; }; done || true
+          p=busan; case ${{ matrix.v }} in seoul|daejeon) p=${{ matrix.v }};; esac
+          for r in 1 2 3 4 5; do for v in $p gyeongju; do echo "SPEED ${{ matrix.v }} $v $(node scripts/tablet-check.mjs http://localhost:4181/dongne/ $v 2>&1 | grep -E 'fps|p95|worst|Error' | tr -d '\n')"; done; done
         shell: bash

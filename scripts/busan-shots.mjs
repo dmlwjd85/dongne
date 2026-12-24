@@ -58,7 +58,7 @@ try {
   if (part === 'home') {
     const p = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.25, serviceWorkers: 'block' });
     await p.addInitScript(() => { localStorage['dongne-pack'] = 'busan'; });
-    await p.goto(root + '?pack=busan'); await p.waitForTimeout(5000); await shot(p, 'home');
+    await p.goto(root + '?pack=busan'); await p.waitForTimeout(3500); await p.getByText('나중에 고를게요').click().catch(() => {}); await p.waitForTimeout(1500); await shot(p, 'home');
     const g = await open('pack=busan&scene=workshop&quality=full', { dpr: 1.25 }).catch(() => null); if (g) { await g.waitForTimeout(2500); await shot(g, 'workshop'); await g.close(); }
   }
 } catch (e) { log.push('STOP ' + (e.stack || e)); process.exitCode = 1; } finally { console.log(log.join('\n')); await browser.close(); }

@@ -1,26 +1,27 @@
 import { SPOT_LEVEL_NAMES } from '../engine/rules';
 import { PACKS } from '../packs';
-import { packId, packUi } from './packsel';
+import { PACK_UI, packId } from './packsel';
 import { PITCH } from './pitch';
 import './landmarks.css';
 
 const models = import.meta.glob<Record<string, string>>('../packs/*/models.json', { eager: true, import: 'default' });
 
 // Load only the selected model when the album opens. No tour or game state changes.
-export function browseLandmarks() {
-  const icons = models['../packs/' + packId + '/models.json'];
-  const stops = PACKS[packId].tiles.filter(t => t.kind === 'spot' && icons[t.name]);
-  const start = Math.max(0, stops.findIndex(t => t.name === PITCH[packId].picks[0][0]));
+export function browseLandmarks(id = packId) {
+  const { region } = PACK_UI[id];
+  const icons = models['../packs/' + id + '/models.json'];
+  const stops = PACKS[id].tiles.filter(t => t.kind === 'spot' && icons[t.name]);
+  const start = Math.max(0, stops.findIndex(t => t.name === PITCH[id].picks[0][0]));
   const sites = [...stops.slice(start), ...stops.slice(0, start)];
   let index = 0;
   let level = 3;
   const dialog = document.createElement('dialog');
   dialog.className = 'landmarks';
-  dialog.setAttribute('aria-label', packUi.region + ' 명소 구경');
+  dialog.setAttribute('aria-label', region + ' 명소 구경');
   dialog.innerHTML = `
-    <header><b>${packUi.region} 명소 구경</b><button class="dismiss" aria-label="닫기">닫기 ×</button></header>
+    <header><b>${region} 명소 구경</b><button class="dismiss" aria-label="닫기">닫기 ×</button></header>
     <section>
-      <div class="miniature"><img alt="" src="${import.meta.env.BASE_URL}img/destinations/${packId}.webp" class="preview">
+      <div class="miniature"><img alt="" src="${import.meta.env.BASE_URL}img/destinations/${id}.webp" class="preview">
         <span role="status">그림을 불러오는 중…</span></div>
       <div class="story" aria-live="polite">
         <small></small><h2></h2><p></p>
@@ -60,7 +61,7 @@ export function browseLandmarks() {
     status.textContent = '그림을 불러오는 중…';
     const next = new Image();
     next.alt = site.name + ' · ' + (site.stageNames ?? SPOT_LEVEL_NAMES)[level];
-    next.src = import.meta.env.BASE_URL + 'img/city/' + packId + '/' + icons[site.name] + '-' + level + '.webp';
+    next.src = import.meta.env.BASE_URL + 'img/city/' + id + '/' + icons[site.name] + '-' + level + '.webp';
     try {
       await next.decode();
       if (request !== revision || !dialog.open) return;

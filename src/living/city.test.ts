@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PACKS } from '../packs';
-import { stops } from './atlas';
+import { placeOf } from './places';
 import { PACK_UI } from './packsel';
 import { PITCH } from './pitch';
 
@@ -43,7 +43,7 @@ describe('지역별 입체 그림과 여행 지도',()=>{
   it('전국 지도와 지역 선택 목록이 모든 판을 한 번씩 가리킨다',()=>{
     const ids = Object.keys(PACKS).sort();
     expect(Object.keys(PACK_UI).sort()).toEqual(ids);
-    expect(Object.keys(stops).sort()).toEqual(ids);
+    for(const id of ids) expect(placeOf(id),id+' places.ts 누락').toBeDefined();
     expect(new Set(Object.values(PACK_UI).map(ui=>ui.img)).size).toBe(ids.length);
   });
 
@@ -63,8 +63,6 @@ describe('지역별 입체 그림과 여행 지도',()=>{
     });
 
     it(id+' 전국 지도 핀, 모서리와 사계절 지도 조각',()=>{
-      expect(stops[id]).toHaveLength(4);
-      for(const coord of stops[id]) expect(coord>=0 && coord<=100).toBe(true);
       asset('destinations/'+id+'.webp');
       const ui=PACK_UI[id];
       expect(ui.corners).toHaveLength(4);

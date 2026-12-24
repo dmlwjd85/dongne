@@ -2,8 +2,9 @@ import {
   CITY_PACK_PRODUCTS,
   REMOVE_ADS_PRODUCT,
   adsRemovedFromOwned,
-  regionUnlocked,
+  citiesFromOwned,
 } from './access';
+import { grant } from './points';
 
 export const playBuild = import.meta.env.MODE === 'play';
 type Reply = {owned: string[]; price?: string; status: string; adsRemoved?: boolean};
@@ -13,9 +14,7 @@ const product = REMOVE_ADS_PRODUCT;
 let owned = new Set<string>();
 let price = '';
 let status = 'Google Play에서 구매 내역을 확인하고 있어요.';
-export const unlocked = () => regionUnlocked();
 export const adsRemoved = () => !playBuild || adsRemovedFromOwned(owned);
-export const purchaseLabel = () => '직접 플레이';
 export const removeAdsLabel = () =>
   adsRemoved() ? '광고 제거됨' : '광고 제거 (1회 결제)' + (price ? ' · ' + price : '');
 let dialog: HTMLDialogElement | undefined;
@@ -31,8 +30,8 @@ const notices: Record<string, string> = {
 function ownedNote(): string {
   if (owned.has(REMOVE_ADS_PRODUCT)) return '이 기기에서 광고가 제거되어 있어요.';
   if (CITY_PACK_PRODUCTS.some((id) => owned.has(id)))
-    return '예전에 지역팩을 구매하셔서 광고 제거 혜택이 적용되어 있어요.';
-  return '모든 고장을 무료로 여행할 수 있어요. 광고는 원할 때만 보는 선택형이에요.';
+    return '예전에 구매하신 지역팩의 도시가 열려 있고, 광고 제거 혜택도 적용되어 있어요.';
+  return '도시는 이겨서 모은 포인트로 열어요. 광고는 원할 때만 보는 선택형이에요.';
 }
 function update() {
   if (typeof document === 'undefined') return;
@@ -45,8 +44,6 @@ function update() {
   document.querySelectorAll<HTMLElement>('[data-city-access]').forEach((el) => {
     el.textContent = removeAdsLabel();
   });
-  const cta = document.getElementById('tourPlay');
-  if (cta) cta.textContent = '내가 직접 해볼래!';
 }
 function request(op: 'sync' | 'buy' | 'redeem') {
   if (!bridge) {
@@ -70,7 +67,7 @@ export function openStore() {
     d.innerHTML =
       '<h2>광고 제거</h2><div></div><p role="status"></p><button class="primary"></button><button data-restore>구매 복원</button> <button data-redeem>코드 사용</button> <button data-close>닫기</button>';
     d.querySelector('div')!.textContent =
-      '한 번 구매하면 선택형 응원 광고가 더 이상 나오지 않아요. 예전 지역팩을 구매한 계정은 구매 복원만으로 같은 혜택을 받아요. 승부는 주사위와 판단으로만 정해져요.';
+      '한 번 구매하면 선택형 응원 광고가 더 이상 나오지 않아요. 예전 지역팩을 구매한 계정은 구매 복원만으로 같은 혜택을 받고 그 도시도 열려요. 승부는 주사위와 판단으로만 정해져요.';
     d.querySelector('button.primary')!.addEventListener('click', () => (adsRemoved() ? d.close() : request('buy')));
     d.querySelector('[data-restore]')!.addEventListener('click', () => request('sync'));
     d.querySelector('[data-redeem]')!.addEventListener('click', () => request('redeem'));
@@ -88,6 +85,7 @@ if (playBuild && typeof document !== 'undefined') {
       const r: Reply = JSON.parse(e.data);
       const beforeAds = adsRemoved();
       if (Array.isArray(r.owned)) owned = new Set(r.owned);
+      grant(citiesFromOwned(owned));
       price = r.price || '';
       status = adsRemoved() ? ownedNote() : notices[r.status] ?? notices.error;
       if (beforeAds !== adsRemoved()) document.dispatchEvent(new Event('ads-changed'));

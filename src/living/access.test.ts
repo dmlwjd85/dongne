@@ -1,17 +1,16 @@
-import { PACKS } from '../packs';
 import {describe, expect, it} from 'vitest';
 import {
   CITY_PACK_PRODUCTS,
   REMOVE_ADS_PRODUCT,
   adsRemovedFromOwned,
+  citiesFromOwned,
   ownsLegacyCityPack,
-  regionUnlocked,
 } from './access';
 
-describe('전국 고장 개방과 광고 제거 호환', () => {
-  it('천안편도 구매 없이 열린다', () => {
-    expect(Object.keys(PACKS)).toContain('cheonan');
-    expect(regionUnlocked()).toBe(true);
+describe('예전 지역팩 구매와 광고 제거 호환', () => {
+  it('예전에 산 지역팩의 도시를 열어 준다', () => {
+    expect(citiesFromOwned(['city_seoul', REMOVE_ADS_PRODUCT, 'city_unknown'])).toEqual(['seoul']);
+    expect(citiesFromOwned([])).toEqual([]);
   });
 
   it('광고 제거 상품이 있으면 광고를 끈다', () => {

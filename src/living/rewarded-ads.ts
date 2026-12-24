@@ -113,6 +113,6 @@ export async function offerBonusStory(): Promise<boolean> {
 export async function offerCheer(): Promise<boolean> {
   const ok = await watchRewardedAd();
   if (ok) showAdNote('고마워요', cheerLine());
-  else if (adsOffered()) showAdNote('광고를 열지 못했어요', '응원하지 않아도 모든 고장을 그대로 플레이할 수 있어요.');
+  else if (adsOffered()) showAdNote('광고를 열지 못했어요', '응원하지 않아도 게임은 그대로 할 수 있어요.');
   return ok;
 }

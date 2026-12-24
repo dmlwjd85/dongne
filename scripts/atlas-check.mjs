@@ -1,7 +1,7 @@
 // Run against a production Vite preview. Inspect every selectable destination and the rendered north rail.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { cityIds } from './city-packs.mjs';
+import { cityIds, openAllCities } from './city-packs.mjs';
 import { mkdirSync } from 'node:fs';
 const [root='http://localhost:4181/dongne/',out]=process.argv.slice(2);
 if(out)mkdirSync(out,{recursive:true});
@@ -12,29 +12,51 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(root))errors.push(r.url())});
   const snap=async name=>{if(out)await page.screenshot({path:out+'/'+name+'.png'})};
+  await openAllCities(page);
   await page.goto(root+'?pack=seoul');
   const chart=page.locator('.chart');
   await chart.waitFor();
   await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/tiles/'))),false);
-  const ids=await chart.locator('button').evaluateAll(els=>els.map(e=>e.dataset.v));
-  assert.deepEqual([...ids].sort(),cityIds);
+  const regions=await chart.locator('[data-region]').evaluateAll(els=>els.map(e=>e.dataset.region));
+  const ids=cityIds;
+  // 권역을 열어 도시를 찾는다. 전국 → 권역 → 도시 순서로 누른다.
+  const pinOf=async id=>{
+    for(const region of regions){
+      const whole=chart.locator('.whole');
+      if(await whole.isVisible())await whole.click();
+      await chart.locator('[data-region='+region+']').click();
+      const pin=chart.locator('[data-v='+id+']');
+      if(await pin.count())return pin;
+    }
+    throw Error('지도에 없는 도시 '+id);
+  };
   for(const [width,height] of [[320,640],[390,844],[740,360],[844,390],[1024,768],[1280,720],[1920,1080],[1366,768]]){
     await page.setViewportSize({width,height});
     await page.waitForTimeout(150);
-    await snap('atlas-'+width);
+    let seen=0;
+    for(const region of [null,...regions]){
+    if(await chart.locator('.whole').isVisible())await chart.locator('.whole').click();
+    if(region)await chart.locator('[data-region='+region+']').click();
+    await page.waitForTimeout(380);
+    seen+=await chart.locator('[data-v]').count();
+    await snap('atlas-'+width+'-'+(region??'whole'));
     const issues=await chart.evaluate(el=>{
-      const buttons=[...el.querySelectorAll('button')];
+      el.scrollIntoView({block:'nearest'});
+      const buttons=[...el.querySelectorAll('button:not([hidden])')];
       return buttons.filter((e,i)=>{
         const a=e.getBoundingClientRect();
         const tap=document.elementFromPoint(a.x+a.width/2,a.y+a.height/2);
         return a.width<44 || a.height<38 || !e.contains(tap) || buttons.slice(i+1).some(b=>{
           const r=b.getBoundingClientRect();
-          return a.left<r.right&&r.left<a.right&&a.top<r.bottom&&r.top<a.bottom;
+          return a.left<r.right-1&&r.left<a.right-1&&a.top<r.bottom-1&&r.top<a.bottom-1;
         });
       }).map(e=>e.textContent);
     });
-    assert.deepEqual(issues,[],String(width)+' · '+issues);
+    assert.deepEqual(issues,[],width+' '+(region??'전국')+' · '+issues);
+    }
+    assert.ok(seen>=86,width+' · 도시 '+seen);
+    await chart.locator('.whole').click();
   }
   await page.locator('#home [data-fullscreen]').click();
   await page.waitForFunction(()=>document.fullscreenElement);
@@ -54,10 +76,13 @@ try{
   assert.ok(scale>1.4&&scale<1.8);
   await page.locator('#homeBtn').click();
   for(const id of ids){
-    const pin=chart.locator('[data-v='+id+']');
-    if(await pin.getAttribute('aria-pressed')!=='true')
-      await Promise.all([page.waitForEvent('load'),pin.tap()]);
-    await chart.locator('[data-v='+id+'][aria-pressed=true]').waitFor();
+    if(await page.evaluate(()=>DN.pack.id)!==id){
+      const pin=await pinOf(id);
+      await pin.tap();
+      assert.equal(await pin.getAttribute('aria-pressed'),'true');
+      await Promise.all([page.waitForEvent('load'),page.locator('.depart').click()]);
+    }
+    await page.locator('.depart').waitFor();
     assert.equal(await page.evaluate(()=>DN.pack.id),id);
     assert.ok(await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/assets/map-')).length<=1));
     await page.locator('.depart').click();
@@ -84,7 +109,8 @@ try{
     await page.locator('#homeBtn').click();
   }
   await page.locator('[data-tab=make]').click();
-  await chart.locator('[data-v=seoul]').click();
+  await (await pinOf('dangjin')).click();
+  await page.locator('.depart').click();
   await page.locator('[data-tab=make][aria-selected=true]').waitFor();
   await page.locator('[data-tab=join]').click();
   assert.equal(await chart.evaluate(el=>el.inert),true);

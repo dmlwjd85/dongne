@@ -1,4 +1,4 @@
-/** 전국 고장 개방과 광고 제거 구매 호환. 저장 키는 건드리지 않는다. */
+/** 광고 제거 구매와 예전 지역팩 구매 호환. 도시 개방 규칙은 points.ts 에 있다. */
 
 export const CITY_PACK_PRODUCTS = [
   'city_chungnam',
@@ -11,9 +11,10 @@ export const CITY_PACK_PRODUCTS = [
 
 export const REMOVE_ADS_PRODUCT = 'dongne_remove_ads';
 
-/** 앱이든 웹이든 모든 고장을 직접 플레이하고 방을 만들 수 있다. */
-export function regionUnlocked(): boolean {
-  return true;
+/** 예전에 지역팩을 산 계정에는 그 도시를 포인트 없이 열어 준다 */
+export function citiesFromOwned(owned: Iterable<string>): string[] {
+  const set = owned instanceof Set ? owned : new Set(owned);
+  return CITY_PACK_PRODUCTS.filter((id) => set.has(id)).map((id) => id.slice('city_'.length));
 }
 
 export function ownsLegacyCityPack(owned: Iterable<string>): boolean {

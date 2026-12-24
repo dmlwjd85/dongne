@@ -10,7 +10,7 @@ if (!cityIds.includes(id)) {
 const root = new URL(url);
 if (!root.pathname.endsWith('/')) root.pathname += '/';
 root.search = root.hash = '';
-const checks=['atlas','album','landmark','tablet','deed','fast','tile-life'];
+const checks=['atlas','wallet','album','landmark','tablet','deed','fast','tile-life'];
 if(id==='gyeongju')checks.push('printed');
 for (const check of checks) {
   const local = ['landmark','tablet','printed'].includes(check);

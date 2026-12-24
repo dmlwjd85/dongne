@@ -1,6 +1,6 @@
 /* 사는 도시 고르기 창. 고른 곳은 이 기기의 지갑(points.ts)에만 적고 온라인 방에는 보내지 않는다. */
 import { REGIONS, built, findTowns, placeOf, townOf, type RegionId, type Town } from './places';
-import { POINT_RULES, chooseHome, freeCityFor, moveAfter, wallet } from './points';
+import { POINT_RULES, bonusOf, chooseHome, freeCityFor, moveAfter, wallet } from './points';
 
 const LATER = 'dongne-hometown-later';
 /** 처음 화면에서 먼저 물어볼까? 이미 도시를 연 사람은 한 번만, 새로 온 사람은 고를 때까지 켤 때마다 묻는다 */
@@ -77,6 +77,7 @@ export function askHome(): Promise<string | null> {
       <p>${built(t.id) ? (had ? `${city}편은 이미 열려 있어요.` : `<b>${city}편</b>을 무료로 열어 드려요.`)
       : `${eun(t.name)} 아직 게임판이 없어서 ${had ? `가까운 <b>${city}편</b>을 그대로 쓰면 돼요.` : `가까운 <b>${city}편</b>을 먼저 무료로 열어 드려요.`}${
         placeOf(t.id) ? ` ${t.name}편이 나오면 저절로 열려요.` : ''}`}</p>
+      <p>여기서 멀리 있는 도시일수록 싸게 열 수 있어요.${bonusOf(t.id) ? ` 인구가 적은 곳이라 이길 때마다 <b>${bonusOf(t.id)}포인트</b>를 더 받아요.` : ''}</p>
       ${before.home ? `<p>${closing ? `무료로 열려 있던 ${closing}편은 닫혀요. ` : ''}포인트로 연 도시는 그대로예요. 바꾸고 나면 ${POINT_RULES.moveDays}일 동안은 다시 바꿀 수 없어요.</p>` : ''}
       <button class="primary" data-yes>네, ${t.name}에 살아요</button><button data-no>다시 고르기</button></div>`;
     box.querySelector<HTMLElement>('[data-yes]')!.onclick = () => { result = chooseHome(t.id); box.close(); };

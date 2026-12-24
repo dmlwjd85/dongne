@@ -1,4 +1,4 @@
-// Run against a production Vite preview. Home town popup, neighbour discount, points for a win, landmark collection, online guests.
+// Run against a production Vite preview. Home town popup, distance discount, small town bonus, points for a win, landmark collection, online guests.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -92,16 +92,25 @@ try{
   await ask.locator('.shut').click();
   await snap(page,'home-open');
 
-  // 3. 이웃 할인: 당진과 맞닿은 서산은 6에서 4로. 판이 없는 도시와 포인트가 모자란 도시는 열 수 없다
+  // 3. 먼 도시 할인: 당진에서 약 257km 떨어진 경주는 8에서 5로. 가까운 서산은 그대로다
   await city(page,'아산');
   assert.ok(await page.locator('.depart').isHidden());
   await snap(page,'soon');
   await city(page,'서산');
   assert.ok(await page.locator('.depart').isDisabled());
-  assert.match(await page.locator('.journey .fare').textContent(),/6 4이웃 할인 30%/);
-  assert.equal(await page.locator('.tags [data-v=seosan] .off').textContent(),'-30%');
+  assert.equal(await page.locator('.journey .sale,.tags .off').count(),0);
+  assert.match(await page.locator('.journey .away').textContent(),/당진에서 약 \d+km · 100km부터 싸져요/);
   assert.match(await page.locator('.journey .goal').textContent(),/충청 1 \/ \d+ 다 모으면 새 인물이 와요 \(예정\)/);
+  await snap(page,'near');
+  await city(page,'경주');
+  assert.match(await page.locator('.journey .fare').textContent(),/8 5멀어서 40% 할인/);
+  assert.match(await page.locator('.journey .away').textContent(),/당진에서 약 25\dkm$/);
+  assert.equal(await page.locator('.tags [data-v=gyeongju] .off').textContent(),'-40%');
   await snap(page,'discount-map');
+  await page.locator('.whole').click();
+  assert.equal(await page.locator('.chart .ring').count(),3);
+  assert.deepEqual((await page.locator('.tags .cut b').allTextContents()).sort(),['-20%','-40%','-60%']);
+  await snap(page,'discount-rings');
 
   // 4. 혼자 이긴 판: 명소를 하나 사고, 상대를 모두 파산시킨 뒤 실제 진행으로 승리 화면까지 간다
   await page.goto(root+'?speed=4');
@@ -118,8 +127,9 @@ try{
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage['dongne-collection'])),{dangjin:[spot]});
   await playOut(page,page.locator('#win .gain:not(.found)'),0);
   assert.match(await page.locator('#win .found').textContent(),new RegExp(spot));
+  assert.match(await page.locator('#win .gain:not(.found)').textContent(),/\+6 포인트작은 도시 보너스 1 포함/); // 혼자 5 + 당진 1
   await snap(page,'win-solo');
-  assert.equal((await wallet(page)).points,5);
+  assert.equal((await wallet(page)).points,6);
   await page.locator('#homeBtn').evaluate(b=>{document.getElementById('win').hidden=true;b.click()});
   assert.match(await page.locator('.my-spots').textContent(),/[1-9]\d* \/ \d{3}/);
   await page.locator('.my-spots').click();
@@ -128,7 +138,7 @@ try{
   await page.locator('.spot-book .shut').click();
 
   // 5. 할인된 값으로 도시 열기
-  await city(page,'서산');
+  await city(page,'경주');
   await snap(page,'ready');
   await page.locator('.depart').click();
   await snap(page,'ready-ask');
@@ -136,7 +146,7 @@ try{
   await page.locator('.ticket h2',{hasText:'열렸어요'}).waitFor();
   const paid=await wallet(page);
   assert.equal(paid.points,1);
-  assert.deepEqual(paid.open.sort(),['dangjin','seosan']);
+  assert.deepEqual(paid.open.sort(),['dangjin','gyeongju']);
   await page.locator('.ticket button[value=""]').click();
   await page.locator('.find').click();
   await snap(page,'find');
@@ -191,7 +201,7 @@ try{
   await snap(guest,'win-friend');
   await snap(host,'win-friend-host');
   assert.match(await host.locator('#win .gain:not(.found)').textContent(),/포인트가 없어요/);
-  assert.equal((await wallet(guest)).points,5); // 친구 한 명
+  assert.equal((await wallet(guest)).points,7); // 친구 한 명 5 + 영양군 2
   assert.ok(!/울릉|영양군/.test(await host.evaluate(()=>JSON.stringify([__dn.room.pub,__dn.room.seats()])))); // 사는 도시는 방에 보내지 않는다
   // 끝난 방에 다시 들어와도 한 번만 받는다
   await guest.reload();
@@ -200,7 +210,7 @@ try{
   await guest.locator('#hJoinName').fill('친구');
   await guest.locator('[data-do=join]').click();
   await guest.locator('#win .gain:not(.found)').waitFor({timeout:60000});
-  assert.equal((await wallet(guest)).points,5);
+  assert.equal((await wallet(guest)).points,7);
   await context.close();
 
   // 8. 교실 방: 자리에 앉지 않는 큰 화면에도 학생이 이기면 반 포인트가 쌓인다
@@ -227,7 +237,7 @@ try{
   await screen.locator('#win .gain:not(.found)').waitFor({timeout:120000});
   await snap(screen,'win-class');
   assert.match(await screen.locator('#win .gain:not(.found)').textContent(),/우리 반/);
-  assert.equal((await wallet(screen)).points,5);
+  assert.equal((await wallet(screen)).points,6); // 학생 한 명이라 5 + 당진 1
   assert.deepEqual(errors,[]);
-  console.log('PASS home town, move, neighbour discount, landmark collection, solo win, earlier players, guest in a locked city, classroom');
+  console.log('PASS home town, move, distance discount, small town bonus, landmark collection, solo win, earlier players, guest in a locked city, classroom');
 }finally{await browser.close()}

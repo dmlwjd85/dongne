@@ -1,6 +1,8 @@
 /* 전국 여행 지도의 확대와 이름표 자리 계산. 화면을 모르는 순수 함수라 시험할 수 있다.
  * 도시가 몰린 수도권에서도 이름표끼리 겹치지 않게 밀어내고, 제자리 점과는 선으로 잇는다. */
 
+import { MAP_FIT } from './towns';
+
 /** 지도의 (x,y)% 를 화면 가운데에 두고 k배로 본다 */
 export interface Frame { x: number; y: number; k: number }
 export const WHOLE: Frame = { x: 50, y: 50, k: 1 };
@@ -15,6 +17,29 @@ export function frameOf(points: { x: number; y: number }[], max = 4): Frame {
   return { x: keep((x0 + x1) / 2), y: keep((y0 + y1) / 2 - 3 / k), k };
 }
 export const project = (f: Frame, x: number, y: number): [number, number] => [(x - f.x) * f.k + 50, (y - f.y) * f.k + 50];
+
+/** 사는 곳(경도, 위도)에서 km 만큼 떨어진 곳을 이은 선. 그림 지도는 실제와 조금 달라서, 가까운 도시들이 그림에서 옮겨진 만큼 함께 휜다 */
+export function ringOf(lon: number, lat: number, km: number, cities: { x: number; y: number; lon: number; lat: number }[]): [number, number][] {
+  const rad = Math.PI / 180, wide = Math.cos(lat * rad);
+  const flat = ([[a, b, c], [d, e, f]]: number[][], u: number, v: number): [number, number] => [a * u + b * v + c, d * u + e * v + f];
+  const pull = cities.map((p) => {
+    const [x, y] = flat(MAP_FIT, p.lon, p.lat);
+    return { ...p, dx: p.x - x, dy: p.y - y };
+  });
+  return Array.from({ length: 96 }, (_, i) => {
+    const turn = (i / 96) * 2 * Math.PI;
+    const u = lon + (km / 111.2 / wide) * Math.cos(turn), v = lat + (km / 111.2) * Math.sin(turn);
+    const [x, y] = flat(MAP_FIT, u, v);
+    let sum = 0, dx = 0, dy = 0;
+    for (const p of pull) {
+      const weight = 1 / (((p.lon - u) * wide * 111.2) ** 2 + ((p.lat - v) * 111.2) ** 2 + 100) ** 1.5;
+      sum += weight;
+      dx += weight * p.dx;
+      dy += weight * p.dy;
+    }
+    return [x + dx / sum, y + dy / sum];
+  });
+}
 
 export interface Tag { x: number; y: number; w: number; h: number }
 export interface Room { left: number; top: number; right: number; bottom: number }

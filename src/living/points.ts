@@ -1,8 +1,8 @@
 /* 승리 포인트와 도시 개방. 사는 도시는 무료로 열리고, 나머지는 이겨서 모은 포인트로 연다.
  * 숫자는 POINT_RULES 한 곳만 바꾸면 안내 문구와 화면이 함께 바뀐다.
  * 지갑은 이 기기에만 저장한다(로그인이 없다). 브라우저 저장소를 지우거나 기기를 바꾸면 처음부터 모은다. */
-import { PLACES, PROVINCE, built, townOf } from './places';
-import { NEAR, TOWNS } from './neighbors';
+import { PLACES, PROVINCE, built, kmFrom, townOf } from './places';
+import { IN_CHUNGNAM } from './towns';
 
 export const POINT_RULES = {
   /** 혼자 하기: 사람은 나 하나이고 나머지는 AI인 판에서 이겼을 때 */
@@ -13,8 +13,10 @@ export const POINT_RULES = {
   averageCost: 20,
   /** 값이 인구를 따라가는 정도. 1이면 인구에 그대로 비례하고, 0.5면 큰 도시와 작은 도시의 차이가 줄어든다(평균은 같다) */
   curve: 1,
-  /** 이웃 할인: 사는 도시나 연 도시와 맞닿은 곳이 하나면 30%, 둘 이상이면 50%. 더 많아도 50%까지다 */
-  nearOff: [0, 0.3, 0.5],
+  /** 작은 도시 보너스: 사는 곳의 인구가 [이보다 적으면, 이길 때마다 더 받는 포인트]. 먼저 맞는 줄 하나만 쓴다 */
+  smallHome: [[100_000, 2], [300_000, 1]] as [under: number, bonus: number][],
+  /** 먼 도시 할인: 사는 도시에서 [이 거리(km) 이상이면, 이만큼 싸다]. 가까운 단계부터 적는다 */
+  farOff: [[100, 0.2], [200, 0.4], [300, 0.6]] as [km: number, off: number][],
   /** 사는 도시를 한 번 바꾼 뒤 다시 바꿀 수 있을 때까지 걸리는 날. 처음 한 번은 바로 바꿀 수 있다 */
   moveDays: 30,
   /** 값을 달리할 도시만 적는다. 예: { seoul: 300 } */
@@ -47,15 +49,26 @@ export function priceList(curve = POINT_RULES.curve): Record<string, number> {
 }
 const PRICES = priceList();
 export const costOf = (id: string): number => POINT_RULES.special[id] ?? PRICES[id] ?? POINT_RULES.averageCost;
-export const winPoints = (people: number): number => (people > 1 ? POINT_RULES.friendWin * (people - 1) : POINT_RULES.soloWin);
+/** 인구가 적은 곳에 살면 이길 때마다 더 받는 포인트 */
+export function bonusOf(home: string | null): number {
+  const town = home ? townOf(home) : undefined;
+  return (town && POINT_RULES.smallHome.find(([under]) => town.population < under)?.[1]) || 0;
+}
+/** 한 판을 이기면 받는 포인트. people 은 함께 앉은 사람 수(나 포함), home 은 이 기기에 적힌 사는 곳 */
+export const winPoints = (people: number, home: string | null = null): number =>
+  (people > 1 ? POINT_RULES.friendWin * (people - 1) : POINT_RULES.soloWin) + bonusOf(home);
 
-// ---------------------------------------------------------------- 이웃 할인
-const TOWN_NEAR = new Map(TOWNS.map(([name, , , , near]) => [name, near]));
-/** 사는 곳과 연 도시 가운데 이 도시와 맞닿은 곳의 수 */
-export const nearCount = (w: Wallet, id: string): number =>
-  new Set([...w.open, ...(w.home ? [w.home] : [])].filter((at) => at !== id && (NEAR[at] ?? TOWN_NEAR.get(at) ?? []).includes(id))).size;
-export const offOf = (w: Wallet, id: string): number => POINT_RULES.nearOff[Math.min(nearCount(w, id), POINT_RULES.nearOff.length - 1)];
-/** 지금 내가 치를 값: 이웃 할인을 뺀 값(최소 1) */
+// ---------------------------------------------------------------- 먼 도시 할인
+/** 사는 곳에서 이 도시까지의 거리(km). 사는 곳을 아직 안 골랐으면 null. 판이 없는 곳이나 군에 살아도 실제 사는 곳에서 잰다 */
+export function awayKm(w: Wallet, id: string): number | null {
+  const town = w.home ? townOf(w.home) : undefined;
+  return town ? kmFrom(town, id) : null;
+}
+export const offOf = (w: Wallet, id: string): number => {
+  const km = awayKm(w, id) ?? 0;
+  return POINT_RULES.farOff.reduce((off, [from, cut]) => (km >= from ? cut : off), 0);
+};
+/** 지금 내가 치를 값: 먼 도시 할인을 뺀 값(최소 1) */
 export const priceOf = (w: Wallet, id: string): number => Math.max(1, Math.round(costOf(id) * (1 - offOf(w, id))));
 
 // ---------------------------------------------------------------- 규칙 (저장소를 모르는 순수 함수)
@@ -82,7 +95,7 @@ export function stateOf(w: Wallet, id: string): CityState {
 /** 이긴 판의 포인트를 더한다. 이미 받은 판이면 null */
 export function addWin(w: Wallet, game: string, people: number): Wallet | null {
   if (w.games.includes(game)) return null;
-  return { ...w, points: w.points + winPoints(people), games: [...w.games, game].slice(-KEEP_GAMES) };
+  return { ...w, points: w.points + winPoints(people, w.home), games: [...w.games, game].slice(-KEEP_GAMES) };
 }
 
 /** 포인트를 쓰고 도시를 연다. 열 수 없으면 null */
@@ -93,14 +106,11 @@ export function openCity(w: Wallet, id: string): Wallet | null {
 /** 사는 곳으로 무료로 열릴 도시. 그 도시의 판이 아직 없으면 가장 가까운 판이다(충남에 있는 곳은 도 전체를 담은 충남편) */
 export function freeCityFor(home: string): string {
   if (built(home)) return home;
-  const at = townOf(home)!;
-  const near = NEAR[home] ?? TOWN_NEAR.get(home) ?? [];
-  if (at.region === 'chungcheong' && near.includes(PROVINCE) && built(PROVINCE) && !OUTSIDE.has(home)) return PROVINCE;
+  if (IN_CHUNGNAM.includes(home) && built(PROVINCE)) return PROVINCE;
+  const from = townOf(home)!;
   return PLACES.filter((p) => built(p.id) && p.id !== PROVINCE)
-    .reduce((a, b) => (Math.hypot(a.x - at.x, a.y - at.y) <= Math.hypot(b.x - at.x, b.y - at.y) ? a : b)).id;
+    .reduce((a, b) => (kmFrom(from, a.id) <= kmFrom(from, b.id) ? a : b)).id;
 }
-/** 충남과 맞닿았지만 충남에 속하지 않는 충청의 도시 */
-const OUTSIDE = new Set(['cheongju', 'sejong', 'daejeon']);
 
 const DAY = 86_400_000;
 /** 사는 곳을 다시 바꿀 수 있는 때. 지금 바꿀 수 있으면 null */

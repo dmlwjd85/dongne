@@ -12,7 +12,7 @@ import './home.css';
 import {setupBoard} from './app.js';
 import { setupAtlas, setupFullscreen } from './atlas';
 import { shouldAskHome } from './hometown';
-import { POINT_RULES, isOpen, wallet, winPoints } from './points';
+import { POINT_RULES, bonusOf, isOpen, wallet, winPoints } from './points';
 import { pwa, BUILD } from '../pwa';
 import { PACK_LIST, packId, packUi, setPack } from './packsel';
 import { getNet } from '../sync/net';
@@ -174,7 +174,7 @@ function hereHtml(): string {
     <button class="go" data-do="cheer">무료 플레이 응원 <small>선택형 광고</small></button></div>`
     : '';
   return `${packRow()}<div class="hseats">${rows}</div>${pick}${common()}
-    ${isOpen(packId) ? `<button class="go primary" data-do="play">시작하기 <small>${people ? `이기면 ${winPoints(people)}포인트` : 'AI끼리'}</small></button>` : mapFirst()}
+    ${isOpen(packId) ? `<button class="go primary" data-do="play">시작하기 <small>${people ? `이기면 ${winPoints(people, wallet().home)}포인트` : 'AI끼리'}</small></button>` : mapFirst()}
     <div class="hgo2"><button class="go" data-do="tutorial">튜토리얼 <small>처음이라면 여기부터</small></button>
     <button class="go" data-do="watch">시티투어 <small>${packUi.region} 한 바퀴 · AI 훈수</small></button></div>${ads}`;
 }
@@ -184,7 +184,7 @@ function makeHtml(): string {
   if (!isOpen(packId)) return packRow() + mapFirst();
   return `${packRow()}<div class="hrow"><span>내 이름</span><input class="hname" id="hMyName" value="${esc(conf.myName)}" maxlength="6" placeholder="이름"></div>
     <div class="hrow"><span>방 종류</span>${seg('roomMode', conf.roomMode, [['tv', '교실 (큰 화면)'], ['home', '집 (각자 기기)']])}</div>
-    <p class="hhint">${conf.roomMode === 'tv' ? '이 기기는 판만 크게 보여 주고, 학생들은 각자 기기로 참가해요. 학생이 이기면 이 기기에도 우리 반 포인트가 쌓여요.' : '나도 한 자리에 앉고, 다른 사람은 각자 기기로 참가해요.'} 빈자리는 AI가 채워요. 이기면 함께한 친구 한 명마다 ${POINT_RULES.friendWin}포인트를 받아요.</p>
+    <p class="hhint">${conf.roomMode === 'tv' ? '이 기기는 판만 크게 보여 주고, 학생들은 각자 기기로 참가해요. 학생이 이기면 이 기기에도 우리 반 포인트가 쌓여요.' : '나도 한 자리에 앉고, 다른 사람은 각자 기기로 참가해요.'} 빈자리는 AI가 채워요. 이기면 함께한 친구 한 명마다 ${POINT_RULES.friendWin}포인트를 받아요.${bonusOf(wallet().home) ? ` 이 기기는 작은 도시 보너스로 ${bonusOf(wallet().home)}포인트를 더 받아요.` : ''}</p>
     ${common()}
     <button class="go primary" data-do="make" ${busy ? 'disabled' : ''}>${busy ? '여는 중…' : '방 만들기'}</button>`;
 }

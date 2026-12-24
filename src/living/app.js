@@ -6,7 +6,7 @@ import {newSeed} from '../engine/rng';
 import {setupScorebook, summary, standings, ultState, ultBlock, ultDescription} from './scorebook.js';
 import {playBuild} from './play-store';
 import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
-import {claimWin,isOpen,stateOf,wallet,winPoints} from './points';
+import {bonusOf,claimWin,isOpen,stateOf,wallet,winPoints} from './points';
 import {PLACES} from './places';
 import {collect} from './collection';
 import {createTour} from './tour-view.js';
@@ -3072,12 +3072,12 @@ function winGain(s) {
   const classScreen = room?.kind === 'host' && room.mode === 'tv';
   if (!counts() || !(humans.size || classScreen)) return '';
   const people = s.players.filter((p) => !p.bot).length;
-  if (!s.winner.seats.some((k) => (classScreen ? !s.players[k].bot : humans.has(k)))) return `<p class="gain lost">이번 판은 포인트가 없어요. ${classScreen ? '학생이' : ''} 이기면 ${winPoints(people)}포인트를 받아요.</p>`;
+  if (!s.winner.seats.some((k) => (classScreen ? !s.players[k].bot : humans.has(k)))) return `<p class="gain lost">이번 판은 포인트가 없어요. ${classScreen ? '학생이' : ''} 이기면 ${winPoints(people, wallet().home)}포인트를 받아요.</p>`;
   // 온라인 방은 끝난 판이 어느 기기에서나, 다시 들어와도 같으므로 그 값으로 같은 판인지 안다
   const { gained, points } = claimWin(room ? `${room.code}:${s.seq}:${s.rng}` : gameId, people);
   const w = wallet();
   const next = PLACES.some((p) => stateOf(w, p.id) === 'ready');
-  return `<div class="gain" role="status"><b>${gained ? `+${gained} 포인트` : '이미 받은 판이에요'}</b><span>${!gained ? '' : classScreen ? '우리 반이 함께 모아요 · ' : people > 1 ? `친구 ${people - 1}명과 함께한 판 · ` : ''}모은 포인트 ${points}</span></div>
+  return `<div class="gain" role="status"><b>${gained ? `+${gained} 포인트` : '이미 받은 판이에요'}</b><span>${!gained ? '' : classScreen ? '우리 반이 함께 모아요 · ' : people > 1 ? `친구 ${people - 1}명과 함께한 판 · ` : ''}${gained && bonusOf(w.home) ? `작은 도시 보너스 ${bonusOf(w.home)} 포함 · ` : ''}모은 포인트 ${points}</span></div>
     ${next ? '<button type="button" id="openCities">새 도시 열러 가기</button> ' : ''}`;
 }
 function showWin(s) {

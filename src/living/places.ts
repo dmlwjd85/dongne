@@ -3,7 +3,7 @@
  * 지도·찾기·포인트 개방에 저절로 들어간다(따로 고칠 코드 없음).
  * 여기 없는 고장(군 등)의 판을 만들 때만 인구와 함께 한 줄을 더한다. points.test.ts 가 빠진 판을 잡는다. */
 import { PACKS } from '../packs';
-import { TOWNS } from './neighbors';
+import { CITY_AT, TOWNS } from './towns';
 
 export type RegionId = 'north' | 'south' | 'gangwon' | 'chungcheong' | 'gyeongbuk' | 'jeolla' | 'gyeongnam' | 'jeju';
 
@@ -149,9 +149,13 @@ export const placesIn = (region: RegionId): Place[] => PLACES.filter((p) => p.re
 /** 충남 판은 시가 아니라 도 전체를 담는다 */
 export const PROVINCE = 'chungnam';
 /** 사는 곳으로 고를 수 있는 곳: 도시 85곳과 군 76곳. 군은 이름이 곧 id 다 */
-export interface Town { id: string; name: string; region: RegionId; x: number; y: number }
-export const TOWN_LIST: Town[] = [...PLACES.filter((p) => p.id !== PROVINCE),
-  ...TOWNS.map(([name, region, x, y]) => ({ id: name, name, region, x, y }))];
+export interface Town { id: string; name: string; region: RegionId; x: number; y: number; lon: number; lat: number; population: number }
+/** 인구가 10만 명을 넘는 군(행정안전부 주민등록 인구, 2026년 11월). 나머지 군은 모두 10만 명이 안 되어 어림값만 둔다 */
+const BIG_TOWNS: Record<string, number> = { 양평군: 126_883, 칠곡군: 103_260, 홍성군: 102_244, 완주군: 100_803 };
+const SMALL_TOWN = 50_000;
+export const TOWN_LIST: Town[] = [...PLACES.filter((p) => p.id !== PROVINCE)
+  .map(({ id, name, region, x, y, population }) => ({ id, name, region, x, y, population, lon: CITY_AT[id][0], lat: CITY_AT[id][1] })),
+...TOWNS.map(([name, region, x, y, lon, lat]) => ({ id: name, name, region, x, y, lon, lat, population: BIG_TOWNS[name] ?? SMALL_TOWN }))];
 const townById = new Map(TOWN_LIST.map((t) => [t.id, t]));
 export const townOf = (id: string): Town | undefined => townById.get(id);
 
@@ -184,3 +188,12 @@ export function findTowns(query: string): Town[] {
   const hit = matches(q);
   return TOWN_LIST.filter((t) => hit(t) || metro.has(t.id));
 }
+
+/** 두 자리 사이의 직선거리(km) */
+export function kmBetween([lon1, lat1]: [number, number], [lon2, lat2]: [number, number]): number {
+  const rad = Math.PI / 180, dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  return 12_742 * Math.asin(Math.sqrt(h));
+}
+/** 사는 곳에서 도시까지의 거리(km) */
+export const kmFrom = (home: Town, city: string): number => (home.id === city ? 0 : kmBetween([home.lon, home.lat], CITY_AT[city]));

@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { PACKS } from '../packs';
 import { PLACES, PROVINCE, TOWN_LIST, built, findPlaces, findTowns, placeOf, placesIn, REGIONS } from './places';
-import { POINT_RULES, addWin, cleanWallet, costOf, moveAfter, nearCount, offOf, openCity, priceList, priceOf, setHome, settleHome, stateOf, visitedBefore, winPoints } from './points';
-import { NEAR, TOWNS } from './neighbors';
-import { frameOf, placeTags, project } from './atlas-layout';
+import { POINT_RULES, addWin, cleanWallet, costOf, awayKm, bonusOf, moveAfter, offOf, openCity, priceList, priceOf, setHome, settleHome, stateOf, visitedBefore, winPoints } from './points';
+import { CITY_AT, TOWNS } from './towns';
+import { frameOf, placeTags, project, ringOf } from './atlas-layout';
 
 const fresh = cleanWallet(null);
 
 describe('승리 포인트', () => {
   it('혼자 이기면 5, 친구와 이기면 친구 한 명마다 5를 준다', () => {
-    expect([1, 2, 3, 4].map(winPoints)).toEqual([5, 5, 10, 15]);
+    expect([1, 2, 3, 4].map((n) => winPoints(n))).toEqual([5, 5, 10, 15]);
   });
   it('같은 판은 한 번만 준다', () => {
     const once = addWin(fresh, '1234:88:5', 2)!;
@@ -69,34 +69,65 @@ describe('사는 도시', () => {
   });
 });
 
-describe('이웃 도시 할인', () => {
-  it('이웃은 서로 이웃이고 모두 지도에 있는 도시다', () => {
-    const ids = PLACES.map((p) => p.id);
-    expect(Object.keys(NEAR).sort()).toEqual([...ids].sort());
-    for (const [id, near] of Object.entries(NEAR)) {
-      expect(near.length, id).toBeGreaterThan(0);
-      for (const n of near) expect(NEAR[n], `${id} · ${n}`).toContain(id);
-    }
-    for (const [name, , , , near] of TOWNS) {
-      expect(near.length, name).toBeGreaterThan(0);
-      for (const n of near) expect(ids, name).toContain(n);
+describe('먼 도시 할인', () => {
+  it('사는 도시에서 100km 멀어질 때마다 20%씩, 60%까지 싸진다', () => {
+    const w = live('dangjin');
+    const row = (id: string) => [offOf(w, id), costOf(id), priceOf(w, id)];
+    expect(row('seosan')).toEqual([0, 6, 6]);
+    expect(row('seoul')).toEqual([0, 320, 320]);
+    expect(row('gyeongju')).toEqual([0.4, 8, 5]);
+    expect(row('suncheon')).toEqual([0.4, 9, 5]);
+    expect(offOf(w, 'jeju')).toBe(0.6);
+    expect(Math.abs(awayKm(live('seoul'), 'busan')! - 325)).toBeLessThan(10);
+  });
+  it('멀수록 값이 비싸지는 일은 없고, 최소 1포인트다', () => {
+    for (const t of TOWN_LIST) {
+      const w = live(t.id), far = [...PLACES].sort((a, b) => awayKm(w, a.id)! - awayKm(w, b.id)!).map((p) => offOf(w, p.id));
+      expect(far, t.name).toEqual([...far].sort((a, b) => a - b));
+      for (const p of PLACES) expect(priceOf(w, p.id), p.id).toBeGreaterThanOrEqual(1);
     }
   });
-  it('이웃이 하나면 30%, 둘 이상이면 50%까지만 깎는다', () => {
-    const one = live('dangjin');
-    expect([nearCount(one, 'seosan'), offOf(one, 'seosan'), costOf('seosan'), priceOf(one, 'seosan')]).toEqual([1, 0.3, 6, 4]);
-    expect(offOf(one, 'gyeongju')).toBe(0);
-    const three = { ...one, open: ['dangjin', 'cheonan', 'chungnam'] };
-    expect([nearCount(three, 'pyeongtaek'), offOf(three, 'pyeongtaek')]).toEqual([3, 0.5]);
-    for (const p of PLACES) expect(priceOf(three, p.id), p.id).toBeGreaterThanOrEqual(1);
+  it('판이 없는 곳에 살아도 실제 사는 곳에서 재고, 사는 곳을 바꾸면 새 도시에서 다시 잰다', () => {
+    const w = live('울릉군');
+    expect(w.open).toEqual(['gyeongju']);
+    expect(offOf(w, 'seoul')).toBe(0.6);
+    const moved = setHome({ ...w, open: [...w.open, 'suncheon'] }, 'dangjin', NOW)!;
+    expect(moved.open).toEqual(['suncheon', 'dangjin']);
+    expect(offOf(moved, 'seoul')).toBe(0);
   });
-  it('판이 없는 사는 곳의 이웃도 깎아 준다', () => {
-    expect(offOf(live('태안군'), 'seosan')).toBe(0.5); // 사는 태안군과 먼저 열린 충남
+  it('사는 곳을 고르지 않았으면 할인이 없다', () => {
+    expect(awayKm(fresh, 'jeju')).toBeNull();
+    expect(priceOf(fresh, 'jeju')).toBe(costOf('jeju'));
   });
   it('깎인 값만큼만 쓴다', () => {
-    const w = { ...live('dangjin'), points: 4 };
-    expect(stateOf({ ...w, points: 3 }, 'seosan')).toBe('locked');
-    expect(openCity(w, 'seosan')).toMatchObject({ points: 0, free: 'dangjin', open: ['dangjin', 'seosan'] });
+    const w = { ...live('dangjin'), points: 5 };
+    expect(stateOf({ ...w, points: 4 }, 'gyeongju')).toBe('locked');
+    expect(openCity(w, 'gyeongju')).toMatchObject({ points: 0, free: 'dangjin', open: ['dangjin', 'gyeongju'] });
+  });
+  it('지도의 거리 선이 도시를 실제 거리와 같은 쪽에 둔다', () => {
+    expect(Object.keys(CITY_AT).sort()).toEqual(PLACES.map((p) => p.id).sort());
+    const cities = TOWN_LIST.filter((t) => placeOf(t.id));
+    for (const home of cities) for (const [km] of POINT_RULES.farOff) {
+      const line = ringOf(home.lon, home.lat, km, cities);
+      for (const c of cities) {
+        const away = awayKm(live(home.id), c.id)!;
+        if (Math.abs(away - km) < 15) continue; // 선에 걸친 도시
+        const inside = line.reduce((odd, [x, y], i) => {
+          const [u, v] = line[(i + 1) % line.length];
+          return (y > c.y) !== (v > c.y) && c.x < ((u - x) * (c.y - y)) / (v - y) + x ? !odd : odd;
+        }, false);
+        expect(inside, `${home.name} ${km}km ${c.name} ${away.toFixed(0)}km`).toBe(away < km);
+      }
+    }
+  });
+});
+
+describe('작은 도시 보너스', () => {
+  it('인구 10만 명이 안 되면 2, 30만 명이 안 되면 1을 이길 때마다 더 준다', () => {
+    expect(['taebaek', '태안군', 'dangjin', '양평군', '칠곡군', 'seoul', 'cheonan', null].map(bonusOf)).toEqual([2, 2, 1, 1, 1, 0, 0, 0]);
+    expect([1, 2, 4].map((n) => winPoints(n, 'taebaek'))).toEqual([7, 7, 17]);
+    expect(winPoints(4, 'seoul')).toBe(15);
+    expect(addWin(live('dangjin'), 'a', 1)!.points).toBe(6);
   });
 });
 

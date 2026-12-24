@@ -1,11 +1,11 @@
 import { PACK_UI, packId } from './packsel';
 import { PITCH, pitchHtml } from './pitch';
 import { browseLandmarks } from './landmarks';
-import { PLACES, REGIONS, built, findPlaces, placeOf, placesIn, townOf, type Place, type RegionId } from './places';
-import { cityState, costOf, offOf, priceOf, unlock, wallet, type CityState } from './points';
+import { PLACES, REGIONS, TOWN_LIST, built, findPlaces, placeOf, placesIn, townOf, type Place, type RegionId } from './places';
+import { POINT_RULES, awayKm, cityState, costOf, offOf, priceOf, unlock, wallet, type CityState } from './points';
 import { SPOT_TOTAL, collection, countOf, showCollection } from './collection';
 import { askHome } from './hometown';
-import { WHOLE, frameOf, placeTags, project } from './atlas-layout';
+import { WHOLE, frameOf, placeTags, project, ringOf } from './atlas-layout';
 
 /* 전국 여행 지도: 권역을 누르면 그 자리로 확대되고, 도시를 누르면 옆 카드가 바뀐다.
  * 고르기만 할 때는 화면을 다시 불러오지 않는다. 떠나기를 눌러야 그 도시의 판을 불러온다. */
@@ -16,6 +16,8 @@ const SAY: Record<CityState, string> = {
   open: '열린 도시', ready: '지금 열 수 있어요', locked: '포인트를 더 모으면 열려요', soon: '준비 중',
 };
 
+/** 지도 위 자리와 실제 자리를 함께 아는 도시들 */
+const CITIES = TOWN_LIST.filter((t) => placeOf(t.id));
 /** 사는 곳에 세우는 집 모양 표시 */
 const house = ([x, y]: [number, number]): string =>
   `<polygon class="house" points="${[[0, -2.3], [2, -0.5], [1.4, -0.5], [1.4, 1.4], [-1.4, 1.4], [-1.4, -0.5], [-2, -0.5]].map(([a, b]) => `${x + a},${y + b}`).join(' ')}"/>`;
@@ -64,7 +66,7 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
       <svg viewBox="0 0 100 100" aria-hidden="true"></svg>
       <div class="tags"></div>
       <button class="whole" hidden>‹ 전국</button><button class="find">도시 찾기</button>
-      <ul class="legend" aria-label="점 색 안내"><li class="open">연 도시</li><li class="ready">지금 열 수 있음</li><li class="locked">잠긴 도시</li><li class="soon">준비 중</li></ul>
+      <ul class="legend" aria-label="점 색 안내"><li class="open">연 도시</li><li class="ready">지금 열 수 있음</li><li class="locked">잠긴 도시</li><li class="soon">준비 중</li><li class="far">멀수록 싸져요</li></ul>
     </div></div>
     <div class="side"><div class="mine"><button class="my-home"></button><button class="my-spots"></button></div><aside class="journey"></aside></div>`;
   const $ = <T extends HTMLElement>(s: string) => atlas.querySelector<T>(s)!;
@@ -95,7 +97,7 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
         return { x: x * size / 100, y: y * size / 100, h, w: Math.max(44, text * fs + fs * 0.9 + (state === 'soon' ? 0 : fs * 1.1)) };
       });
       const spots = placeTags(boxes, { left: 3, top: Math.max(44, fs * 2.4) + 4, right: size - 3, bottom: size - 3 });
-      const off = (id: string) => (priceOf(w, id) < costOf(id) ? `<i class="off" aria-label="이웃 할인">-${offOf(w, id) * 100}%</i>` : '');
+      const off = (id: string) => (priceOf(w, id) < costOf(id) ? `<i class="off" aria-label="먼 도시 할인">-${offOf(w, id) * 100}%</i>` : '');
       tags.innerHTML = pins.map(({ p, state }, i) => `<button data-v="${p.id}" class="${state}" aria-pressed="${p === picked}"
         aria-label="${p.name}, ${SAY[state]}" style="left:${spots[i][0]}px;top:${spots[i][1]}px;width:${boxes[i].w}px;height:${h}px">${
         state === 'locked' ? LOCK : state === 'soon' ? '' : state === 'open' ? '<i class="tick" aria-hidden="true">✓</i>' : COIN}<b>${p.name}</b>${state === 'locked' || state === 'ready' ? off(p.id) : ''}</button>`).join('');
@@ -112,6 +114,23 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
     }
     svg.innerHTML = lines + pins.map(({ p, state, at: [x, y] }) =>
       `<circle class="${state}${p === picked ? ' chosen' : ''}" cx="${x}" cy="${y}" r="${(p === picked ? 1.3 : state === 'soon' ? 0.62 : 0.95) * (view ? 1.25 : 1)}"/>`).join('') + (home && (!view || home.region === view) ? house(project(frame, home.x, home.y)) : '');
+    // 사는 곳에서 100km 멀어질 때마다 선을 그어, 어디부터 싸지는지 보여 준다
+    if (!home) return;
+    const taken = [...tags.children].map((el) => el as HTMLElement).map((el) => [parseFloat(el.style.left), parseFloat(el.style.top)].map((v) => (view ? v / size * 100 : v)));
+    const tiny = size < 320; // 작은 지도에서는 할인만 적어 이름표를 가리지 않는다
+    const half = Math.max(11, fs * 0.74) * (tiny ? 2.2 : 4.4) / size * 100; // 글자가 지도 밖으로 잘리지 않을 너비
+    const inside = ([x, y]: number[]) => x > half && x < 100 - half && y > 11 && y < 96 && !(!view && x > 68 - half && y > 68);
+    let rings = '';
+    for (const [km, off] of POINT_RULES.farOff) {
+      const line = ringOf(home.lon, home.lat, km, CITIES).map(([x, y]) => project(frame, x, y));
+      rings += `<path class="ring" d="M${line.map((p) => p.map((v) => v.toFixed(2)).join(' ')).join('L')}Z"/>`;
+      const room = (p: number[]) => Math.min(...taken.map(([x, y]) => Math.hypot((p[0] - x) * 0.7, p[1] - y)));
+      const best = line.filter(inside).sort((a, b) => room(b) - room(a))[0];
+      if (!best) continue;
+      taken.push(best);
+      tags.insertAdjacentHTML('beforeend', `<span class="cut" style="left:${best[0]}%;top:${best[1]}%">${tiny ? '' : km + 'km '}<b>-${off * 100}%</b></span>`);
+    }
+    svg.insertAdjacentHTML('afterbegin', rings);
   }
 
   function card() {
@@ -121,7 +140,9 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
     const ready = built(id);
     journey.setAttribute('aria-label', name + ' 소개');
     const people = `인구 약 ${Math.max(1, Math.round(picked.population / 10000))}만 명`;
-    const sale = off && cost < costOf(id) ? `<small class="sale">이웃 할인 ${off * 100}%</small>` : '';
+    const km = awayKm(w, id), from = w.home ? townOf(w.home)!.name : '';
+    const sale = off && cost < costOf(id) ? `<small class="sale">멀어서 ${off * 100}% 할인</small>` : '';
+    const away = km === null || id === w.home || state === 'open' ? '' : `<p class="away">${from}에서 약 <b>${Math.round(km)}km</b>${off ? '' : ` · ${POINT_RULES.farOff[0][0]}km부터 싸져요`}</p>`;
     const price = `${sale ? `<s>${costOf(id)}</s> ` : ''}<b>${cost}</b>`;
     const status = state === 'locked'
       ? `<div class="fare"><span>${LOCK}포인트 ${points} / ${price}${sale}<small>${people}</small></span><i style="--pct:${Math.min(100, 100 * points / cost)}%"></i></div>`
@@ -135,7 +156,7 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
     journey.innerHTML = (ready ? pitchHtml(PACK_UI[id].region, PITCH[id])
       : `<span class="pk">곧 만나요</span><h2>${name}</h2><p class="ph">대표 명소 · ${picked.spot}</p><p class="pb">아직 게임판을 준비하고 있어요. ${
         id === w.home ? '사는 도시라서 판이 나오면 저절로 열려요.' : `판이 나오면 ${cost}포인트로 열 수 있어요.`}</p>`)
-      + status + goal + `<div class="trip-actions">${ready ? '<button class="browse">명소 구경</button><button class="view-board">게임판 보기</button>' : ''}
+      + status + away + goal + `<div class="trip-actions">${ready ? '<button class="browse">명소 구경</button><button class="view-board">게임판 보기</button>' : ''}
       <button class="depart primary" ${hide ? 'hidden' : ''} ${state === 'locked' ? 'disabled' : ''}>${label}</button></div>`;
     if (ready) {
       $('.browse').onclick = () => browseLandmarks(id);

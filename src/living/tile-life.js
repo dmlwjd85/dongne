@@ -1,9 +1,9 @@
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
 export const places = {
-  eulsuk:['wave',56,96],gamcheon:['window',50,72,1],taejong:['beacon',52,22,1],jagalchi:['wave',50,100],
-  yongdu:['beacon',55,16,1],imsi:['window',58,62,1],harbor:['wave',62,104],beomeo:['leaf',84,52],
-  dongnae:['leaf',90,48],yonggung:['wave',52,98],gwangan:['rainbow',56,62,1],haeundae:['wave',60,102],
+  eulsuk:['wave',50,100,1],gamcheon:['window',45,84,1],taejong:['beacon',74,12,1],jagalchi:['wave',52,99,1],
+  yongdu:['beacon',50,4,1],imsi:['smoke',86,34,1],harbor:['beacon',65,22,1],beomeo:['leaf',60,90,1],
+  dongnae:['leaf',34,82,1],yonggung:['wave',44,98,1],gwangan:['beacon',51,16,1],haeundae:['wave',56,96,1],
   yangnam:['wave',62,99],munmu:['wave',59,99],gampo:['beacon',76,26],
   yangdong:['leaf',38,52],gjexpo:['glint',73,35],grotto:['motes',54,62],
   cheom:['motes',45,37],bellgj:['glint',53,63],wolji:['wave',57,90],

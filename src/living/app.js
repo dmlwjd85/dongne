@@ -6,6 +6,9 @@ import {newSeed} from '../engine/rng';
 import {setupScorebook, summary, standings, ultState, ultBlock, ultDescription} from './scorebook.js';
 import {playBuild} from './play-store';
 import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
+import {bonusOf,claimWin,isOpen,stateOf,wallet,winPoints} from './points';
+import {PLACES} from './places';
+import {collect} from './collection';
 import {createTour} from './tour-view.js';
 import {cast,complete,styles} from './tour';
 import {construct,prepareSite} from './construction.js';
@@ -1205,11 +1208,10 @@ async function movePawn(s, k, from, to, opt = {}) {
       const impact=pawnEls[k].animate(bounce,timing);
       cues.fx(pawnEls[k],'step',.84,.79,{run:impact,at:16});
       const slot=city?.slots[to],piece=pieces.get(to)?.el;
-      if(slot){
-        const surface=piece??slot.cap;
+      if(slot && piece){
         city.models?.release(to);
-        await surface.animate(bounce,timing).finished.catch(()=>{});
-        if(turn===gen && surface.isConnected)city.models?.bind(to,piece?.querySelector('.city-model')??slot.cap,piece?POP:0);
+        await piece.animate(bounce,timing).finished.catch(()=>{});
+        if(turn===gen && piece.isConnected)city.models?.bind(to,piece.querySelector('.city-model'),POP);
       }
       if(turn!==gen)return;
     }
@@ -1434,7 +1436,7 @@ async function arriveFx(s, tile) {
     if (hl.base) { const bs = hl.base; bs.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), fill: 'forwards' }).finished.then(() => bs.remove()); } }
   await tilePop(tile, reduce);
 }
-/** 도착한 칸이 톡 솟았다가 통통 자리 잡는다 */
+/** 미구매 칸은 테두리만 강조하고, 소유한 칸과 행동 칸은 통통 튄다. */
 async function tilePop(i, reduce) {
   const t = TILES[i];
   const dur = D(reduce ? 200 : 540);
@@ -1460,13 +1462,9 @@ async function tilePop(i, reduce) {
     if(pieces.get(i)===cur)city?.models?.bind(i,cur.el.querySelector('.city-model'),POP);
     return;
   }
-  if(city?.slots[i]){
-    const cap=city.slots[i].cap;
-    city.models?.release(i);
-    await cap.animate([{translate:'0 0'},{translate:'0 -10px',offset:.45},{translate:'0 0'}],{duration:dur,easing:'ease-in-out'}).finished;
-    if(!cap.hidden)city.models?.bind(i,cap);
-    return;
-  }
+  // Before purchase the ring is the entire arrival effect. The printed
+  // face stays on the board, including in the cached zoom texture.
+  if(city?.slots[i]){await sleep(dur);return}
   if (t.wide && city?.actions.has(i)) {
     // The illustrated action is already on the ground. Bounce only its matching face.
     const face=city.actionFace(i);
@@ -1605,7 +1603,7 @@ function ambMake(k, reg) {
   }
   return el.childElementCount ? el : null;
 }
-const accents=city && tileLife(city,ents,()=>({
+const accents=city && tileLife(city,()=>({
   off:lite() || reduceMotion(),
   hold:paused || document.hidden || !$('home').hidden || cameraMoving || !!GFX.inMotion?.() || view.moving.size>0 || !!$('rollStops') || !!stage.querySelector('.construction'),
   slow:gfxTier()>=1,
@@ -2245,6 +2243,7 @@ async function apply(actor, action, myGen) {
 }
 async function playEvents(prev, next, myGen) {
   // 이 행동의 연출이 끝날 때까지 차례 표시는 방금 차례였던 사람에게 둔다
+  for (const e of next.events) if (e.type === 'buy' || e.type === 'tradeDone') gather(e.seat, e.tile);
   turnHold = holdSeat(prev);
   try { await playEventsRun(prev, next, myGen); }
   finally { if (myGen === gen && turnHold !== null) { turnHold = null; markTurn(S); } }
@@ -3128,13 +3127,37 @@ async function loop() {
     if (my === gen) running = false;
   }
 }
+/** 진짜로 하는 판인가. 튜토리얼·시티투어·검수용 판에서는 포인트도 명소도 모으지 않는다 */
+const counts = () => !tut && mode === 'direct' && (!!room || !seededGame);
+const found = []; // 이번 판에서 컬렉션에 처음 넣은 명소
+/** 이 기기의 사람이 산 명소를 컬렉션에 적는다(칸에서 산 것과 흥정으로 산 것) */
+function gather(seat, tile) {
+  const { kind, name } = pack.tiles[tile];
+  if (counts() && kind === 'spot' && humans.has(seat) && collect(pack.id, name)) found.push(name);
+}
+/** 이긴 사람이 이 기기에 앉아 있으면 포인트를 적는다. 튜토리얼·시티투어·검수용 판은 세지 않는다.
+ * 교실 방의 큰 화면은 앉는 자리가 없으므로, 학생 누구든 이기면 반이 함께 모으는 포인트를 받는다(그래야 선생님 기기도 새 도시를 연다). */
+let gameId = '';
+function winGain(s) {
+  const classScreen = room?.kind === 'host' && room.mode === 'tv';
+  if (!counts() || !(humans.size || classScreen)) return '';
+  const people = s.players.filter((p) => !p.bot).length;
+  if (!s.winner.seats.some((k) => (classScreen ? !s.players[k].bot : humans.has(k)))) return `<p class="gain lost">이번 판은 포인트가 없어요. ${classScreen ? '학생이' : ''} 이기면 ${winPoints(people, wallet().home)}포인트를 받아요.</p>`;
+  // 온라인 방은 끝난 판이 어느 기기에서나, 다시 들어와도 같으므로 그 값으로 같은 판인지 안다
+  const { gained, points } = claimWin(room ? `${room.code}:${s.seq}:${s.rng}` : gameId, people);
+  const w = wallet();
+  const next = PLACES.some((p) => stateOf(w, p.id) === 'ready');
+  return `<div class="gain" role="status"><b>${gained ? `+${gained} 포인트` : '이미 받은 판이에요'}</b><span>${!gained ? '' : classScreen ? '우리 반이 함께 모아요 · ' : people > 1 ? `친구 ${people - 1}명과 함께한 판 · ` : ''}${gained && bonusOf(w.home) ? `작은 도시 보너스 ${bonusOf(w.home)} 포함 · ` : ''}모은 포인트 ${points}</span></div>
+    ${next ? '<button type="button" id="openCities">새 도시 열러 가기</button> ' : ''}`;
+}
 function showWin(s) {
   book.close();
   const reason = { bankrupt: '다른 사람이 모두 파산', monopoly: `같은 색 땅 ${E.winGroups(s)}묶음 독점 + 그 안에 신도시`, spots: `명소 ${R.WIN_SPOTS}곳`, turns: '정해진 턴이 끝나 재산이 가장 많음' }[s.winner.reason];
   const names = s.winner.seats.map((k) => s.players[k].name).join(', ');
-  $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}${tourOn() ? diaryHtml() : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : tourOn() ? '다시 시티투어' : '새 게임'}</button>${adsOffered() && !room ? '<button type="button" id="winCheer">무료 플레이 응원 보기</button>' : ''}</div>`;
+  $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}${winGain(s)}${found.length ? `<p class="gain found"><b>명소 컬렉션에 ${found.length}곳을 새로 모았어요</b><span>${found.map(esc).join(', ')}</span></p>` : ''}${tourOn() ? diaryHtml() : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : tourOn() ? '다시 시티투어' : '새 게임'}</button>${adsOffered() && !room ? '<button type="button" id="winCheer">무료 플레이 응원 보기</button>' : ''}</div>`;
   $('win').hidden = false;
   $('win').classList.toggle('withDiary', tourOn() && trip.length > 0);
+  if ($('openCities')) $('openCities').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
   if (tut) $('toHome').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
   if (room) { $('again').textContent = '처음 화면'; $('again').onclick = () => { $('win').hidden = true; $('homeBtn').click(); }; }
   else $('again').onclick = () => { $('win').hidden = true; newGame(); };
@@ -3144,6 +3167,7 @@ function showWin(s) {
 }
 function reset(seed,watch=false) {
   seededGame = seed != null || mode === 'tutorial';
+  gameId = `${Date.now().toString(36)}-${newSeed().toString(36)}`;
   book.close();
   stopTour();
   if(watch && tourOn()){
@@ -3151,8 +3175,9 @@ function reset(seed,watch=false) {
       region:PUI.region,pack,promo:qs.get('promo')==='1',sleep,actSet,setHtml,say:talk,fast:()=>speed>=4,paused:()=>paused,
       model:(tile,level)=>city?.slots[tile]?.path(level),portrait:id=>pawnImage(id,'front'),
       diary:diaryHtml,replay:()=>newGame(),home:()=>$('homeBtn').click(),
-      playLabel:()=>'내가 직접 해볼래!',
+      playLabel:()=>isOpen(pack.id)?'내가 직접 해볼래!':'이 도시 열러 가기',
       play:()=>{
+        if(!isOpen(pack.id)){$('homeBtn').click();return}
         const seats=cfg.seats.includes('human')?cfg.seats:['human','ai','ai','ai'];
         window.__dn.start('direct',{seats});
       },
@@ -3180,7 +3205,7 @@ function reset(seed,watch=false) {
     : tutMode ? [{ kind: 'human', i: 0 }, { kind: 'ai', i: 1 }, { kind: 'ai', i: 2 }]
     : [0, 1, 2, 3].map((i) => ({ kind: 'ai', i }));
   while (live.length < 2) live.push({ kind: 'ai', i: -1 });
-  humans.clear();
+  humans.clear(); found.length = 0;
   CHARS = visit ? [...cast] : resolveChars(live.map((x) => (mode !== 'auto' && x.kind === 'human' ? cfg.chars?.[x.i] : null) ?? null), live.map((x) => x.kind === 'human'));
   const seats = live.map(({ kind, i }, k) => {
     if (kind === 'human') humans.add(k);
@@ -3225,7 +3250,7 @@ function startRoom(r) {
   camZ = null; camApply(0); pulseTile = null; lastDice = null; lastDbl = '';
   S = r.state();
   CHARS = resolveChars(S.players.map((p) => p.char), S.players.map((p) => !p.bot));
-  humans.clear();
+  humans.clear(); found.length = 0;
   const me = r.mySeat();
   if (me !== null && me !== undefined) humans.add(me);
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);

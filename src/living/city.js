@@ -59,28 +59,13 @@ export function cityArt(pack, tiles) {
   // A cap is either pressed or owned. Never bake it into the board.
   const layer=document.createElement('div');
   layer.className='city-caps';
-  const grayCaps=new Map();
-  async function prepareCap(img) {
-    await img.decode();
-    const url=img.src;
-    if(!grayCaps.has(url)){
-      const thumb=document.createElement('canvas');
-      thumb.width=208;thumb.height=256;
-      const pen=thumb.getContext('2d');
-      pen.filter='grayscale(.93) brightness(.94)';
-      pen.drawImage(img,0,0,208,256);
-      grayCaps.set(url,new Promise(resolve=>thumb.toBlob(blob=>resolve(blob?URL.createObjectURL(blob):url))));
-    }
-    img.src=await grayCaps.get(url);
-    await img.decode();
-  }
   const ready=Promise.all(slots.map(async(slot,i)=>{
     if(!slot)return;
     const cap=node(i,-1,0,0);
     cap.dataset.cap=i;
     slot.cap=cap;
     layer.append(cap);
-    await (tablet?prepareCap(cap):cap.decode()).catch(()=>{slot.missing=true});
+    await cap.decode().catch(()=>{slot.missing=true});
   }));
   function reset(){
     for(const slot of slots)if(slot)slot.cap.hidden=false;

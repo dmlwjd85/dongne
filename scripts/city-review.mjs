@@ -10,8 +10,10 @@ if (!cityIds.includes(id)) {
 const root = new URL(url);
 if (!root.pathname.endsWith('/')) root.pathname += '/';
 root.search = root.hash = '';
-for (const check of ['atlas','album','landmark','tablet','deed','fast','tile-life']) {
-  const local = check==='landmark' || check==='tablet';
+const checks=['atlas','wallet','album','landmark','tablet','deed','fast','tile-life'];
+if(id==='gyeongju')checks.push('printed');
+for (const check of checks) {
+  const local = ['landmark','tablet','printed'].includes(check);
   console.log('\n▶',check,local?id:'전체 지역');
   execFileSync(process.execPath,['scripts/'+check+'-check.mjs',root.href,...(local?[id]:[])],
     {stdio:'inherit'});

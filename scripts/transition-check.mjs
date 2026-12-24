@@ -1,6 +1,7 @@
 // Hold one real image request per transition and inspect the visible frame.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import { openAllCities } from './city-packs.mjs';
 const url = process.argv[2] || 'http://localhost:4181/dongne/';
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
 try {
@@ -9,6 +10,7 @@ try {
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://fonts.googleapis.com/**',r=>r.abort());
+    await openAllCities(page);
     await page.goto(url+'?pack=seoul&render='+renderer+'&quality=full&speed=4');
     await page.locator('.depart').waitFor();
     const hold=async pattern=>{

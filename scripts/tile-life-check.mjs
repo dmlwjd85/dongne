@@ -20,18 +20,46 @@ try {
     assert.equal(await p.evaluate(()=>DN.pack.id),id);
     await p.evaluate(()=>__dn.stop());
     await p.waitForTimeout(420);
-    const result=await p.evaluate(async()=>{
+    const result=await p.evaluate(async capture=>{
       const wait=ms=>new Promise(r=>setTimeout(r,ms));
       const dn=__dn;
       const lots=DN.pack.tiles.flatMap((t,i)=>t.price?[i]:[]);
       const surfaces=()=>[...document.querySelectorAll('.tile-life')];
       const before=surfaces().length;
+      // Check the decoded alpha, not the CSS box (which also holds the roof
+      // of a purchased tile). Invert the two measured axes of the top face.
+      const ink=document.createElement('canvas');
+      ink.width=468;ink.height=576;
+      const ctx=ink.getContext('2d',{willReadFrequently:true});
+      const seen=new Set();
+      for(const i of lots){
+        const img=document.querySelector('.city-caps [data-cap="'+i+'"]');
+        if(!img||img.hidden||img.getAnimations().length)throw Error('Missing flat tile '+i);
+        await img.decode();
+        if(seen.has(img.src))continue;
+        seen.add(img.src);
+        ctx.clearRect(0,0,468,576);
+        ctx.drawImage(img,0,0);
+        const data=ctx.getImageData(0,0,468,576).data;
+        let printed=0;
+        const det=9.25*7.55+1.74*1.94;
+        for(let px=0;px<data.length;px+=4){
+          if(data[px+3]<128)continue;
+          const x=((px/4)%468+.5)/36-6.5,y=(Math.floor(px/4/468)+.5)/36-9.528;
+          if(Math.abs(7.55*x+1.74*y)>.5*det || Math.abs(9.25*y-1.94*x)>.5*det)
+            throw Error('구매 전 그림이 칸 경계를 벗어남 '+img.src);
+          if(Math.max(data[px],data[px+1],data[px+2])-Math.min(data[px],data[px+1],data[px+2])>5)
+            throw Error('구매 전 색상 '+img.src);
+          printed++;
+        }
+        if(printed<87000)throw Error('빈 그림 '+img.src);
+      }
       const levels=[];
       for(const level of [0,1,2,3]){
         for(const i of lots)dn.state().owners[i]={owner:i%4,level};
         await dn.ownAll(1,36);
         const list=surfaces();
-        const check=list.every(el=>{
+        const check=document.querySelectorAll('.city-caps [hidden]').length===lots.length && list.every(el=>{
           const img=el.parentElement.querySelector('.city-model');
           return img?.naturalWidth===468 && img.style.transform===el.style.transform;
         });
@@ -56,11 +84,24 @@ try {
       const low=surfaces().length;
       GFX.cycleGfx();
       await wait(490);
-      return {before,count:lots.length,levels,still,paused,hidden,low,full:surfaces().length};
-    });
+      const full=surfaces().length;
+      const released=lots.find(i=>DN.pack.tiles[i].kind==='spot');
+      const previous=dn.state().owners[released];
+      dn.state().owners[released]=null;
+      await dn.ownAll(1,36);
+      const reverted=!document.querySelector('.city-caps [data-cap="'+released+'"]').hidden &&
+        !document.querySelector('.tile-life[data-tile="'+released+'"],.city-piece[data-tile="'+released+'"]');
+      if(capture){
+        dn.state().owners[released]=previous;
+        await dn.ownAll(1,36);
+      }
+      return {before,prints:seen.size,reverted,count:lots.length,levels,still,paused,hidden,low,full};
+    },Boolean(process.env.CAPTURE));
     console.log(id,JSON.stringify(result));
     assert.deepEqual(errors,[]);
-    assert.equal(result.before,result.count);
+    assert.equal(result.prints,Object.keys(modelsFor(id)).length+1);
+    assert.ok(result.reverted,'소유권 해제 후 평면으로 복귀');
+    assert.equal(result.before,0,'구매 전에는 움직이는 오브젝트가 없어야 합니다');
     for(const [count,aligned] of result.levels){assert.equal(count,result.count);assert.ok(aligned)}
     assert.deepEqual(result.still,[]);
     assert.ok(result.paused && result.hidden);

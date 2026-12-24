@@ -11,6 +11,8 @@ import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
 import './home.css';
 import {setupBoard} from './app.js';
 import { setupAtlas, setupFullscreen } from './atlas';
+import { shouldAskHome } from './hometown';
+import { POINT_RULES, bonusOf, isOpen, wallet, winPoints } from './points';
 import { pwa, BUILD } from '../pwa';
 import { PACK_LIST, packId, packUi, setPack } from './packsel';
 import { getNet } from '../sync/net';
@@ -77,13 +79,17 @@ let room: Room | null = null;
 let unwatch: (() => void) | null = null;
 let busy = false;
 setupFullscreen();
-const updateAtlas = setupAtlas((id) => {
-  if (room || busy || tab === 'join' || id === packId) return;
-  if (tab === 'make') {
-    try { sessionStorage.setItem('dongne-make', id); } catch { /* 사생활 보호 모드 */ }
-  }
-  setPack(id);
-}, () => panel.querySelector<HTMLButtonElement>('.go.primary')?.click());
+const map = setupAtlas({
+  select: (id) => {
+    if (room || busy || tab === 'join' || id === packId || !isOpen(id)) return;
+    if (tab === 'make') {
+      try { sessionStorage.setItem('dongne-make', id); } catch { /* 사생활 보호 모드 */ }
+    }
+    setPack(id);
+  },
+  go: () => panel.querySelector<HTMLButtonElement>('.go.primary')?.click(),
+  changed: () => render(),
+});
 let msg = '';
 let joinCode = '';
 let pickSeat = -1; // 이 기기로: 말을 고르는 중인 자리
@@ -135,6 +141,13 @@ function common(): string {
     <div class="hrow"><span>AI 수준</span>${seg('aiLevel', conf.aiLevel, [[1, '부린이'], [2, '발품꾼'], [3, '집장이'], [4, '큰 손']])}</div>`;
 }
 
+/** 아직 열지 않은 도시에서는 새 판과 방 만들기 대신 지도로 안내한다. 튜토리얼과 시티투어는 모든 도시에서 해 볼 수 있다 */
+const mapFirst = (): string => (wallet().home === null
+  ? `<p class="hhint need">먼저 <b>사는 도시</b>를 골라 주세요. 그 도시는 무료로 열려요.</p>
+  <button class="go primary" data-do="hometown">사는 도시 고르기</button>`
+  : `<p class="hhint need"><b>${packUi.region}편</b>은 아직 잠겨 있어요. 지도에서 포인트로 열거나 이미 연 도시로 떠나 보세요.</p>
+  <button class="go primary" data-do="atlas">지도에서 도시 고르기</button>`);
+
 function hereHtml(): string {
   const res = resolveHere();
   if (pickSeat < 0 || conf.seats[pickSeat] !== 'human') pickSeat = conf.seats.findIndex((k) => k === 'human');
@@ -161,16 +174,17 @@ function hereHtml(): string {
     <button class="go" data-do="cheer">무료 플레이 응원 <small>선택형 광고</small></button></div>`
     : '';
   return `${packRow()}<div class="hseats">${rows}</div>${pick}${common()}
-    <button class="go primary" data-do="play">시작하기 <small>${people ? `사람 ${people} · AI ${conf.seats.filter((k) => k === 'ai').length}` : 'AI끼리'}</small></button>
+    ${isOpen(packId) ? `<button class="go primary" data-do="play">시작하기 <small>${people ? `이기면 ${winPoints(people, wallet().home)}포인트` : 'AI끼리'}</small></button>` : mapFirst()}
     <div class="hgo2"><button class="go" data-do="tutorial">튜토리얼 <small>처음이라면 여기부터</small></button>
     <button class="go" data-do="watch">시티투어 <small>${packUi.region} 한 바퀴 · AI 훈수</small></button></div>${ads}`;
 }
 
 function makeHtml(): string {
   if (room && room.kind === 'host') return lobbyHtml();
+  if (!isOpen(packId)) return packRow() + mapFirst();
   return `${packRow()}<div class="hrow"><span>내 이름</span><input class="hname" id="hMyName" value="${esc(conf.myName)}" maxlength="6" placeholder="이름"></div>
     <div class="hrow"><span>방 종류</span>${seg('roomMode', conf.roomMode, [['tv', '교실 (큰 화면)'], ['home', '집 (각자 기기)']])}</div>
-    <p class="hhint">${conf.roomMode === 'tv' ? '이 기기는 판만 크게 보여 주고, 학생들은 각자 기기로 참가해요.' : '나도 한 자리에 앉고, 다른 사람은 각자 기기로 참가해요.'} 빈자리는 AI가 채워요.</p>
+    <p class="hhint">${conf.roomMode === 'tv' ? '이 기기는 판만 크게 보여 주고, 학생들은 각자 기기로 참가해요. 학생이 이기면 이 기기에도 우리 반 포인트가 쌓여요.' : '나도 한 자리에 앉고, 다른 사람은 각자 기기로 참가해요.'} 빈자리는 AI가 채워요. 이기면 함께한 친구 한 명마다 ${POINT_RULES.friendWin}포인트를 받아요.${bonusOf(wallet().home) ? ` 이 기기는 작은 도시 보너스로 ${bonusOf(wallet().home)}포인트를 더 받아요.` : ''}</p>
     ${common()}
     <button class="go primary" data-do="make" ${busy ? 'disabled' : ''}>${busy ? '여는 중…' : '방 만들기'}</button>`;
 }
@@ -230,7 +244,7 @@ function render(): void {
     .join('');
   // 방은 방장이 고른 판으로 한다(판이 몇 개가 되든). 참가자는 방의 판으로 바꿔 연다 (2026-12-11 요청)
   const body = tab === 'here' ? hereHtml() : tab === 'make' ? makeHtml() : joinHtml();
-  updateAtlas(!!room || busy || tab==='join', tab==='here' && !room && !busy
+  map.update(!!room || busy || tab==='join', tab==='here' && !room && !busy && isOpen(packId)
     ? packUi.region+'편 시작하기' : '');
   const focus = document.activeElement as HTMLInputElement | null;
   const keep = focus && panel.contains(focus) && focus.tagName === 'INPUT' ? { id: focus.id, i: focus.dataset.i, pos: focus.selectionStart } : null;
@@ -346,9 +360,8 @@ async function withNet<T>(job: () => Promise<T>): Promise<T | null> {
 panel.addEventListener('click', async (e) => {
   const t = e.target as HTMLElement;
   if (t.closest('[data-do=atlas]')) {
-    const pin=$('atlas').querySelector<HTMLButtonElement>('[aria-pressed=true]')!;
     $('atlas').scrollIntoView({block:'start'});
-    pin.focus({preventScroll:true});
+    $('atlas').querySelector<HTMLButtonElement>('[aria-pressed=true],.region.here')?.focus({preventScroll:true});
     return;
   }
   const tb = t.closest<HTMLElement>('[data-tab]');
@@ -391,8 +404,10 @@ panel.addEventListener('click', async (e) => {
   if (!b) return;
   const act = b.dataset.do;
   if(act==='access')return openStore();
+  if(act==='hometown')return void map.pickHome();
   if(act==='bonus'){void offerBonusStory();return}
   if(act==='cheer'){void offerCheer();return}
+  if ((act === 'play' || act === 'make') && !isOpen(packId)) return render(); // 다른 탭에서 바뀐 경우
   if (act === 'play' || act === 'watch' || act === 'tutorial') {
     setSlowPace(false);
     setupBoard();
@@ -476,4 +491,6 @@ try {
     void doJoin(aj.name);
   }
 } catch { /* */ }
+// 방에 다시 들어가는 중이거나 바로 판을 연 주소에서는 묻지 않는다
+if (!home.hidden && tab !== 'join' && shouldAskHome()) void map.pickHome();
 }

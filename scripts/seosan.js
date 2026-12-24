@@ -112,8 +112,9 @@ const ssLayout={
 };
 
 // The illustrated boards use the shared inlay. Preserve the older Seosan bake for classic previews.
-function illustratedTile(key,level,[width,height,foot,bloom,ground],north,draw,inlaid=false){
+function illustratedTile(key,level,[width,height,foot,bloom,ground],north,draw,inlaid=false,paths=true){
 
+  if(level<0 && inlaid)return printedFace(key,ground);
   const water=ground==='sea'||ground==='beach', tier=Math.max(0,level);
   const canvas=document.createElement('canvas');
   canvas.width=936;canvas.height=1152;
@@ -153,7 +154,7 @@ function illustratedTile(key,level,[width,height,foot,bloom,ground],north,draw,i
     c.beginPath();c.roundRect(-158,-127,316,254,28);c.clip();
   }
   c.save();clipSurface();
-  if(inlaid)pave({c,ground,key,rnd,line,oval,wash});
+  if(inlaid)pave({c,ground,key,rnd,line,oval,wash,paths});
   else{
     const gradient=c.createLinearGradient(-145,-100,110,128);
     const colors=water?['#205566','#308f8d','#80c0ac','#317380']:

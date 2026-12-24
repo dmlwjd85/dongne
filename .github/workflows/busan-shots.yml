@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [boards, levels, zoom, more, seasons, home]
+        part: [boards, levels, zoom, more]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,33 +39,13 @@ jobs:
           sleep 4
           node scripts/busan-shots.mjs ${{ matrix.part }} || true
           for f in shots/*.jpg; do echo "@@IMG $(basename $f)"; base64 -w 20000 $f; echo "@@END"; done
-  speed:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
-        with: { node-version: '24', cache: npm }
-      - run: npm ci
-      - run: |
-          npx vite build --mode tablet > /dev/null
-          git worktree add ../old bc6f3d6 && ln -s $PWD/node_modules ../old/node_modules && cd ../old && npx vite build --mode tablet > /dev/null
-      - run: sudo apt-get install -y -q fonts-noto-cjk > /dev/null && npx playwright install --with-deps chromium > /dev/null
-      - run: |
-          npx vite preview --port 4181 --strictPort > /dev/null 2>&1 &
-          sleep 4
-          (cd ../old && npx vite preview --port 4182 --strictPort > /dev/null 2>&1 &)
-          sleep 4
-          for r in 1 2 3 4 5; do for v in "4181 busan new" "4182 busan old" "4181 gyeongju now"; do set -- $v; echo "SPEED $3 $2 $(node scripts/tablet-check.mjs http://localhost:$1/dongne/ $2 2>&1 | grep -E 'fps|p95|worst|Error' | tr -d '\n')"; done; done
-        shell: bash
   review:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        check: [atlas, wallet, album, landmark, tablet, deed, fast, tile-life]
+        check: [landmark, tablet, tile-life]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

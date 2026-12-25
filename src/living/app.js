@@ -3156,6 +3156,7 @@ function showWin(s) {
   const names = s.winner.seats.map((k) => s.players[k].name).join(', ');
   $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}${winGain(s)}${found.length ? `<p class="gain found"><b>명소 컬렉션에 ${found.length}곳을 새로 모았어요</b><span>${found.map(esc).join(', ')}</span></p>` : ''}${tourOn() ? diaryHtml() : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : tourOn() ? '다시 시티투어' : '새 게임'}</button>${adsOffered() && !room ? '<button type="button" id="winCheer">무료 플레이 응원 보기</button>' : ''}</div>`;
   $('win').hidden = false;
+  if (!tut && !tourOn()) globalThis.dispatchEvent?.(new Event('bichum:finish'));
   $('win').classList.toggle('withDiary', tourOn() && trip.length > 0);
   if ($('openCities')) $('openCities').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
   if (tut) $('toHome').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };

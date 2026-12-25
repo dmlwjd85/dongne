@@ -84,7 +84,17 @@ export default defineConfig(({mode})=>({
   plugins: mode==='play' ? [{
     name:'bundled-android',
     transformIndexHtml: html=>html.replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic|manifest\.webmanifest)[^>]*>/g,''),
-  }] : [serviceWorker()],
+  }] : [serviceWorker(), {
+    name: 'playground-start',
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html: string) {
+        if (!html.includes('bichum-trial.js')) return html;
+        return html.replace(/<script\b(?=[^>]*\btype="module")[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g,
+        (_, url) => '<script type="module">if (window.bichumReady) await window.bichumReady; await import(' + JSON.stringify(url) + ')</script>');
+      },
+    },
+  }],
   server: { port: 5181 },
   preview: { port: 4181 },
   test: {

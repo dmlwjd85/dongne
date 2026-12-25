@@ -99,7 +99,7 @@ export default defineConfig(({mode})=>({
   preview: { port: 4181 },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,js}'],
     testTimeout: 60000,
   },
 }));

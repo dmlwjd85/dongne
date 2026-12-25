@@ -134,6 +134,7 @@ export function setPack(id: string): void {
   if (local) u.searchParams.set('local', local);
   let saved = false;
   try { saved = localStorage.getItem(KEY) === id; } catch { /* */ }
-  if (!saved) u.searchParams.set('pack', id);
+  if (!saved || 'bichumReady' in window) u.searchParams.set('pack', id);
+  if ('bichumReady' in window) window.dispatchEvent(new Event('dongne:change-board'));
   location.href = u.toString();
 }

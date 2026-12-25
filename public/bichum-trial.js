@@ -23,13 +23,39 @@
   window.bichumReady = new Promise(resolve => { start = resolve; });
   const send = (type, extra) => parent.postMessage({ type, game, play, channel, ...extra }, site);
   const slots = new Map();
+  // The device wallet also stores a home town and multiplayer room references.
+  // Only earned progress crosses the frame boundary, even on a round finish.
+  const walletKey = 'dongne-wallet';
+  const city = id => typeof id === 'string' && /^[a-z]{1,20}$/.test(id);
+  function progress(raw) {
+    const { points, open, free, games } = JSON.parse(raw);
+    return {
+      points: Number.isSafeInteger(points) && points >= 0 ? points : 0,
+      open: Array.isArray(open) ? open.filter(id => city(id) && id !== free) : [],
+      games: Array.isArray(games) ? games.filter(id => typeof id === 'string' && /^[a-z0-9]+-[a-z0-9]+$/.test(id)).slice(-60) : [],
+    };
+  }
+  function snapshot() {
+    const saved = Object.fromEntries(slots);
+    if (walletKey in saved) {
+      try {
+        const wallet = progress(saved[walletKey]);
+        if (!wallet.open.includes(saved['dongne-pack'])) delete saved['dongne-pack'];
+        saved[walletKey] = JSON.stringify(wallet);
+      } catch {
+        delete saved[walletKey];
+        delete saved['dongne-pack'];
+      }
+    } else delete saved['dongne-pack'];
+    return saved;
+  }
   let dirty = false;
   let timer;
   function publish(finished = false, detail = '') {
     if (!active || (!dirty && !finished)) return;
     clearTimeout(timer);
     dirty = false;
-    send(finished ? 'bichum:finish' : 'bichum:save', { slots: Object.fromEntries(slots), detail });
+    send(finished ? 'bichum:finish' : 'bichum:save', { slots: snapshot(), detail });
   }
   function changed() {
     dirty = true;
@@ -45,6 +71,32 @@
     for (const [key, value] of Object.entries(data.slots)) {
       if (allowed.has(key) && typeof value === 'string') slots.set(key, value);
     }
+    if (slots.has(walletKey)) {
+      try { slots.set(walletKey, JSON.stringify(progress(slots.get(walletKey)))); }
+      catch { slots.delete(walletKey); }
+    }
+    // A board change reloads the frame. Keep the local choice for that one
+    // navigation only, scoped to this tab and separate from the account.
+    const transfer = 'dongne:change-board';
+    try {
+      const handoff = JSON.parse(sessionStorage.getItem(transfer) || 'null');
+      sessionStorage.removeItem(transfer);
+      if (handoff && Date.now() - handoff.time < 60000 && handoff.guest === data.guest && handoff.pack === pack) {
+        const wallet = progress(slots.get(walletKey) || '{}');
+        const { home, free, moved } = handoff;
+        if (free && !wallet.open.includes(free)) wallet.open.push(free);
+        slots.set(walletKey, JSON.stringify({ ...wallet, home, free, moved }));
+      }
+    } catch { /* Third-party storage may be blocked. */ }
+    addEventListener('dongne:change-board', () => {
+      try {
+        const { home, free, moved } = JSON.parse(slots.get(walletKey));
+        sessionStorage.setItem(transfer, JSON.stringify({
+          home, free, moved, guest: data.guest, time: Date.now(), pack: slots.get('dongne-pack'),
+        }));
+      } catch { /* The new board can still open by URL. */ }
+      publish();
+    });
     const storage = {
       get length() { return slots.size + transient.size; },
       key(n) { return [...slots.keys(), ...transient.keys()][n] ?? null; },

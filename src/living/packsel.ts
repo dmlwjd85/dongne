@@ -135,6 +135,14 @@ export function setPack(id: string): void {
   let saved = false;
   try { saved = localStorage.getItem(KEY) === id; } catch { /* */ }
   if (!saved || 'bichumReady' in window) u.searchParams.set('pack', id);
-  if ('bichumReady' in window) window.dispatchEvent(new Event('dongne:change-board'));
+  if ('bichumReady' in window) {
+    const change = new CustomEvent('dongne:change-board', { detail: {} });
+    window.dispatchEvent(change);
+    try {
+      history.replaceState(change.detail, '', u.toString());
+      location.reload();
+      return;
+    } catch { /* If navigation state is unavailable, the URL still names the board. */ }
+  }
   location.href = u.toString();
 }

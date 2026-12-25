@@ -77,23 +77,25 @@
     }
     // A board change reloads the frame. Keep the local choice for that one
     // navigation only, scoped to this tab and separate from the account.
+    // Cross-site frames can have all Web Storage disabled. The frame's own
+    // history entry survives reload without placing the choice in its URL.
     const transfer = 'dongne:change-board';
     try {
-      const handoff = JSON.parse(sessionStorage.getItem(transfer) || 'null');
-      sessionStorage.removeItem(transfer);
+      const handoff = history.state?.[transfer];
+      if (handoff) history.replaceState(null, '');
       if (handoff && Date.now() - handoff.time < 60000 && handoff.guest === data.guest && handoff.pack === pack) {
         const wallet = progress(slots.get(walletKey) || '{}');
         const { home, free, moved } = handoff;
         if (free && !wallet.open.includes(free)) wallet.open.push(free);
         slots.set(walletKey, JSON.stringify({ ...wallet, home, free, moved }));
       }
-    } catch { /* Third-party storage may be blocked. */ }
-    addEventListener('dongne:change-board', () => {
+    } catch { /* A missing handoff must never prevent entry. */ }
+    addEventListener('dongne:change-board', event => {
       try {
         const { home, free, moved } = JSON.parse(slots.get(walletKey));
-        sessionStorage.setItem(transfer, JSON.stringify({
+        event.detail[transfer] = {
           home, free, moved, guest: data.guest, time: Date.now(), pack: slots.get('dongne-pack'),
-        }));
+        };
       } catch { /* The new board can still open by URL. */ }
       publish();
     });

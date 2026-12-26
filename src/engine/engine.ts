@@ -1372,12 +1372,13 @@ function useUlt(s: GameState, ctx: Ctx, p: Player, seat: number, a: Extract<Acti
       return null;
     }
     case 'heojun': {
+      const paid = p.tollPaid ?? 0;
       const back = heojunRefund(s, seat);
       if (back <= 0) return '아직 낸 통행료가 없어요.';
       p.ult = true;
       p.cash += back;
       p.tollPaid = 0;
-      skillEv(s, ctx, seat, true, `기사회생! 낸 통행료 ${won(back)}을 돌려받았어요.`);
+      skillEv(s, ctx, seat, true, `기사회생! 낸 통행료 합계 ${won(paid)} · 은행 지급액 +${won(back)}`);
       ctx.ev({ type: 'salary', seat, amount: back });
       return null;
     }

@@ -3,7 +3,7 @@ import {tileLife} from './tile-life.js';
 import {setupChoices} from './choices.js';
 import {landOffer} from '../ui/land-offer';
 import {newSeed} from '../engine/rng';
-import {setupScorebook, summary, standings, ultState, ultBlock, ultDescription} from './scorebook.js';
+import {setupScorebook, summary, standings, ultState, ultBlock, ultDescription, ultReady, heojunPreview} from './scorebook.js';
 import {playBuild} from './play-store';
 import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
 import {bonusOf,claimWin,isOpen,stateOf,wallet,winPoints} from './points';
@@ -1726,7 +1726,7 @@ function playersHtml(s) {
     const st = !p.alive ? '파산' : p.island ? `무인도 ${p.island}` : `${pack.tiles[p.pos].name}`;
     const w = E.winProgress(s, k), near = p.alive && threatOf(s, k);
     const low = p.alive && E.isFinale(s) && E.lastPlace(s).includes(k);
-    const sk = SK.skillOf(p.char), ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : E.canUlt(s, k) ? ' ready' : ''}" title="${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(ultDescription(s,p.char))}">${esc(sk.ult)} · ${ultState(s,k)}</em>` : '';
+    const sk = SK.skillOf(p.char), ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : ultReady(s, k) ? ' ready' : ''}" title="${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(ultDescription(s,p.char))}">${esc(sk.ult)} · ${ultState(s,k)}</em>` : '';
     const rail=(n,total)=>`<i style="--count:${total};--fill:${Math.min(100,100*n/total)}%"></i>`;
     const roads=`<span class="roads" aria-hidden="true">${rail(w.spots,w.spotsNeed)}${rail(w.groups,w.groupsNeed)}</span>`;
     const prog = `<em class="wp${near ? ' near' : ''}" title="바로 승리까지">명소 ${w.spots}/${w.spotsNeed} · 독점 ${w.groups}/${w.groupsNeed}${w.groups >= w.groupsNeed && !w.top ? ' · 신도시 필요' : ''}${low ? ' · <span class="low">꼴찌 찬스</span>' : ''}</em>`;
@@ -2707,8 +2707,11 @@ function ultPanel(s, pend, p, sk, B) {
       return `${head}<div class="btns pick sums">${cells.join('')}</div><div class="btns">${back}</div>`;
     }
     case 'heojun': {
-      const back2 = E.heojunRefund(s, seat);
-      return `${head}<p>지금 쓰면 <b>${won(back2)}</b>을 받아요. (낸 통행료 ${won(p.tollPaid ?? 0)}의 ${SK.HEOJUN_REFUND_RATE}배, 최대 ${won(SK.HEOJUN_REFUND_MAX)})</p><div class="btns">${B(`기사회생! ${won(back2)} 받기`, { type: 'skill' }, 'primary ult', back2 <= 0)}${back}</div>`;
+      const amount = E.heojunRefund(s, seat);
+      return `${head}${heojunPreview(s,seat)}
+        <p>내 현금 ${won(p.cash)} → <b>${won(p.cash + amount)}</b>
+        <small>상대가 받은 돈은 그대로예요. 지금 쓰면 다음에 낼 통행료는 포함되지 않아요. 사용 후 주사위를 굴려요.</small></p>
+        <div class="btns">${B(`기사회생! ${won(amount)} 받기`, { type: 'skill' }, 'primary ult', amount <= 0)}${back}</div>`;
     }
     case 'kimgu': {
       const got = s.players.reduce((sum, o, k) => sum + (k !== seat && o.alive ? Math.min(o.cash, SK.KIMGU_FUND) : 0), 0);

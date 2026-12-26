@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { botAction } from './ai';
 import { Rng } from './rng';
-import { act, canUlt, createGame, stackDeck, toll } from './engine';
+import { act, canUlt, createGame, heojunRefund, stackDeck, toll } from './engine';
+import { roundMan } from './money';
 import * as R from './rules';
 import type { Action, GameState } from './types';
 
@@ -82,10 +83,35 @@ describe('필살기', () => {
     expect(s.turn).toBe(0);
     expect(s.pending?.kind).toBe('roll');
   });
-  it('허준 기사회생: 낸 통행료의 2배를 돌려받는다', () => {
-    const s0 = edit(game(['heojun', 'kimgu']), (c) => (c.players[0].tollPaid = 30 * MAN));
+  it.each([[30, 60], [100, 200], [120, 200]])('허준 기사회생: 누적 %i만 원을 내면 총 %i만 원을 받고 주사위 굴리기 단계가 유지된다', (paid, amount) => {
+    const s0 = game(['heojun', 'kimgu']);
+    s0.players[0].tollPaid = paid * MAN;
+    expect(heojunRefund(s0, 0)).toBe(amount * MAN);
     const s = go(s0, 0, { type: 'skill' });
-    expect(s.players[0].cash).toBe(260 * MAN);
+    expect(s.players.map(p => p.cash)).toEqual([(200 + amount) * MAN, 200 * MAN]);
+    expect(s.events).toContainEqual(expect.objectContaining({
+      type: 'skill', text: `기사회생! 낸 통행료 합계 ${paid}만 원 · 은행 지급액 +${amount}만 원`,
+    }));
+    expect(s.pending).toMatchObject({ kind: 'roll', actor: 0 });
+    expect(s.players[0].ult).toBe(true);
+    expect(act(s, 0, { type: 'skill' }).ok).toBe(false);
+  });
+  it('허준은 아직 낸 통행료가 없으면 기사회생을 쓸 수 없다', () => {
+    const s = game(['heojun', 'kimgu']);
+    expect(act(s, 0, { type: 'skill' })).toMatchObject({ ok: false, error: '아직 낸 통행료가 없어요.' });
+  });
+  it('첫 바퀴에 반값 쿠폰으로 실제 낸 통행료만 기존 합계에 더한다', () => {
+    const s = game(['heojun', 'kimgu'], 0);
+    s.owners[T.jeongmi] = { owner: 1, level: 2 };
+    s.players[0].coupon = true;
+    s.players[0].tollPaid = 10 * MAN;
+    expect(act(s, 0, { type: 'skill' }).ok).toBe(false);
+    const paid = roundMan(toll(s, T.jeongmi) / 2);
+    const after = roll(s, 0, [1, 2]);
+    expect(after.players[0].cash).toBe(200 * MAN - paid);
+    expect(after.players[0].tollPaid).toBe(10 * MAN + paid);
+    expect(heojunRefund(after, 0)).toBe(2 * (10 * MAN + paid));
+    expect(heojunRefund(after, 1)).toBe(0);
   });
   it('이순신 명량: 통행료 대신 그만큼 받는다', () => {
     let s = edit(game(['sunsin', 'kimgu']), (c) => (c.owners[T.jeongmi] = { owner: 1, level: 2 }));

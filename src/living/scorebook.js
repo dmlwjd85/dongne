@@ -1,6 +1,6 @@
 import './scorebook.css';
 import {packOf, assets, alive, winProgress, won, canUlt, emptyLots, sejongCost, saimdangTiles, yeongsilTiles, heojunRefund} from '../engine/engine';
-import {skillOf} from '../engine/skills';
+import {skillOf, HEOJUN_REFUND_MAX, HEOJUN_REFUND_RATE} from '../engine/skills';
 import {charById} from '../characters';
 import {esc} from '../ui/text';
 import {TOLL_THRESHOLD,TOLL_SPREAD} from '../engine/rules';
@@ -28,6 +28,16 @@ export function ultDescription(s,character) {
   return ['sejong','gwansun','seondeok'].includes(character) && packOf(s).tiles.some(t=>t.basePrice)
     ? text + ' 송파·서초·강남은 기본가만 할인하고 할증액은 그대로예요.' : text;
 }
+export function heojunPreview(s,k){
+  const paid=s.players[k].tollPaid ?? 0, amount=heojunRefund(s,k);
+  if(!amount)return '<p>아직 낸 통행료가 없어 쓸 수 없어요.</p>';
+  const raw=paid*HEOJUN_REFUND_RATE;
+  const limit=raw>HEOJUN_REFUND_MAX?' (한도 적용)':amount===HEOJUN_REFUND_MAX?' (한도 도달)':'';
+  return `<p class="pay">낸 통행료 합계 ${won(paid)} × ${HEOJUN_REFUND_RATE}${raw>HEOJUN_REFUND_MAX?' = '+won(raw):''}<br><b>예상 지급액 +${won(amount)}</b>${limit}</p>`;
+}
+export function ultReady(s,k){
+  return canUlt(s,k) && (s.players[k].char!=='heojun'||heojunRefund(s,k)>0);
+}
 export function ultBlock(s,k){
   const p=s.players[k];
   if(!p.alive)return '파산';
@@ -38,7 +48,7 @@ export function ultBlock(s,k){
   if(p.char==='sejong'&&!emptyLots(s).some(i=>sejongCost(s,i)<=p.cash))return '살 곳 없음';
   if(p.char==='yeongsil'&&!yeongsilTiles(s,k).length)return '증축할 곳 없음';
   if(p.char==='saimdang'&&!saimdangTiles(s,k).length)return '대상 없음';
-  if(p.char==='heojun'&&!heojunRefund(s,k))return '환급액 없음';
+  if(p.char==='heojun'&&!ultReady(s,k))return '낸 통행료 없음';
   return null;
 }
 export function ultState(s,k){
@@ -48,7 +58,7 @@ const advice={
   sejong:'독점에 필요한 빈 땅이 남았다면 먼저 확보하세요.',
   sunsin:'명량을 쓰면 통행료 수입이 없어요. 받을 돈을 미리 쓰지 마세요.',
   yeongsil:'두 곳을 한꺼번에 키울 수 있어요. 지나갈 길의 통행료를 살펴보세요.',
-  heojun:'통행료를 많이 냈다면 현금이 빠르게 늘 수 있어요.',
+  heojun:'허준이 기사회생을 써도 내가 받은 통행료는 그대로예요.',
   jeongho:'멀리 있는 명소에도 한 번에 갈 수 있어요. 빈 명소 수를 확인하세요.',
   kimgu:'독립자금에 대비해 현금 25만 원을 남겨 두세요.',
   gwansun:'이 인물 앞에 빈 땅이 이어지면 한 번에 여러 곳을 살 수 있어요.',
@@ -74,7 +84,7 @@ function detail(s,k,me,chars,img){
   const finish=s.turnLimit?'<p><b>'+s.turnLimit+'턴 종료</b> 총재산 1위가 이겨요. 동점이면 현금이 많은 쪽이, 현금도 같으면 함께 이겨요.</p>':'<p>턴 제한이 없어 재산 순위로 끝나지 않아요.</p>';
   const left=Math.max(0,w.groupsNeed-w.groups);
   const remaining=[left?left+'묶음 더':'',!w.top?'독점한 땅에 신도시 1곳':''].filter(Boolean).join(' + ');
-  const active=p.alive&&!p.ult&&canUlt(s,k);
+  const active=ultReady(s,k);
   return `<div class="sb-profile">
     <img src="${img(chars[k],'front')}" alt="">
     <div><small>${k===me?'내 캐릭터':esc(p.name)} · ${p.laps}바퀴</small>
@@ -85,7 +95,8 @@ function detail(s,k,me,chars,img){
     ${sk?`<section><p><b>기본 능력 · ${esc(sk.passive)}</b>${p.rescued?' (사용 완료)':''}</p>
       <p>${esc(sk.passiveText)}</p>
       <p><b>필살기 · ${esc(sk.ult)}</b> <em class="${active?'available':''}">${status}</em></p>
-      <p>${esc(ultDescription(s,p.char))}${p.char==='heojun'&&!p.ult?' 현재 '+won(heojunRefund(s,k)):''}</p>
+      <p>${esc(ultDescription(s,p.char))}</p>
+      ${p.char==='heojun'&&!p.ult&&p.alive ? heojunPreview(s,k)+'<p>쿠폰을 쓰면 할인 후 낸 금액만 더해요. 받은 통행료와 세금·땅값·건축비는 제외해요. 파산할 때 자동으로 발동하지 않아요.</p>' : ''}
       <small>첫 바퀴를 마친 뒤 한 판에 한 번 · ${sk.pick==='toll'?'통행료를 낼 때':'자기 차례에 주사위를 굴리기 전'}</small>
       ${tips?'<p class="sb-tip"><b>대비하기</b> '+tips+'</p>':''}</section>`:''}
     <section><h3>승리 조건</h3>

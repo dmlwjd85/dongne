@@ -122,7 +122,11 @@ function cardsHtml(cur: string | null | undefined, taken: Record<string, string>
       <span class="cimg"><img src="img/${c.id}-front.webp" alt=""></span><b>${c.name}</b><small>${BLURB[c.id] ?? ''}</small>${SKILLS[c.id] ? `<i class="cskill">필살기 ${SKILLS[c.id].ult}</i>` : ''}${t ? `<em class="ctag lk">${esc(t)} 선택</em>` : on ? '<em class="ctag">내 말</em>' : ''}</button>`;
   }).join('');
   const sk = cur ? SKILLS[cur] : undefined;
-  const info = sk ? `<div class="cskillinfo"><p><b>늘 켜짐 · ${sk.passive}</b> ${sk.passiveText}</p><p><b>필살기 · ${sk.ult}</b> ${sk.ultText} <small>(한 판에 한 번, 출발을 한 번 지난 뒤)</small></p></div>` : '';
+  const heojunGuide = cur === 'heojun'
+    ? '<p><b>예시</b> 10만 원과 20만 원을 냈다면 총 60만 원을 받아요. 상대가 받은 돈은 그대로예요.</p><p>한 바퀴 돈 뒤 내 차례에 주사위를 굴리기 전, 한 판에 한 번 직접 써요. 파산할 때 자동으로 발동하지 않아요.</p>'
+    : '';
+  const info = sk ? `<div class="cskillinfo"><p><b>늘 켜짐 · ${sk.passive}</b> ${sk.passiveText}</p>
+    <p><b>필살기 · ${sk.ult}</b> ${sk.ultText}${heojunGuide ? '' : ' <small>(한 판에 한 번, 출발을 한 번 지난 뒤)</small>'}</p>${heojunGuide}</div>` : '';
   return `<div class="cpick"><h4>${who}</h4><div class="cgrid">${cards}</div>${info}</div>`;
 }
 

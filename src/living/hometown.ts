@@ -33,6 +33,7 @@ export function askHome(): Promise<string | null> {
   const list = (query = '', region: RegionId | '' = '') => {
     box.innerHTML = `<header><div><h2 id="homeAsk">당신이 살고 있는 도시를 고르세요</h2><p>${before.home
       ? `지금은 ${townOf(before.home)!.name}에 산다고 적혀 있어요. 이사했거나 잘못 골랐으면 바꿔 주세요.`
+      : 'bichumReady' in window ? '이 창에서 무료로 열려요. 사는 곳은 계정에 저장하지 않아요.'
       : '그 도시는 무료로 열려요. 이 기기에만 적어 두고 친구에게는 보이지 않아요.'}</p></div>
       <input type="search" placeholder="이름이나 첫소리 (예: 수원, ㅅㅇ)" aria-label="사는 곳 이름" autocomplete="off"></header>
       <nav aria-label="권역">${REGIONS.map((r) => `<button data-region="${r.id}">${r.name}</button>`).join('')}</nav>

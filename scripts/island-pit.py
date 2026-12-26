@@ -5,7 +5,7 @@
   python3 scripts/island-pit.py cheonan    # 한 도시
 
 결과는 같은 크기의 t/corner-9-pit.webp. 게임은 이 그림이 없는 도시에서는 원래 그림을 그대로 쓴다.
-새 도시는 CITIES에 한 줄을 넣는다. isle은 물 위에 솟은 섬의 윤곽(원래 그림 좌표)이다.
+새 도시는 CITIES에 한 줄을 넣는다. blank는 빈 받침 그림이다(있으면 테두리를 이어 그리지 않고 그대로 쓴다). isle은 물 위에 솟은 섬의 윤곽(원래 그림 좌표)이다.
 None이면 물까지 통째로 바닥에 깔고, crown은 뒤 테두리 위로 넘어온 나무만 따로 살릴 때 쓴다.
 필요한 것: Pillow, numpy, opencv-python-headless
 """
@@ -41,6 +41,7 @@ CITIES = {
     'seoul': dict(dir='sl/', **LACQUER, isle=None, crown=None),
     'cheonan': dict(dir='ca/', **LACQUER, isle=None, crown=[(158, 250), (160, 100), (225, 40), (295, 34), (345, 62), (408, 120),
                     (430, 190), (430, 270)]),
+    'busan': dict(dir='bs/', hole=[(106, 126), (506, 197), (453, 528), (61, 462)], isle=None, blank='scripts/busan/corner-blank.webp'),
     'gyeongju': dict(dir='gj/', **LACQUER, isle=None, crown=[(104, 250), (100, 130), (140, 84), (180, 46), (262, 52), (330, 66),
                      (395, 104), (450, 146), (458, 196), (410, 222)]),
 }
@@ -141,7 +142,7 @@ def draw(name):
     folder = ROOT / city['dir'] / 't'
     art = load(folder / 'corner-9.webp')
     # 칠기 테두리는 나무가 걸치지 않은 서울 그림에서 가져온다
-    tile = clean_rim(load(ROOT / city['rim'] / 't/corner-9.webp') if city.get('rim') else art, city)
+    tile = load(ROOT.parent.parent / city['blank']) if city.get('blank') else clean_rim(load(ROOT / city['rim'] / 't/corner-9.webp') if city.get('rim') else art, city)
     q = np.array(city['hole'], float)
     hole = mask(art.shape, rounded(q, .15))
     ctr = q.mean(0)

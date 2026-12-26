@@ -44,7 +44,7 @@ describe('관전 시티투어',()=>{
       expect(rows[0].total).toBe(Math.max(...rows.map(r=>r.total)));
     }
     pack.tiles.forEach((t,i)=>{
-      if(t.kind==='spot'||(['seoul','cheonan','gyeongju'].includes(pack.id) && t.kind==='land'))expect(places.has(i),t.name).toBe(true);
+      if(t.kind==='spot'||(['seoul','cheonan','gyeongju','busan'].includes(pack.id) && t.kind==='land'))expect(places.has(i),t.name).toBe(true);
     });
   });
  }

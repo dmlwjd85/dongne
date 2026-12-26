@@ -1,6 +1,9 @@
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
 export const places = {
+  eulsuk:['wave',50,100,1],gamcheon:['window',45,84,1],taejong:['beacon',74,12,1],jagalchi:['wave',52,99,1],
+  yongdu:['beacon',50,4,1],imsi:['smoke',86,34,1],harbor:['beacon',65,22,1],beomeo:['leaf',60,90,1],
+  dongnae:['leaf',34,82,1],yonggung:['wave',44,98,1],gwangan:['beacon',51,16,1],haeundae:['wave',56,96,1],
   yangnam:['wave',62,99],munmu:['wave',59,99],gampo:['beacon',76,26],
   yangdong:['leaf',38,52],gjexpo:['glint',73,35],grotto:['motes',54,62],
   cheom:['motes',45,37],bellgj:['glint',53,63],wolji:['wave',57,90],
@@ -41,7 +44,7 @@ export const places = {
 };
 
 const tau = Math.PI*2;
-function paint(c,key,level,north,time) {
+function paint(c,key,level,north,time,home) {
   c.clearRect(0,0,117,144);
   c.save();
   const dot = (x,y,r,fill,alpha=1)=>{
@@ -62,6 +65,20 @@ function paint(c,key,level,north,time) {
     c.fillStyle='#fff0a3';c.globalAlpha=f*.88;
     c.fillRect(x-2.3,y-2,4.6,4);
   }
+  if(key==='land' && home){
+    // 고장만의 동네 그림: 창문과 옥상 불빛의 자리를 city-skin.js의 lights에 적는다
+    if(level===0){
+      const x=54+Math.sin(time*.75)*15,y=79+(x-54)*.21;
+      dot(x,y,2.2,'#183a4b');dot(x,y-3,1.9,'#ffd85e');
+    }else if(level===3){
+      home.tops.forEach(([x,y],i)=>glow(x,y,pulse(i*1.7),i%2?'#8aeaff':'#ff8b69',2.6));
+    }else{
+      c.translate(...(level===1 ? home.door : home.flat));c.rotate(.21);
+      for(let j=0;j<(level===1?3:6);j++)
+        level===1?pane((j-1)*12,0,j*2):pane(((j*3)%7-3)*5.4,((j*5)%7-3)*5,j*2.4);
+    }
+    c.restore();return;
+  }
   if(key==='land'){
     if(level===1){
       c.translate(54,north?86:80);c.rotate(.21);
@@ -81,8 +98,8 @@ function paint(c,key,level,north,time) {
     c.restore();return;
   }
 
-  const [kind,x,y] = places[key] || ['motes',55,66];
-  const k = [.91,.94,.98,1][level];
+  const [kind,x,y,fixed] = places[key] || ['motes',55,66];
+  const k = fixed ? 1 : [.91,.94,.98,1][level]; // fixed: 단계가 올라도 대표 건물의 크기가 같은 그림
   c.translate(58+(x-58)*k,101+(y-101)*k+(3-level));
   c.scale(k,k);
   switch(kind){
@@ -161,10 +178,10 @@ export function tileLife(city,mode) {
       elapsed+=last?Math.min(180,now-last)/1000:0;
       last=now;
       let index=0;
-      for(const [i,{key,level,c}] of entries){
+      for(const [i,{key,level,c,home}] of entries){
         if(!c.canvas.isConnected){entries.delete(i);continue}
         if(index++%3!==batch)continue;
-        paint(c,key,level,i>=10&&i<=17,elapsed+i*3.43);
+        paint(c,key,level,i>=10&&i<=17,elapsed+i*3.43,home);
       }
       batch=(batch+1)%3;
     }else last=0;
@@ -200,7 +217,7 @@ export function tileLife(city,mode) {
       const c=surface.getContext('2d');
       if(!c)return;
       piece.append(surface);
-      entries.set(i,{c,img,key:slot.key,level});
+      entries.set(i,{c,img,key:slot.key,level,home:slot.lights});
     });
     if(!timer)tick();
   }

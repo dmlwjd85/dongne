@@ -38,6 +38,7 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 | 서산 | [12곳](docs/seosan-landmarks.webp) | [60장](docs/seosan-levels.webp) |
 | 대전 | [12곳](docs/daejeon-landmarks.webp) | [60장](docs/daejeon-levels.webp) |
 | 천안 | [12곳](docs/cheonan-landmarks.webp) | [60장](docs/cheonan-levels.webp) |
+| 부산 | [12곳](docs/busan-landmarks.webp) | [60장](docs/busan-levels.webp) |
 | 서울 | [12곳](docs/seoul-landmarks.webp) | [60장](docs/seoul-levels.webp) |
 
 - 공통 주거와 명소의 원화는 `scripts/places/`와 `scripts/daejeon-art/`에 있다. 실제 지형과 건축물의 특징을 작은 칸에 맞게 그렸으며 조경과 부속 시설은 게임용으로 각색했다. 충남과 서산에 함께 나오는 마애여래삼존상은 같은 원화에 다른 길과 조경을 입힌다.
@@ -57,6 +58,14 @@ do
   node scripts/pt-board.mjs "$city"
 done
 ```
+
+### 부산편 · 바다 위에 뜬 판
+
+[구매 전](docs/busan-start.webp) · [실제 판](docs/busan-board.webp) · [단계별 60장](docs/busan-levels.webp) · [명소 확대](docs/busan-landmarks.webp) · [조사표와 다시 만드는 순서](docs/소개글-출처-부산.md)
+
+- `?pack=busan`의 명소 구경과 `?pack=busan&scene=workshop`은 해운대해수욕장부터 시작한다. 도착 안내는 기기 한국어 음성 합성과 자막을 사용한다.
+- 탁자 대신 바다가 깔리고 테두리, 상자 벽, 칸 받침, 동네 그림이 모두 다르다. 고장별 겉모습은 `src/living/city-skin.js`에 적는다. 적지 않은 고장은 원래 모습 그대로다.
+- 그림은 `scripts/busan/`의 블렌더 스크립트로 모형을 세워 굽는다. 기울기와 접지점은 `city.js`의 `placement`와 같고, 지도와 테두리는 `bake.py`가 판 좌표로 옮긴다.
 
 ### 경주편 · 돌계단에서 연못까지
 

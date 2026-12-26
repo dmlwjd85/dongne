@@ -15,7 +15,8 @@ export function landQuotes(s: GameState, tile: number) {
   });
 }
 
-export function landOffer(s: GameState, tile: number, ui: 'living' | 'classic'): string {
+/** art: 땅 그림 이름 (img/city/ 아래). 고장만의 동네 그림이 있으면 그 이름 */
+export function landOffer(s: GameState, tile: number, ui: 'living' | 'classic', art = 'land'): string {
   const player = s.players[s.turn];
   const lot = tileOf(s,tile);
   const quotes = landQuotes(s,tile);
@@ -29,7 +30,7 @@ export function landOffer(s: GameState, tile: number, ui: 'living' | 'classic'):
     : `data-act="buy" data-opt="${option}"${option === (short ? 'skip' : 'land') ? ' data-auto="1"' : ''}`;
   const cards = quotes.map(({ level, price, balance, rent, tax }) =>
     `<button type="button" class="lot-card" ${action(level ? 'house' : 'land')} ${balance < 0 ? 'disabled' : ''}>
-      <span class="lot-art"><img alt="" src="img/city/land-${level}.webp"></span>
+      <span class="lot-art"><img alt="" src="img/city/${art}-${level}.webp"></span>
       <strong>${level ? '땅+한옥 사기' : '땅만 사기'}</strong>
       <span class="lot-row">받는 통행료 <b>${won(rent)}</b></span>
       ${tax !== null ? `<span class="lot-row" title="구매 후 세금 칸에서 낼 총액">예상 세금 <b>${player.char === 'sejong' ? '공법 면제' : won(tax)}</b></span>` : ''}

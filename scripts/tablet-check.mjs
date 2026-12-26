@@ -198,6 +198,7 @@ try {
   await page.goto(url.href);
   // The arrival and payday scenes use fixed tile numbers, including on new boards.
   const sceneTiles=pack==='dangjin'?[12,13,8]:[11,13,35];
+  await page.waitForFunction(()=>window.DN?.pack); // load 이벤트가 판 자료보다 먼저 올 수 있다
   const names=await page.evaluate(ids=>ids.map(i=>DN.pack.tiles[i].name),sceneTiles);
   for (const name of names) {
     const zone=page.locator('.arrival-zone').filter({hasText:name});

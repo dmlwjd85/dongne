@@ -81,8 +81,14 @@ export function sinkRegions(regions,sink,floor) {
 const line = (c,list) => list.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
 function fill(c,list,style) { c.beginPath();line(c,list);c.closePath();c.fillStyle=style;c.fill() }
 
+// 원래 상자의 색. 고장별 색은 city-skin.js의 box
+const WOOD = {
+  apron:'#ead0a2',floor:'#1b0e08',wall:[[126,68,38],[98,50,27],[52,25,13]],band:[20,86,82],trim:[236,184,96],
+  motif:[[238,190,96],[196,66,52]],seam:'rgb(18 7 2 / .55)',rim:['#5a2f14','#f3cf80','#fff3c8'],
+};
+
 /** 벽 한 면. a·b는 입구 쪽, d·e는 바닥 쪽 모서리. 결·단청 띠·널 이음새를 벽을 따라 그린다 */
-function wall(c,a,b,d,e,light,seed) {
+function wall(c,a,b,d,e,light,seed,skin) {
   const at=(u,v)=>mix(mix(a,b,u),mix(e,d,u),v);
   const strip=(v0,v1,u0=0,u1=1)=>[at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)];
   const tone=(r,g,bl,m=1)=>`rgb(${[r,g,bl].map(n=>Math.round(Math.min(255,n*light*m))).join(' ')})`;
@@ -90,7 +96,7 @@ function wall(c,a,b,d,e,light,seed) {
   const m0=mix(a,b,.5),m1=mix(e,d,.5),len=Math.hypot(b[0]-a[0],b[1]-a[1]);
   const nx=(a[1]-b[1])/len,ny=(b[0]-a[0])/len,far=(m1[0]-m0[0])*nx+(m1[1]-m0[1])*ny;
   const wood=c.createLinearGradient(...m0,m0[0]+nx*far,m0[1]+ny*far);
-  wood.addColorStop(0,tone(126,68,38));wood.addColorStop(.55,tone(98,50,27));wood.addColorStop(1,tone(52,25,13));
+  [0,.55,1].forEach((at,i)=>wood.addColorStop(at,tone(...skin.wall[i])));
   c.save();
   c.beginPath();line(c,[a,b,d,e]);c.closePath();c.clip();
   fill(c,[a,b,d,e],wood);
@@ -102,15 +108,15 @@ function wall(c,a,b,d,e,light,seed) {
     c.strokeStyle=rand()<.5?'rgb(20 8 2 / .22)':'rgb(255 190 130 / .09)';
     c.beginPath();c.moveTo(...at(u,v));c.lineTo(...at(Math.min(1,u+w),v+.012));c.stroke();
   }
-  c.strokeStyle='rgb(18 7 2 / .55)';c.lineWidth=2;
+  c.strokeStyle=skin.seam;c.lineWidth=2;
   for(let i=1;i<9;i++){c.beginPath();c.moveTo(...at(i/9,.3));c.lineTo(...at(i/9,1));c.stroke()}
-  fill(c,strip(0,.3),tone(20,86,82));
-  fill(c,strip(.3,.35),tone(236,184,96));
+  fill(c,strip(0,.3),tone(...skin.band));
+  fill(c,strip(.3,.35),tone(...skin.trim));
   const step=1/18;
   for(let i=0;i<18;i++){
     const u=(i+.5)*step;
-    fill(c,[at(u,.06),at(u+step*.3,.16),at(u,.26),at(u-step*.3,.16)],tone(238,190,96));
-    fill(c,[at(u,.11),at(u+step*.15,.16),at(u,.21),at(u-step*.15,.16)],tone(196,66,52));
+    fill(c,[at(u,.06),at(u+step*.3,.16),at(u,.26),at(u-step*.3,.16)],tone(...skin.motif[0]));
+    fill(c,[at(u,.11),at(u+step*.15,.16),at(u,.21),at(u-step*.15,.16)],tone(...skin.motif[1]));
   }
   c.restore();
 }
@@ -138,16 +144,16 @@ function cutout(make,reg,image,draw,sink) {
  * cutouts: 오려 둔 조각을 다시 쓰는 곳(부른 쪽이 계절마다 비운다)
  * zones: 아직 주인 없는 구역의 길(흑백으로 덮을 곳), grayKeys: 그 구역 번호, images: 구역 번호 → 명소 그림
  */
-export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map(),colour,gray,zones='',grayKeys=new Set(),
+export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map(),colour,gray,zones='',grayKeys=new Set(),skin=WOOD,
   make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),path=d=>new Path2D(d)}) {
   const {rim,floor,sink,map}=geometry;
   const shape=list=>{c.beginPath();line(c,list);c.closePath()};
   c.save();
   // 넓은 칸 아래로 비어져 나오는 옛 지도 가장자리를 상자 테두리로 덮는다
   const mid=mix(map[0],map[2],.5);
-  fill(c,map.map(p=>mix(mid,p,1.008)),'#ead0a2');fill(c,rim,'#ead0a2');
+  fill(c,map.map(p=>mix(mid,p,1.008)),skin.apron);fill(c,rim,skin.apron);
   shape(rim);c.clip();
-  c.fillStyle='#1b0e08';c.fillRect(0,0,2048,2048);
+  c.fillStyle=skin.floor;c.fillRect(0,0,2048,2048);
   // ① 바닥 지도
   c.save();
   shape(floor);c.clip();
@@ -197,12 +203,12 @@ export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map
     const j=(i+1)%4,a=rim[i],b=rim[j],d=floor[j],e=floor[i];
     // 바닥이 테두리 밑으로 들어가 보이지 않는 벽(앞쪽)은 건너뛴다
     if((b[0]-a[0])*(e[1]-a[1])-(b[1]-a[1])*(e[0]-a[0])<=0)return;
-    wall(c,a,b,d,e,light[i],i*7919+11);
+    wall(c,a,b,d,e,light[i],i*7919+11,skin);
   });
   c.restore();
   c.save();
   c.lineJoin='round';
-  for(const [w,ink] of [[9,'#5a2f14'],[5.5,'#f3cf80'],[1.8,'#fff3c8']]){
+  for(const [w,ink] of [[9,skin.rim[0]],[5.5,skin.rim[1]],[1.8,skin.rim[2]]]){
     shape(rim);c.lineWidth=w;c.strokeStyle=ink;c.stroke();
   }
   c.restore();

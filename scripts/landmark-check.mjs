@@ -1,4 +1,5 @@
 // Run against a built tablet preview. Write review frames outside the shipping assets.
+import {citySkin} from '../src/living/city-skin.js';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
@@ -20,7 +21,7 @@ try{
   await page.waitForSelector('#seasonCard',{state:'hidden'});
   const packName=await page.evaluate(()=>DN.pack.name);
   for(let level=-1;level<=3;level++){
-    const result=await page.evaluate(async({level,models,pack})=>{
+    const result=await page.evaluate(async({level,models,pack,lands})=>{
       const dn=window.__dn;
       if(DN.pack.id!==pack)throw Error(DN.pack.id);
       const spots=DN.pack.tiles.flatMap((t,i)=>t.kind==='spot'?[i]:[]);
@@ -34,7 +35,8 @@ try{
       await new Promise(requestAnimationFrame);
       for(const i of lots){
         const home=homes.includes(i), north=DN.pack.tiles.length===36&&i>=10&&i<=17;
-        const key=home?(north&&level>0?'land-north':'land'):models[DN.pack.tiles[i].name];
+        const own=home&&lands?.[DN.pack.tiles[i].group]; // 고장만의 동네 그림(city-skin.js)
+        const key=own?own:home?(north&&level>0?'land-north':'land'):models[DN.pack.tiles[i].name];
         const prefix=home?'/city/':'/city/'+pack+'/';
         const cap=document.querySelector('.city-caps [data-cap="'+i+'"]');
         const owned=document.querySelectorAll('.city-piece[data-tile="'+i+'"] img.city-model');
@@ -44,7 +46,7 @@ try{
         if(level>=0&&(!img.src.endsWith(prefix+key+'-'+level+'.webp')||img.naturalWidth!==468||img.naturalHeight!==576))throw Error(img.src);
       }
       return {spots:spots.length,homes:homes.length,errors:dn.errors};
-    },{level,models,pack});
+    },{level,models,pack,lands:citySkin(pack)?.land&&[0,1,2,3,4].map(group=>citySkin(pack).land({group}))});
     assert.equal(result.spots,Object.keys(models).length);
     assert.deepEqual(result.errors,[]);
     await page.screenshot({path:join(out,`${pack}-${level}.jpg`),quality:95,scale:'css'});

@@ -44,7 +44,7 @@ describe('부산편', () => {
     const levels=[0,1,2,3] as const;
     expect(pack.tiles[35].name).toBe('해운대해수욕장');
     expect(topLevel(s,35)).toBe(3);
-    expect(levels.map(l=>levelName(s,35,l))).toEqual(['모래사장과 파라솔','파도와 갈매기','모래축제','마린시티 해운대']);
+    expect(levels.map(l=>levelName(s,35,l))).toEqual(['모래사장과 파라솔','파도와 갈매기','모래축제','한여름 해운대']);
     // 금정산성은 동래읍성의 성벽, 범어사의 산과 겹쳐 2026-12-24 재검수에서 뺐다. 금정구 소개글에 남긴다.
     expect(pack.tiles[28].name).toBe('해동용궁사');
     expect(pack.tiles[21].intro).toContain('금정산성');

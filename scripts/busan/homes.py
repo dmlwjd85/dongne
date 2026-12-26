@@ -238,10 +238,11 @@ def start(t):
     box(0, 2.0, 0, 7.4, 2.4, 1.5, mat(w, .6, vary=.06), .04)
     for i in range(14):
         box(-3.45+i*.53, .78, .15, .36, .06, 1.15, mat('#2f7fa8', .12, vary=.1), .01)
-    tower(-.6, 2.2, 1.5, 2.5, 1.9, 6.0, w, '#2f7fa8', 6, 16, 5, .12, frame=.1, seed=3)
-    tower(1.35, 2.3, 1.5, 1.4, 1.7, 5.0, w, '#3f97b8', 3, 13, 4, .12, frame=.1, seed=5)
-    box(-.6, 1.18, 1.5, .5, .2, 6.3, mat('#1f6fc0', .4, vary=.06), .02)
-    box(-.6, 2.2, 7.6, 1.5, 1.1, .5, mat('#ffffff', .6, vary=.04), .04)
+    # 칸 그림의 위쪽 여백 안에 꼭대기까지 들어오게 실제보다 낮춘다
+    tower(-.6, 2.2, 1.5, 2.5, 1.9, 3.35, w, '#2f7fa8', 6, 9, 5, .12, frame=.1, seed=3)
+    tower(1.35, 2.3, 1.5, 1.4, 1.7, 2.6, w, '#3f97b8', 3, 7, 4, .12, frame=.1, seed=5)
+    box(-.6, 1.18, 1.5, .5, .2, 3.6, mat('#1f6fc0', .4, vary=.06), .02)
+    box(-.6, 2.2, 4.95, 1.5, 1.1, .32, mat('#ffffff', .6, vary=.04), .04)
     cyl(2.75, 1.0, 0, 1.25, 1.35, mat(w, .6, vary=.05), n=36, b=.04)
     ball(2.75, 1.0, 1.35, 1.15, mat('#3f97b8', .18, vary=.12, coat=.3), 1, 1, .55, sub=4)
     for k in range(12):
@@ -295,19 +296,19 @@ def festival(t):
     paving(-4.6, 4.6, -4.6, 4.6, .01, .84, ('#cfc9be', '#c1bab0', '#dad5cb'))
     dark = mat('#26394f', .5, vary=.06)
     # 더블콘
-    cyl(1.9, 2.0, 0, 1.35, 1.75, mat('#8ea1b1', .35, metal=.3, vary=.1), r2=.62, n=32)
-    cyl(1.9, 2.0, 1.75, .62, 2.0, mat('#8ea1b1', .35, metal=.3, vary=.1), r2=1.35, n=32)
+    cyl(1.9, 1.6, 0, 1.35, 1.4, mat('#8ea1b1', .35, metal=.3, vary=.1), r2=.62, n=32)
+    cyl(1.9, 1.6, 1.4, .62, 1.5, mat('#8ea1b1', .35, metal=.3, vary=.1), r2=1.1, n=32)
     for k in range(18):
         a = k*pi/9
-        beam((1.9+1.36*math.cos(a), 2+1.36*math.sin(a), 0), (1.9+.63*math.cos(a), 2+.63*math.sin(a), 1.75), .025, mat('#e8eef2', .4, vary=0))
-        beam((1.9+.63*math.cos(a), 2+.63*math.sin(a), 1.75), (1.9+1.36*math.cos(a), 2+1.36*math.sin(a), 3.75), .025, mat('#e8eef2', .4, vary=0))
+        beam((1.9+1.36*math.cos(a), 1.6+1.36*math.sin(a), 0), (1.9+.63*math.cos(a), 1.6+.63*math.sin(a), 1.4), .025, mat('#e8eef2', .4, vary=0))
+        beam((1.9+.63*math.cos(a), 1.6+.63*math.sin(a), 1.4), (1.9+1.11*math.cos(a), 1.6+1.11*math.sin(a), 2.9), .025, mat('#e8eef2', .4, vary=0))
     tower(-2.5, 2.9, 0, 3.4, 2.2, 2.2, '#dfe5ea', '#2f6f96', 5, 4, 3, .4, frame=.1, seed=3)
     # 큰 지붕: 물결치는 빛의 천장. 앞이 들려 아랫면의 빛띠가 보인다
-    zc = 3.95
+    zc = 2.95                                           # 뒤쪽 처마까지 칸 그림 안에 들어오는 높이
 
     def roof(u, v, dz=0.0):
         X = -4.55+9.1*u
-        Y = -1.6+5.7*v
+        Y = -1.35+4.45*v
         Z = zc+.42*math.sin(u*pi*1.35+.5)+.55*(1-v)+dz
         return (X, Y, Z)
     surface(lambda u, v: roof(u, v, .3), 26, 12, mat('#eef3f6', .35, vary=.05, coat=.2), .06)
@@ -360,7 +361,7 @@ def festival(t):
             box(0, -.08, .2+i*.25, 1.2, .02, .04, mat('#fdfdf8', .6, vary=0), 0)
     for x in (-4.1, 4.1):
         c = mat('#fff3b8', .5, vary=0, glow=1.0, alpha=.22)
-        cyl(x, -.6, .2, .1, 4.4, c, r2=.55, n=18, rot=(-.25, .25 if x < 0 else -.25, 0), cap=False)
+        cyl(x, -.6, .2, .1, 2.5, c, r2=.38, n=18, rot=(-.25, .25 if x < 0 else -.25, 0), cap=False)
         cyl(x, -.6, 0, .22, .3, mat('#2b3442', .5, vary=0), n=16)
 
 

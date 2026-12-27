@@ -285,20 +285,22 @@ function find(choose: (id: string, zoom: boolean) => void) {
 
 export function setupFullscreen() {
   type ScreenPort = {postMessage(op:string):void; onmessage:(e:MessageEvent<string>)=>void};
-  const native = import.meta.env.MODE==='play' ? (window as Window & {DongneScreen?:ScreenPort}).DongneScreen : undefined;
+  const host = window as Window & {DongneScreen?: ScreenPort; DongnePlaygroundScreen?: ScreenPort};
+  const playground = host.DongnePlaygroundScreen;
+  const port = import.meta.env.MODE === 'play' ? host.DongneScreen : playground;
   let immersive = false;
   const buttons = document.querySelectorAll<HTMLButtonElement>('[data-fullscreen]');
   const update = () => {
     for (const button of buttons) {
-      const on = native ? immersive : !!document.fullscreenElement;
-      button.hidden = !native && !document.fullscreenEnabled;
+      const on = port ? immersive : !!document.fullscreenElement;
+      button.hidden = !port && !document.fullscreenEnabled;
       button.setAttribute('aria-pressed',String(on));
       button.textContent = on ? '전체화면 해제' : '전체화면';
     }
   };
   for (const button of buttons) button.onclick = async () => {
     try {
-      if (native) return native.postMessage('toggle');
+      if (port) return port.postMessage('toggle');
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen({navigationUI:'hide'});
     } catch {
@@ -306,9 +308,18 @@ export function setupFullscreen() {
       setTimeout(update,1800);
     }
   };
-  if(native){
-    native.onmessage = e => { immersive = e.data==='on'; update(); };
-    native.postMessage('sync');
+  if (port) {
+    port.onmessage = e => {
+      if (e.data === 'failed') {
+        for (const button of buttons) button.textContent = '전체화면 불가';
+        setTimeout(update,1800);
+        return;
+      }
+      immersive = e.data === 'on';
+      update();
+    };
+    port.postMessage('sync');
   } else document.addEventListener('fullscreenchange',update);
   update();
+  return () => { if (!immersive) playground?.postMessage('start'); };
 }

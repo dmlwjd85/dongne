@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 const source = readFileSync('public/bichum-trial.js', 'utf8');
 const key = 'dongne-wallet';
 
-function frame(slots = {}, pack = '', nav = {}) {
+function frame(slots = {}, pack = '', nav = {}, fullscreen) {
   const events = {};
   const parent = { postMessage: message => { events.last = message; } };
   const window = {};
@@ -18,10 +18,32 @@ function frame(slots = {}, pack = '', nav = {}) {
     history: { get state() { return nav.state; }, replaceState(value) { nav.state = value; } },
   });
   events.message({ source: parent, origin: 'https://bichum.net', data: {
-    ...events.last, type: 'bichum:enter', guest: true, slots, keys: [key, 'dongne-pack'],
+    ...events.last, type: 'bichum:enter', guest: true, slots, keys: [key, 'dongne-pack'], fullscreen,
   } });
-  return { events, store: window.localStorage };
+  return { events, store: window.localStorage, parent, port: window.DongnePlaygroundScreen };
 }
+
+it('전체화면은 같은 놀이터 창의 현재 판에서 보낸 응답만 반영한다', () => {
+  expect(frame().port).toBeUndefined();
+  const { events, parent, port } = frame({}, 'seoul', {}, true);
+  const states = [];
+  port.onmessage = ({data}) => states.push(data);
+  port.postMessage('sync');
+  port.postMessage('toggle');
+  expect(events.last).toMatchObject({type: 'bichum:screen', op: 'toggle', channel: 'test'});
+  const reply = {source: parent, origin:'https://bichum.net', data: {...events.last, fullscreen:false}};
+  events.message({...reply, data: {...reply.data, channel: 'previous'}});
+  events.message({...reply, source: {}});
+  events.message({...reply, origin:'https://example.org'});
+  expect(states).toEqual(['on']);
+  events.message(reply);
+  expect(states).toEqual(['on', 'off']);
+  port.postMessage('start');
+  expect(events.last.op).toBe('start');
+  events.pagehide();
+  port.postMessage('toggle');
+  expect(events.last.op).toBe('start');
+});
 
 it('마친 판에서 포인트와 구매 도시는 남기고 거주지와 온라인 방 정보는 제외한다', async () => {
   const nav = {};

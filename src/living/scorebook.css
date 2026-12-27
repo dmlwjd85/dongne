@@ -28,6 +28,9 @@
 #scorebook em.available{color:#a5ffe3;border-color:#69dab9}
 #scorebook small{color:#c1d3df;display:block;font-size:13px;font-weight:400}
 #scorebook section{border-top:1px solid #d6ba8150;margin:13px 0;padding-top:13px}
+#scorebook .sb-ult{margin-top:10px}
+#scorebook .sb-example,#scorebook .pay{margin-top:6px;border-radius:5px;padding:6px 9px;background:#ffffff0b;overflow-wrap:anywhere}
+#scorebook .sb-example{font-size:13px;color:#e4ddce}
 #scorebook .sb-tip{background:#203d49;border-left:3px solid #65ccb0;padding:8px 10px;margin-top:10px;border-radius:4px}
 .sb-profile img{width:55px;height:64px;object-fit:contain}
 .sb-profile>div{flex:1}

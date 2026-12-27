@@ -1,12 +1,14 @@
+import { aimPercent } from '../engine/skills';
+
 // One opportunity or risk per parity. These are possible stops, never a promise.
 export function aimPanel(s,seat,DN) {
   const {pack,E,esc}=DN, p=s.players[seat], best=[null,null];
-  const probability=Number((50+50*E.diceControl(s,seat)).toFixed(1));
+  const probability=aimPercent(E.diceControl(s,seat));
   for(let d=2;d<=12;d++){
     const i=(p.pos+d)%pack.tiles.length,t=pack.tiles[i],o=s.owners[i];
     let priority=0,hint='';
     if(o && o.owner!==seat){
-      const fee=E.toll(s,i);
+      const fee=E.tollAfterCoupon(s,seat,i);
       priority=fee>=300000?8:3;
       hint='통행료 '+E.won(fee);
     }else if(!o && t.price && t.price<=p.cash){

@@ -150,7 +150,8 @@ html.lite #home .ccard img{filter:none}
 #home .cskillinfo{margin-top:8px;padding:8px 10px;border:1px solid rgb(240 190 60 / .4);border-radius:6px;background:rgb(240 190 60 / .07);font-size:13px;line-height:1.45;word-break:keep-all}
 #home .cskillinfo p{margin:2px 0}
 #home .cskillinfo b{color:var(--gold-hi);margin-right:4px}
-#home .cskillinfo small{color:var(--dim)}
+#home .cskillinfo .skill-when{margin:5px 0;color:var(--gold-hi);font-weight:700}
+#home .cskillinfo p:last-child{border-top:1px solid rgb(240 190 60 / .24);margin-top:6px;padding-top:5px}
 
 .play-build #scene,.play-build #modeSeg,.play-build #hUpdate{display:none!important}
 .play-shop{color:var(--text);background:#10273a;border:3px double var(--gold);padding:22px;width:min(420px,92vw);box-sizing:border-box;text-align:center;word-break:keep-all;line-height:1.55;max-height:94svh;overflow:auto}

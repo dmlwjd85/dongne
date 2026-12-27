@@ -69,3 +69,18 @@
   #choiceDialog #act .rules{line-height:1.3;font-size:12px}
   #choiceDialog #act .lot-row{margin-bottom:1px}
 }
+
+/* 작은 가로 화면에서도 이동 칸 수와 비용을 함께 비교한다. */
+#choiceDialog #act [data-selection]{margin:5px 0;font-size:14px;color:#f6e2b2}
+#choiceDialog #act .pay{overflow-wrap:anywhere}
+@media(min-width:500px){
+  #choiceDialog:has(.sums){width:min(600px,100%)}
+  #choiceDialog #act .btns.pick.sums{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-height:none}
+  #choiceDialog #act .btns.pick.sums button{padding:5px;line-height:1.24;overflow-wrap:anywhere}
+  #choiceDialog #act .btns.pick.sums button b{font-size:15px}
+}
+@media(max-height:500px){
+  #choiceDialog[data-action=skill] #choiceHero{margin:0;width:34px;height:41px}
+  #choiceDialog[data-action=skill] #act .ultHead small{line-height:1.35}
+  #choiceDialog[data-action=skill] #act .btns.pick:not(.sums){max-height:29svh}
+}

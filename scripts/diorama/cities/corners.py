@@ -5,6 +5,11 @@ from cities.pyeongtaek import _crane, boxes_
 from cities.suncheon import _hills
 
 
+def rounded3_(P, n=8):
+    from cities.seosan import rounded3
+    return rounded3(P, n)
+
+
 def goal(x, y, z, h=2.6):
     """출발을 알리는 바둑판 깃발."""
     g = C(.02, .004, 2)
@@ -931,6 +936,112 @@ def daejeon_26():
     lamp([(2.4, -3.7, z)], 1.8)
 
 
+# ------------------------------------------------------------------ 삼척
+def samcheok_0():
+    zf = startyard()
+    cityhall(((-2.0, 2.6, 1.7, 1.0, 1.9, 2, 4), (2.0, 2.6, 1.7, 1.0, 1.9, 2, 4), (0, 2.5, 1.25, 1.1, 3.4, 4, 3)), zf, wall='#fbefd9')
+    porch(0, 1.1, .15, 1.15)
+    g = C(.05, .012, 6)                                          # 장미 아치와 울타리
+    for q in (-1, 1):
+        for i in range(9):
+            t = pi*(i+.5)/9
+            g.add(C.ell((q*3.15+.95*math.cos(t), -.35, .15+1.75*math.sin(t)), (.30, .26, .28)), '#4c9a48')
+    for q in (-1, 1):
+        for i in range(13):
+            t = pi*(i+.5)/13
+            for k in range(2):
+                g.add(C.ell((q*3.15+(.92+.12*k)*math.cos(t), -.60+.05*k, .15+(1.70+.13*k)*math.sin(t)), .135), ('#ff5f86', '#ffd4de', '#ff8fae')[(i+k) % 3], .02)
+    g.bake(.030, LEAF())
+    grove([(-4.2, 3.6, .1, 1.4), (4.2, 3.6, .1, 1.4)], GREEN, 3)
+    person(1.7, -2.3, zf(1.7, -2.3), 1.35, 1)
+    person(-1.2, -3.4, zf(-1.2, -3.4), 1.35, 3)
+
+
+def samcheok_9():
+    """덕봉산: 가마솥처럼 볼록한 옛 섬과 외나무다리."""
+    S_ = area([(-5.6, -5.6), (5.6, -5.6), (5.6, -3.6), (2.6, -3.4), (.2, -3.9), (-2.4, -3.5), (-5.6, -3.8)])
+    I = oval(.2, 1.3, 2.75, 2.05)
+    zf = ground(water=lambda x, y: -np.minimum(I(x, y), S_(x, y)), sea='sea', tone='sand', top=.45, round_=.8, foam=.40)
+    g = C(.40, .040, 3)                                          # 가마솥 산
+    for i, (x, y, r, h) in enumerate(((.2, 1.4, 2.0, 2.9), (-1.1, 1.2, 1.2, 2.0), (1.5, 1.2, 1.2, 2.0), (.2, .6, 1.5, 1.9), (.3, 2.2, 1.5, 2.2))):
+        g.add(C.ell((x, y, .3), (r, r*.80, h)), ('#5fa64a', '#77b956', '#4f9244')[i % 3], .4)
+    g.bake(.044, glaze('turf', .62, .12, .18, felt=.5, bump=.45, bscale=15))
+    top = lambda x, y: .3+2.9*math.sqrt(max(0, 1-((x-.2)/2.0)**2-((y-1.4)/1.6)**2))
+    rr = random.Random(4)
+    bamboo([(x, y, top(x, y)-.1) for x, y in ((-.7, 1.3), (-.3, 1.8), (.2, 2.0), (.7, 1.8), (1.0, 1.3), (-1.0, 1.7), (.3, 1.5))], 3, 1.9)
+    rocks([(.2+2.75*math.cos(a), 1.3+2.0*math.sin(a), -.05, rr.uniform(.45, .72)) for a in LIN(0, 2*pi, 17, endpoint=False) if not -2.0 < math.sin(a)*9-math.cos(a) < -9.5], 5, ('#c6b3a0', '#ab998a', '#d9c8b4'))
+    b = C(.03, .012, 5)                                          # 외나무다리
+    P = [(-.9, -3.8), (-1.15, -3.0), (-.85, -2.2), (-.35, -1.45), (.0, -.75)]
+    for i in range(len(P)-1):
+        (x0, y0), (x1, y1) = P[i], P[i+1]
+        b.add(C.cap((x0, y0, .52), (x1, y1, .52), .20), ('#b8743f', '#c98a55')[i % 2], .03)
+        for q in (-.20, .20):
+            b.add(C.cap((x0+q, y0, -.2), (x0+q, y0, .62), .09), '#8d5a34', .02)
+    b.bake(.030, WOOD())
+    person(-.95, -2.45, .70, 1.25, 1)
+    path = C(.03, .010, 6)                                       # 산마루로 오르는 길
+    for i in range(9):
+        t = i/8
+        x, y = .0+1.5*math.sin(t*2.6), -.35+1.25*t
+        path.add(C.ell((x, y, max(.42, .3+1.9*math.sqrt(max(0, 1-((x-.2)/1.5)**2-((y-.6)/1.2)**2)))+.02), (.24, .20, .10)), '#f0dcb4')
+    path.bake(.028, STONE())
+    crests([(-3.6, -.6, .5), (3.2, -1.9, .5), (-3.5, 3.0, .45), (3.9, 2.6, .45), (2.0, -2.5, .45)])
+    parasol(3.2, -4.4, .35, 1.0)
+    flock([(-2.6, .6, 3.2), (-3.2, .2, 2.8)], 1.2)
+
+
+def samcheok_17():
+    """정월대보름제: 게 다리처럼 갈라진 굵은 기줄을 당긴다."""
+    zf = ground(tone='sand', pave=lambda x, y: -np.ones_like(np.asarray(x, float)))
+    g = C(.05, .020, 3)
+    z = .52
+    body = [(-4.4, -1.35, z), (-2.4, -1.05, z), (-.8, -.90, z), (.8, -.90, z), (2.4, -1.05, z), (4.4, -1.35, z)]
+    T = rounded3_(body, 7)
+    g.add(C.rope(T, .44), '#e8bd62')
+    for i, p in enumerate(T[1:-1:2]):                            # 꼬인 결
+        g.dab(C.brick((p[0], p[1], p[2]), (.07, .8, .8), .03, (0, .6, 0)), '#c08c38', .02)
+    g.add(C.hoop((0, -.90, z+.05), .62, .27), '#f3cf7c', .10)    # 비녀목을 끼운 고리
+    g.add(C.cap((0, -1.75, z+.12), (0, -.05, z+.12), .17), '#9a5f36', .02)
+    for q in (-1, 1):                                            # 게 발처럼 갈라진 곁줄
+        for i, u in enumerate((1.35, 2.35, 3.35)):
+            for v in (-1, 1):
+                g.add(C.rope([(q*u, -1.0-.10*i, z), (q*(u+.45), -1.0-.10*i+v*.70, z-.06), (q*(u+.85), -1.0-.10*i+v*1.45, z-.16)], [.20, .16, .12]), '#f3cf7c', .05)
+    g.bake(.032, glaze('straw', .70, .12, .2, felt=.4, bump=.5, bscale=14))
+    for q, co, hat in ((-1, '#e8504a', '#ffd9d2'), (1, '#3f7fd8', '#d5e6ff')):
+        for i, (u, y) in enumerate(((1.55, -2.35), (2.65, -2.55), (3.75, -2.70), (1.7, .35), (2.8, .45), (3.8, .30))):
+            doll(q*u, y, .12, 1.18, co, hat, '#fff6e6', '#3a2a24', q*.9, 2, i+1)
+    f = C(.03, .006, 4)                                          # 청홍 깃발
+    for q, co, c2 in ((-1, '#e8504a', '#ffd04a'), (1, '#3f7fd8', '#ffffff')):
+        x = q*2.6
+        f.add(C.cap((x, 2.2, .1), (x, 2.2, 4.3), .11), '#b8743f')
+        for i in range(8):
+            u = .12+.20*i
+            f.add(C.cap((x+q*u, 2.2+.12*math.sin(i*1.1), 2.55), (x+q*u, 2.2+.12*math.sin(i*1.1), 4.05), .13), co if i % 4 != 2 else c2, .04)
+        f.add(C.ell((x, 2.2, 4.42), .19), '#ffd04a', .02)
+    f.bake(.030, TOY())
+    m = C(.03, .004, 5)                                          # 큰 보름달과 달집
+    m.add(C.ell((.1, 4.6, 2.75), (1.35, 1.35, 1.35)), '#ffe48a')
+    for x, zz, r in ((-.45, 3.0, .28), (.55, 2.7, .34), (.35, 3.5, .20), (-.55, 3.6, .15)):
+        m.dab(C.ell((x, 3.3, zz+.5), (r, .6, r)), '#ffcf5e', .06)
+    for i, (x, y, z_, r_) in enumerate(((-1.75, 4.5, 1.75, .34), (-1.25, 4.3, 1.85, .46), (-.60, 4.2, 1.65, .36), (.95, 4.2, 1.65, .36), (1.50, 4.3, 1.85, .46), (2.0, 4.5, 1.70, .32))):
+        m.add(C.ell((x, y, z_), (r_*1.2, r_*.9, r_)), '#fffaf0', .10)
+    m.bake(.034, glaze('moon', .40, .4, .2, bump=.03, glow=.18))
+    h = C(.05, .016, 6)
+    for i in range(11):
+        a = 2*pi*i/11
+        h.add(C.cap((.95*math.cos(a), 2.7+.8*math.sin(a), .1), (.10*math.cos(a), 2.7+.1*math.sin(a), 2.5), .17, .10), ('#8fb35a', '#c49a4e')[i % 2], .06)
+    h.bake(.034, glaze('straw', .70, .12, .2, felt=.4, bump=.5, bscale=14))
+    lantern(-4.1, 3.6, .1, 1.2)
+    lantern(4.1, 3.6, .1, 1.2)
+    bunting(-4.4, 4.4, 1.4, .1, 2.2)
+    person(-.1, -3.9, .12, 1.35, 0)
+
+
+def samcheok_26():
+    _station(('#3f8fd0', '#fff3dc'), '#2f7fd0')
+
+
+# ------------------------------------------------------------------ 구덩이
 def pit(fn, deep=4.3):
     """무인도에 갇혔을 때의 깊은 구덩이. 섬은 그대로 바닥에 내려앉고 둘레를 돌벽으로 두른다."""
     n = {o.name for o in bpy.data.objects}

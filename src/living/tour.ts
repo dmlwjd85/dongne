@@ -81,6 +81,7 @@ export function routes(pack:string) {
   if(pack==='daejeon')return [489,504,623,132];
   if(pack==='busan')return [2911,1105,1157,1209];
   if(pack==='gyeongju')return [126,76,88,450];
+  if(pack==='samcheok')return [9626,20196,799,3907];
   if(pack==='cheonan')return [148,115,268,624];
   if(pack==='seoul')return [268,244,76,272];
   return [95,90,28,46];

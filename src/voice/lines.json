@@ -1501,6 +1501,142 @@
     "bs-season-spring": {
       "tag": "[cheerful]",
       "text": "동백섬에 꽃이 피는 봄, 부산으로 떠나요!"
+    },
+    "sk-arrive-0": {
+      "tag": "[cheerful]",
+      "text": "삼척시청에서 출발해요!"
+    },
+    "sk-arrive-1": {
+      "tag": "[cheerful]",
+      "text": "하장면 고원에서 배추밭을 만나요."
+    },
+    "sk-arrive-2": {
+      "tag": "[cheerful]",
+      "text": "삼척 여행 중에 찬스!"
+    },
+    "sk-arrive-3": {
+      "tag": "[cheerful]",
+      "text": "노곡면 산골에 도착했어요."
+    },
+    "sk-arrive-4": {
+      "tag": "[cheerful]",
+      "text": "미로면 천은사에 들러 봐요."
+    },
+    "sk-arrive-5": {
+      "tag": "[cheerful]",
+      "text": "환선굴로 탐험을 떠나요!"
+    },
+    "sk-arrive-6": {
+      "tag": "[cheerful]",
+      "text": "석탄을 캐던 도계읍이에요."
+    },
+    "sk-arrive-7": {
+      "tag": "[cheerful]",
+      "text": "미인폭포의 비취빛 물을 만나요."
+    },
+    "sk-arrive-8": {
+      "tag": "[cheerful]",
+      "text": "근덕면 유채꽃 길을 걸어요."
+    },
+    "sk-arrive-9": {
+      "tag": "[cheerful]",
+      "text": "덕봉산에서 파도 소리를 들으며 쉬어 가요."
+    },
+    "sk-arrive-10": {
+      "tag": "[cheerful]",
+      "text": "공양왕릉에서 가장 큰 봉분을 찾아봐요."
+    },
+    "sk-arrive-11": {
+      "tag": "[cheerful]",
+      "text": "원덕읍 바닷가에 왔어요."
+    },
+    "sk-arrive-12": {
+      "tag": "[cheerful]",
+      "text": "해상케이블카를 타고 바다를 건너요!"
+    },
+    "sk-arrive-13": {
+      "tag": "[cheerful]",
+      "text": "장호항에서 투명 카누를 타요!"
+    },
+    "sk-arrive-14": {
+      "tag": "[cheerful]",
+      "text": "수로부인헌화공원에 철쭉이 피었어요."
+    },
+    "sk-arrive-16": {
+      "tag": "[cheerful]",
+      "text": "새가 나는 마을, 조비동이에요."
+    },
+    "sk-arrive-17": {
+      "tag": "[cheerful]",
+      "text": "남양동에 도착했어요."
+    },
+    "sk-arrive-18": {
+      "tag": "[cheerful]",
+      "text": "영차, 영차! 정월대보름제가 열렸어요!"
+    },
+    "sk-arrive-19": {
+      "tag": "[cheerful]",
+      "text": "삼척중앙시장에 장이 섰어요."
+    },
+    "sk-arrive-20": {
+      "tag": "[cheerful]",
+      "text": "정라동에 고깃배가 들어왔어요."
+    },
+    "sk-arrive-21": {
+      "tag": "[cheerful]",
+      "text": "원당동에 도착했어요."
+    },
+    "sk-arrive-22": {
+      "tag": "[cheerful]",
+      "text": "척주동해비가 파도를 잠재워요."
+    },
+    "sk-arrive-24": {
+      "tag": "[cheerful]",
+      "text": "당저동 대학로를 걸어요."
+    },
+    "sk-arrive-25": {
+      "tag": "[cheerful]",
+      "text": "삼척 스카이워크에서 바다 위를 걸어요!"
+    },
+    "sk-arrive-26": {
+      "tag": "[cheerful]",
+      "text": "건지동에 도착했어요."
+    },
+    "sk-arrive-27": {
+      "tag": "[cheerful]",
+      "text": "삼척역에서 기차 여행을 떠나요!"
+    },
+    "sk-arrive-28": {
+      "tag": "[cheerful]",
+      "text": "이사부사자공원에서 나무 사자를 찾아봐요."
+    },
+    "sk-arrive-29": {
+      "tag": "[cheerful]",
+      "text": "마달동에 도착했어요."
+    },
+    "sk-arrive-30": {
+      "tag": "[cheerful]",
+      "text": "세금을 내는 날이에요."
+    },
+    "sk-arrive-31": {
+      "tag": "[cheerful]",
+      "text": "삼척향교가 있는 교동이에요."
+    },
+    "sk-arrive-32": {
+      "tag": "[cheerful]",
+      "text": "삼척향교에서 글 읽는 소리가 들려요."
+    },
+    "sk-arrive-34": {
+      "tag": "[cheerful]",
+      "text": "갈천동에 도착했어요."
+    },
+    "sk-arrive-35": {
+      "tag": "[cheerful]",
+      "text": "절벽 위 누각, 죽서루에 올라 봐요."
+    },
+    "sk-season-spring": {
+      "tag": "[cheerful]",
+      "text": "맹방 들판에 유채꽃이 피는 봄, 삼척으로 떠나요!"
     }
   },
   "chars": {

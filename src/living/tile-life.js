@@ -30,6 +30,10 @@ export const places = {
   eulsuk:['wave',55,84],gamcheon:['window',46,62],taejong:['beacon',85,31],jagalchi:['wave',50,97],
   yongdu:['beacon',50,12],imsi:['smoke',77,27],harbor:['beacon',83,34],beomeo:['leaf',56,80],
   dongnae:['leaf',36,72],yonggung:['wave',50,94],gwangan:['beacon',43,24],haeundae:['wave',50,94],
+  // samcheok
+  hwanseon:['mist',62,72],miin:['foam',62,66],gongyang:['leaf',29,28],cablesk:['wave',58,92],
+  jangho:['wave',40,104],suro:['leaf',25,42],marketsk:['window',31,64],donghaebi:['wave',58,102],
+  skywalk:['wave',58,84],isabu:['wave',40,99],hyanggyosk:['leaf',26,66],jukseoru:['wave',70,92],
   // cheonan
   gwangdeok:['leaf',68,42],taehak:['window',46,64],kyore:['glint',39,20],sundae:['mist',59,74],
   yugwan:['motes',57,66],hongdae:['glint',67,46],gakwon:['motes',60,50],seongseong:['wave',55,88],

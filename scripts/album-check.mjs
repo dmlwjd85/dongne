@@ -31,6 +31,11 @@ try {
       assert.deepEqual(await gallery.locator('.tiers button').allTextContents(),
         ['모래사장과 파라솔','파도와 갈매기','모래축제','한여름 해운대']);
     }
+    if (id==='samcheok') {
+      assert.equal(await gallery.locator('h2').textContent(),'죽서루');
+      assert.deepEqual(await gallery.locator('.tiers button').allTextContents(),
+        ['절벽 위 누각','대나무와 갈대','두루미 나는 강가','등불 띄운 오십천']);
+    }
     if (id==='gyeongju') {
       assert.equal(await gallery.locator('h2').textContent(),'불국사');
       assert.deepEqual(await gallery.locator('.tiers button').allTextContents(),

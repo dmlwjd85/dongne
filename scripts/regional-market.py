@@ -27,12 +27,16 @@ boards = {
     'suncheon': (['12150'], '주암면 송광면 외서면 낙안면 상사면 별량면 승주읍 월등면 황전면 서면 향동 왕조동 도사동 해룡면 장천동'),
     'pyeongtaek': (['41220'], '현덕면 포승읍 안중읍 청북읍 오성면 팽성읍 서탄면 진위면 고덕면 송북동 서정동 신장동 세교동 비전동 고덕동'),
     'cheonan': (['44131','44133'], '광덕면 풍세면 신방동 목천읍 병천면 북면 직산읍 성거읍 성환읍 백석동 불당동 쌍용동 성정동 신안동 봉명동'),
+    'samcheok': (['51230'], '하장면 노곡면 미로면 도계읍 근덕면 원덕읍 조비동 남양동 정라동 원당동 당저동 건지동 마달동 교동 갈천동'),
     'daejeon': (['30110','30140','30170','30200','30230'], '대청동 용운동 산내동 신탄진동 회덕동 송촌동 구즉동 노은동 온천동 관저동 도마동 둔산동 산성동 문화동 은행동'),
 }
 aliases = {'은행선화동': '은행동'}
 for name in '불당동 쌍용동 성정동 왕조동 신장동 비전동 노은동 온천동 관저동 도마동 둔산동 문화동'.split():
     for n in '123':
         aliases[name[:-1] + n + '동'] = name
+
+# 삼척은 네 행정동이 넓어 신고된 법정동으로 나눈다. 정상동과 정하동은 정라동, 사직동은 남양동 칸이다.
+legal = {'samcheok': {'정상동': '정라동', '정하동': '정라동', '사직동': '남양동'}}
 
 cache = Path(sys.argv[2])
 cache.mkdir(exist_ok=True, parents=True)
@@ -73,6 +77,9 @@ for board, (codes, names) in boards.items():
                 # Keep the reported legal dong, and merge the old Jungbu ward below.
                 if board == 'gyeongju' and locality == '용강동':
                     samples[board, locality, kind].append(unit)
+                    continue
+                if board in legal and locality.endswith('동'):
+                    samples[board, legal[board].get(locality, locality), kind].append(unit)
                     continue
                 if locality.endswith(("읍","면")) and locality in shapes:
                     samples[board,locality,kind].append(unit)

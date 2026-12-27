@@ -39,6 +39,7 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 | 대전 | [12곳](docs/daejeon-landmarks.webp) | [60장](docs/daejeon-levels.webp) |
 | 천안 | [12곳](docs/cheonan-landmarks.webp) | [60장](docs/cheonan-levels.webp) |
 | 부산 | [12곳](docs/busan-landmarks.webp) | [60장](docs/busan-levels.webp) |
+| 삼척 | [12곳](docs/samcheok-landmarks.webp) | [60장](docs/samcheok-levels.webp) |
 | 서울 | [12곳](docs/seoul-landmarks.webp) | [60장](docs/seoul-levels.webp) |
 
 - 공통 주거와 명소의 원화는 `scripts/places/`와 `scripts/daejeon-art/`에 있다. 실제 지형과 건축물의 특징을 작은 칸에 맞게 그렸으며 조경과 부속 시설은 게임용으로 각색했다. 충남과 서산에 함께 나오는 마애여래삼존상은 같은 원화에 다른 길과 조경을 입힌다.
@@ -54,6 +55,13 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 export CHROMIUM=/usr/bin/chromium
 node scripts/pt-board.mjs daejeon
 ```
+
+### 삼척편 · 동굴 속 폭포에서 바다 위 하늘길까지
+
+[구매 전](docs/samcheok-start.webp) · [실제 판](docs/samcheok-board.webp) · [단계별 60장](docs/samcheok-levels.webp) · [명소 확대](docs/samcheok-landmarks.webp) · [조사표와 다시 만드는 순서](docs/소개글-출처-삼척.md)
+
+- `?pack=samcheok`의 명소 구경과 `?pack=samcheok&scene=workshop`은 죽서루부터 시작한다. 도착 안내는 기기 한국어 음성 합성과 자막을 사용한다.
+- 가운데 지도까지 [기념품 디오라마](scripts/diorama/README.md) 방식으로 빚은 첫 판이다. 새 도시는 `scripts/diorama/maps/<도시>.py`에 늘이고 줄일 곳, 권역, 물길, 길, 동네를 적고 `atlas.py`를 돌린다.
 
 ### 부산편 · 바다 위에 뜬 판
 

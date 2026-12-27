@@ -11,7 +11,7 @@ def names(city):
     if city == 'corners':
         return re.findall(r'^def ((?:[a-z]+_\d+|blank))\(', open(os.path.join(HERE, 'cities/corners.py'), encoding='utf8').read(), re.M)
     if city == 'pits':
-        return [c+'_pit' for c in ('dangjin', 'chungnam', 'pyeongtaek', 'seosan', 'suncheon', 'gyeongju', 'busan', 'cheonan', 'seoul', 'daejeon')]
+        return [c+'_pit' for c in ('dangjin', 'chungnam', 'pyeongtaek', 'seosan', 'suncheon', 'gyeongju', 'busan', 'cheonan', 'seoul', 'daejeon', 'samcheok')]
     if city == 'action':
         return ['chance', 'tax', 'busan-chance', 'busan-tax']
     if city == 'homes':

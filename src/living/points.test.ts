@@ -89,7 +89,7 @@ describe('먼 도시 할인', () => {
   });
   it('판이 없는 곳에 살아도 실제 사는 곳에서 재고, 사는 곳을 바꾸면 새 도시에서 다시 잰다', () => {
     const w = live('울릉군');
-    expect(w.open).toEqual(['gyeongju']);
+    expect(w.open).toEqual(['samcheok']);
     expect(offOf(w, 'seoul')).toBe(0.6);
     const moved = setHome({ ...w, open: [...w.open, 'suncheon'] }, 'dangjin', NOW)!;
     expect(moved.open).toEqual(['suncheon', 'dangjin']);

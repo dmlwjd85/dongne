@@ -8,11 +8,11 @@ from pathlib import Path
 import numpy as np, cv2
 from PIL import Image
 
-SRC, GEO, ONLY = Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text()), sys.argv[3:]
+SRC = GEO = ONLY = None
 ROOT = Path(__file__).resolve().parents[2]
 IMG = ROOT/'public/img'
-DIR = dict(dangjin='', chungnam='cn/', pyeongtaek='pt/', seosan='ss/', suncheon='sc/', gyeongju='gj/', busan='bs/', cheonan='ca/', seoul='sl/', daejeon='dj/')
-FIRST = dict(dangjin='삽교호', chungnam='공산성', pyeongtaek='평택항', seosan='해미읍성', suncheon='순천만국가정원', gyeongju='첨성대', busan='광안대교', cheonan='천안호두과자', seoul='남산서울타워', daejeon='성심당')
+DIR = dict(dangjin='', chungnam='cn/', pyeongtaek='pt/', seosan='ss/', suncheon='sc/', gyeongju='gj/', busan='bs/', cheonan='ca/', seoul='sl/', daejeon='dj/', samcheok='sk/')
+FIRST = dict(dangjin='삽교호', chungnam='공산성', pyeongtaek='평택항', seosan='해미읍성', suncheon='순천만국가정원', gyeongju='첨성대', busan='광안대교', cheonan='천안호두과자', seoul='남산서울타워', daejeon='성심당', samcheok='죽서루')
 FACE = np.array([[9.25, -1.74], [1.94, 7.55]])                   # city.js placement와 같은 칸 윗면
 
 
@@ -128,10 +128,12 @@ def corner(art, city, i):
 
 
 SEA = set('''spot-5 spot-6 spot-10 daecheon kkotji seohae gampo munmu wolji yangnam elephant ganwol samgilpo juam waon marina port seongseong bridge dam banpo
-eulsuk taejong harbor yonggung gwangan haeundae jagalchi home0 home2 home4'''.split())
+eulsuk taejong harbor cablesk jangho skywalk isabu donghaebi yonggung gwangan haeundae jagalchi home0 home2 home4'''.split())
 
 
 def main():
+    global SRC, GEO, ONLY
+    SRC, GEO, ONLY = Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text()), sys.argv[3:]
     for city, d in DIR.items():
         if ONLY and city not in ONLY:
             continue

@@ -24,7 +24,7 @@ export interface Place {
 export const REGIONS: { id: RegionId; name: string; x: number; y: number }[] = [
   { id: 'north', name: '수도권 북부', x: 36, y: 11 },
   { id: 'south', name: '수도권 남부', x: 38, y: 25.5 },
-  { id: 'gangwon', name: '강원', x: 65, y: 18 },
+  { id: 'gangwon', name: '강원', x: 64, y: 18 },
   { id: 'chungcheong', name: '충청', x: 42, y: 40 },
   { id: 'gyeongbuk', name: '대구·경북', x: 65, y: 38 },
   { id: 'jeolla', name: '전라', x: 36, y: 59 },

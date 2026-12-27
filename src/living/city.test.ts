@@ -37,6 +37,7 @@ describe('지역별 입체 그림과 여행 지도',()=>{
     checkTile('land');
     checkTile('land-north',[1,2,3]);
     asset('city/foundation.webp');
+    for(const file of ['chance','tax','busan/chance','busan/tax']) asset('city/'+file+'.webp');
     for(const pose of ['front','front34','back','back34']) asset('city/sejong-'+pose+'.webp');
   });
 

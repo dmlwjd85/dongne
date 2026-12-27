@@ -252,7 +252,7 @@ def forest():
 def lotte():
     ground(pave=ALL)
     z = .15
-    H = 13.0
+    H = 11.7
     g = C(.03, .006, 3)                                          # 붓처럼 뾰족한 초고층
     x0, y0 = .1, 1.6
     prof = lambda t: 1.50*(1-t**1.35)**.80+.10+.02*t

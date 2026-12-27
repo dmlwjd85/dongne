@@ -129,7 +129,7 @@ const HOME = [2, 3, 0, 1]; // 자리마다 늘 쓰는 분면
 const PIT_DROP = 19;
 const pitPos = (q) => {
   const t = TILES[I_ISLAND], [sx, sy] = QS[q];
-  const a = sx * 0.17, b = 0.14 + sy * 0.07;
+  const a = sx * 0.15, b = 0.03 + sy * 0.07;
   return [t.c[0] + a * t.u[0] + b * t.v[0], t.c[1] + a * t.u[1] + b * t.v[1] + PIT_DROP * t.depth];
 };
 const inPit = (s, k) => islandPit && !!s && s.players[k].alive && s.players[k].island > 0 && view.pos[k] === I_ISLAND && !view.moving.has(k);
@@ -1482,7 +1482,9 @@ async function tilePop(i, reduce) {
   }
   if (t.wide && city?.actions.has(i)) {
     // The illustrated action is already on the ground. Bounce only its matching face.
-    const face=city.actionFace(i);
+    const face=document.createElement('div');
+    face.style.cssText=`position:absolute;inset:0;pointer-events:none;transform-origin:${t.c[0]}px ${t.c[1]}px`;
+    face.append(city.actionFace(i));
     ents.appendChild(face);
     await face.animate(bounce(10),{duration:dur,easing:'ease-in-out'}).finished;
     face.remove();

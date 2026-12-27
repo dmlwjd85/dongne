@@ -120,10 +120,28 @@
   addEventListener('message', event => {
     const data = event.data;
     if (event.source !== parent || parent !== top || event.origin !== site) return;
-    if (data?.type !== 'bichum:enter' || data.game !== game || data.play !== play || active) return;
+    if (data?.game !== game || data.play !== play) return;
+    if (data.type === 'bichum:screen' && active && data.channel === channel && typeof data.fullscreen === 'boolean') {
+      const port = window.DongnePlaygroundScreen;
+      if (port) {
+        port.state = data.fullscreen ? 'on' : 'off';
+        port.onmessage?.({ data: data.failed ? 'failed' : port.state });
+      }
+      return;
+    }
+    if (data.type !== 'bichum:enter' || active) return;
     if (data.channel && data.channel !== channel) return;
     if (start) {
       if (data.channel && Array.isArray(data.keys) && data.slots) mount(data);
+      if (data.channel === channel && typeof data.fullscreen === 'boolean') {
+        window.DongnePlaygroundScreen = {
+          state: data.fullscreen ? 'on' : 'off',
+          postMessage(op) {
+            if (op === 'sync') this.onmessage?.({ data: this.state });
+            else if (active && (op === 'toggle' || op === 'start')) send('bichum:screen', { op });
+          },
+        };
+      }
       start();
       start = null;
     }

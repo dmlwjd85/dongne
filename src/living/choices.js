@@ -27,7 +27,8 @@ export function setupChoices(cancelAim) {
   window.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || layer.hidden ||
         !$('home').hidden || document.body.classList.contains('sidefull') ||
-        document.querySelector('dialog[open]') || document.fullscreenElement) return;
+        document.querySelector('dialog[open]') || document.fullscreenElement ||
+        window.DongnePlaygroundScreen?.state === 'on') return;
     e.preventDefault();
     fold(!panel.hidden);
   });

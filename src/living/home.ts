@@ -10,7 +10,8 @@ import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
  * 위 띠의 "처음 화면" 단추로 언제든 돌아온다. */
 import './home.css';
 import {setupBoard} from './app.js';
-import { setupAtlas, setupFullscreen } from './atlas';
+import { setupAtlas } from './atlas';
+import { setupFullscreen } from './fullscreen';
 import { shouldAskHome } from './hometown';
 import { POINT_RULES, bonusOf, isOpen, wallet, winPoints } from './points';
 import { pwa, BUILD } from '../pwa';
@@ -79,7 +80,7 @@ try {
 let room: Room | null = null;
 let unwatch: (() => void) | null = null;
 let busy = false;
-setupFullscreen();
+const restoreFullscreen = setupFullscreen();
 const map = setupAtlas({
   select: (id) => {
     if (room || busy || tab === 'join' || id === packId || !isOpen(id)) return;
@@ -415,12 +416,14 @@ panel.addEventListener('click', async (e) => {
   if(act==='cheer'){void offerCheer();return}
   if ((act === 'play' || act === 'make') && !isOpen(packId)) return render(); // 다른 탭에서 바뀐 경우
   if (act === 'play' || act === 'watch' || act === 'tutorial') {
+    restoreFullscreen();
     setSlowPace(false);
     setupBoard();
     w.__dn.start(act === 'play' ? 'direct' : act === 'tutorial' ? 'tutorial' : 'auto', { seats: conf.seats, names: conf.names, chars: resolveHere(), turnLimit: conf.turnLimit, aiLevel: conf.aiLevel });
     return;
   }
   if (act === 'make') {
+    restoreFullscreen();
     const name = conf.myName.trim() || '방장';
     setSlowPace(true);
     const r = await withNet(async () => HostRoom.create(await getNet(), conf.roomMode, name, conf.turnLimit, conf.aiLevel, packId));
@@ -437,6 +440,7 @@ panel.addEventListener('click', async (e) => {
       msg = '이름을 넣어 주세요.';
       return render();
     }
+    restoreFullscreen();
     return void doJoin(name);
   }
   if (!room) return;

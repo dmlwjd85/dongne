@@ -282,33 +282,3 @@ function find(choose: (id: string, zoom: boolean) => void) {
   document.body.append(box);
   box.showModal();
 }
-
-export function setupFullscreen() {
-  type ScreenPort = {postMessage(op:string):void; onmessage:(e:MessageEvent<string>)=>void};
-  const native = import.meta.env.MODE==='play' ? (window as Window & {DongneScreen?:ScreenPort}).DongneScreen : undefined;
-  let immersive = false;
-  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-fullscreen]');
-  const update = () => {
-    for (const button of buttons) {
-      const on = native ? immersive : !!document.fullscreenElement;
-      button.hidden = !native && !document.fullscreenEnabled;
-      button.setAttribute('aria-pressed',String(on));
-      button.textContent = on ? '전체화면 해제' : '전체화면';
-    }
-  };
-  for (const button of buttons) button.onclick = async () => {
-    try {
-      if (native) return native.postMessage('toggle');
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen({navigationUI:'hide'});
-    } catch {
-      button.textContent = '전체화면 불가';
-      setTimeout(update,1800);
-    }
-  };
-  if(native){
-    native.onmessage = e => { immersive = e.data==='on'; update(); };
-    native.postMessage('sync');
-  } else document.addEventListener('fullscreenchange',update);
-  update();
-}

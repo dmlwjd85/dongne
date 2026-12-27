@@ -419,7 +419,7 @@ function beginTurn(s: GameState, c?: Ctx) {
     }
     if (got > 0) {
       p.cash += got;
-      skillEv(s, ctx, s.turn, false, `옥중 만세! 모두에게 ${won(got)}을 받았어요.`);
+      skillEv(s, ctx, s.turn, false, `옥중 만세! 이번 차례에 받은 현금 총 +${won(got)}`);
     }
   }
   if (p.island > 0) setPending(s, { kind: 'island', actor: s.turn });
@@ -461,11 +461,9 @@ function endMove(s: GameState, ctx: Ctx) {
   if (checkWin(s, ctx)) return;
   const p = s.players[s.turn];
   if (p.alive && (s.again || p.extraRoll) && p.island === 0) {
-    if (s.again) ctx.log(`더블! ${p.name}님이 한 번 더 굴려요.`);
-    else {
-      p.extraRoll = false;
-      ctx.log(`${p.name}님이 한 번 더 굴려요.`);
-    }
+    // 지기삼사도 again을 쓰므로 추가 굴림이 항상 더블인 것은 아니다.
+    if (!s.again) p.extraRoll = false;
+    ctx.log(`${p.name}님이 한 번 더 굴려요.`);
     s.again = false;
     setPending(s, { kind: 'roll', actor: s.turn });
     return;
@@ -681,7 +679,7 @@ function land(s: GameState, ctx: Ctx, seat: number) {
     case 'travel':
       s.again = false;
       if (p.char === 'jeongho') {
-        skillEv(s, ctx, seat, false, '발로 그린 지도! 기다리지 않고 공짜로 바로 떠나요.');
+        skillEv(s, ctx, seat, false, '발로 그린 지도! 지금 여행비 없이 떠나거나 머물 수 있어요.');
         return setPending(s, { kind: 'travel', actor: seat, now: true });
       }
       p.travel = true;
@@ -703,14 +701,19 @@ function land(s: GameState, ctx: Ctx, seat: number) {
   }
 }
 
+/** 명량을 보류할 때도 일반 결제와 같은 쿠폰·반올림 규칙을 미리 보여 준다. */
+export function tollAfterCoupon(s: GameState, seat: number, i: number): number {
+  const full = toll(s, i);
+  return s.players[seat].coupon ? roundMan(full / 2) : full;
+}
+
 /** 남의 땅 통행료 내기 (반값 쿠폰 포함) */
 function payToll(s: GameState, ctx: Ctx, seat: number, i: number) {
   const p = s.players[seat];
   const own = s.owners[i] as Owned;
-  let amount = toll(s, i);
+  const amount = tollAfterCoupon(s, seat, i);
   const coupon = p.coupon && amount > 0;
   if (coupon) {
-    amount = roundMan(amount / 2);
     p.coupon = false;
     s.discard.push(7);
     ctx.log(`${p.name}님이 통행료 반값 쿠폰을 썼어요.`);
@@ -746,7 +749,7 @@ function charge(s: GameState, ctx: Ctx, seat: number, amount: number, to: number
       got += pay;
     }
     p.cash += got;
-    skillEv(s, ctx, seat, false, `동포의 성금! 모두가 ${won(got)}을 보태 줬어요.`);
+    skillEv(s, ctx, seat, false, `동포의 성금! 모인 돈 총 ${won(got)} · 낼 돈 ${won(amount)}`);
     return charge(s, ctx, seat, amount, to, after);
   }
   return bankrupt(s, ctx, seat, to);
@@ -890,7 +893,7 @@ function applyChance(s: GameState, ctx: Ctx, seat: number, card: number) {
       return settle(s, ctx, seat, 'land');
     }
     case 9:
-      if (p.char === 'heojun') skillEv(s, ctx, seat, false, '동의보감! 안개에도 쉬지 않아요.');
+      if (p.char === 'heojun') skillEv(s, ctx, seat, false, '동의보감! 한 차례 쉬는 효과를 막았어요.');
       else p.skip += 1;
       return endMove(s, ctx);
     case 10: {
@@ -924,7 +927,7 @@ function applyChance(s: GameState, ctx: Ctx, seat: number, card: number) {
       return charge(s, ctx, seat, amount, 'bank', { kind: 'move' });
     }
     case 15:
-      if (p.char === 'heojun') skillEv(s, ctx, seat, false, '동의보감! 매운 고추도 괜찮아요.');
+      if (p.char === 'heojun') skillEv(s, ctx, seat, false, '동의보감! 주사위가 1개로 줄어드는 효과를 막았어요.');
       else p.oneDie = true;
       return endMove(s, ctx);
     case 16:
@@ -1231,7 +1234,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       const amount = toll(s, pend.tile);
       p.ult = true;
       p.cash += amount;
-      skillEv(s, ctx, seat, true, `명량! 통행료를 내지 않고 오히려 ${won(amount)}을 받았어요.`);
+      skillEv(s, ctx, seat, true, `명량! 상대에게 낸 돈 0원 · 은행 지급액 +${won(amount)}`);
       ctx.ev({ type: 'salary', seat, amount });
       endMove(s, ctx);
       return null;
@@ -1303,7 +1306,7 @@ function useUlt(s: GameState, ctx: Ctx, p: Player, seat: number, a: Extract<Acti
       if (tiles.length !== 1) return '갈 칸을 골라 주세요.';
       p.ult = true;
       s.again = false;
-      skillEv(s, ctx, seat, true, `대동여지도! ${name(tiles[0])}(으)로 바로 가요.`);
+      skillEv(s, ctx, seat, true, `대동여지도! 주사위 대신 바로 이동 · ${name(tiles[0])}`);
       moveForwardTo(s, ctx, seat, tiles[0], true);
       settle(s, ctx, seat, 'land');
       return null;
@@ -1315,7 +1318,7 @@ function useUlt(s: GameState, ctx: Ctx, p: Player, seat: number, a: Extract<Acti
       if (cost > p.cash) return '돈이 모자라요.';
       p.ult = true;
       p.cash -= cost;
-      skillEv(s, ctx, seat, true, `4군 6진 개척! ${tiles.map(name).join('·')}을(를) ${won(cost)}에 샀어요.`);
+      skillEv(s, ctx, seat, true, `4군 6진 개척! ${tiles.map(name).join('·')} 매입 · 총 −${won(cost)}`);
       for (const i of tiles) {
         s.owners[i] = { owner: seat, level: 0 };
         ctx.ev({ type: 'buy', seat, tile: i, level: 0 });
@@ -1337,7 +1340,7 @@ function useUlt(s: GameState, ctx: Ctx, p: Player, seat: number, a: Extract<Acti
         ctx.ev({ type: 'build', seat, tile: i, level: o.level });
         done.push(`${name(i)} ${levelName(s, i, o.level)}`);
       }
-      skillEv(s, ctx, seat, true, `자격루! 증축비 70% 할인 · ${won(total)}에 ${done.join(', ')} 완성!`);
+      skillEv(s, ctx, seat, true, `자격루! ${done.join(', ')} · 할인 후 총 −${won(total)}`);
       checkWin(s, ctx);
       return null;
     }
@@ -1345,14 +1348,15 @@ function useUlt(s: GameState, ctx: Ctx, p: Player, seat: number, a: Extract<Acti
       if (tiles.length !== 1 || !saimdangTiles(s, seat).includes(tiles[0])) return '랜드마크로 만들 명소를 골라 주세요.';
       const i = tiles[0];
       p.ult = true;
+      const cost = s.owners[i] ? 0 : (tileOf(s, i).price ?? 0);
       if (!s.owners[i]) {
-        p.cash -= tileOf(s, i).price ?? 0;
+        p.cash -= cost;
         s.owners[i] = { owner: seat, level: 0 };
         ctx.ev({ type: 'buy', seat, tile: i, level: 0 });
       }
       (s.owners[i] as Owned).level = R.SPOT_TOP as Level;
       ctx.ev({ type: 'build', seat, tile: i, level: R.SPOT_TOP as Level });
-      skillEv(s, ctx, seat, true, `초충도! ${name(i)}이(가) 바로 랜드마크가 됐어요.`);
+      skillEv(s, ctx, seat, true, `초충도! ${name(i)} 랜드마크 완성 · ${cost ? `매입비 −${won(cost)}` : '내 명소'} · 건축비 0원`);
       checkWin(s, ctx);
       return null;
     }
@@ -1367,7 +1371,7 @@ function useUlt(s: GameState, ctx: Ctx, p: Player, seat: number, a: Extract<Acti
       }
       p.cash += got;
       p.extraRoll = true;
-      skillEv(s, ctx, seat, true, `독립자금! 모두에게 ${won(got)}을 모았고, 이번 차례에 한 번 더 굴려요.`);
+      skillEv(s, ctx, seat, true, `독립자금! 모은 현금 총 +${won(got)} · 추가 굴림 기회 1회`);
       ctx.ev({ type: 'salary', seat, amount: got });
       return null;
     }
@@ -1385,7 +1389,7 @@ function useUlt(s: GameState, ctx: Ctx, p: Player, seat: number, a: Extract<Acti
     case 'gwansun': {
       p.ult = true;
       p.march = true;
-      skillEv(s, ctx, seat, true, '만세 행진! 지나가는 빈 땅과 명소를 60% 할인받아 살 수 있어요.');
+      skillEv(s, ctx, seat, true, '만세 행진! 지나친 빈 땅·명소의 기본가 60% 할인 · 도착 칸 제외');
       return handle(s, ctx, p, { kind: 'roll', actor: seat }, { type: 'roll', gauge: a.gauge });
     }
     case 'seondeok': {
@@ -1398,7 +1402,7 @@ function useUlt(s: GameState, ctx: Ctx, p: Player, seat: number, a: Extract<Acti
       const dice = [d1, sum - d1];
       p.oneDie = false;
       s.dice = dice;
-      skillEv(s, ctx, seat, true, `지기삼사! ${sum}칸 이동! ${p.foreseen !== undefined ? '도착지 기본가 반값! ' : ''}한 번 더 굴려요.`);
+      skillEv(s, ctx, seat, true, `지기삼사! ${sum}칸 이동 · ${p.foreseen !== undefined ? '도착지 기본가 반값 · ' : ''}추가 굴림 기회 1회`);
       ctx.ev({ type: 'dice', seat, dice, double: false });
       s.again = true;
       return stepAndSettle(s, ctx, p, seat, sum);

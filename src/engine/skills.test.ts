@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { botAction } from './ai';
 import { Rng } from './rng';
-import { act, canUlt, createGame, heojunRefund, stackDeck, toll } from './engine';
+import { act, canUlt, createGame, diceControl, heojunRefund, stackDeck, toll, tollAfterCoupon } from './engine';
+import { aimPercent, SKILLS, skillDescription, skillTiming } from './skills';
+import { CHARACTERS } from '../characters';
+import { PACKS } from '../packs';
 import { roundMan } from './money';
 import * as R from './rules';
 import type { Action, GameState } from './types';
@@ -30,6 +33,80 @@ function go(s: GameState, seat: number, a: Action): GameState {
   return r.state;
 }
 const roll = (s: GameState, seat: number, dice: number[]) => go(edit(s, (c) => (c.forced = [dice])), seat, { type: 'roll' });
+
+describe('인물 안내와 실제 규칙', () => {
+  it('모든 인물과 판에서 예시, 발동 시점과 할증 예외를 표시한다', () => {
+    expect(Object.keys(SKILLS).sort()).toEqual(CHARACTERS.map(c => c.id).sort());
+    for (const { id } of CHARACTERS) {
+      const sk = SKILLS[id];
+      expect(sk.passiveText && sk.ultText && sk.note && sk.example).toBeTruthy();
+      expect(skillTiming(sk)).toContain(id === 'sunsin' ? '통행료를 내기 직전' : '굴리기 전');
+      for (const pack of Object.values(PACKS)) {
+        const discount = ['sejong', 'gwansun', 'seondeok'].includes(id);
+        const marked = pack.tiles.filter(t => t.basePrice);
+        const text = skillDescription(sk, pack);
+        expect(text.includes('할증액')).toBe(discount && !!marked.length);
+        if (discount) for (const t of marked) expect(text).toContain(t.name);
+      }
+    }
+  });
+  it('세종은 한 곳만 골라도 필살기를 쓰고 건물 없이 소유한다', () => {
+    const s = go(game(['sejong','kimgu']), 0, { type: 'skill', tiles: [T.anguk] });
+    expect(s.players[0]).toMatchObject({ cash: 180 * MAN, ult: true });
+    expect(s.owners[T.anguk]).toEqual({ owner: 0, level: 0 });
+    expect(s.pending).toMatchObject({ kind: 'roll', actor: 0 });
+  });
+  it('명량은 쿠폰을 남기고 전액을 받으며 보류하면 표시한 쿠폰 적용액을 낸다', () => {
+    const s = game(['sunsin','sejong']);
+    s.players[0].coupon = true;
+    s.owners[T.jeongmi] = { owner: 1, level: 2 };
+    const offered = roll(s, 0, [1,2]);
+    const full = toll(offered,T.jeongmi), due = tollAfterCoupon(offered,0,T.jeongmi);
+    expect(due).toBe(roundMan(full / 2));
+    const used = go(offered,0,{type:'skill'});
+    expect(used.players[0]).toMatchObject({cash:200*MAN + full, coupon:true, ult:true});
+    expect(used.players[1].cash).toBe(200*MAN);
+    const saved = go(offered,0,{type:'noSkill'});
+    expect(saved.players[0]).toMatchObject({cash:200*MAN - due, coupon:false, ult:false});
+    expect(saved.players[1].cash).toBe(200*MAN + due);
+  });
+  it('장영실 홀짝 성공률과 막판 최하위 보정은 중복되지 않는다', () => {
+    const s = game(['yeongsil','sejong']);
+    expect(aimPercent(diceControl(s,1))).toBe(65);
+    expect(aimPercent(diceControl(s,0))).toBe(72.5);
+    s.round = 19;
+    s.players[0].cash -= MAN;
+    expect(aimPercent(diceControl(s,0))).toBe(75);
+  });
+  it('김정호가 이동한 상대 땅에서는 통행료를 낸다', () => {
+    const s = game(['jeongho','sejong']);
+    s.owners[T.jeongmi] = {owner:1,level:2};
+    const after = go(s,0,{type:'skill',tiles:[T.jeongmi]});
+    expect(after.players[0].cash).toBe(200*MAN - toll(s,T.jeongmi));
+  });
+  it('김구의 성금은 부족하면 파산을 막지 못한다', () => {
+    const s = game(['kimgu','sejong']);
+    s.players[0].cash = MAN;
+    s.owners[T.jeongmi] = { owner: 1, level: 2 };
+    expect(roll(s,0,[1,2]).players[0]).toMatchObject({rescued:true, alive:false});
+  });
+  it('신사임당은 이미 가진 명소를 무료로 완성하고 출발 도착 시 총 50만 원을 받는다', () => {
+    const s = game(['saimdang','sejong']);
+    s.owners[T.anguk] = {owner:0,level:1};
+    s.players[0].pos = 33;
+    const used = go(s,0,{type:'skill',tiles:[T.anguk]});
+    expect(used.players[0].cash).toBe(200*MAN);
+    expect(used.owners[T.anguk]?.level).toBe(R.SPOT_TOP);
+    expect(roll(used,0,[1,2]).players[0].cash).toBe(250*MAN);
+  });
+  it.each([T.island,T.travel])('선덕여왕이 %i번 칸에서 차례를 넘기면 추가 굴림도 끝난다', tile => {
+    const s = game(['seondeok','sejong']);
+    s.players[0].pos = tile - 3;
+    const used = go(s,0,{type:'skill',sum:3});
+    expect(used.pending?.actor).toBe(1);
+    expect(used.again).toBe(false);
+  });
+});
 
 describe('필살기 공통', () => {
   it('첫 바퀴에는 못 쓰고, 한 판에 한 번만', () => {

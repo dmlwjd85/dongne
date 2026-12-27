@@ -16,3 +16,5 @@ android/.idea/
 *.keystore
 *.p12
 keystore.properties
+__pycache__/
+scripts/diorama/*.so

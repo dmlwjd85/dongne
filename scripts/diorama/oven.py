@@ -11,7 +11,7 @@ PAD = 16                                                         # 높은 물체
 SUN = (-.62, -.42, .82)
 LOOK = dict(sun=2.75, sky=.60, warm='#fff0d8', skycol=('#c3e0f4', '#fff1e0'))
 EXPO = -.34
-LIB = ctypes.CDLL(os.environ.get('CLAY_FAST', '/home/claude/pohang/fast.so'))
+LIB = ctypes.CDLL(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fast.so'))
 SHM = '/dev/shm/clay-%d.png' % os.getpid()
 STYLE = {                                                        # 받침: 옆면(아래, 위), 테두리, 무늬
     'land': dict(side=('#0f4a44', '#1f7f70'), lip='#b9713a', wave='#ffeccb', deco='flower'),

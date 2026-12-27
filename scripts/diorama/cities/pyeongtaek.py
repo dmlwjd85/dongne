@@ -248,7 +248,7 @@ def _crane(x, y, z, H, c='#f0722c', s=1.0, reach=3.2):
             g.add(C.cap((x+u*s, y-.55*s, z+h), (x+u*s, y+.55*s, z+h), .12*s), c, .02)
     for v in (-.28, .28):
         g.add(C.cap((x-reach*s, y+v*s, z+H+.18), (x+1.35*s, y+v*s, z+H+.18), .14*s), c, .02)
-    for k in range(6):
+    for k in range(int((reach+1.35)/.75)):
         u = x-reach*s+.75*s*k
         g.add(C.cap((u, y-.28*s, z+H+.18), (u, y+.28*s, z+H+.18), .08*s), c, .02)
     for v in (-.3, .3):
@@ -375,16 +375,16 @@ def soriteo():
     x, y = 2.2, -.7
     for q in (-1, 1):
         d.add(C.cap((x+q*.95, y, z), (x+q*.75, y, z+1.4), .13), '#a85f36')
-    d.add(C.cap((x, y-.45, z+1.6), (x, y+.45, z+1.6), 1.02), '#c0503a')
-    d.add(C.ell((x, y-.72, z+1.6), (1.02, .76, 1.02)), '#c0503a', .02)
-    d.dab(C.cap((x, y-2.0, z+1.6), (x, y-1.18, z+1.6), .90), '#fff1d6', .02)
-    d.dab(C.cap((x, y-2.0, z+1.6), (x, y-1.0, z+1.6), .42), '#e0483a', .01)
-    d.dab(C.ell((x-.0, y-1.4, z+1.38), (.42, .5, .22)), '#2f62b8', .01)
-    d.dab(C.ell((x-.21, y-1.4, z+1.61), (.21, .5, .21)), '#e0483a', .01)
-    d.dab(C.ell((x+.21, y-1.4, z+1.59), (.21, .5, .21)), '#2f62b8', .01)
+    d.add(C.disc((x, y-.30, z+1.6), 1.12, .85, .25), '#c0503a')
+    d.add(C.disc((x, y-1.16, z+1.6), .98, .07, .05), '#fff1d6', .01)
+    d.dab(C.disc((x, y-1.2, z+1.6), .52, .2), '#e0483a', .01)
+    d.dab(C.brick((x, y-1.2, z+1.33), (.56, .2, .265), .02), '#2f62b8', .01)
+    d.dab(C.disc((x, y-1.2, z+1.6), .98, .001), '#fff1d6', .001)
+    d.dab(C.disc((x-.26, y-1.2, z+1.6), .26, .2), '#e0483a', .01)
+    d.dab(C.disc((x+.26, y-1.2, z+1.6), .26, .2), '#2f62b8', .01)
     for k in range(16):
         a = 2*pi*k/16
-        d.add(C.ell((x+.98*math.cos(a), y-1.12, z+1.6+.98*math.sin(a)), .07), '#ffd04a', .01)
+        d.add(C.ell((x+1.05*math.cos(a), y-1.06, z+1.6+1.05*math.sin(a)), .08), '#ffd04a', .01)
     d.bake(.030, TOY())
     stairs(-.6, -1.9, -1.15, z, z+.35, 1.2, n=2)
     person(-1.6, .3, z+.35, 1.3, 0)

@@ -1,6 +1,6 @@
 """python press.py <구운 폴더> <귀퉁이 좌표 geo.json> [도시 ...]   구운 그림을 게임이 읽는 크기와 자리로 넣는다.
 
-명소·집 다섯 장, 사기 전 흑백 인쇄면, 지도 위에 솟는 그림(r/), 네 귀퉁이(t/)를 만든다.
+명소와 집의 단계 그림, 사기 전 흑백 인쇄면, 네 귀퉁이와 무인도 구덩이(t/), 여행지 대표 그림을 만든다.
 geo.json은 실행 중인 게임에서 뽑은 {도시: {corners, tiles:[{c,q}]}}이다.
 """
 import sys, json, os
@@ -12,6 +12,7 @@ SRC, GEO, ONLY = Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text()), s
 ROOT = Path(__file__).resolve().parents[2]
 IMG = ROOT/'public/img'
 DIR = dict(dangjin='', chungnam='cn/', pyeongtaek='pt/', seosan='ss/', suncheon='sc/', gyeongju='gj/', busan='bs/', cheonan='ca/', seoul='sl/', daejeon='dj/')
+FIRST = dict(dangjin='삽교호', chungnam='공산성', pyeongtaek='평택항', seosan='해미읍성', suncheon='순천만국가정원', gyeongju='첨성대', busan='광안대교', cheonan='천안호두과자', seoul='남산서울타워', daejeon='성심당')
 FACE = np.array([[9.25, -1.74], [1.94, 7.55]])                   # city.js placement와 같은 칸 윗면
 
 
@@ -111,18 +112,6 @@ def face(art, sea, seed, dark=False):
     return cv2.resize(warp(flat, M, 468*S, 576*S), (468, 576), interpolation=cv2.INTER_AREA)
 
 
-def icon(bare, old):
-    """지도 위에 솟는 그림. 있던 그림과 같은 크기의 자리에 바닥을 맞춰 넣는다."""
-    w, h = Image.open(old).size
-    a = trim(bare, 2)
-    k = min((w-6)/a.shape[1], (h-6)/a.shape[0])
-    q = cv2.resize(a, (max(1, round(a.shape[1]*k)), max(1, round(a.shape[0]*k))), interpolation=cv2.INTER_AREA)
-    o = np.zeros((h, w, 4), np.float32)
-    y, x = h-3-q.shape[0], (w-q.shape[1])//2
-    o[y:y+q.shape[0], x:x+q.shape[1]] = q
-    return o
-
-
 def corner(art, city, i):
     """비스듬한 귀퉁이 자리에 맞춰 눕힌다. i는 칸 번호."""
     x, y, w, h = GEO[city]['corners'][str(i)][:4]
@@ -156,11 +145,21 @@ def main():
             p = SRC/f'corners/{city}_{f}-2.png'
             if p.exists():
                 save(corner(read(p), city, i), IMG/f'{d}t/corner-{f}.webp', 90)
+        p = SRC/f'corners/{city}_pit-2.png'
+        if p.exists():
+            save(corner(read(p), city, 9), IMG/f'{d}t/corner-9-pit.webp', 90)
+        best = trim(read(SRC/city/f'{models[FIRST[city]]}-3.png'), 1)      # 전국 지도와 여행지 고르기에 뜨는 대표 그림
+        k = 200/best.shape[0]
+        save(cv2.resize(best, (round(best.shape[1]*k), 200), interpolation=cv2.INTER_AREA), IMG/f'destinations/{city}.webp', 86)
     if not ONLY or 'land' in ONLY:
         for t in range(4):
             save(read(SRC/f'land/land-{t}.png'), IMG/f'city/land-{t}.webp')
             if t:
                 save(read(SRC/f'land/land-north-{t}.png'), IMG/f'city/land-north-{t}.webp')
+        save(read(SRC/'land/foundation-4.png'), IMG/'city/foundation.webp')
+        for k in ('chance', 'tax'):
+            save(read(SRC/f'action/{k}-0.png'), IMG/f'city/{k}.webp')
+            save(read(SRC/f'action/busan-{k}-0.png'), IMG/f'city/busan/{k}.webp')
         save(face(read(SRC/'land/land-1-bare0.npy'), False, 7), IMG/'city/land--1.webp', 86)
     if not ONLY or 'busan' in ONLY:
         for k in range(5):

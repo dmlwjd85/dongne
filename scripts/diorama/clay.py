@@ -211,6 +211,22 @@ class Clay:
         return f, c+np.array((-m, -m, z[0]), np.float32), c+np.array((m, m, z[-1]), np.float32)
 
     @staticmethod
+    def disc(c, R, h, r=.06, axis=1):
+        """가장자리만 둥근 납작한 원판. axis 방향으로 두께가 2h."""
+        c = np.array(c, np.float32)
+        o = [i for i in range(3) if i != axis]
+        r = min(r, h, R)
+
+        def f(p):
+            q = p-c
+            e = np.sqrt(q[..., o[0]]**2+q[..., o[1]]**2)-R+r
+            v = np.abs(q[..., axis])-h+r
+            return np.sqrt(np.maximum(e, 0)**2+np.maximum(v, 0)**2)+np.minimum(np.maximum(e, v), 0)-r
+        m = np.full(3, R, np.float32)
+        m[axis] = h
+        return f, c-m, c+m
+
+    @staticmethod
     def hoop(c, R, r, rot=None, squash=1.0):
         c = np.array(c, np.float32)
 

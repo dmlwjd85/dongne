@@ -12,6 +12,8 @@ def names(city):
         return re.findall(r'^def ((?:[a-z]+_\d+|blank))\(', open(os.path.join(HERE, 'cities/corners.py'), encoding='utf8').read(), re.M)
     if city == 'pits':
         return [c+'_pit' for c in ('dangjin', 'chungnam', 'pyeongtaek', 'seosan', 'suncheon', 'gyeongju', 'busan', 'cheonan', 'seoul', 'daejeon')]
+    if city == 'action':
+        return ['chance', 'tax', 'busan-chance', 'busan-tax']
     if city == 'homes':
         return [f'home{k}-{t}' for k in range(5) for t in range(4)]
     if city == 'land':
@@ -30,6 +32,9 @@ def work(out, jobs):
                 from land import home
                 t = int(n[-1])
                 bake(os.path.join(out, 'land'), n[:-2], lambda: home.build(t, 'north' in n), 'land', (t,), 0)
+            elif city == 'action':
+                from land import action
+                bake(os.path.join(out, 'action'), n, getattr(action, n.split('-')[-1]), 'busan' if 'busan' in n else 'land', (0,), 0)
             elif city == 'homes':
                 from cities import busan
                 t = int(n[-1])

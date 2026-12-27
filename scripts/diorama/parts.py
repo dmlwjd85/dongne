@@ -63,7 +63,7 @@ TONE = dict(
     spring=('#7cc05a', '#5aa84e', '#a5d468'), deep=('#5fa950', '#478f46', '#86bf58'), autumn=('#b9b055', '#9c9a48', '#d8c56a'),
     sand=('#efd59c', '#e2c084', '#f7e4b4'), rock=('#b9a592', '#a08c7e', '#cdbba6'), mud=('#a5846a', '#8f6f59', '#bf9c7e'), stone=('#cfc0a8', '#bcab93', '#ded1ba'))
 SEA = dict(sea=('#3a9cc4', '#5cc2d2', '#b8f0e4'), river=('#3f9ec0', '#62c0cc', '#b5ecdc'), pond=('#4aa3a6', '#6cc0b4', '#bfeccb'),
-           dusk=('#5a5fc0', '#7f83dc', '#c9b0f5'), gold=('#4fa0c8', '#8fc6cf', '#ffe2a6'), mud=('#a98a70', '#c9a47c', '#f0d6a2'))
+           dusk=('#6f7ad8', '#959af0', '#d6c0ff'), gold=('#4fa0c8', '#8fc6cf', '#ffe2a6'), mud=('#a98a70', '#c9a47c', '#f0d6a2'))
 
 
 def ground(water=None, way=None, bare=None, sand=None, pave=None, tone='spring', top=.18, sea='sea', foam=.40, waves=1.0,

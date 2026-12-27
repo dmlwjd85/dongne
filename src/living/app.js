@@ -1,4 +1,5 @@
 import {sceneCues} from './sound-cues';
+import {livePace, stepMs, cameraMs, purchaseRest, DICE_MS, ROLL_RATE} from './turn-pace';
 import {tileLife} from './tile-life.js';
 import {setupChoices} from './choices.js';
 import {landOffer} from '../ui/land-offer';
@@ -184,9 +185,9 @@ const errors = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
 window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
 
-// 빠르기: 보통은 예전 1×보다 1.5배 천천히("1배속이 지금보다 절반 더 천천히", 2026-12-11)
-const SLOW = 1.5;
-const D = (ms) => (speed >= 4 ? ms / 4 : ms * (visit?.promo ? .75 : visit ? .82 : SLOW));
+// Keep the reading time in practice and city tours. Catch-up is driven by roomLoop.
+const playing = () => livePace(mode, speed);
+const D = ms => speed >= 4 ? ms / 4 : ms * (visit?.promo ? .75 : visit ? .82 : playing() ? 1 : 1.5);
 
 // 화면 가볍게(약한 기기): 확대·먼지·그림자 번짐 같은 무거운 연출을 건너뛴다
 const GFX = window.GFX || { isLite: () => false, cycleGfx() {}, gfxLabel: () => '', onGfxChange() {} };
@@ -357,12 +358,12 @@ async function zoomTo(tile, buy = false) {
   if (speed >= 4 || (lite() && !buy)) return;
   if (camZ && camZ.tile === tile) return;
   camZ = lite() ? { tile, k: stage.clientWidth < 700 ? 2.6 : 2.2 } : { tile };
-  await moveCamera(D(600));
+  await moveCamera(playing() ? cameraMs('lot',tablet) : D(600));
 }
 async function zoomOut() {
   if (!camZ) return;
   camZ = null;
-  await moveCamera(D(450));
+  await moveCamera(playing() ? cameraMs('out',tablet) : D(450));
 }
 // Wait for the actual transform, including a slow first frame. A timer can
 // otherwise start the highlight while the camera is still moving.
@@ -468,6 +469,7 @@ async function syncPieces(s, how = {}, presented) {
     pieces.set(i, { el, flag, key: lk.key, rank: lk.rank, owner: lk.owner });
     jobs.push(animatePiece(i, el, kind, cur, lk, presented));
   }
+  if (!jobs.length) return;
   drawMarks(s);
   await Promise.all(jobs);
   if(s===S) refreshTileLife();
@@ -728,7 +730,17 @@ function landClip() {
   }
   return landOk;
 }
+// A change to the pulse does not invalidate ownership paths. The mask may
+// contain thousands of coastline points even on a turn with no purchases.
+let markKey = '';
 function drawMarks(s, pulse = null) {
+  // 깜빡이는 칸 표시는 따로 둔 층(#pulse)에서 투명도만 바꾼다: 판 표시 층을 매 프레임 다시 그리지 않게
+  const ph = pulse !== null ? `<polygon class="pulse" points="${quadPts(pulse, 6)}"/>` : '';
+  const pl = $('pulse');
+  if (pl._h !== ph) { pl.innerHTML = ph; pl._h = ph; pl.classList.toggle('on', !!ph); }
+
+  const key = `${gen}/${stage.dataset.renderer}/${s.owners.map(o=>o ? o.owner*4+o.level : '').join(',')}`;
+  if(key===markKey)return;
   // 아직 아무도 안 산 칸은 튀어나온 모양 그대로 두고 색만 회색 톤으로 (산 칸은 원래 색)
   let g = '';
   const mask=[], open=[], openKeys=new Set(); // open: 상자 바닥에서 흑백으로 남을 구역
@@ -763,13 +775,10 @@ function drawMarks(s, pulse = null) {
     const c = colorOf(o.owner);
     h += `<polygon class="ownfill" points="${quadPts(i, 8)}" fill="${c}"/><polygon class="own" points="${quadPts(i, 8)}" stroke="${c}"/>`;
   }
-  // 깜빡이는 칸 표시는 따로 둔 층(#pulse)에서 투명도만 바꾼다: 판 표시 층을 매 프레임 다시 그리지 않게
-  const ph = pulse !== null ? `<polygon class="pulse" points="${quadPts(pulse, 6)}"/>` : '';
-  const pl = $('pulse');
-  if (pl._h !== ph) { pl.innerHTML = ph; pl._h = ph; pl.classList.toggle('on', !!ph); }
   const mk = $('marks');
   if (mk._h !== h) { mk.innerHTML = h; mk._h = h; } // 같은 표시면 다시 그리지 않는다 (깜빡임 방지)
   paintNames(s);
+  markKey=key;
 }
 
 // ---------------------------------------------------------------- 지명: 칸 이름표(현판)와 가운데 당진 지도 지명
@@ -1189,8 +1198,8 @@ async function movePawn(s, k, from, to, opt = {}) {
   const cur = view.pawnXY[k] ?? quadPos(from, q, isBuilt(s, from));
   // 한 칸씩 콩콩: 칸마다 뛰어올랐다 내려앉는다 (주사위 수만큼 세어 볼 수 있게). 칸 사이에서 서지 않고 같은 속도로 간다.
   // 예전에 칸마다 쉬던 시간(45)은 걸음 시간에 넣어, 세는 빠르기는 그대로다
-  const per = quick ? D(Math.max(95, Math.min(200, 3200 / Math.max(1, steps.length)))) : D(Math.max(240, 340 - steps.length * 8) + 45);
-  const H = quick ? 16 : 30;
+  const per = playing() ? stepMs(steps.length,quick) : quick ? D(Math.max(95, Math.min(200, 3200 / Math.max(1, steps.length)))) : D(Math.max(240, 340 - steps.length * 8) + 45);
+  const H = playing() ? (quick ? 10 : 22) : (quick ? 16 : 30);
   const landing = !quick && speed < 4 && !reduceMotion();
   const plan = walkPlan([cur, ...steps.map((st) => quadPos(st, q, isBuilt(s, st)))], per,
     steps.map((st) => (landing && st === to ? H * 1.5 : H)), reduceMotion() ? 0 : .05);
@@ -1206,7 +1215,7 @@ async function movePawn(s, k, from, to, opt = {}) {
     if (!arrived) return;
     if (landing) {
       const bounce=[{translate:'0 0'},{translate:'0 6px',offset:.16},{translate:'0 -5px',offset:.57},{translate:'0 0'}];
-      const timing={duration:235,easing:'ease-out'};
+      const timing={duration:playing()?155:235,easing:'ease-out'};
       const impact=pawnEls[k].animate(bounce,timing);
       cues.fx(pawnEls[k],'step',.84,.79,{run:impact,at:16});
       const slot=city?.slots[to],piece=pieces.get(to)?.el;
@@ -1354,7 +1363,7 @@ async function arriveFx(s, tile) {
   if (reg) {
     if (!reduce && speed < 4 && !lite()) {
       camZ = { pt: reg.c, k: small ? 2.5 : tablet ? 1.72 : 2.2 };
-      await moveCamera(D(480));
+      await moveCamera(playing() ? cameraMs('region',tablet) : D(480));
     }
     if (turn !== gen) return;
   }
@@ -1364,9 +1373,9 @@ async function arriveFx(s, tile) {
     try {
       const outline=zone.show(reduce, D);
       if (outline && speed<4) cues.fx(zone.layer,'stamp',1.05,.85,{run:outline,at:D(115)});
-      await sleep(D(reduce ? 620 : 890));
+      await sleep(playing() ? (reduce ? 360 : 515) : D(reduce ? 620 : 890));
       if (turn !== gen) return;
-      await zone.hide(D(reduce ? 80 : 150));
+      await zone.hide(playing() ? 90 : D(reduce ? 80 : 150));
     } finally {
       zone.layer.remove();
     }
@@ -1441,7 +1450,7 @@ async function arriveFx(s, tile) {
 /** 미구매 칸은 테두리만 강조하고, 소유한 칸과 행동 칸은 통통 튄다. */
 async function tilePop(i, reduce) {
   const t = TILES[i];
-  const dur = D(reduce ? 200 : 540);
+  const dur = playing() ? (reduce ? 90 : 340) : D(reduce ? 200 : 540);
   const glow = document.createElement('div');
   glow.className = 'tfx';
   glow.innerHTML = `<svg viewBox="0 0 2048 2048" aria-hidden="true"><polygon class="tring" points="${quadPts(i, 10)}"/></svg>`;
@@ -1466,7 +1475,11 @@ async function tilePop(i, reduce) {
   }
   // Before purchase the ring is the entire arrival effect. The printed
   // face stays on the board, including in the cached zoom texture.
-  if(city?.slots[i]){await sleep(dur);return}
+  if(city?.slots[i]){
+    // On a flat, unowned tile only the border animates. Accept input at peak brightness.
+    await sleep(playing() ? dur*1.6*.3 : dur);
+    return;
+  }
   if (t.wide && city?.actions.has(i)) {
     // The illustrated action is already on the ground. Bounce only its matching face.
     const face=city.actionFace(i);
@@ -1689,7 +1702,7 @@ async function deedFx(s, plan, prev) {
   stage.appendChild(d);
   try {
     const paper = d.querySelector('.paper'), seal = d.querySelector('.seal');
-    const f = (ms) => D(reduce ? Math.min(ms, 160) : ms);
+    const f = ms => reduce ? D(Math.min(ms,160)) : playing() ? ms*.64 : D(ms);
     // ① 판 가운데에 문서가 크게 펼쳐진다
     d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: f(220), fill: 'backwards' });
     paper.animate([{ opacity: 0, transform: 'translateY(30px) scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: f(320), fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
@@ -2119,7 +2132,7 @@ async function throwDiceRun(next, e, evs) {
   const offs = n === 2 ? [-gap, gap] : [0];
   layer.innerHTML = `<div class="dt" style="--ds:${ds}px">${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(cx + o).toFixed(1)}px;top:${cy.toFixed(1)}px">${flat ? dieHtml(1, false, ' big') : cubeHtml()}</div>`).join('')}</div>`;
   const dt = layer.firstChild, dws = [...layer.querySelectorAll('.dw')];
-  const dimmer=dt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fast ? 80 : 220, fill: 'backwards' }); // 어둠막이 한 번에 덮이면 화면이 깜빡여 보인다
+  const dimmer=dt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fast ? 80 : playing() ? 110 : 220, fill: 'backwards' }); // 어둠막이 한 번에 덮이면 화면이 깜빡여 보인다
   const cubes = flat ? [] : dws.map((d) => d.querySelector('.cube'));
   // 입체 주사위: 앞 1 · 뒤 6 · 오른쪽 2 · 왼쪽 5 · 위 3 · 아래 4. 결과 눈이 앞(보는 쪽)에 오도록 돌림
   const SHOW = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] };
@@ -2133,10 +2146,10 @@ async function throwDiceRun(next, e, evs) {
   setHtml($('turn'), turnHtml(next, rnd()));
   // Both the dice and their parent fade in. Use the animation clock, not
   // the tap time, including when preparing the first roll takes a long frame.
-  cues.fx(dt,'roll',fast?1.25:1,1,{run:dimmer,at:fast?33:flat?76:56});
+  cues.fx(dt,'roll',fast?1.25:playing()?ROLL_RATE:1,1,{run:dimmer,at:fast?33:flat?76:56});
   // 주사위가 구르는 모습은 빠르기와 상관없이 1초 가까이 꼭 보이게 (설치판에서 "주사위 도는 게 안 보인다")
   // The rolling sample lasts 1.35 s. Land just after its last bounce.
-  const T = fast ? 520 : Math.min(1560,Math.max(950,D(1350)));
+  const T = fast ? 520 : playing() ? DICE_MS : Math.min(1560,Math.max(950,D(1350)));
   if (flat) {
     // 납작한 주사위도 빙그르르 돌다가 천천히 멈춘다: 눈만 0.09초마다 바뀌면 뚝뚝 끊겨 보인다. 도는 것은 transform이라 화면 주사율 그대로 그려진다
     dws.forEach((d, k) => {
@@ -2197,7 +2210,7 @@ async function throwDiceRun(next, e, evs) {
   res.innerHTML = `<b>${sum}</b><small>칸</small>`;
   dt.appendChild(res);
   if (!reduce) res.animate([{ transform: 'translate(-50%,0) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1.18)', opacity: 1, offset: 0.55 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], { duration: fast ? 140 : 340, fill: 'forwards' });
-  let hold = fast ? 300 : Math.max(650, D(600));
+  let hold = fast ? 300 : playing() ? 430 : Math.max(650, D(600));
   if (e.double) {
     const t = dblText(evs);
     // 무인도 탈출 / 세 번째 더블에는 추가 턴 안내를 하지 않는다.
@@ -2216,7 +2229,7 @@ async function throwDiceRun(next, e, evs) {
           { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }
         ], { duration: D(260), easing: 'ease-out' });
       }
-      hold = D(1500);
+      hold = playing() ? 1200 : D(1500);
     } else hold = 260;
     const frame=appear ? {run:appear,at:36} : undefined;
     cues.fx(ban,'double',fast?1.25:1,.84,frame);
@@ -2224,7 +2237,7 @@ async function throwDiceRun(next, e, evs) {
   }
   await sleep(hold);
   if (!dt.isConnected) return;
-  await dt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 80 : 240, fill: 'forwards' }).finished.catch(() => {});
+  await dt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 80 : playing() ? 140 : 240, fill: 'forwards' }).finished.catch(() => {});
   dt.remove();
 }
 
@@ -2280,7 +2293,7 @@ async function playEventsRun(prev, next, myGen) {
         setHtml($('turn'), turnHtml(next));
         if (prev.pending?.kind==='island' && !e.double)
           await islandNotice(next.players[e.seat].island?'wait':'free',e.seat);
-        else await sleep(D(80));
+        else if (!playing()) await sleep(D(80));
         break;
       }
       case 'leaveIsland': {
@@ -2406,10 +2419,11 @@ async function playEventsRun(prev, next, myGen) {
       // Start the line once this lot actually appears, not while its sprite
       // is decoding. Play over the animation so it doesn't add another wait.
       const card=dock.firstElementChild;
-      let said;
+      let said, visibleAt;
       const presented=i=>{
         if(i!==plan.tile || said || myGen!==gen)return;
         if(building && how[i]!=='construct')cues.fx(card,'hammer',speed>=4?1.4:1,.8);
+        visibleAt=performance.now();
         said=talk(voiceOfPurchase(next,plan),card);
       };
       renderSide(next);
@@ -2419,8 +2433,15 @@ async function playEventsRun(prev, next, myGen) {
       if(myGen!==gen)return;
       presented(plan.tile); // non-model or unavailable artwork: the card is still visible
       layoutPawns(next, true);
-      const hold = D(Math.max(600, FX.purchaseMs(plan.level) - (how[plan.tile]==='construct'?1500:900)));
-      await holdWith(salary ? Math.max(hold, 2000) : hold, said);
+      const total=FX.purchaseMs(plan.level);
+      if(playing()){
+        const rest=purchaseRest(total,performance.now()-visibleAt,!!salary);
+        // Narration can finish during the pullback. A slow download must not block input.
+        await sleep(rest);
+      } else {
+        const hold = D(Math.max(600, total - (how[plan.tile]==='construct'?1500:900)));
+        await holdWith(salary ? Math.max(hold, 2000) : hold, said);
+      }
     } catch (error) {
       // The engine already committed this purchase. Do not resubmit it.
       console.warn('구매 연출 복구',error);
@@ -2534,19 +2555,22 @@ async function warnThreats(s) {
 // ---------------------------------------------------------------- 사람 차례 단추
 // Position possible sums at the inside edge of the board only while holding.
 function showStops(odd){
-  $('rollStops')?.remove();
-  if(odd==null || !S?.pending)return;
+  let layer=$('rollStops');
+  if(odd==null || !S?.pending){layer?.remove();return}
+  // Reuse the two sets of stops until release, instead of rebuilding them on every tick.
+  if(layer){layer.className=odd?'odd':'even';return}
   const origin=S.players[S.pending.actor].pos;
-  const layer=document.createElement('div');
+  layer=document.createElement('div');
   layer.id='rollStops';
   layer.setAttribute('aria-hidden','true');
   layer.className=odd?'odd':'even';
-  for(let d=odd?3:2;d<=12;d+=2){
+  for(let d=2;d<=12;d++){
     const i=(origin+d)%pack.tiles.length;
     const {c:[x,y],u,v}=TILES[i];
     const edge=Math.floor(i/(pack.tiles.length/4));
     const [dx,dy]=[[-u[0],-u[1]],v,u,[-v[0],-v[1]]][edge];
     const badge=document.createElement('span');
+    badge.className=d%2?'odd':'even';
     badge.textContent=d;
     badge.style.left=(x+.39*dx)+'px';
     badge.style.top=(y+.39*dy)+'px';
@@ -3139,7 +3163,8 @@ async function loop() {
         if(my!==gen)break;
       } else {
         actSet(`<p class="muted">${esc(S.players[actor].name)}님(AI)이 생각 중…</p>`);
-        await sleep(D(S.pending.kind === 'roll' ? 350 : 500));
+        const rolling = S.pending.kind === 'roll';
+        await sleep(playing() ? (rolling ? 220 : 320) : D(rolling ? 350 : 500));
         if (my !== gen) break;
         action = botAction(S, actor, S.players[actor].botLevel ?? cfg.aiLevel);
       }

@@ -15,6 +15,9 @@ import kit
 from kit import reset, hexc, studio, shoot, ramp, mixc, noise_node, blank_mat, MATS, W, D, PX, SE, CE, TH
 
 pi = math.pi
+STAGE = [0]                                                      # 지금 빚는 것이 몇 단계부터 보이는가
+ONLY0 = [False]                                                  # 첫 단계만 필요할 때 나머지 소품은 빚지 않는다
+FINE = [1.0]                                                     # 껍질 눈금 배율. 크면 거칠고 빠르다
 # 인형이 위로 길쭉해 보이지 않게, 높이는 늘이지 않고 판의 기울기만 맞춘다.
 SKEW = Matrix(((math.cos(TH), SE*math.sin(TH), 0, 0), (-math.sin(TH)/SE, math.cos(TH), 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
 ZP = PX*CE
@@ -25,6 +28,9 @@ def lin(c):
 
 
 # ------------------------------------------------------------------ 유약
+DEEP = [1.32, 1.06]
+
+
 def glaze(name='glaze', rough=.36, coat=.45, sss=.16, felt=0.0, bump=.10, bscale=5.0, glow=0.0, dirt=.42, metal=0.0):
     """점마다 칠한 색(tint)을 쓰는 도자기 재질. 틈은 살짝 짙고, 불룩한 곳은 유약이 반짝인다."""
     key = (name, rough, coat, sss, felt, bump, bscale, glow, dirt, metal)
@@ -37,15 +43,21 @@ def glaze(name='glaze', rough=.36, coat=.45, sss=.16, felt=0.0, bump=.10, bscale
     P = nt.nodes.new('ShaderNodeAttribute')
     P.attribute_name = 'P0'
     P = P.outputs['Vector']
+    deep = nt.nodes.new('ShaderNodeGamma')
+    deep.inputs['Gamma'].default_value = DEEP[0]
+    L(a.outputs['Color'], deep.inputs['Color'])
+    sat = nt.nodes.new('ShaderNodeHueSaturation')
+    sat.inputs['Saturation'].default_value = DEEP[1]
+    L(deep.outputs['Color'], sat.inputs['Color'])
     big = noise_node(nt, P, 1.7, 3)
-    col = mixc(nt, 1.0, a.outputs['Color'], ramp(nt, big, (.3, (.90, .89, .93)), (.7, (1.07, 1.06, 1.02))), 'MULTIPLY')
+    col = mixc(nt, 1.0, sat.outputs['Color'], ramp(nt, big, (.3, (.90, .89, .93)), (.7, (1.07, 1.06, 1.02))), 'MULTIPLY')
     ao = nt.nodes.new('ShaderNodeAmbientOcclusion')
-    ao.samples = 8
+    ao.samples = 2
     ao.inputs['Distance'].default_value = .55
     col = mixc(nt, 1.0, col, ramp(nt, ao.outputs['AO'], (.25, (1-dirt, 1-dirt*1.12, 1-dirt*.92)), (.9, (1, 1, 1))), 'MULTIPLY')
     L(col, b.inputs['Base Color'])
     b.inputs['Coat Roughness'].default_value = .16
-    b.inputs['Subsurface Weight'].default_value = sss
+    b.inputs['Subsurface Weight'].default_value = 0
     b.inputs['Subsurface Radius'].default_value = (.30, .20, .14)
     b.inputs['Subsurface Scale'].default_value = .35
     if felt:
@@ -58,6 +70,9 @@ def glaze(name='glaze', rough=.36, coat=.45, sss=.16, felt=0.0, bump=.10, bscale
         kit.bumped(nt, b, noise_node(nt, P, bscale, 4 if felt else 2), bump, .10)
     MATS[key] = m
     return m
+
+
+GROUND = {'grass', 'plaza', 'street', 'sea', 'sand', 'base', 'icing', 'floor'}
 
 
 def shell(co, faces, tint, m):
@@ -75,6 +90,8 @@ def shell(co, faces, tint, m):
     at = me.attributes.new('tint', 'FLOAT_COLOR', 'POINT')
     at.data.foreach_set('color', np.concatenate([np.clip(tint, 0, 1), np.ones((n, 1), np.float32)], 1).astype(np.float32).ravel())
     ob = bpy.data.objects.new('clay', me)
+    ob['st'] = STAGE[0]
+    ob['ground'] = m.name.split('.')[0] in GROUND
     bpy.context.scene.collection.objects.link(ob)
     me.materials.append(m)
     return ob
@@ -107,7 +124,7 @@ class Clay:
         self.k, self.wob, self.seed = k, wob, seed
         self.ops, self.dabs, self.box = [], [], []
 
-    def _add(self, f, lo, hi, color, k, cut=False):
+    def _add(self, f, lo, hi, color, k=None, cut=False):
         k = self.k if k is None else k
         self.ops.append((f, None if color is None else lin(color), k, cut, np.array(lo, np.float32), np.array(hi, np.float32)))
         if not cut:
@@ -216,6 +233,9 @@ class Clay:
 
     def bake(self, step=.035, m=None, edge=.018, warp=None):
         """껍질을 뜬다. warp(p)는 다 빚은 뒤 통째로 휘거나 부풀리는 함수."""
+        if ONLY0[0] and STAGE[0] > 0:
+            return shell(np.zeros((3, 3), np.float32), np.array([[0, 1, 2]]), np.zeros((3, 3), np.float32), glaze())
+        step = step*FINE[0]
         lo = np.min([b[0] for b in self.box], 0)-.12
         hi = np.max([b[1] for b in self.box], 0)+.12
         n = np.maximum(((hi-lo)/step).astype(int)+2, 4)
@@ -373,7 +393,8 @@ def base(depth_px, crown=False, side=('#f9825f', '#ffb27a'), lip='#fff6e6', wave
     H = depth_px/ZP
     n = 220
     prof = []                                                    # (높이, 안으로 들어간 만큼, 색)
-    c0, c1, cl, dark = lin(side[0]), lin(side[1]), lin('#ffc94a' if crown else lip), lin('#e9785c')
+    c0, c1, cl = lin(side[0]), lin(side[1]), lin('#ffc531' if crown else lip)
+    dark = c0*.62
     for t in np.linspace(0, 1, 26):                              # 볼록한 옆면
         z = -H+(H-.34)*t
         prof.append((z, .30*(1-math.sin(pi*(.06+.88*t))**.45)-.02, c0*(1-t)+c1*t if t > .03 else dark))
@@ -395,6 +416,9 @@ def base(depth_px, crown=False, side=('#f9825f', '#ffb27a'), lip='#fff6e6', wave
     g = Clay(.03, .004, 3)
     m = max(1, int(round((4.42-1.62)/(r*2.0))))
     xs = [q*(1.62+r+i*(4.42-1.62-2*r)/max(1, m-1)) for q in (-1, 1) for i in range(m)]
+    if not name:
+        m = max(2, int(round(8.7/(r*2.0))))
+        xs = [-4.35+r+i*(8.7-2*r)/(m-1) for i in range(m)]
     if deco == 'flower':                                         # 꽃담 무늬
         q = Clay(.02, .003, 4)
         for i in range(9):
@@ -425,8 +449,3 @@ def base(depth_px, crown=False, side=('#f9825f', '#ffb27a'), lip='#fff6e6', wave
         bpy.context.scene.collection.objects.link(ob)
         ob.location, ob.rotation_euler = (0, -D/2-.17, zc+.20), (pi/2, 0, 0)
         cu.materials.append(kit.mat('#c4553d', .3, vary=.03, coat=.5, edge=0, dirt=.2))
-
-
-def done(path, lift, fast=False, scale=1.5, samples=96, exposure=-.26):
-    kit.finish(SKEW)
-    shoot(path, cy=343-lift, scale=1 if fast else scale, samples=22 if fast else samples, exposure=exposure, look='Medium High Contrast')

@@ -10,7 +10,8 @@ import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
  * 위 띠의 "처음 화면" 단추로 언제든 돌아온다. */
 import './home.css';
 import {setupBoard} from './app.js';
-import { setupAtlas, setupFullscreen } from './atlas';
+import { setupAtlas } from './atlas';
+import { setupFullscreen } from './fullscreen';
 import { shouldAskHome } from './hometown';
 import { POINT_RULES, bonusOf, isOpen, wallet, winPoints } from './points';
 import { pwa, BUILD } from '../pwa';

@@ -1,4 +1,5 @@
 /* 사는 도시 고르기 창. 고른 곳은 이 기기의 지갑(points.ts)에만 적고 온라인 방에는 보내지 않는다. */
+import { bindFullscreen } from './fullscreen';
 import { REGIONS, built, findTowns, placeOf, townOf, type RegionId, type Town } from './places';
 import { POINT_RULES, bonusOf, chooseHome, freeCityFor, moveAfter, wallet } from './points';
 
@@ -37,7 +38,8 @@ export function askHome(): Promise<string | null> {
       : '그 도시는 무료로 열려요. 이 기기에만 적어 두고 친구에게는 보이지 않아요.'}</p></div>
       <input type="search" placeholder="이름이나 첫소리 (예: 수원, ㅅㅇ)" aria-label="사는 곳 이름" autocomplete="off"></header>
       <nav aria-label="권역">${REGIONS.map((r) => `<button data-region="${r.id}">${r.name}</button>`).join('')}</nav>
-      <div class="found"></div><footer><button class="shut">${before.home ? '그대로 둘게요' : '나중에 고를게요'}</button></footer>`;
+      <div class="found"></div><footer><button type="button" data-fullscreen hidden></button><button class="shut">${before.home ? '그대로 둘게요' : '나중에 고를게요'}</button></footer>`;
+    bindFullscreen(box.querySelector<HTMLButtonElement>('[data-fullscreen]')!);
     const input = box.querySelector('input')!, found = box.querySelector<HTMLElement>('.found')!;
     const draw = () => {
       const hits = findTowns(input.value).filter((t) => !region || input.value.trim() || t.region === region);

@@ -23,7 +23,7 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 - 도시 선택 화면과 중앙 지도, 계절별 지도, 확대 및 축소 장면에서 이전 그림이 남아 있지 않은지 확인한다. 태블릿용 그림은 한 장으로 미리 합성한다.
 - 새 도시의 첫 명소는 그 도시를 대표하는 곳으로 고른다. 첫 화면의 ‘명소 구경’에서 명소 이름과 소개, 네 단계 그림이 맞는지 차례대로 보고, 실제 판에서 작은 크기로 봐도 단계 간 변화가 드러나는지 확인한다.
 - 구매 전에는 흑백 그림만 칸 안에 인쇄한다. 임시로 튀어 오르는 동작과 옥상 불빛도 구매한 뒤부터 허용한다. [경주편 구매 전후 비교](docs/gyeongju-printed.webp)와 [첫 화면](docs/gyeongju-start.webp)을 우선 참고한다. 예전 지역별 비교표의 구매 전 열은 해당 판 제작 당시의 기록이다.
-- 공통 인쇄면만 다시 만들려면 `node scripts/render-miniatures.mjs /path/to/three.min.js --all --prints-only`를 실행한다. `scripts/tile-life-check.mjs`에서 실제 투명 경계와 흑백, 구매 및 매각 시 동작을 검사하고 `scripts/printed-check.mjs`에서 실제 주사위와 구매 단추를 거쳐 확인한다.
+- 칸 그림과 인쇄면은 [scripts/diorama](scripts/diorama/README.md)의 `run.py`와 `press.py`로 만든다. 예전 `render-miniatures.mjs`로 덮어쓰지 않는다. `scripts/tile-life-check.mjs`에서 실제 투명 경계와 흑백, 구매 및 매각 시 동작을 검사하고 `scripts/printed-check.mjs`에서 실제 주사위와 구매 단추를 거쳐 확인한다.
 
 ### 주거와 지역별 명소
 
@@ -48,15 +48,11 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 - ‘화려하게’ 모드에서는 구매한 칸마다 117×144 크기의 투명 캔버스에 작은 움직임만 그린다. 새 명소는 `src/living/tile-life.js`에 조명이나 움직이는 부분의 위치를 등록한다. 지붕 여백과 지면 경계, 건축 전후의 정렬을 확인한다. 확대, 주사위 조준, 이동, 건축 중에는 장식을 쉬고 가벼운 모드와 동작 줄이기에서는 끈다.
 - `CHROMIUM=/usr/bin/chromium node scripts/tile-life-check.mjs http://127.0.0.1:4289/dongne/`로 로컬 미리보기의 전체 칸과 단계를 확인한다. 검사는 지역팩 폴더에서 새 판을 자동으로 찾는다. [최종 단계 그림 모음](docs/city-models.webp)
 
-아래는 기존 판을 일괄 재생성하는 예다. 새 판을 만들 때는 해당 도시만 지정한다. 개별 제작은 `--all` 대신 `--pack=land` 또는 `--pack=daejeon --only=stadium` 등을 쓴다. 새 도시의 경우 지도, 원화, 모서리 생성기의 지역 분기를 등록한 뒤 실행한다. 지도도 함께 갱신한다. 기존 Python 모델 제작 도구는 옛 그림을 만들기 때문에 마지막에 실행하면 새 그림을 덮어쓴다.
+칸 그림(집, 명소, 네 귀퉁이)은 [기념품 디오라마](scripts/diorama/README.md)로 굽고, 아래 명령은 가운데 지도를 다시 만들 때만 쓴다. 이어서 `press.py`를 돌려야 칸 그림이 새 그림으로 남는다.
 
 ```sh
 export CHROMIUM=/usr/bin/chromium
-node scripts/render-miniatures.mjs /path/to/three.min.js --all
-for city in cheonan seoul daejeon pyeongtaek suncheon seosan
-do
-  node scripts/pt-board.mjs "$city"
-done
+node scripts/pt-board.mjs daejeon
 ```
 
 ### 부산편 · 바다 위에 뜬 판

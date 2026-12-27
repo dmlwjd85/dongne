@@ -1,46 +1,47 @@
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
 export const places = {
-  eulsuk:['wave',50,100,1],gamcheon:['window',45,84,1],taejong:['beacon',74,12,1],jagalchi:['wave',52,99,1],
-  yongdu:['beacon',50,4,1],imsi:['smoke',86,34,1],harbor:['beacon',65,22,1],beomeo:['leaf',60,90,1],
-  dongnae:['leaf',34,82,1],yonggung:['wave',44,98,1],gwangan:['beacon',51,16,1],haeundae:['wave',56,96,1],
-  yangnam:['wave',62,99],munmu:['wave',59,99],gampo:['beacon',76,26],
-  yangdong:['leaf',38,52],gjexpo:['glint',73,35],grotto:['motes',54,62],
-  cheom:['motes',45,37],bellgj:['glint',53,63],wolji:['wave',57,90],
-  hwangri:['window',70,69],daereung:['leaf',60,59],bulguk:['motes',68,50],
-  gwangdeok:['leaf',56,40],taehak:['window',55,65],kyore:['glint',38,34],
-  sundae:['mist',58,78],yugwan:['motes',56,68],hongdae:['glint',82,39],
-  gakwon:['motes',57,44],seongseong:['wave',61,83],casport:['flood',56,59],
-  oven:['smoke',65,31],samgeori:['leaf',31,49],walnut:['window',55,68],
-  'spot-1':['motes',54,49], 'spot-2':['door',52,73], 'spot-3':['window',62,60],
-  'spot-4':['door',58,75], 'spot-5':['beacon',89,54], 'spot-6':['wave',64,93],
-  'spot-7':['window',53,59], 'spot-8':['motes',53,60], 'spot-9':['wheel',53,36],
-  'spot-10':['wave',60,83], 'spot-11':['window',58,65], 'spot-12':['leaf',64,56],
-  steel:['smoke',81,23],
-  gwanchok:['motes',58,42],ecorium:['glint',64,59],jeongnim:['motes',57,50],
-  muryeong:['door',49,74],gongsan:['door',44,82],sudeok:['window',52,68],
-  kkotji:['wave',68,83],daecheon:['wave',36,90],triad:['motes',57,52],
-  hyeonchung:['window',57,58],independence:['window',66,49],seohae:['wave',68,87],
-  port:['wave',50,92],marina:['wave',71,69],soriteo:['window',56,70],
-  gallery:['glint',58,56],farm:['windmill',63,44],picnic:['leaf',42,51],
-  utdari:['window',60,56],jinwi:['leaf',54,47],school:['window',63,67],
-  sinjang:['window',61,62],market:['window',57,78],baedari:['wave',63,86],
-  songgwang:['leaf',50,57],juam:['wave',56,47],nagan:['smoke',57,45],
-  dolmen:['motes',55,68],seonam:['wave',54,85],wetland:['wave',64,77],
-  hyanggyo:['window',60,61],drama:['window',61,66],jukdo:['leaf',56,48],
-  waon:['wave',50,63],fort:['leaf',57,47],garden:['motes',56,54],
-  elephant:['wave',57,92],samgilpo:['beacon',51,23],palbong:['leaf',52,46],
-  ganwol:['wave',58,85],haemi:['door',55,81],birdland:['glint',54,39],
-  smile:['motes',60,56],gaesim:['leaf',46,50],bowon:['motes',52,52],
-  pasture:['motes',58,65],daffodil:['window',55,68],dongbu:['window',67,67],
-  dam:['foam',54,82],trail:['leaf',56,44],dongchun:['window',56,80],
-  stadium:['flood',58,63],bridge:['wave',54,94],spa:['mist',56,71],
-  science:['beacon',34,27],hanbit:['beacon',59,20],arboretum:['glint',63,55],
-  safari:['motes',52,68],office:['window',54,56],bakery:['window',56,51],
-  lotte:['glint',54,42],forest:['leaf',50,49],ddp:['glint',54,66],
-  bukchon:['window',52,72],palace:['window',55,64],bukhansan:['leaf',61,62],
-  sangam:['flood',58,52],botanic:['glint',64,48],assembly:['window',58,65],
-  banpo:['rainbow',55,77],museum:['window',57,59],namsan:['beacon',59,15],
+  // dangjin
+  'spot-1':['motes',61,43],'spot-2':['door',51,78],'spot-3':['window',59,76],'spot-4':['door',58,72],
+  'spot-5':['beacon',91,62],'spot-6':['wave',60,88],'spot-7':['window',62,71],'spot-8':['motes',54,68],
+  'spot-9':['wheel',55,41],'spot-10':['wave',66,74],'spot-11':['window',49,73],'spot-12':['leaf',52,59],
+  steel:['smoke',77,24],
+  // chungnam
+  gwanchok:['motes',60,42],ecorium:['glint',51,60],jeongnim:['motes',59,52],muryeong:['door',57,79],
+  gongsan:['door',54,74],sudeok:['window',58,68],kkotji:['wave',63,72],daecheon:['wave',43,89],
+  triad:['motes',58,54],hyeonchung:['window',59,64],independence:['window',58,66],seohae:['wave',60,86],
+  // pyeongtaek
+  port:['wave',50,94],marina:['wave',66,88],soriteo:['window',54,66],gallery:['glint',62,50],
+  farm:['windmill',76,58],picnic:['leaf',36,46],utdari:['window',68,62],jinwi:['leaf',54,42],
+  school:['window',62,74],sinjang:['window',57,74],market:['window',58,59],baedari:['wave',50,86],
+  // seosan
+  birdland:['glint',52,38],bowon:['motes',51,50],daffodil:['window',58,80],dongbu:['window',60,62],
+  elephant:['wave',57,96],gaesim:['leaf',36,42],ganwol:['wave',54,95],haemi:['door',58,70],
+  palbong:['leaf',59,62],pasture:['motes',58,72],samgilpo:['beacon',55,31],smile:['motes',58,54],
+  // suncheon
+  songgwang:['leaf',43,36],juam:['wave',60,88],nagan:['smoke',60,46],dolmen:['motes',54,58],
+  seonam:['leaf',36,33],wetland:['leaf',28,56],hyanggyo:['window',66,56],drama:['window',37,77],
+  jukdo:['leaf',58,50],waon:['wave',50,68],fort:['leaf',57,28],garden:['motes',62,62],
+  // gyeongju
+  yangnam:['wave',60,98],munmu:['wave',59,96],gampo:['beacon',80,39],yangdong:['leaf',49,28],
+  gjexpo:['glint',62,37],grotto:['motes',59,58],cheom:['motes',58,45],bellgj:['glint',58,66],
+  wolji:['wave',57,90],hwangri:['window',70,69],daereung:['leaf',62,60],bulguk:['motes',55,56],
+  // busan
+  eulsuk:['wave',55,84],gamcheon:['window',46,62],taejong:['beacon',85,31],jagalchi:['wave',50,97],
+  yongdu:['beacon',50,12],imsi:['smoke',77,27],harbor:['beacon',83,34],beomeo:['leaf',56,80],
+  dongnae:['leaf',36,72],yonggung:['wave',50,94],gwangan:['beacon',43,24],haeundae:['wave',50,94],
+  // cheonan
+  gwangdeok:['leaf',68,42],taehak:['window',46,64],kyore:['glint',39,20],sundae:['mist',59,74],
+  yugwan:['motes',57,66],hongdae:['glint',67,46],gakwon:['motes',60,50],seongseong:['wave',55,88],
+  casport:['flood',59,60],oven:['smoke',70,32],samgeori:['leaf',36,38],walnut:['window',58,62],
+  // seoul
+  lotte:['glint',62,24],forest:['leaf',62,62],ddp:['glint',62,50],bukchon:['window',46,82],
+  palace:['window',58,71],bukhansan:['leaf',58,68],sangam:['flood',61,53],botanic:['glint',60,48],
+  assembly:['window',62,73],banpo:['rainbow',55,74],museum:['window',62,62],namsan:['beacon',62,5],
+  // daejeon
+  dam:['foam',57,78],trail:['leaf',48,40],dongchun:['window',68,72],stadium:['flood',61,58],
+  bridge:['wave',62,94],spa:['mist',62,80],science:['beacon',37,36],hanbit:['beacon',62,24],
+  arboretum:['glint',62,40],safari:['motes',59,70],office:['window',60,60],bakery:['window',61,60],
 };
 
 const tau = Math.PI*2;
@@ -81,15 +82,15 @@ function paint(c,key,level,north,time,home) {
   }
   if(key==='land'){
     if(level===1){
-      c.translate(54,north?86:80);c.rotate(.21);
+      c.translate(50,76);c.rotate(.21);
       for(let j=-1;j<2;j++)pane(j*13,0,j*2);
     }else if(level===2){
-      c.translate(53,north?76:59);c.rotate(.21);
+      c.translate(north?62:56,north?65:61);c.rotate(.21);
       for(let j=0;j<7;j++)pane(((j*3)%7-3)*(north?5:6.8),((j*5)%7-3)*(north?4:6),j*2.4);
     }else if(level===3){
-      glow(76,north?64:44,pulse(1),'#8aeaff');
-      glow(59,north?47:18,pulse(),'#ff8b69',2.2);
-      glow(46,north?80:70,pulse(-1),'#fff4a2');
+      glow(north?76:79,north?39:23,pulse(1),'#8aeaff');
+      glow(north?60:61,north?42:24,pulse(),'#ff8b69',2.2);
+      glow(north?40:37,north?56:44,pulse(-1),'#fff4a2');
     }else{
       // Surveyor walking between the two front posts of an empty purchased lot.
       const x=54+Math.sin(time*.75)*17,y=101+(x-54)*.21;
@@ -98,10 +99,8 @@ function paint(c,key,level,north,time,home) {
     c.restore();return;
   }
 
-  const [kind,x,y,fixed] = places[key] || ['motes',55,66];
-  const k = fixed ? 1 : [.91,.94,.98,1][level]; // fixed: 단계가 올라도 대표 건물의 크기가 같은 그림
-  c.translate(58+(x-58)*k,101+(y-101)*k+(3-level));
-  c.scale(k,k);
+  const [kind,x,y] = places[key] || ['motes',55,66];
+  c.translate(x,y+(3-level)); // 대표 건물의 크기는 단계마다 같고 받침만 한 칸씩 높아진다
   switch(kind){
     case 'door': {
       const w=3.4*(1+Math.sin(time*.9));

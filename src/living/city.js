@@ -1,5 +1,5 @@
 import {modelCache} from './tablet.js';
-import {northRail,actionEmblem,hasCityMap} from './dangjin36.js';
+import {northRail,hasCityMap} from './dangjin36.js';
 import {boxGeometry,paintBox} from './box-map.js';
 import {citySkin} from './city-skin.js';
 // The engine owns prices, ownership and levels. Region data only selects artwork.
@@ -49,10 +49,20 @@ export function cityArt(pack, tiles) {
     const art=key==='land' && skin?.land ? skin.land(tile) : null;
     return {m, key, tile:tiles[i], lights:art ? skin.lights?.[tile.group] : undefined, path: level => assets + (art ?? (northHome && level>0?'land-north':key)) + '-' + level + '.webp'};
   });
+  // 찬스와 세금 칸은 자라지 않는 디오라마 한 장이다
+  const actions=new Map();
+  tiles.forEach((t,i)=>{
+    const {kind}=pack.tiles[i];
+    if(t.wide && ['tax','chance'].includes(kind))actions.set(i,{m:placement(t),src:assets+(skin?.action ?? '')+kind+'.webp'});
+  });
   function node(i, level, x, y) {
     const {m,path} = slots[i];
+    return sprite(m, path(level), x, y);
+  }
+  const actionFace=i=>sprite(actions.get(i).m,actions.get(i).src,0,0);
+  function sprite(m, src, x, y) {
     const img = new Image();
-    img.src = path(level);
+    img.src = src;
     img.alt = '';
     img.className = 'city-model';
     img.style.cssText = 'position:absolute;left:0;top:0;width:364px;height:448px;transform-origin:0 0;transform:'+
@@ -63,41 +73,28 @@ export function cityArt(pack, tiles) {
   const layer=document.createElement('div');
   layer.className='city-caps';
   const ready=Promise.all(slots.map(async(slot,i)=>{
+    const action=actions.get(i);
+    if(action){
+      const face=actionFace(i);
+      await face.decode().then(()=>{action.img=face},()=>{});
+      return;
+    }
     if(!slot)return;
     const cap=node(i,-1,0,0);
     cap.dataset.cap=i;
     slot.cap=cap;
-    layer.append(cap);
     await cap.decode().catch(()=>{slot.missing=true});
   }));
+  // 앞칸이 뒤칸 받침을 가리도록 먼 칸부터 쌓는다. 태블릿은 찬스 칸을 바닥 그림에 함께 굽는다
+  tiles.map((t,i)=>[t.c[1],i]).sort((a,b)=>a[0]-b[0]).forEach(([,i])=>{
+    if(slots[i])layer.append(slots[i].cap);
+    else if(actions.has(i) && !tablet)layer.append(actionFace(i));
+  });
   function reset(){
     for(const slot of slots)if(slot)slot.cap.hidden=false;
     this.models?.reset();
   }
   const chance=tiles.find((_,i)=>i>9 && i<18 && pack.tiles[i].kind==='chance');
-  const actions=new Map();
-  tiles.forEach((t,i)=>{
-    if(!t.wide || !['tax','chance'].includes(pack.tiles[i].kind))return;
-    const face=document.createElement('canvas');
-    face.width=face.height=260;
-    const ctx=face.getContext('2d');
-    ctx.translate(130,130);
-    ctx.transform(...t.u,...t.v,0,0);
-    const [side,edge,top,line]=skin?.action ?? ['#814623','#c98f54','#fff0cf','#a87741'];
-    for(const [y,fill] of [[.04,side],[.018,edge],[0,top]]){
-      ctx.beginPath();ctx.roundRect(-.49,-.49+y,.98,.96,.09);
-      ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=line;ctx.lineWidth=.014;ctx.stroke();
-    }
-    ctx.setTransform(1.26,.25,-.25,1.26,130,129);
-    actionEmblem(ctx,pack.tiles[i].kind==='tax');
-    face.style.cssText='position:absolute;left:'+(t.c[0]-130)+'px;top:'+(t.c[1]-130)+'px';
-    actions.set(i,face);
-  });
-  function actionFace(i){
-    const src=actions.get(i),el=src.cloneNode();
-    el.getContext('2d').drawImage(src,0,0);
-    return el;
-  }
   // 36칸 판은 가운데 지도를 상자 바닥으로 내린다. 지도 좌표도 같은 값으로 옮긴다 (app.js sinkRegions)
   const box=rail ? boxGeometry(tiles,illustrated) : null;
   return {slots,ready,node,rail,chance,layer,reset,illustrated,tiles,actions,actionFace,box,skin};
@@ -154,9 +151,12 @@ export function cityBoard(world, stage, art, root, boxes) {
       ctx.fill();
       ctx.restore();
     }
-    for(const [i,face] of art.actions){
-      const [x,y]=art.tiles[i].c;
-      ctx.drawImage(face,x-130,y-130);
+    for(const {m,img} of art.actions.values()){
+      if(!img)continue;
+      ctx.save();
+      ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);
+      ctx.drawImage(img,0,0,13,16);
+      ctx.restore();
     }
     ctx.resetTransform();
   }

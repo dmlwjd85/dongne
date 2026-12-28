@@ -43,7 +43,7 @@ try{
         if(!key||!cap||cap.hidden!==(level>=0)||owned.length!==Number(level>=0))throw Error('Layer count '+i);
         const img=level<0?cap:owned[0];
         await img.decode();
-        if(level>=0&&(!img.src.endsWith(prefix+key+'-'+level+'.webp')||img.naturalWidth!==468||img.naturalHeight!==576))throw Error(img.src);
+        if(level>=0&&(!img.src.endsWith(prefix+key+'-'+level+'.webp')||img.naturalWidth!==624||img.naturalHeight!==768))throw Error(img.src);
       }
       return {spots:spots.length,homes:homes.length,errors:dn.errors};
     },{level,models,pack,lands:citySkin(pack)?.land&&[0,1,2,3,4].map(group=>citySkin(pack).land({group}))});

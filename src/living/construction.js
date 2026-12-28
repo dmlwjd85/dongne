@@ -3,33 +3,41 @@
 const clamp=x=>Math.min(1,Math.max(0,x));
 const ease=x=>1-(1-clamp(x))**3;
 const beats=[0,170,490,665,838]; // hammer.mp3 onsets, ms
-const gold='#ffc65c',ink='#252d3a',cream='#fff3bd',timber='#94562e';
-function paintSite(c,slot,prior,img,site,level,t,first){
+// Pre-rendered 3D frames, cut to a pixel grid by scripts/diorama/hammer.py.
+// The butt of the handle stays put in every cell. FACE is where frame 0 touches the work.
+// One cell is 144 board units wide. DOT is the width of a dot in those units.
+const CELL=288,DOT=144/CELL,SWING=14,FACE=[102,243],HIT=96/DOT,FLASH=7;
+const WIDE=280,TALL=360,SHARP=2; // CSS size, canvas pixels per unit behind the mallet
+// c holds the plinth, the building and the dust. front holds everything made of dots.
+function paintSite(c,front,slot,prior,img,site,level,t,first){
   const {tile,m}=slot;
   const w=tile.w,h=tile.d;
   const time=t-318;
   const done=clamp((time-838)/480);
   const Y=level===1?66:level===2?99:138;
   const q=(a,b,z=0)=>[a*tile.u[0]+b*tile.v[0],a*tile.u[1]+b*tile.v[1]-z];
-  const line=(a,b,color,width)=>{
-    c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=color;c.lineWidth=width;c.stroke();
+  const snap=n=>Math.round(n/DOT)*DOT;
+  const dot=(pen,x,y,n,k)=>{pen.fillStyle=k;pen.fillRect(snap(x),snap(y),n*DOT,n*DOT)};
+  // Whole cells only, on whole dots, never rotated or smoothed.
+  const cell=(sheet,size,n,x,y,alpha)=>{
+    if(!sheet?.naturalWidth || alpha<=0)return;
+    front.globalAlpha=Math.min(1,alpha);
+    front.drawImage(sheet,n*size,0,size,size,snap(x),snap(y),size*DOT,size*DOT);
+    front.globalAlpha=1;
   };
-  const disk=(x,y,r,k)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=k;c.fill()};
   const plate=(image,y=0)=>{
     c.save();c.translate(0,y);c.transform(m.a,m.b,m.c,m.d,m.e-tile.c[0],m.f-tile.c[1]);
     c.drawImage(image,0,0,13,16);c.restore();
   };
-  const rect=(x,y,a,b,r,k,edge)=>{
-    c.beginPath();c.roundRect(x,y,a,b,r);c.fillStyle=k;c.fill();
-    if(edge){c.lineWidth=1.8;c.strokeStyle=edge;c.stroke()}
+  const sparkle=(x,y,r,alpha)=>{
+    front.globalAlpha=alpha;
+    for(let n=0;n<=r;n++){
+      const thick=n<r*.4?1:0; // a plump middle, then arms one dot wide
+      for(const [i,j] of n?[[n,0],[-n,0],[0,n],[0,-n]]:[[0,0]])
+        dot(front,x+(i-thick)*DOT,y+(j-thick)*DOT,1+2*thick,n>r*.7?'#ffc65c':'#fff8dc');
+    }
+    front.globalAlpha=1;
   };
-  const sparkle=(x,y,r,angle)=>{
-    c.save();c.translate(x,y);c.rotate(angle);
-    c.beginPath();c.moveTo(-r,0);c.quadraticCurveTo(0,0,0,-1.5*r);
-    c.quadraticCurveTo(0,0,r,0);c.quadraticCurveTo(0,0,0,1.5*r);
-    c.quadraticCurveTo(0,0,-r,0);c.fillStyle=cream;c.fill();c.restore();
-  };
-  c.lineJoin='round';c.lineCap='round';
   const top=[.08,.23,.42,.60,.78].map(n=>n*Y);
   const beat=beats.filter(v=>time>=v).length-1;
   const hit=beat<0?0:time-beats[beat];
@@ -78,30 +86,7 @@ function paintSite(c,slot,prior,img,site,level,t,first){
     }
     c.restore();
   }
-  // Forged hammer. The head follows an arc about the handle instead of spinning in place.
-  if(time>=-150 && time<1040){
-    let next=beats.findIndex(v=>v>time);
-    if(next<0)next=5;
-    const prev=next?beats[next-1]:-150;
-    const f=clamp((time-prev)/((beats[next]??1040)-prev));
-    const rise=next===0?1-f:next===5?f:Math.sin(f*Math.PI);
-    const u=n=>[-.21,.2,-.12,.14,-.01][Math.max(0,Math.min(n,4))];
-    const at=q(u(next-1)+(u(next)-u(next-1))*ease(f),.12,lift+9);
-    c.save();c.globalAlpha=glimpse*.98;
-    c.translate(at[0]+30,at[1]-17);
-    c.rotate(.94*rise);
-    c.translate(-30,17);
-    c.rotate(-.48);
-    rect(-3,-15,57,9,3,timber,ink);rect(-1,-14,52,2,1,'#f2b965');
-    rect(31,-16,25,11,3,ink,'#765227');
-    for(let n=0;n<4;n++)line([34+n*6,-15],[32+n*6,-7],gold,1.6);
-    const metal=c.createLinearGradient(-12,0,11,0);
-    ['#765026','#ffeba0','#cf8627','#fff6cf'].forEach((v,i)=>metal.addColorStop(i/3,v));
-    rect(-11,-34,22,39,4,metal,ink);
-    for(const y of [-35,-4])rect(-13,y,26,8,2,ink,gold);
-    disk(0,-15,5,ink);disk(0,-15,2.6,gold);c.restore();
-  }
-  // A second bank passes in front. Only brief openings reveal the striking head.
+  // A second bank passes in front of the building and parts at each strike.
   if(thick>0){
     c.save();
     for(let j=0;j<12;j++){
@@ -120,25 +105,35 @@ function paintSite(c,slot,prior,img,site,level,t,first){
       const x=side*(.32+.28*age)*w;
       const y=Math.sin(j*14)*.23*h-(45+j%6*10)*age+83*age*age-lift*.26;
       c.globalAlpha=thick*(1-age)*.92;
-      disk(x,y,1.1+.56*(j%4),j%3?'#b18b60':'#fff5d3');
+      dot(c,x,y,3+2*(j%4>1),j%3?'#b18b60':'#fff5d3');
     }
     c.restore();
   }
+  // The mallet swings in front of the dust: a slow lift, then a fast heavy drop.
+  const spot=n=>q([-.21,.2,-.12,.14,-.01][Math.max(0,Math.min(n,4))],.12,top[Math.max(0,Math.min(n,4))]);
+  if(time>=-150 && time<1080){
+    let next=beats.findIndex(v=>v>time);
+    if(next<0)next=5;
+    const prev=next?beats[next-1]:-150;
+    const f=clamp((time-prev)/((beats[next]??1080)-prev));
+    // Rest on the work for a moment, swing back up, then drop faster and faster.
+    const raise=v=>next===0?1-clamp(v)**2.4:next===5?ease((v-.24)*1.1):v<.22?0:v<.68?Math.sin((v-.22)/.46*Math.PI/2):1-((v-.68)/.32)**2.2;
+    const from=spot(next-1),to=spot(next),k=ease(f);
+    const x=from[0]+(to[0]-from[0])*k-FACE[0]*DOT,y=from[1]+(to[1]-from[1])*k+3-FACE[1]*DOT;
+    const alpha=clamp((time+150)/70)*(1-clamp((time-900)/180));
+    const pose=v=>Math.round(clamp(raise(v))*(SWING-1));
+    if(next<5)for(const [late,faint] of [[.17,.13],[.09,.24]])if(pose(f-late)>pose(f)+2)cell(mallet,CELL,pose(f-late),x,y,alpha*faint);
+    cell(mallet,CELL,pose(f),x,y,alpha);
+  }
   for(let j=0;j<beats.length;j++){
-    const k=(time-beats[j])/265;
-    if(k<0||k>1)continue;
-    const [u,v]=q([-.21,.2,-.12,.14,-.01][j],.12,top[j]);
-    c.globalAlpha=(1-k)*.8;
-    for(let a=0;a<8;a++){
-      const angle=a*2.4,r=(j===4?71:39)*ease(k)*(.55+a%4*.15);
-      const pos=d=>[u+d*Math.cos(angle),v+d*Math.sin(angle)+k*k*23];
-      line(pos(r),pos(r+9*(1-k)),a%2?cream:gold,2.6*(1-k)+.7);
-    }
-    c.globalAlpha=1;
+    const k=(time-beats[j])/250;
+    if(k<0||k>=1)continue;
+    const [u,v]=spot(j);
+    cell(flash,HIT,Math.floor(k*FLASH),u-HIT*DOT/2,v+3-HIT*DOT/2,1);
   }
   if(done>0)for(let i=0;i<11;i++){
     const a=2*Math.PI*i/11;
-    sparkle((.41+done*.16)*w*Math.cos(a),-Y*.39+(.41+done*.14)*h*Math.sin(a),Math.sin(done*Math.PI)*(5+i%4),done*.7);
+    sparkle((.41+done*.16)*w*Math.cos(a),-Y*.39+(.41+done*.14)*h*Math.sin(a),Math.round(Math.sin(done*Math.PI)*(9+i%5*1.5)),Math.sin(done*Math.PI));
   }
 }
 
@@ -175,21 +170,34 @@ function makeDust(){
   pen.putImageData(pixels,0,0);
   return sprite;
 }
-let site,dustSprite;
+let site,dustSprite,mallet,flash;
+const load=src=>{const i=new Image();i.src=src;i.decode().catch(()=>{});return i};
 export function prepareSite(){
-  if(!site){site=new Image();site.src='img/city/foundation.webp';site.decode().catch(()=>{})}
+  if(!site){site=load('img/city/foundation.webp');mallet=load('img/city/hammer.webp');flash=load('img/city/hit.webp')}
   return site;
 }
 export async function construct({slot,prior,img,level,host,first,cues}){
   const canvas=document.createElement('canvas');
-  canvas.width=560;canvas.height=640;
+  canvas.width=WIDE*SHARP;canvas.height=TALL*SHARP;
   canvas.className='construction';
   const [x,y]=slot.tile.c;
-  canvas.style.cssText='position:absolute;pointer-events:none;width:280px;height:320px;left:'+(x-140)+'px;top:'+(y-211)+'px;z-index:'+Math.round(y-105);
+  canvas.style.cssText='position:absolute;pointer-events:none;width:'+WIDE+'px;height:'+TALL+'px;left:'+(x-WIDE/2)+'px;top:'+(y-251)+'px;z-index:'+Math.round(y-105);
   const c=canvas.getContext('2d');
   if(!c)return;
   dustSprite??=makeDust();
   host.appendChild(canvas);
+  // The dots get a canvas of their own. Two pixels per dot on a sharp screen,
+  // one on a small one, so the dots stay even and thin outlines never break up.
+  const tool=document.createElement('canvas');
+  const shown=canvas.getBoundingClientRect().width/WIDE*(window.devicePixelRatio||1);
+  const fine=(shown*DOT>1.15?2:1)/DOT;
+  tool.width=WIDE*fine;tool.height=TALL*fine;
+  tool.className='construction-tool';
+  tool.style.cssText=canvas.style.cssText;
+  const front=tool.getContext('2d');
+  front.imageSmoothingEnabled=false;
+  host.appendChild(tool);
+  const clear=()=>{canvas.remove();tool.remove()};
   const start=performance.now();
   let elapsed=0,previous=start,swept=false,hammer=false,lock=false;
   // Keep a single watchdog per construction. A throttled WebView can stop
@@ -201,7 +209,7 @@ export async function construct({slot,prior,img,level,host,first,cues}){
   });
   function watchdog(){
     if(!document.getElementById('pauseVeil').hidden){timer=setTimeout(watchdog,2500);return}
-    canvas.remove();
+    clear();
     cancelAnimationFrame(frame);
     resume?.();
   }
@@ -211,9 +219,11 @@ export async function construct({slot,prior,img,level,host,first,cues}){
       const now=performance.now();
       if(!document.getElementById('pauseVeil').hidden){previous=now;await nextFrame();continue}
       elapsed+=now-previous;previous=now;
-      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,560,640);
-      c.setTransform(2,0,0,2,280,400);
-      paintSite(c,slot,prior,img,site,level,Math.min(1636,elapsed),first);
+      for(const [pen,scale] of [[c,SHARP],[front,fine]]){
+        pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,WIDE*scale,TALL*scale);
+        pen.setTransform(scale,0,0,scale,WIDE/2*scale,240*scale);
+      }
+      paintSite(c,front,slot,prior,img,site,level,Math.min(1636,elapsed),first);
       // Paint first. The first strike anchors the five recorded impacts.
       // Skip obsolete events after a long stall instead of playing a pile-up.
       if(elapsed>=42 && !swept){
@@ -231,5 +241,5 @@ export async function construct({slot,prior,img,level,host,first,cues}){
       if(elapsed>=1636)break;
       await nextFrame();
     }
-  }finally{clearTimeout(timer);canvas.remove()}
+  }finally{clearTimeout(timer);clear()}
 }

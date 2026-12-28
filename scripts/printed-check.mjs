@@ -40,7 +40,7 @@ async function play(tile,option,tablet){
     else{
       assert.equal(await cap.evaluate(el=>el.hidden),true);
       assert.equal(await model.count(),1);
-      assert.equal(await model.evaluate(el=>el.naturalWidth),468);
+      assert.equal(await model.evaluate(el=>el.naturalWidth),624);
       assert.equal(await life.count(),1);
     }
     assert.deepEqual(errors,[]);

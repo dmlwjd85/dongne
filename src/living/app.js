@@ -377,6 +377,12 @@ async function zoomOut() {
   camZ = null;
   await moveCamera(playing() ? cameraMs('out',tablet) : D(450));
 }
+/** 다가간 자리에서 가장 가까운 칸. 칸에서 먼 가운데 지도를 볼 때는 없다 */
+function tileNear({tile,pt}) {
+  if(tile!=null || !pt)return tile;
+  const far=TILES.map(t=>Math.hypot(t.c[0]-pt[0],t.c[1]-pt[1])), least=Math.min(...far);
+  return least<230 ? far.indexOf(least) : undefined;
+}
 // Wait for the actual transform, including a slow first frame. A timer can
 // otherwise start the highlight while the camera is still moving.
 let cameraRun=0;
@@ -388,6 +394,7 @@ async function moveCameraRun(ms) {
   try {
     // Read stage dimensions before switching layers to avoid a second style flush.
     camApply(ms);
+    city?.models?.sharpen();
     if(city?.models?.canZoom)world.classList.add('zooming');
     if (!board36 || board?.move) { await sleep(ms); return; }
     const transition = world.getAnimations().find(a => a.transitionProperty === 'transform');
@@ -395,6 +402,7 @@ async function moveCameraRun(ms) {
   } finally {
     if(run===cameraRun){
       world.classList.remove('zooming');
+      if(camZ)city?.models?.sharpen(tileNear(camZ));
       if(tablet && board36)camHush(false);
       if(measure)window.dispatchEvent(new Event('dongne-zoom-end'));
     }

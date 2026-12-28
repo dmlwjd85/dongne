@@ -105,7 +105,7 @@ export function cityArt(pack, tiles) {
   const chance=tiles.find((_,i)=>i>9 && i<18 && pack.tiles[i].kind==='chance');
   // 36칸 판은 가운데 지도를 상자 바닥으로 내린다. 지도 좌표도 같은 값으로 옮긴다 (app.js sinkRegions)
   const box=rail ? boxGeometry(tiles,illustrated) : null;
-  return {slots,ready,node,rail,chance,layer,reset,illustrated,tiles,actions,actionFace,box,skin};
+  return {slots,ready,node,rail,chance,layer,reset,illustrated,tiles,actions,actionFace,faces,box,skin};
 }
 
 // Same cubic-bezier as the CSS camera (CAM_CURVE in app.js: .37,0,.63,1). One timeline drives both the GPU and the text layer.

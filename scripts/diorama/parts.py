@@ -61,7 +61,7 @@ def minus(f, g):
 ALL = lambda a, b: np.full(np.shape(a), -9.0)
 TONE = dict(
     spring=('#7cc05a', '#5aa84e', '#a5d468'), deep=('#5fa950', '#478f46', '#86bf58'), autumn=('#b9b055', '#9c9a48', '#d8c56a'),
-    sand=('#efd59c', '#e2c084', '#f7e4b4'), rock=('#b9a592', '#a08c7e', '#cdbba6'), mud=('#a5846a', '#8f6f59', '#bf9c7e'), stone=('#cfc0a8', '#bcab93', '#ded1ba'))
+    sand=('#efd59c', '#e2c084', '#f7e4b4'), rock=('#b9a592', '#a08c7e', '#cdbba6'), mud=('#a5846a', '#8f6f59', '#bf9c7e'), stone=('#cfc0a8', '#bcab93', '#ded1ba'), snow=('#eef4f8', '#d5e3ee', '#ffffff'))
 SEA = dict(sea=('#3a9cc4', '#5cc2d2', '#b8f0e4'), river=('#3f9ec0', '#62c0cc', '#b5ecdc'), pond=('#4aa3a6', '#6cc0b4', '#bfeccb'),
            dusk=('#6f7ad8', '#959af0', '#d6c0ff'), gold=('#4fa0c8', '#8fc6cf', '#ffe2a6'), mud=('#a98a70', '#c9a47c', '#f0d6a2'))
 
@@ -92,7 +92,7 @@ def ground(water=None, way=None, bare=None, sand=None, pave=None, tone='spring',
         k = blend(np.broadcast_to(a, (*x.shape, 3)), b, .5+.6*waves2(x, y, 1.1, 1))
         k = blend(k, c, .9*waves2(x, y, 1.9, 5)-.15)
         n = .035*waves2(x, y, 3, 2)
-        if water and tone not in ('sand', 'rock', 'mud', 'stone'):
+        if water and tone not in ('sand', 'rock', 'mud', 'stone', 'snow'):
             k = blend(k, lin('#e3c48c'), (.24+n*2-water(x, y))/.06)
         if sand:
             q = sand(x, y)+n*2
@@ -113,7 +113,7 @@ def ground(water=None, way=None, bare=None, sand=None, pave=None, tone='spring',
             k = blend(k, lin(way_col[0]), (.07-q)/.03)
             k = blend(k, lin(way_col[1]), -q/.04)
         return k
-    m = glaze('plaza', .34, .5, .14, bump=.08, bscale=9) if pave and pave is ALL else glaze('grass', .62, .12, .18, felt=.5, bump=.55, bscale=17) if tone not in ('sand', 'mud') else glaze('sand', .7, .08, .1, bump=.35, bscale=20)
+    m = glaze('plaza', .34, .5, .14, bump=.08, bscale=9) if pave and pave is ALL else glaze('grass', .62, .12, .18, felt=.5, bump=.55, bscale=17) if tone not in ('sand', 'mud', 'snow') else glaze('sand', .7, .08, .1, bump=.35, bscale=20)
     field(z, col, m, .045, .20, (lambda x, y: water(x, y) > -.12) if water else None)
     if water:
         pool(water, sea, foam, waves)
@@ -1327,7 +1327,7 @@ def arcade(cx, cy, z, w, d, h, wall='#d98a5c', roof='#7fcfd0', seed=2):
     g.bake(.038, GLASS())
     b = C(.02, .004, 4)
     b.add(C.brick((cx, cy+d-.1, z+h*.33), (R, .1, h*.33), .08), '#ffcf7a')
-    b.add(C.cap((cx, cy+d-.12, z+h*.58), (cx, cy+d-.02, z+h*.58), min(R, h*.38)), '#ffcf7a', .02)
+    b.add(C.ell((cx, cy+d-.14, z+h*.58), (R*.97, .13, h*.39)), '#ffcf7a', .02)      # 뒷벽은 지붕 곡선 안에 숨는다
     for i in range(9):                                           # 줄전구
         t = i/8
         b.add(C.ell((cx-R*.95+R*1.9*t, cy-d-.05, z+h*.64-.28*math.sin(pi*t)), .10), '#ffe89a')

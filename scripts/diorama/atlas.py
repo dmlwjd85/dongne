@@ -241,8 +241,9 @@ SEASONS = {'base': [], 'gray': [('gray', .95), ('contrast', .86), ('bright', 1.2
 def draw(m, baked):
     """단청 테두리는 충남편 원화에서 가져온다. 테두리 안 나무판과 지도는 새로 놓는다."""
     import cv2
-    from press import read, save, trim
+    from press import read, mini, panel, put
     S, Z = 2, 4096
+    pre = lambda o: np.dstack([o[..., :3]*o[..., 3:], o[..., 3:]]).astype(np.float32)
     A = np.array([[1, -.2, 200], [.2, 1, -204.8], [0, 0, 1.]])
     out = cv2.resize(read(ROOT/'public/img/cn/base.webp'), (Z, Z), interpolation=cv2.INTER_CUBIC)
 
@@ -277,25 +278,22 @@ def draw(m, baked):
     art = []
     dest = ROOT/'public/img'/m.cfg.CODE
     for i, key in zip(m.cfg.SPOTS, m.models.values()):
-        a = trim(read(baked/m.city/f'{key}-bare0.npy'), 2)
-        q = min(252/a.shape[1], 224/a.shape[0])
-        a = cv2.resize(a, (round(a.shape[1]*q), round(a.shape[0]*q)), interpolation=cv2.INTER_AREA)
-        save(a, dest/f'r/{key}.webp', 92)
-        q = min(108/a.shape[1], 98/a.shape[0])
-        w, h = round(a.shape[1]*q), round(a.shape[0]*q)
+        a = mini(panel(baked/m.city/f'{key}-bare.panel.npz'), 106, 96)
+        put(a, dest/f'r/{key}.webp')
+        a = pre(a)
+        w, h = round(a.shape[1]/S), round(a.shape[0]/S)
         x, y = regs[str(i)]['c']
         regs[str(i)].update(img=f'img/{m.cfg.CODE}/r/{key}.webp', box=[x-w//2, y+38-h, w, h], lift=12)
         art.append((regs[str(i)]['box'], a))
     p.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':'))+'\n')
     for i, f in zip(m.cfg.CORNERS, (0, 9, 17, 26)):
-        a = trim(read(baked/f'corners/{m.city}_{f}-2-bare0.npy'), 2)
-        q = min(96/a.shape[1], 84/a.shape[0])
-        w, h = round(a.shape[1]*q), round(a.shape[0]*q)
+        a = pre(mini(panel(baked/f'corners/{m.city}_{f}-2-bare.panel.npz'), 94, 82))
+        w, h = round(a.shape[1]/S), round(a.shape[0]/S)
         x, y = regs[str(i)]['c']
         art.append(([x-w//2, y+32-h, w, h], a))
     for (x, y, w, h), a in sorted(art, key=lambda d: d[0][1]+d[0][3]):
         P = 24
-        g = cv2.copyMakeBorder(cv2.resize(a, (w*S, h*S), interpolation=cv2.INTER_AREA), P, P, P, P, cv2.BORDER_CONSTANT)
+        g = cv2.copyMakeBorder(a, P, P, P, P, cv2.BORDER_CONSTANT)
         v = out[y*S-P:y*S-P+g.shape[0], x*S-P:x*S-P+g.shape[1]]
         halo = np.clip(cv2.GaussianBlur(g[..., 3], (0, 0), 5)*1.5, 0, 1)[..., None]*.85
         v[:] = v*(1-halo)+np.array([1, .98, .88, 1], np.float32)*halo

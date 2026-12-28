@@ -1,12 +1,15 @@
-"""python press.py <구운 폴더> <귀퉁이 좌표 geo.json> [도시 ...]   구운 그림을 게임이 읽는 크기와 자리로 넣는다.
+"""python press.py <구운 폴더> <귀퉁이 좌표 geo.json> [도시 ...]   도트로 옮긴 그림을 게임이 읽는 크기와 자리로 넣는다.
 
 명소와 집의 단계 그림, 사기 전 흑백 인쇄면, 네 귀퉁이와 무인도 구덩이(t/), 여행지 대표 그림을 만든다.
+먼저 `run.py --dots`로 이름-단계.dot.png와 이름-bare.panel.npz를 만들어 둔다.
+도트 하나는 화소 두 개씩으로 늘려 무손실로 담는다. 화면을 확대해도 도트 모서리가 번지지 않는다.
 geo.json은 실행 중인 게임에서 뽑은 {도시: {corners, tiles:[{c,q}]}}이다.
 """
 import sys, json, os
 from pathlib import Path
 import numpy as np, cv2
 from PIL import Image
+import dots
 
 SRC = GEO = ONLY = None
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,39 +41,65 @@ def trim(a, pad=0):
     return a[max(0, ys.min()-pad):ys.max()+1+pad, max(0, xs.min()-pad):xs.max()+1+pad]
 
 
-def warp(a, M, w, h):
-    return cv2.warpAffine(a, np.asarray(M, np.float64)[:2], (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+K = 3                                                            # 도트 하나를 이루는 화소 수(oven.py와 같다)
+UNIT = 2*K                                                       # 판의 한 눈금은 도트 두 개
+UP = 2                                                           # 넣을 때 도트 하나를 화소 몇 개로 늘릴지
+GREY = np.array((.15, .15, .15), np.float32)                     # 인쇄면에 긋는 선
 
 
-def grey(a, k=1.0):
-    g = a[..., 0]*.299+a[..., 1]*.587+a[..., 2]*.114
-    g = np.clip((g-.42*a[..., 3])*k+.54*a[..., 3], 0, a[..., 3])
-    return np.dstack([g, g, g, a[..., 3]]).astype(np.float32)
+def put(o, p, up=UP):
+    """도트 그림(파일 또는 0~1 RGBA)을 무손실로 넣는다."""
+    a = dots.load(o) if isinstance(o, (str, Path)) else (np.clip(o, 0, 1)*255+.5).astype(np.uint8)
+    p = Path(p)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(a.repeat(up, 0).repeat(up, 1)).save(p, lossless=True, quality=100, method=4)
 
 
-def face(art, sea, seed, dark=False):
+def panel(p):
+    """oven.keep이 남긴 판."""
+    q = np.load(p)
+    f = lambda k, d: q[k].astype(np.float32)/d
+    return dict(rgb=f('rgb', 255), key=q['key'].astype(np.int64), z=f('z', 1), n=f('n', 127), tint=f('tint', 255), ground=q['ground'])
+
+
+def lay(q, M, w, h):
+    """판을 옮겨 눕힌다. 색만 부드럽게 옮기고 나머지는 가장 가까운 값을 그대로 가져온다."""
+    M = np.vstack([np.asarray(M, np.float64)[:2], (0, 0, 1)])
+    x, y = np.meshgrid(np.arange(w), np.arange(h))
+    V = np.linalg.inv(M)
+    x, y = np.rint(V[0, 0]*x+V[0, 1]*y+V[0, 2]).astype(int), np.rint(V[1, 0]*x+V[1, 1]*y+V[1, 2]).astype(int)
+    H, W = q['key'].shape
+    ok = (x >= 0) & (y >= 0) & (x < W) & (y < H)
+    x, y = np.where(ok, x, 0), np.where(ok, y, 0)
+    o = {k: q[k][y, x] for k in ('z', 'n', 'tint')}
+    small = np.hypot(M[0, 0], M[1, 0]) < .8                      # 많이 줄일 때는 먼저 뭉갠다
+    rgb = cv2.blur(q['rgb'], (2, 2)) if small else q['rgb']
+    o['rgb'] = cv2.warpAffine(rgb, M[:2], (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    o['key'] = np.where(ok, q['key'][y, x], -1)
+    o['ground'] = q['ground']
+    return o
+
+
+def face(q, sea, seed, dark=False):
     """사기 전의 흑백 인쇄면. 칸 테두리 안에 납작하게 놓인다."""
     U = 4
     W, H = 336*U, 266*U
-    c, m = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
+    c, lab = np.zeros((H, W), np.float32), np.full((H, W), -1, np.int64)
 
-    def rounded(inset, value, target):
+    def rounded(inset, value, n):
         r, i = int((24-inset*.6)*U), int(inset*U)
-        q = np.zeros((H, W), np.uint8)
-        cv2.rectangle(q, (i+r, i), (W-i-r-1, H-i-1), 255, -1)
-        cv2.rectangle(q, (i, i+r), (W-i-1, H-i-r-1), 255, -1)
+        k = np.zeros((H, W), np.uint8)
+        cv2.rectangle(k, (i+r, i), (W-i-r-1, H-i-1), 1, -1)
+        cv2.rectangle(k, (i, i+r), (W-i-1, H-i-r-1), 1, -1)
         for x in (i+r, W-i-r-1):
             for y in (i+r, H-i-r-1):
-                cv2.circle(q, (x, y), r, 255, -1, cv2.LINE_AA)
-        k = q.astype(np.float32)/255
-        target[:] = target*(1-k)+value*k
-        return k
-    rounded(0, 1., m)
-    rounded(0, .20 if dark else .52, c)
-    rounded(3.5, .97, c)
-    rounded(10, .46, c)
-    f = np.zeros((H, W), np.float32)
-    inner = rounded(12.5, 1., f)
+                cv2.circle(k, (x, y), r, 1, -1)
+        c[k > 0], lab[k > 0] = value, n
+    rounded(0, .20 if dark else .52, 0)
+    rounded(3.5, .97, 1)
+    rounded(10, .46, 2)
+    rounded(12.5, 1., 3)
+    inner = lab == 3
     y, x = np.linspace(-133, 133, H)[:, None], np.linspace(-168, 168, W)[None]
     bg = np.interp(y, [-122, -10, 24], [.76, .97, .93])*np.ones((1, W))
     r = np.random.default_rng(seed)
@@ -84,47 +113,57 @@ def face(art, sea, seed, dark=False):
         for row in range(5):
             yy = 38+row*19
             d = np.abs(y-yy-4.2*np.abs(np.sin((x+row*11)*.115)))
-            bg = np.where((d < 1.1) & (y > 24), bg+.24, bg)
-    c = c*(1-inner)+bg.astype(np.float32)*inner
-    # 그림은 이미 칸의 기울기로 서 있다. 판에 놓일 때 두 번 기울지 않게 먼저 되돌린다
-    back = np.linalg.inv(FACE/np.array([[340, 270], [340, 270]])*36)
-    h0, w0 = art.shape[:2]
-    box = np.array([(0, 0), (w0, 0), (w0, h0), (0, h0)]) @ back.T
-    lo, hi = box.min(0), box.max(0)
-    a = trim(warp(art, np.block([[back, -lo[:, None]], [np.zeros((1, 2)), np.ones((1, 1))]]), int(hi[0]-lo[0])+1, int(hi[1]-lo[1])+1))
-    k = min(286/a.shape[1], 212/a.shape[0])*U
-    w, h = int(a.shape[1]*k), int(a.shape[0]*k)
-    a = grey(cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA), 1.30)
-    top = max(0, int((min(104-h/U, -h/U*.53)+133)*U))
-    left = (W-w)//2
-    sh = cv2.GaussianBlur(cv2.copyMakeBorder(a[..., 3], 40, 40, 40, 40, cv2.BORDER_CONSTANT), (0, 0), 12)[40:-40, 40:-40]*.35
-    reg, k_ = c[top:top+h, left:left+w], inner[top:top+h, left:left+w]
-    n = reg.shape[0]
-    reg[:] = reg*(1-sh[:n]*k_)
-    reg[:] = reg*(1-a[:n, :, 3]*k_)+a[:n, :, 0]*k_
-    c *= 1-.10*np.clip((y+20)/150, 0, 1)*inner
-    flat = np.dstack([c*m, c*m, c*m, m]).astype(np.float32)
-    S = 2
-    M = np.eye(3)
-    A = FACE*36/np.array([[340, 270], [340, 270]])
-    M[:2, :2] = A/U*S
-    M[:2, 2] = np.array([234, 9.528*36])*S-(A @ [168, 133])*S
-    return cv2.resize(warp(flat, M, 468*S, 576*S), (468, 576), interpolation=cv2.INTER_AREA)
+            bg = np.where((d < 1.3) & (y > 24), bg+.24, bg)
+    bg = bg*(1-.10*np.clip((y+20)/150, 0, 1))
+    c[inner] = bg[inner]
+    w, h = 13*12*UNIT, 16*12*UNIT                                # 칸 그림과 같은 크기의 판
+    A = FACE*2*36/np.array([[340, 270], [340, 270]])
+    mid = np.array([234, 9.528*36])*2
+    T = lambda s, t: np.array([[s, 0, t[0]], [0, s, t[1]]])
+    flat = np.column_stack([A/U, mid-A @ [168, 133]])
+    c = cv2.warpAffine(c, flat, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    lab = cv2.warpAffine(lab.astype(np.float32), flat, (w, h), flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=-1).astype(np.int64)
+    # 물체는 이미 칸의 기울기로 서 있으므로 크기만 줄여 인쇄면 가운데에 놓는다
+    ys, xs = np.nonzero(q['key'] >= 0)
+    p = np.stack([xs, ys], 1) @ np.linalg.inv(A).T
+    lo, size = p.min(0), np.ptp(p, 0)
+    s = min(286/size[0], 212/size[1])
+    size = size*s
+    spot = np.array([(336-size[0])/2, max(0, min(104-size[1], -size[1]*.53)+133)])
+    a = lay(q, T(s, mid+A @ (spot-[168, 133]-s*lo)), w, h)
+    on = (a['key'] >= 0) & (lab == 3)
+    g = np.clip(((a['rgb']*(.299, .587, .114)).sum(-1)-.42)*1.30+.54, 0, 1)
+    shade = cv2.GaussianBlur(on.astype(np.float32), (0, 0), 7)*.38*(lab == 3)
+    v = np.where(on, g, c*(1-shade)).astype(np.float32)[..., None].repeat(3, -1)
+    L = dict(key=np.where(on, a['key']+dots.PARTS, lab), z=np.where(on, a['z']+90, 0).astype(np.float32),
+             n=np.where(on[..., None], a['n'], (0, 0, 1)).astype(np.float32), tint=np.zeros_like(v), ground=np.concatenate([[True], q['ground']]))
+    return dots.draw(dots.shrink(v, L, K), ink=GREY, colors=1, step=.075, con=1, sat=1)
 
 
-def corner(art, city, i):
-    """비스듬한 귀퉁이 자리에 맞춰 눕힌다. i는 칸 번호."""
+def corner(q, city, i):
+    """비스듬한 귀퉁이 자리에 맞춰 눕힌 다음 도트로 옮긴다. i는 칸 번호."""
     x, y, w, h = GEO[city]['corners'][str(i)][:4]
     t = GEO[city]['tiles'][i]
     c, (a, b, _, d) = np.array(t['c']), np.array(t['q'])
     T = lambda t: np.array([[1, 0, t[0]], [0, 1, t[1]], [0, 0, 1.]])
     L = lambda m2: np.block([[m2, np.zeros((2, 1))], [np.zeros((1, 2)), np.ones((1, 1))]])
-    S = 6
-    M = L(np.eye(2)*S) @ T(c-[x, y])
+    M = L(np.eye(2)*UNIT) @ T(c-[x, y])
     if i in (0, 27):
         M = M @ L(np.diag([.955, .91 if i == 0 else .872]))
-    M = M @ L(np.stack([b-a, d-a], 1)) @ L(np.linalg.inv(FACE)) @ T([-6.5, -9.528]) @ L(np.diag([13/art.shape[1], 16/art.shape[0]]))
-    return cv2.resize(warp(art, M, int(w*S), int(h*S)), (int(w*3), int(h*3)), interpolation=cv2.INTER_AREA)
+    M = M @ L(np.stack([b-a, d-a], 1)) @ L(np.linalg.inv(FACE)) @ T([-6.5, -9.528]) @ L(np.diag([13/q['key'].shape[1], 16/q['key'].shape[0]]))
+    o = lay(q, M, int(w*UNIT), int(h*UNIT))
+    return dots.draw(dots.shrink(o['rgb'], o, K))
+
+
+def mini(q, w, h):
+    """물체만 담은 판을 가로 w, 세로 h 눈금 안에 들어가는 도트 그림으로 줄인다. 그림과 눈금 크기를 돌려준다."""
+    ys, xs = np.nonzero(q['key'] >= 0)
+    lo, size = np.array([xs.min(), ys.min()]), np.array([np.ptp(xs)+1, np.ptp(ys)+1])
+    s = min(w*UNIT/size[0], h*UNIT/size[1])
+    e = K*2                                                      # 겉선이 들어갈 자리
+    n = np.ceil((size*s+2*e)/K).astype(int)
+    o = lay(q, [[s, 0, e-lo[0]*s], [0, s, e-lo[1]*s]], n[0]*K, n[1]*K)
+    return dots.draw(dots.shrink(o['rgb'], o, K))
 
 
 SEA = set('''spot-5 spot-6 spot-10 daecheon kkotji seohae gampo munmu wolji yangnam elephant ganwol samgilpo juam waon marina port seongseong bridge dam banpo
@@ -140,34 +179,28 @@ def main():
         models = json.loads((ROOT/f'src/packs/{city}/models.json').read_text())
         for n, key in enumerate(models.values()):
             for t in range(4):
-                save(read(SRC/city/f'{key}-{t}.png'), IMG/f'city/{city}/{key}-{t}.webp')
-            bare = read(SRC/city/f'{key}-bare0.npy')
-            save(face(bare, key in SEA, 100+n, city == 'busan'), IMG/f'city/{city}/{key}--1.webp', 86)
+                put(SRC/city/f'{key}-{t}.dot.png', IMG/f'city/{city}/{key}-{t}.webp')
+            put(face(panel(SRC/city/f'{key}-bare.panel.npz'), key in SEA, 100+n, city == 'busan'), IMG/f'city/{city}/{key}--1.webp')
         for f, i in ((0, 0), (9, 9), (17, 18), (26, 27)):
-            p = SRC/f'corners/{city}_{f}-2.png'
-            if p.exists():
-                save(corner(read(p), city, i), IMG/f'{d}t/corner-{f}.webp', 90)
-        p = SRC/f'corners/{city}_pit-2.png'
-        if p.exists():
-            save(corner(read(p), city, 9), IMG/f'{d}t/corner-9-pit.webp', 90)
-        best = trim(read(SRC/city/f'{models[FIRST[city]]}-3.png'), 1)      # 전국 지도와 여행지 고르기에 뜨는 대표 그림
-        k = 200/best.shape[0]
-        save(cv2.resize(best, (round(best.shape[1]*k), 200), interpolation=cv2.INTER_AREA), IMG/f'destinations/{city}.webp', 86)
+            put(corner(panel(SRC/f'corners/{city}_{f}-2.panel.npz'), city, i), IMG/f'{d}t/corner-{f}.webp')
+        put(corner(panel(SRC/f'corners/{city}_pit-2.panel.npz'), city, 9), IMG/f'{d}t/corner-9-pit.webp')
+        best = dots.load(SRC/city/f'{models[FIRST[city]]}-3.dot.png').astype(np.float32)/255
+        put(trim(best), IMG/f'destinations/{city}.webp', 1)      # 전국 지도와 여행지 고르기에 뜨는 대표 그림
     if not ONLY or 'land' in ONLY:
         for t in range(4):
-            save(read(SRC/f'land/land-{t}.png'), IMG/f'city/land-{t}.webp')
+            put(SRC/f'land/land-{t}.dot.png', IMG/f'city/land-{t}.webp')
             if t:
-                save(read(SRC/f'land/land-north-{t}.png'), IMG/f'city/land-north-{t}.webp')
-        save(read(SRC/'land/foundation-4.png'), IMG/'city/foundation.webp')
+                put(SRC/f'land/land-north-{t}.dot.png', IMG/f'city/land-north-{t}.webp')
+        put(SRC/'land/foundation-4.dot.png', IMG/'city/foundation.webp')
         for k in ('chance', 'tax'):
-            save(read(SRC/f'action/{k}-0.png'), IMG/f'city/{k}.webp')
-            save(read(SRC/f'action/busan-{k}-0.png'), IMG/f'city/busan/{k}.webp')
-        save(face(read(SRC/'land/land-1-bare0.npy'), False, 7), IMG/'city/land--1.webp', 86)
+            put(SRC/f'action/{k}-0.dot.png', IMG/f'city/{k}.webp')
+            put(SRC/f'action/busan-{k}-0.dot.png', IMG/f'city/busan/{k}.webp')
+        put(face(panel(SRC/'land/land-1-bare.panel.npz'), False, 7), IMG/'city/land--1.webp')
     if not ONLY or 'busan' in ONLY:
         for k in range(5):
             for t in range(4):
-                save(read(SRC/f'busan/home{k}-{t}.png'), IMG/f'city/busan/home{k}-{t}.webp')
-            save(face(read(SRC/f'busan/home{k}-3-bare0.npy'), f'home{k}' in SEA, 40+k, True), IMG/f'city/busan/home{k}--1.webp', 86)
+                put(SRC/f'busan/home{k}-{t}.dot.png', IMG/f'city/busan/home{k}-{t}.webp')
+            put(face(panel(SRC/f'busan/home{k}-3-bare.panel.npz'), f'home{k}' in SEA, 40+k, True), IMG/f'city/busan/home{k}--1.webp')
 
 
 if __name__ == '__main__':

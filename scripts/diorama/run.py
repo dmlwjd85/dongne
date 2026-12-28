@@ -1,10 +1,17 @@
-"""python run.py <출력 폴더> [-j 2] 도시/이름 ...   도시만 적으면 그 도시의 명소를 모두 굽는다.
+"""python run.py [--dots] <출력 폴더> [-j 2] 도시/이름 ...   도시만 적으면 그 도시의 명소를 모두 굽는다.
 
 이름은 cities/<도시>.py의 함수 이름이다. 그림 이름의 '-'는 함수에서 '_'로 적는다.
 """
 import os, re, sys, json, importlib, subprocess, traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+
+
+REDOT = '--dots' in sys.argv                                      # 찍어 둔 그림을 도트로만 옮긴다
+QUICK = '--quick' in sys.argv                                     # 찍지 않고 판에서 빛을 셈해 바로 도트로 굽는다. 새 도시는 이 길로 만든다
+for k in ('--dots', '--quick'):
+    if k in sys.argv:
+        sys.argv.remove(k)
 
 
 def names(city):
@@ -16,6 +23,8 @@ def names(city):
         return ['chance', 'tax', 'busan-chance', 'busan-tax']
     if city == 'homes':
         return [f'home{k}-{t}' for k in range(5) for t in range(4)]
+    if city == 'towns':
+        return [f't{i}' for i in range(12)]
     if city == 'land':
         return ['land-0', 'land-1', 'land-2', 'land-3', 'land-north-1', 'land-north-2', 'land-north-3', 'foundation-4']
     m = json.load(open(os.path.join(HERE, '../../src/packs', city, 'models.json')))
@@ -23,8 +32,10 @@ def names(city):
 
 
 def work(out, jobs):
-    from oven import bake, FINE, lifted
-    FINE[0] = 1.2
+    import oven
+    from oven import FINE, lifted
+    bake = oven.redot if REDOT else oven.quick if QUICK else oven.bake
+    FINE[0] = float(os.environ.get('FINE', 1.6 if QUICK else 1.2))
     for j in jobs:
         city, n = j.split('/')
         try:
@@ -35,6 +46,9 @@ def work(out, jobs):
             elif city == 'action':
                 from land import action
                 bake(os.path.join(out, 'action'), n, getattr(action, n.split('-')[-1]), 'busan' if 'busan' in n else 'land', (0,), 0)
+            elif city == 'towns':                                # 옛 그림 지도의 동네
+                from cities import towns
+                bake(os.path.join(out, 'towns'), n, getattr(towns, n), 'land', (0,), 0)
             elif city == 'homes':
                 from cities import busan
                 t = int(n[-1])
@@ -61,6 +75,6 @@ if __name__ == '__main__':
         k = int(a[1])
         a = a[2:]
     J = [q for p in a for q in ([p] if '/' in p else [p+'/'+n for n in names(p)])]
-    P = [subprocess.Popen([sys.executable, __file__, '--work', out, *J[i::k]]) for i in range(k) if J[i::k]]
+    P = [subprocess.Popen([sys.executable, __file__, *['--dots']*REDOT, *['--quick']*QUICK, '--work', out, *J[i::k]]) for i in range(k) if J[i::k]]
     for p in P:
         p.wait()

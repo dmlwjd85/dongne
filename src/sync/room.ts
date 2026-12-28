@@ -1,6 +1,6 @@
 import { createGame } from '../engine/engine';
 import { newSeed } from '../engine/rng';
-import { MAX_PLAYERS, TURN_LIMITS } from '../engine/rules';
+import { MAX_PLAYERS, PLAY_RATE, TURN_LIMITS } from '../engine/rules';
 import type { Action, GameState } from '../engine/types';
 import { assignChars, isCharId, pickChar } from '../characters';
 import type { Net } from './net';
@@ -12,7 +12,7 @@ import { Referee, type RefereeOptions } from './referee';
  *  public              { status, mode, seats, turnLimit, view(JSON), deadline, at } 모두가 읽는다
  *  secret              판 전체(JSON) — 방장만, 새로고침 이어하기용
  *  joinRequests/{uid}  { name, at, char } — 참가 신청 겸 접속 신호(8초마다 at 갱신), 고른 캐릭터. 지우면 나감
- *  actions/{uid}       { n, a(JSON), at } — 내 차례 행동
+ *  actions/{uid}       { n, seq, a(JSON), at } — 내 차례 행동
  */
 export const ROOT = 'dongneRooms';
 export type RoomMode = 'tv' | 'home';
@@ -55,7 +55,7 @@ export interface Room {
   mySeat(): number | null;
   state(): GameState | null;
   deadline(): number;
-  /** 끊겨서 AI가 대신 두는 자리 */
+  /** 연결이 끊긴 자리 */
   away(): number[];
   send(a: Action): string | null;
   /** 이 화면에서 seq 판의 연출이 끝났다 (턴 맞추기) */
@@ -109,7 +109,7 @@ function toSeats(seats: RoomSeat[], aiLevel: 1 | 2 | 3 | 4 = 2) {
   return seats.map((s) => ({ id: s.uid, name: s.name, bot: s.bot, ...(s.char ? { char: s.char } : {}), ...(s.bot ? { botLevel: aiLevel } : {}) }));
 }
 
-/** 살아 있는 판처럼 연출이 긴 화면에서 AI·시간 제한을 느긋하게 (app.js가 켠다) */
+/** 살아 있는 판처럼 연출이 긴 화면에서 AI를 느긋하게 (app.js가 켠다) */
 let slow = false;
 export function setSlowPace(on: boolean) {
   slow = on;
@@ -126,7 +126,7 @@ function parse<T>(raw: unknown): T | null {
 
 export function refereeOptions(): RefereeOptions {
   const fast = typeof location !== 'undefined' && new URLSearchParams(location.search).get('fast') === '1';
-  return { botDelay: fast ? 40 : slow ? 2400 : 1100, gatedBotDelay: fast ? 40 : 700, timers: !fast, extraMs: slow ? 8000 : 0 };
+  return { botDelay: fast ? 40 : slow ? 2400 : 1100, gatedBotDelay: fast ? 40 : slow ? Math.round(700 / PLAY_RATE) : 700, timers: !fast };
 }
 
 class Watchers {
@@ -223,7 +223,7 @@ export class SoloRoom implements Room {
       toSeats(this._seats),
       { seed: newSeed(), turnLimit: this._limit },
     );
-    this.ref = new Referee(state, () => this.w.fire(), () => false, refereeOptions());
+    this.ref = new Referee(state, () => this.w.fire(), refereeOptions());
     this.w.fire();
     return null;
   }
@@ -284,18 +284,19 @@ export class HostRoom implements Room {
     state: GameState | null,
   ) {
     this.pub = pub;
-    if (state) this.ref = this.newReferee(state);
+    if (state) this.ref = this.newReferee(state, pub.deadline);
     this.stops.push(net.on(`${this.path}/joinRequests`, (v) => this.onRequests(v)));
     this.stops.push(net.on(`${this.path}/actions`, (v) => this.onActions(v)));
-    // 끊긴 사람을 살펴 AI가 대신 두게 한다
+    // 끊긴 화면을 제외하고 연출 완료 여부를 다시 확인한다
     this.beat = setInterval(() => {
       this.ref?.refresh();
       this.checkGo(); // 연출 중에 끊긴 사람은 기다리지 않는다
     }, HEARTBEAT_MS);
   }
 
-  private newReferee(state: GameState) {
-    return new Referee(state, () => this.onGame(), (seat) => this.isAway(seat), { ...refereeOptions(), gate: (seq) => (this.pub.go ?? -1) >= seq });
+  private newReferee(state: GameState, resumeDeadline = 0) {
+    return new Referee(state, () => this.onGame(),
+      { ...refereeOptions(), gate: (seq) => (this.pub.go ?? -1) >= seq }, resumeDeadline);
   }
 
   get mode() {
@@ -531,13 +532,14 @@ export class HostRoom implements Room {
 
   private onActions(v: unknown) {
     if (!this.ref || !v || typeof v !== 'object') return;
-    for (const [uid, raw] of Object.entries(v as Record<string, { n: number; a: string }>)) {
+    for (const [uid, raw] of Object.entries(v as Record<string, { n: number; seq?: number; a: string }>)) {
       const n = Number(raw?.n) || 0;
       if ((this.seen.get(uid) ?? 0) >= n) continue;
       this.seen.set(uid, n);
       const seat = this.pub.seats.findIndex((s) => s.uid === uid);
       const a = parse<Action>(raw?.a);
-      if (seat < 0 || !a) continue;
+      // 재접속·지연·재전송된 버튼 입력은 다음 선택에 적용하지 않는다.
+      if (seat < 0 || !a || raw.seq !== this.ref.state.seq) continue;
       this.ref.apply(seat, a);
     }
   }
@@ -642,7 +644,8 @@ export class GuestRoom implements Room {
   send(a: Action) {
     if (this.mySeat() === null) return '참가자가 아니에요.';
     this.n += 1;
-    void this.net.set(`${ROOT}/${this.code}/actions/${this.net.uid}`, { n: this.n, a: JSON.stringify(a), at: Date.now() });
+    if (!this.view) return '아직 판이 열리지 않았어요.';
+    void this.net.set(`${ROOT}/${this.code}/actions/${this.net.uid}`, { n: this.n, seq: this.view.seq, a: JSON.stringify(a), at: Date.now() });
     return null;
   }
   watch(cb: () => void) {

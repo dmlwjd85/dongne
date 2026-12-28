@@ -46,7 +46,7 @@ async function purchase(fault,room){
         let state=DN.E.act(s,0,{type:'roll'}).state,cb;
         window.acks=[];window.submits=0;
         document.getElementById('home').hidden=true;
-        __dn.startRoom({state:()=>state,mySeat:()=>0,watch:f=>{cb=f;return ()=>{}},isGo:()=>true,
+        __dn.startRoom({state:()=>state,mySeat:()=>0,watch:f=>{cb=f;return ()=>{}},isGo:()=>true,deadline:()=>Date.now()+30000,
           ready:n=>acks.push(n),send:a=>{submits++;state=DN.E.act(state,0,a).state;cb();return null},leave:()=>{}});
       });
     }else{

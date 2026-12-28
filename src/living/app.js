@@ -1,6 +1,9 @@
 import {sceneCues} from './sound-cues';
-import {livePace, stepMs, cameraMs, purchaseRest, DICE_MS, ROLL_RATE} from './turn-pace';
+import {playMs, livePace, stepMs, cameraMs, purchaseRest, DICE_MS, ROLL_RATE} from './turn-pace';
 import {tileLife} from './tile-life.js';
+import {setupPrices} from './prices';
+import {decisionClock} from './decision-clock';
+import {sellerChoices, bindCounter} from '../ui/trade';
 import {setupChoices} from './choices.js';
 import {landOffer} from '../ui/land-offer';
 import {newSeed} from '../engine/rng';
@@ -187,7 +190,7 @@ window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason
 
 // Keep the reading time in practice and city tours. Catch-up is driven by roomLoop.
 const playing = () => livePace(mode, speed);
-const D = ms => speed >= 4 ? ms / 4 : ms * (visit?.promo ? .75 : visit ? .82 : playing() ? 1 : 1.5);
+const D = ms => speed >= 4 ? ms / 4 : playing() ? playMs(ms) : ms * (visit?.promo ? .75 : visit ? .82 : 1.5);
 
 // 화면 가볍게(약한 기기): 확대·먼지·그림자 번짐 같은 무거운 연출을 건너뛴다
 const GFX = window.GFX || { isLite: () => false, cycleGfx() {}, gfxLabel: () => '', onGfxChange() {} };
@@ -1215,7 +1218,7 @@ async function movePawn(s, k, from, to, opt = {}) {
     if (!arrived) return;
     if (landing) {
       const bounce=[{translate:'0 0'},{translate:'0 6px',offset:.16},{translate:'0 -5px',offset:.57},{translate:'0 0'}];
-      const timing={duration:playing()?155:235,easing:'ease-out'};
+      const timing={duration:playing()?playMs(155):235,easing:'ease-out'};
       const impact=pawnEls[k].animate(bounce,timing);
       cues.fx(pawnEls[k],'step',.84,.79,{run:impact,at:16});
       const slot=city?.slots[to],piece=pieces.get(to)?.el;
@@ -1373,9 +1376,9 @@ async function arriveFx(s, tile) {
     try {
       const outline=zone.show(reduce, D);
       if (outline && speed<4) cues.fx(zone.layer,'stamp',1.05,.85,{run:outline,at:D(115)});
-      await sleep(playing() ? (reduce ? 360 : 515) : D(reduce ? 620 : 890));
+      await sleep(playing() ? playMs(reduce ? 360 : 515) : D(reduce ? 620 : 890));
       if (turn !== gen) return;
-      await zone.hide(playing() ? 90 : D(reduce ? 80 : 150));
+      await zone.hide(playing() ? playMs(90) : D(reduce ? 80 : 150));
     } finally {
       zone.layer.remove();
     }
@@ -1450,7 +1453,7 @@ async function arriveFx(s, tile) {
 /** 미구매 칸은 테두리만 강조하고, 소유한 칸과 행동 칸은 통통 튄다. */
 async function tilePop(i, reduce) {
   const t = TILES[i];
-  const dur = playing() ? (reduce ? 90 : 340) : D(reduce ? 200 : 540);
+  const dur = playing() ? playMs(reduce ? 90 : 340) : D(reduce ? 200 : 540);
   const glow = document.createElement('div');
   glow.className = 'tfx';
   glow.innerHTML = `<svg viewBox="0 0 2048 2048" aria-hidden="true"><polygon class="tring" points="${quadPts(i, 10)}"/></svg>`;
@@ -1704,7 +1707,7 @@ async function deedFx(s, plan, prev) {
   stage.appendChild(d);
   try {
     const paper = d.querySelector('.paper'), seal = d.querySelector('.seal');
-    const f = ms => reduce ? D(Math.min(ms,160)) : playing() ? ms*.64 : D(ms);
+    const f = ms => reduce ? D(Math.min(ms,160)) : playing() ? playMs(ms*.64) : D(ms);
     // ① 판 가운데에 문서가 크게 펼쳐진다
     d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: f(220), fill: 'backwards' });
     paper.animate([{ opacity: 0, transform: 'translateY(30px) scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: f(320), fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
@@ -1769,6 +1772,7 @@ function turnHtml(s, rolling = null) {
   if(visit)return `<div class="who"><small>${PUI.region} 시티투어 · 완주 ${s.players.filter(x=>x.laps).length}/4 · ${SEASONS[visit.season()].name}</small>${esc(p.name)} · ${styles[p.char]}</div><div class="dice">${dice}</div><b>${sum}</b>`;
   return `<div class="who"><small>${s.round}번째 턴 / ${s.turnLimit ? `${s.turnLimit}턴` : "끝까지"} · <b class="sea">${SEASONS[seasonOf(s.round)].name}</b> · 이번 차례${E.isFinale(s) ? ' · <b class="fin">막판 대축제</b>' : ''}</small>${esc(p.name)} · ${esc(charById(CHARS[k])?.name ?? '')}${lastDbl && !rolling ? `<em class="dbltag">${esc(lastDbl)}</em>` : ''}</div><div class="dice">${dice}</div><b>${sum}</b>`;
 }
+const prices=setupPrices(()=>S,TILES,()=>paused || !home.hidden || !$('win').hidden);
 const book=setupScorebook({state:()=>S,me:()=>meSeat(),chars:()=>CHARS,img:pawnImage,paused:()=>paused});
 const stats=document.createElement('button');
 stats.type='button';stats.id='standings';stats.hidden=true;
@@ -1776,6 +1780,7 @@ stats.setAttribute('aria-haspopup','dialog');
 $('turn').after(stats);
 function renderSide(s) {
   book.update(s);
+  prices.update(s);
   stats.hidden=tourOn() || !!s.winner;
   if(!stats.hidden){
     const me=meSeat(), k=me>=0?me:(s.pending?.actor??s.turn);
@@ -2134,7 +2139,7 @@ async function throwDiceRun(next, e, evs) {
   const offs = n === 2 ? [-gap, gap] : [0];
   layer.innerHTML = `<div class="dt" style="--ds:${ds}px">${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(cx + o).toFixed(1)}px;top:${cy.toFixed(1)}px">${flat ? dieHtml(1, false, ' big') : cubeHtml()}</div>`).join('')}</div>`;
   const dt = layer.firstChild, dws = [...layer.querySelectorAll('.dw')];
-  const dimmer=dt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fast ? 80 : playing() ? 110 : 220, fill: 'backwards' }); // 어둠막이 한 번에 덮이면 화면이 깜빡여 보인다
+  const dimmer=dt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fast ? 80 : playing() ? playMs(110) : 220, fill: 'backwards' }); // 어둠막이 한 번에 덮이면 화면이 깜빡여 보인다
   const cubes = flat ? [] : dws.map((d) => d.querySelector('.cube'));
   // 입체 주사위: 앞 1 · 뒤 6 · 오른쪽 2 · 왼쪽 5 · 위 3 · 아래 4. 결과 눈이 앞(보는 쪽)에 오도록 돌림
   const SHOW = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] };
@@ -2212,7 +2217,7 @@ async function throwDiceRun(next, e, evs) {
   res.innerHTML = `<b>${sum}</b><small>칸</small>`;
   dt.appendChild(res);
   if (!reduce) res.animate([{ transform: 'translate(-50%,0) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1.18)', opacity: 1, offset: 0.55 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], { duration: fast ? 140 : 340, fill: 'forwards' });
-  let hold = fast ? 300 : playing() ? 430 : Math.max(650, D(600));
+  let hold = fast ? 300 : playing() ? playMs(430) : Math.max(650, D(600));
   if (e.double) {
     const t = dblText(evs);
     // 무인도 탈출 / 세 번째 더블에는 추가 턴 안내를 하지 않는다.
@@ -2231,7 +2236,7 @@ async function throwDiceRun(next, e, evs) {
           { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }
         ], { duration: D(260), easing: 'ease-out' });
       }
-      hold = playing() ? 1200 : D(1500);
+      hold = playing() ? playMs(1200) : D(1500);
     } else hold = 260;
     const frame=appear ? {run:appear,at:36} : undefined;
     cues.fx(ban,'double',fast?1.25:1,.84,frame);
@@ -2239,7 +2244,7 @@ async function throwDiceRun(next, e, evs) {
   }
   await sleep(hold);
   if (!dt.isConnected) return;
-  await dt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 80 : playing() ? 140 : 240, fill: 'forwards' }).finished.catch(() => {});
+  await dt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fast ? 80 : playing() ? playMs(140) : 240, fill: 'forwards' }).finished.catch(() => {});
   dt.remove();
 }
 
@@ -2249,6 +2254,10 @@ async function apply(actor, action, myGen) {
   const act = seededGame ? E.act : E.actLive;
   let r = act(S, actor, action);
   if (!r.ok) {
+    if (isMine(actor) && mode === 'direct') {
+      caption(esc(r.error), 2400);
+      return true; // Keep the pending choice, never substitute an unrelated action.
+    }
     const t = E.timeoutAction(S);
     r = t ? act(S, actor, t) : r;
     if (!r.ok) { errors.push(`엔진 거절: ${r.error}`); console.error(r.error); return false; }
@@ -2582,6 +2591,14 @@ function showStops(odd){
 }
 const cancelAim=aimControl($('act'),()=>!!humanResolve && !paused,cues,showStops);
 const choices = setupChoices(cancelAim);
+bindCounter($('act'));
+const clock = decisionClock(seconds => {
+  for (const el of document.querySelectorAll('[data-choice-time]')) {
+    el.hidden = seconds === null;
+    el.textContent = seconds === null ? '' : seconds+'초';
+    el.classList.toggle('urgent',seconds !== null && seconds <= 5);
+  }
+});
 function actSet(html) {
   choices.close();
   $('act').innerHTML = html;
@@ -2652,26 +2669,21 @@ function humanButtons(s, skill) {
       const min = E.tileValue(s, pend.tile), owner = s.owners[pend.tile].owner;
       // 같은 색을 완성하거나 명소가 4곳 이상이 될 때만 흥정 창을 바로 연다. 그 밖에는 '흥정하기' 단추만 둔다
       if (!E.tradeWorthPopup(s, pend.actor, pend.tile) && tradeOpenSeq !== s.seq) {
-        return `<p>통행료를 냈어요. <b>${esc(t.name)}</b>을(를) ${esc(s.players[owner].name)}님에게 사 볼까요?</p><div class="btns"><button data-open-trade="1">흥정하기</button>${B('넘어가기', { type: 'noTrade' }, 'ghost')}</div>`;
+        return `<p>통행료를 냈어요. <b>${esc(t.name)}</b> 주인에게 구매를 제안할까요?</p><div class="btns"><button data-open-trade="1">흥정하기</button>${B('넘어가기', { type: 'noTrade' }, 'ghost')}</div>`;
       }
       const maxMan = Math.floor(p.cash / 10000), minMan = Math.ceil(min / 10000);
-      return `<p><b>${esc(t.name)}</b>을(를) ${esc(s.players[owner].name)}님에게 사고 싶나요? 최소 ${won(min)}부터 불러요.</p><label class="money">부를 값 <input id="tradePrice" required type="number" min="${minMan}" max="${maxMan}" step="1" value="${minMan}"> 만 원</label><div class="btns">${B('흥정하기', { type: 'trade', price: min }, 'primary', p.cash < min)}${B('안 할래요', { type: 'noTrade' }, 'ghost')}</div>`;
+      return `<p><b>${esc(t.name)}</b> 주인 ${esc(s.players[owner].name)}님에게 얼마를 제안할까요? 최소 ${won(min)}이에요.</p><label class="money">살 가격 <input id="tradePrice" required type="number" min="${minMan}" max="${maxMan}" step="1" value="${minMan}"> 만 원</label><div class="btns">${B('구매 가격 보내기', { type: 'trade', price: min }, 'primary', p.cash < min)}${B('안 할래요', { type: 'noTrade' }, 'ghost')}</div>`;
     }
-    case 'tradeOwner': {
-      const buyer = s.players[pend.buyer];
-      const min = pend.price / R.MAN + 1, max = Math.floor(buyer.cash / R.MAN);
-      const counter = min<=max ? `<label class="money">다시 부를 값 <input id="tradePrice" required type="number" min="${min}" max="${max}" step="1" value="${min}"> 만 원</label>` : '';
-      const reply = counter ? B('다시 제안', {type:'answer',reply:'counter'}) : '';
-      return `<p>${esc(buyer.name)}님이 <b>${esc(t.name)}</b> 매입가로 <b>${won(pend.price)}</b>을 제안했어요.</p>
-        ${counter}<div class="btns">${B(won(pend.price)+'에 팔기', {type:'answer',reply:'accept'})}${reply}${B('거절', {type:'answer',reply:'reject'}, 'ghost')}</div>`;
-    }
+    case 'tradeOwner':
+      return sellerChoices(s,pend,t.name,'living',!tut);
     case 'tradeBuyer': {
       const short = p.cash < pend.price;
-      return `<p>${esc(s.players[pend.owner].name)}님이 <b>${esc(t.name)}</b> 가격으로 ${won(pend.price)}을 불렀어요.</p>
-        <div class="btns">${B(short ? won(pend.price-p.cash)+' 부족' : '그 값에 사기', {type:'answer',reply:'accept'}, 'primary',short)}${B('안 사기', {type:'answer',reply:'reject'}, 'ghost')}</div>`;
+      return `<p>${esc(s.players[pend.owner].name)}님의 판매가 · <b>${esc(t.name)} ${won(pend.price)}</b></p>
+        <div class="btns">${B(short ? won(pend.price-p.cash)+' 부족' : won(pend.price)+'에 사기', {type:'answer',reply:'accept'}, 'primary',short)}${B('거절하기', {type:'answer',reply:'reject'}, 'ghost')}</div>
+        ${tut ? '' : '<p class="muted">시간 안에 답하지 않으면 거절돼요.</p>'}`;
     }
     case 'pickSpot': case 'travel': case 'festival': case 'raise': return pickButtons(s, pend, p, B);
-    default: return `<div class="btns">${B('추천대로 하기', botAction(s, pend.actor), 'primary')}</div>`;
+    default: return '<p>선택할 수 있는 행동을 확인해 주세요.</p>';
   }
 }
 /** 칸을 직접 고르는 차례(명소 순례·여행·축제·땅 팔기): 고를 수 있는 칸을 모두 단추로 보여 준다. 추천 칸은 맨 앞 */
@@ -2689,7 +2701,7 @@ function pickButtons(s, pend, p, B) {
   const tiles = pack.tiles.map((_, i) => i);
   if (pend.kind === 'pickSpot') {
     const spots = order(tiles.filter((i) => pack.tiles[i].kind === 'spot'));
-    return `<p>찬스! <b>가고 싶은 명소</b>를 골라요. 출발을 지나면 월급도 받아요.</p><div class="btns pick">${spots.map((i) => cell(i, { type: 'pick', tile: i })).join('')}</div>`;
+    return `<p>찬스! <b>가고 싶은 명소</b>를 골라요. 출발을 지나면 월급도 받아요.${tut ? '' : ' 시간이 지나면 이동하지 않아요.'}</p><div class="btns pick">${spots.map((i) => cell(i, { type: 'pick', tile: i })).join('')}</div>`;
   }
   if (pend.kind === 'travel') {
     const fee = E.travelFee(s, pend.actor);
@@ -2707,7 +2719,7 @@ function pickButtons(s, pend, p, B) {
   }
   // raise: 돈이 모자라 팔 땅 고르기
   const mine = order(E.ownedBy(s, pend.actor));
-  return `<p>돈이 모자라요(<b>${won(pend.amount)}</b> 내야 해요). <b>팔 땅</b>을 골라요. 반값에 팔려요.</p><div class="btns pick">${mine.map((i) => cell(i, { type: 'sell', tile: i }, `${won(E.sellValue(s, i))}에 팔기`)).join('')}</div>`;
+  return `<p><b>${won(pend.amount)}</b>을 내야 해요. 반값에 팔 땅을 고르세요.${tut ? '' : ' 시간이 지나면 가장 싼 곳부터 팔아요.'}</p><div class="btns pick">${mine.map((i) => cell(i, { type: 'sell', tile: i }, `${won(E.sellValue(s, i))}에 팔기`)).join('')}</div>`;
 }
 /** 필살기 고르기 화면 (주사위 굴릴 차례에 '필살기' 단추를 누르면) */
 let ultOpenSeq = -1;
@@ -2783,15 +2795,59 @@ function showChoices() {
 }
 function askHuman() {
   return new Promise((res) => {
+    prices.close();
+    book.close();
     humanResolve = res;
     ultOpenSeq = tradeOpenSeq = -1;
     if (!document.body.classList.contains('sidefull')) showPage('pgTurn');
     showChoices();
+    if (room) clock.start(room.deadline());
+    else if (mode === 'direct') clock.start(Date.now() + E.timeLimit(S.pending), () => finishChoice(E.timeoutAction(S)));
+    if (paused) clock.pause(true);
     myTurnStart(S.pending.actor);
   });
 }
+function finishChoice(action) {
+  const resolve = humanResolve;
+  if (!resolve) return;
+  humanResolve = null;
+  clock.stop();
+  prices.close();
+  book.close();
+  choices.close();
+  resolve(action);
+}
+
+// Only the final confirmation sends a skill. Keep the original draft for Back.
+function reviewSkill(action, button) {
+  const host = $('act'), p = S.players[S.pending.actor];
+  const name = SK.skillOf(p.char).ult;
+  const targets = action.tiles?.map(i => pack.tiles[i].name).join(' · ');
+  const detail = [...button.childNodes].map(n=>n.innerText ?? n.textContent).join(' · ');
+  const form = document.createDocumentFragment();
+  const scroll = host.scrollTop;
+  const seq = S.seq;
+  form.append(...host.childNodes);
+  host.innerHTML = `<p class="ultHead">필살기 <b>‘${esc(name)}’</b> 사용을 확정할까요?</p>
+    <p class="pay">${targets && !detail.includes(targets) ? esc(targets)+'<br>' : ''}${esc(detail)}</p>
+    <p class="muted">한 판에 한 번만 쓸 수 있어요.${tut ? '' : ' 시간이 지나면 사용하지 않아요.'}</p>
+    <div class="btns"><button type="button" class="ghost" data-review-back>돌아가기</button>
+    <button type="button" class="primary" data-confirm-skill>${esc(name)} 사용 확정</button></div>`;
+  const back = host.querySelector('[data-review-back]');
+  back.onclick = () => {
+    host.replaceChildren(form);
+    host.scrollTop = scroll;
+    button.focus({preventScroll:true});
+  };
+  back.focus({preventScroll:true});
+  host.querySelector('[data-confirm-skill]').onclick = e => {
+    if (e.detail > 1 || !humanResolve || paused || !choices.visible() || clock.expired() || S.seq !== seq) return;
+    finishChoice(action);
+  };
+}
+
 $('act').addEventListener('click', (e) => {
-  if (!humanResolve || paused || !choices.visible()) return;
+  if (!humanResolve || paused || !choices.visible() || clock.expired()) return;
   if (e.target.closest('button[data-open-trade]')) { tradeOpenSeq = S.seq; showChoices(); return; }
   if (e.target.closest('button[data-open-ult]')) { ultOpenSeq = S.seq; showChoices(); return; }
   if (e.target.closest('button[data-close-ult]')) { ultOpenSeq = -1; showChoices(); return; }
@@ -2826,13 +2882,12 @@ $('act').addEventListener('click', (e) => {
   const a = JSON.parse(b.dataset.a);
   if(a.type==='roll' && b.dataset.gauge)a.gauge=Number(b.dataset.gauge);
   if (a.type === 'trade' || a.reply === 'counter') {
-    const inp = $('tradePrice');
+    const inp = $(a.type === 'trade' ? 'tradePrice' : 'counterPrice');
     if (!inp.reportValidity()) return;
     a.price = inp.valueAsNumber * R.MAN;
   }
-  const r = humanResolve; humanResolve = null;
-  choices.close();
-  r(a);
+  if (a.type === 'skill') return reviewSkill(a,b);
+  finishChoice(a);
 });
 
 // ---------------------------------------------------------------- 시티투어: 칸마다 이야기 · 그림엽서 · 여행 도장 수첩 · 계절 명소 · 캐릭터 한마디 · 여행 일기
@@ -2930,9 +2985,9 @@ const TIPS = {
   salaryBuild: () => ['월급날 증축', '월급날에는 내 땅이나 명소 하나를 짓는 값의 반값으로 한 단계 키울 수 있어요. 키운 뒤 30만 원은 남아야 하고, 통행료 2배 묶음 칸은 안 돼요. 신도시·랜드마크는 첫 바퀴 뒤부터예요. 노란 단추가 추천이고, 내 땅 어디든 골라도 돼요.'],
   tollPay: () => ['통행료를 냈어요', '남의 땅에 서면 통행료를 내요. 건물이 클수록, 같은 색을 모은 땅일수록 비싸요. 통행료를 낸 뒤 조건이 맞으면 <b>흥정</b>할 수 있어요. 이순신의 거북선이 보호하는 칸은 제외돼요.'],
   tollGet: () => ['통행료를 받았어요!', '남이 내 땅에 서서 통행료를 냈어요. 땅을 많이, 크게 가질수록 가만히 있어도 돈이 들어와요.'],
-  trade: () => ['흥정하기', '통행료를 낸 그 땅을 주인에게 사겠다고 값을 불러 볼 수 있어요. 가장 낮은 값은 땅값+건물값이에요. 주인은 팔기·거절·한 번 되부르기를 해요. 같은 색을 채울 때 쓰면 좋아요.'],
-  tradeOwner: () => ['누가 내 땅을 사고 싶대요', '값이 마음에 들면 팔고, 아니면 거절해요. 같은 색을 채워 주는 땅이면 비싸게 받아야 해요.'],
-  tradeBuyer: () => ['주인이 값을 다시 불렀어요', '그 값에 살지, 그만둘지 골라요.'],
+  trade: () => ['흥정하기', '통행료를 낸 그 땅을 주인에게 사겠다고 값을 불러 볼 수 있어요. 가장 낮은 값은 땅값+건물값이에요. 주인은 팔거나 거절할 수 있고, 더 높은 가격을 한 번 제시할 수도 있어요. 같은 색을 채울 때 쓰면 좋아요.'],
+  tradeOwner: () => ['누가 내 땅을 사고 싶대요', '제시된 금액에 바로 팔거나 거절할 수 있어요. 더 받고 싶으면 내가 원하는 판매가를 직접 입력해서 보내세요. 상대가 동의해야 팔려요.'],
+  tradeBuyer: () => ['주인이 더 높은 가격에 팔겠대요', '그 값에 살지, 그만둘지 골라요.'],
   island: () => [PUI.islandLabel, `무인도에서는 최대 ${CHARS[0]==='heojun'?R.ISLAND_TURNS-1:R.ISLAND_TURNS}차례 쉬어요. 더블이 나오거나 뱃삯 ${won(R.ISLAND_FARE)}을 내면 바로 나가요. 갇혀 있어도 내 땅 통행료는 받아요.`],
   travel: () => ['여행', CHARS[0]==='jeongho' ? SK.SKILLS.jeongho.passiveText : `여행칸에 서면 다음 차례에 원하는 칸으로 갈 수 있어요(${won(R.TRAVEL_FEE)}). 사고 싶은 빈 땅으로 가 보세요.`],
   festival: () => [`축제(${PUI.festName})`, '내 땅 한 곳을 골라 축제를 열면 기본 통행료가 2배예요. 60만 원을 넘는 부분은 적게 올라요. 세금칸에서 모인 돈도 여기서 받아요.'],
@@ -3166,7 +3221,7 @@ async function loop() {
       } else {
         actSet(`<p class="muted">${esc(S.players[actor].name)}님(AI)이 생각 중…</p>`);
         const rolling = S.pending.kind === 'roll';
-        await sleep(playing() ? (rolling ? 220 : 320) : D(rolling ? 350 : 500));
+        await sleep(playing() ? playMs(rolling ? 220 : 320) : D(rolling ? 350 : 500));
         if (my !== gen) break;
         action = botAction(S, actor, S.players[actor].botLevel ?? cfg.aiLevel);
       }
@@ -3207,6 +3262,7 @@ function winGain(s) {
     ${next ? '<button type="button" id="openCities">새 도시 열러 가기</button> ' : ''}`;
 }
 function showWin(s) {
+  prices.close();
   book.close();
   const reason = { bankrupt: '다른 사람이 모두 파산', monopoly: `같은 색 땅 ${E.winGroups(s)}묶음 독점 + 그 안에 신도시`, spots: `명소 ${R.WIN_SPOTS}곳`, turns: '정해진 턴이 끝나 재산이 가장 많음' }[s.winner.reason];
   const names = s.winner.seats.map((k) => s.players[k].name).join(', ');
@@ -3226,6 +3282,7 @@ function reset(seed,watch=false) {
   seededGame = seed != null || mode === 'tutorial';
   gameId = `${Date.now().toString(36)}-${newSeed().toString(36)}`;
   book.close();
+  prices.close();
   stopTour();
   if(watch && tourOn()){
     visit=createTour({
@@ -3244,7 +3301,7 @@ function reset(seed,watch=false) {
   stage.querySelector('.workshop-play')?.oncancel?.();
   mineSeatPick = null;
   gen += 1; running = false;
-  if (humanResolve) { humanResolve = null; choices.close(); }
+  if (humanResolve) finishChoice(null);
   $('win').hidden = true;
   $('dicefx').replaceChildren(); clearPop();
   stage.querySelectorAll('.payday,.deed,#tollPop').forEach(el=>el.remove());
@@ -3280,6 +3337,8 @@ function newGame(seed) { leaveRoom(); reset(seed,true); loop(); }
 
 // ---------------------------------------------------------------- 온라인 방: 판은 방장 기기의 심판이 굴리고, 이 화면은 받은 판을 차례로 연출한다
 function leaveRoom() {
+  clock.stop();
+  prices.close();
   choices.close();
   book.close();
   if (roomUnwatch) roomUnwatch();
@@ -3289,9 +3348,11 @@ function leaveRoom() {
 }
 function wakeRoom() { if (roomWake) { const w = roomWake; roomWake = null; w(); } }
 function startRoom(r) {
+  clock.stop();
   choices.close();
   bannerTurn = '';
   book.close();
+  prices.close();
   stopTour();
   if (roomUnwatch) roomUnwatch();
   gen += 1; running = false; humanResolve = null;
@@ -3321,7 +3382,7 @@ function startRoom(r) {
     if (st.seq > last.seq) {
       roomArrived.set(st.seq, performance.now());
       roomQueue.push(st);
-      if (humanResolve) { const res = humanResolve; humanResolve = null; choices.close(); res(null); } // 시간이 다 돼 자동으로 넘어간 경우
+      if (humanResolve) finishChoice(null); // 시간이 다 돼 자동으로 넘어간 경우
     }
     wakeRoom(); // 새 판이 없어도: 모두의 연출이 끝났다는 소식(턴 맞추기)일 수 있다
   });
@@ -3629,9 +3690,10 @@ $('scene').addEventListener('change', (e) => {
 
 // ---------------------------------------------------------------- 잠시 멈춤 (스페이스바·P로도)
 function setPaused(on) {
-  if(on)book.close();
+  if(on){ book.close(); prices.close(); }
   if (on === paused) return;
   choices.pause(on);
+  clock.pause(on);
   paused = on;
   document.getAnimations().forEach((a) => { try { if (on && a.playState === 'running') a.pause(); else if (!on && a.playState === 'paused') a.play(); } catch (e) { /* 끝난 연출 */ } });
   audio.hold(on); weather.hold(on);
@@ -3643,8 +3705,8 @@ function setPaused(on) {
 $('pauseBtn').addEventListener('click', () => setPaused(!paused));
 $('pauseVeil').addEventListener('click', () => setPaused(false));
 window.addEventListener('keydown', (e) => {
-  if (e.target.closest && e.target.closest('input,textarea,select')) return;
-  if(e.code==='Space' && e.target.closest?.('.tour-question button,.tour-result button,#choiceLayer button'))return;
+  if (e.target.closest && e.target.closest('input,textarea,select,dialog,#pricesBtn')) return;
+  if(e.code==='Space' && e.target.closest?.('.tour-question button,.tour-result button,#choiceLayer button,#choiceLayer summary'))return;
   if (!boarding.hidden) return;
   if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (!$('home') || $('home').hidden) { e.preventDefault(); setPaused(!paused); } }
 });

@@ -137,7 +137,7 @@ try {
       const live=document.querySelectorAll('.raised-row');
       if (!flat || visible(flat)!==moving || [...live].some(el=>visible(el)===moving))
         throw Error('카메라와 건물 표시 전환 실패');
-      if(plaques.some(el=>visible(el)===moving))throw Error('지명판 전환 실패');
+      if(plaques.some(el=>!el.matches('.mine')&&visible(el)===moving))throw Error('지명판 전환 실패');
       if (moving && getComputedStyle(document.querySelector('#signs')).clipPath==='none')
         throw Error('확대 중 지붕이 지명에 가려짐');
     }
@@ -146,7 +146,9 @@ try {
       canvas.width=canvas.height=2048;
       const pen=canvas.getContext('2d',{willReadFrequently:true});
       pen.drawImage(document.querySelector('.live-board'),0,0);
+      // 내 땅의 금색 이름표는 확대 그림에 굳히지 않고 늘 위에 살아 있다
       for(const el of plaques){
+        if(el.matches('.mine'))continue;
         const {canvas,l,t}=el._plaque;
         pen.drawImage(canvas,l,t);
       }

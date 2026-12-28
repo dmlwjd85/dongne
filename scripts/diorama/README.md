@@ -9,7 +9,7 @@
 - `land/action.py` 찬스 칸과 세금 칸
 - `cities/<도시>.py` 명소, `cities/corners.py` 네 귀퉁이와 무인도 구덩이
 - `atlas.py`·`atlas_relief.py`·`maps/<도시>.py` 가운데 그림 지도와 판(구역 좌표, 표고를 따라 빚은 땅, 단청 테두리, 계절판)
-- `hammer.py` 집을 지을 때 내려치는 메와 때릴 때 튀는 불꽃. 3D로 빚은 메를 각도마다 찍어 도트로 줄인다(`python hammer.py <작업 폴더>`, 약 1분)
+- `hammer.py` 집을 지을 때 내려치는 메와 때릴 때 튀는 불꽃. 3D로 빚은 메를 각도마다 찍어 도트로 줄인다(`python hammer.py <작업 폴더>`, 약 3분. 불꽃만은 뒤에 `hit`)
 - `oven.py` 촬영, `run.py` 굽기, `press.py` 게임에 넣기
 
 ```

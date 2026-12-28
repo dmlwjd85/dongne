@@ -1,15 +1,15 @@
-"""python hammer.py <작업 폴더> [미리보기]   집을 지을 때 내려치는 나무 메를 빚고, 휘두르는 동작을 도트로 옮긴다.
+"""python hammer.py <작업 폴더> [hit]   집을 지을 때 내려치는 나무 메를 빚고, 휘두르는 동작을 도트로 옮긴다.
 
 손잡이 끝을 축으로 돌아가는 메를 각도마다 3D로 찍은 뒤 화소 격자에 맞춰 줄이고, 색 수를 줄이고, 짙은 외곽선을 두른다.
 그림을 돌려 쓰지 않으므로 어느 각도에서도 도트가 반듯하고 빛의 방향이 그대로다.
-결과는 public/img/city/의 hammer.webp(가로로 10칸)와 hit.webp(때릴 때 튀는 불꽃 6칸)다. 칸의 크기와 손잡이 끝의 자리는 construction.js와 같아야 한다.
+결과는 public/img/city/의 hammer.webp(가로로 14칸)와 hit.webp(때릴 때 튀는 불꽃 7칸)다. 칸의 크기와 손잡이 끝의 자리는 construction.js와 같아야 한다.
 """
 import sys
 import cv2
 from clay import *
 
 C = Clay
-DOT, CELL, N = 96, 6, 10                                         # 한 칸의 도트 수, 찍을 때의 배율, 동작 수
+DOT, CELL, N = 192, 4, 14                                        # 한 칸의 도트 수, 찍을 때의 배율, 동작 수
 SPAN = 5.0                                                       # 한 칸에 담는 넓이
 PIVOT = (.80, .74)                                               # 손잡이 끝이 놓이는 자리(칸의 비율)
 ROOT = __import__('pathlib').Path(__file__).resolve().parents[2]
@@ -121,36 +121,56 @@ def dots(a, pal, n=DOT):
     return out
 
 
-def burst(n=64, frames=6):
-    """메가 닿을 때 터지는 불꽃. 삐죽한 별이 부풀었다가 고리로 흩어진다."""
-    rr = random.Random(5)
-    y, x = np.mgrid[0:n, 0:n]+.5-n/2
-    r, th = np.hypot(x, y*1.12)/(n/2), np.arctan2(y, x)
-    pts = 11
-    k = [rr.uniform(.62, 1) for _ in range(pts)]
-    u = (th/(2*pi)+.5)*pts
-    i = np.floor(u).astype(int) % pts
-    f = np.abs(u-np.floor(u)-.5)*2                               # 0은 뾰족한 끝, 1은 골
-    tip = np.array(k)[i]
+def burst(n=128, frames=7):
+    """메가 닿을 때 터지는 불꽃. 뜨거운 가운데가 부풀었다가 꼬리 달린 불똥으로 흩어진다."""
+    k, S = 4, n*4                                                # 네 배로 그려 도트로 줄인다
+    y, x = (np.mgrid[0:S, 0:S].astype(np.float32)+.5)/S*2-1
+    rr = random.Random(11)
+    pal = np.array([lin(c) for c in ('#fffdf0', '#fff3b0', '#ffe06a', '#ffc13c', '#ff9a2a', '#f56f22', '#d9481f', '#a62d1c')], np.float32)
+    pal = np.where(pal <= .0031308, pal*12.92, 1.055*pal**(1/2.4)-.055).astype(np.float32)
+    seed = np.random.default_rng(4)
+    wob = sum(cv2.resize(seed.random((c, c)).astype(np.float32), (S, S), interpolation=cv2.INTER_CUBIC)*w for c, w in ((7, .5), (15, .3), (31, .2)))-.5
+    rays = [(2*pi*i/17+rr.uniform(-.13, .13), rr.uniform(.45, 1), rr.uniform(.75, 1.25), rr.uniform(-.25, .25)) for i in range(17)]
+    sparks = [(rr.uniform(0, 2*pi), rr.uniform(.50, .96), rr.uniform(.6, 1.3)) for _ in range(34)]
     out = []
-    cols = [(1, .99, .90), (1, .86, .36), (.98, .55, .16), (.80, .27, .16)]
     for q in range(frames):
-        t = q/(frames-1)
-        R = .34+.62*(1-(1-t)**2.4)
-        edge = R*(tip*(1-f)**1.35+.40*f+.06)
-        hole = max(0, (t-.30)/.70)**.8*R*.86*(tip*.55+.40)
+        t = q/frames
+        go = 1-(1-t)**2.6
+        heat = np.full((S, S), -1.0, np.float32)
+        fire = max(0, 1-t/.62)
+        for a, L, w, bend in rays:                               # 살짝 휘고 굵기가 고르지 않은 불꽃 혀
+            u, v = x*math.cos(a)+y*1.10*math.sin(a), -x*math.sin(a)+y*1.10*math.cos(a)
+            v = v+bend*u*u+.10*wob*u
+            r1, r0 = (.20+.80*go)*L, max(0, (t-.16)/.6)*.95*L
+            s_ = np.clip((u-r0)/max(r1-r0, 1e-3), 0, 1)
+            wide = .105*w*(1-.55*t)*np.maximum(0, np.sin(pi*np.clip(s_*.86+.14, 0, 1)))**.8*(1-s_*.55)
+            h = 1-np.abs(v)/np.maximum(wide, 1e-4)
+            h = np.where((u > r0) & (u < r1) & (t < .82), h*(1.25-.75*s_)*(1.1-.7*t)+.25*wob, -1)
+            heat = np.maximum(heat, h)
+        core = (.30+.16*go)*fire**.7
+        if core > .03:
+            rad = np.hypot(x, y*1.15)+.16*wob
+            heat = np.maximum(heat, np.where(rad > max(0, (t-.22)*1.2), 1.7*(1-rad/core), -1))
+        im = np.zeros((S, S, 4), np.float32)
+        lvl = np.clip((1-heat)*len(pal)*.92, 0, len(pal)-1).astype(int)
+        g = heat > .04
+        im[g, :3], im[g, 3] = pal[lvl][g], 1
+        for a, d, w in sparks:                                   # 꼬리를 끌며 튀는 불똥
+            if t < .08 or t > .55+.45*w/1.3:
+                continue
+            f = lambda z: (int(((d*z*math.cos(a))+1)/2*S), int(((d*z*.84*math.sin(a)+.16*z*z*t)+1)/2*S))
+            tail = max(0, go-.16*(1-.5*t))
+            pts = [f(tail+(go-tail)*i/6) for i in range(7)]
+            for i in range(6):
+                cv2.line(im, pts[i], pts[i+1], (*[float(c) for c in pal[min(7, 6-i+int(3*t))]], 1), max(2, int((2+7*(i+1)/6)*w*(1-.55*t))), cv2.LINE_8)
+            cv2.circle(im, pts[-1], max(2, int(5.2*w*(1-.5*t))), (*[float(c) for c in pal[min(3, int(4*t))]], 1), -1)
+        im[..., :3] *= im[..., 3:]
+        al = cv2.resize(im[..., 3], (n, n), interpolation=cv2.INTER_AREA)
+        rgb = cv2.resize(im[..., :3], (n, n), interpolation=cv2.INTER_AREA)/np.maximum(al, 1e-4)[..., None]
+        al = np.where(al > .42, 1, 0).astype(np.float32)
         o = np.zeros((n, n, 4), np.float32)
-        e = r/np.maximum(edge, 1e-3)
-        body = (e < 1) & (r > hole)
-        lvl = np.clip((e-(.42-.30*t))/(.58+.2*t)*3.4, 0, 3).astype(int)
-        for c in range(4):
-            o[body & (lvl == c)] = (*cols[c], 1)
-        for j in range(12):                                      # 튀는 부스러기
-            a, w = rr.uniform(0, 2*pi), rr.uniform(.55, 1.0)
-            px, py = n/2+math.cos(a)*w*n*.47*(.35+.65*t), n/2+math.sin(a)*w*n*.42*(.35+.65*t)+t*t*n*.07
-            z = 1 if t > .6 else 2
-            if t > .12:
-                o[int(py):int(py)+z, int(px):int(px)+z] = (*cols[1+j % 2], 1)
+        c = pal[((rgb[..., None, :]-pal[None, None])**2).sum(-1).argmin(-1)]
+        o[..., :3], o[..., 3] = c*al[..., None], al
         out.append(o)
     return np.concatenate(out, 1)
 
@@ -163,6 +183,10 @@ def write(sheet, path):
 def main():
     out = __import__('pathlib').Path(sys.argv[1])
     out.mkdir(exist_ok=True, parents=True)
+    write(burst(), out/'hit.png')
+    write(burst(), ROOT/'public/img/city/hit.webp')
+    if 'hit' in sys.argv:
+        return
     reset(3)
     studio(sun=3.1, sky=.55, warm='#fff0d8', sundir=(-.55, -.55, .80), skycol=('#c3e0f4', '#fff1e0'))
     model()
@@ -208,12 +232,10 @@ def main():
     px = px[px[:, 3] > .95][:, :3]
     px = np.clip((px-.5)*1.12+.52, 0, 1).astype(np.float32)
     cv2.setRNGSeed(3)
-    _, _, pal = cv2.kmeans(px, 34, None, (3, 60, 1e-4), 4, cv2.KMEANS_PP_CENTERS)
+    _, _, pal = cv2.kmeans(px, 64, None, (3, 60, 1e-4), 4, cv2.KMEANS_PP_CENTERS)
     sheet = np.concatenate([dots(a, pal) for a in raw], 1)
     write(sheet, out/'hammer.png')
     write(sheet, ROOT/'public/img/city/hammer.webp')
-    write(burst(), out/'hit.png')
-    write(burst(), ROOT/'public/img/city/hit.webp')
 
 
 if __name__ == '__main__':

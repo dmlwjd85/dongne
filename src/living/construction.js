@@ -5,7 +5,9 @@ const ease=x=>1-(1-clamp(x))**3;
 const beats=[0,170,490,665,838]; // hammer.mp3 onsets, ms
 // Pre-rendered 3D frames, cut to a pixel grid by scripts/diorama/hammer.py.
 // The butt of the handle stays put in every cell. FACE is where frame 0 touches the work.
-const DOT=1.5,CELL=96,SWING=10,FACE=[34,81],HIT=64,FLASH=6;
+// The canvas holds two of its pixels per dot, so the dots stay even.
+const DOT=.75,CELL=192,SWING=14,FACE=[68,162],HIT=128,FLASH=7;
+const WIDE=279,TALL=360,SHARP=2/DOT; // CSS size, canvas pixels per unit
 function paintSite(c,slot,prior,img,site,level,t,first){
   const {tile,m}=slot;
   const w=tile.w,h=tile.d;
@@ -28,7 +30,7 @@ function paintSite(c,slot,prior,img,site,level,t,first){
   const sparkle=(x,y,r,alpha)=>{
     c.globalAlpha=alpha;
     for(let n=0;n<=r;n++)for(const [i,j] of n?[[n,0],[-n,0],[0,n],[0,-n]]:[[0,0]])
-      dot(x+i*DOT,y+j*DOT,1,n>r-2?'#ffc65c':'#fff8dc');
+      dot(x+i*DOT,y+j*DOT,1,n>r-3?'#ffc65c':'#fff8dc');
     c.globalAlpha=1;
   };
   const top=[.08,.23,.42,.60,.78].map(n=>n*Y);
@@ -98,7 +100,7 @@ function paintSite(c,slot,prior,img,site,level,t,first){
       const x=side*(.32+.28*age)*w;
       const y=Math.sin(j*14)*.23*h-(45+j%6*10)*age+83*age*age-lift*.26;
       c.globalAlpha=thick*(1-age)*.92;
-      dot(x,y,1+(j%4>1),j%3?'#b18b60':'#fff5d3');
+      dot(x,y,2+(j%4>1),j%3?'#b18b60':'#fff5d3');
     }
     c.restore();
   }
@@ -115,7 +117,7 @@ function paintSite(c,slot,prior,img,site,level,t,first){
     const x=from[0]+(to[0]-from[0])*k-FACE[0]*DOT,y=from[1]+(to[1]-from[1])*k+3-FACE[1]*DOT;
     const alpha=clamp((time+150)/70)*(1-clamp((time-900)/180));
     const pose=v=>Math.round(clamp(raise(v))*(SWING-1));
-    if(next<5)for(const [late,faint] of [[.17,.13],[.09,.24]])if(pose(f-late)>pose(f)+1)cell(mallet,CELL,pose(f-late),x,y,alpha*faint);
+    if(next<5)for(const [late,faint] of [[.17,.13],[.09,.24]])if(pose(f-late)>pose(f)+2)cell(mallet,CELL,pose(f-late),x,y,alpha*faint);
     cell(mallet,CELL,pose(f),x,y,alpha);
   }
   for(let j=0;j<beats.length;j++){
@@ -126,7 +128,7 @@ function paintSite(c,slot,prior,img,site,level,t,first){
   }
   if(done>0)for(let i=0;i<11;i++){
     const a=2*Math.PI*i/11;
-    sparkle((.41+done*.16)*w*Math.cos(a),-Y*.39+(.41+done*.14)*h*Math.sin(a),Math.round(Math.sin(done*Math.PI)*(3+i%3)),Math.sin(done*Math.PI));
+    sparkle((.41+done*.16)*w*Math.cos(a),-Y*.39+(.41+done*.14)*h*Math.sin(a),Math.round(Math.sin(done*Math.PI)*(6+i%5)),Math.sin(done*Math.PI));
   }
 }
 
@@ -171,10 +173,10 @@ export function prepareSite(){
 }
 export async function construct({slot,prior,img,level,host,first,cues}){
   const canvas=document.createElement('canvas');
-  canvas.width=560;canvas.height=720;
+  canvas.width=Math.round(WIDE*SHARP);canvas.height=Math.round(TALL*SHARP);
   canvas.className='construction';
   const [x,y]=slot.tile.c;
-  canvas.style.cssText='position:absolute;pointer-events:none;width:280px;height:360px;left:'+(x-140)+'px;top:'+(y-251)+'px;z-index:'+Math.round(y-105);
+  canvas.style.cssText='position:absolute;pointer-events:none;width:'+WIDE+'px;height:'+TALL+'px;left:'+(x-WIDE/2)+'px;top:'+(y-251)+'px;z-index:'+Math.round(y-105);
   const c=canvas.getContext('2d');
   if(!c)return;
   dustSprite??=makeDust();
@@ -200,8 +202,8 @@ export async function construct({slot,prior,img,level,host,first,cues}){
       const now=performance.now();
       if(!document.getElementById('pauseVeil').hidden){previous=now;await nextFrame();continue}
       elapsed+=now-previous;previous=now;
-      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,560,720);
-      c.setTransform(2,0,0,2,280,480);
+      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
+      c.setTransform(SHARP,0,0,SHARP,canvas.width/2,240*SHARP);
       paintSite(c,slot,prior,img,site,level,Math.min(1636,elapsed),first);
       // Paint first. The first strike anchors the five recorded impacts.
       // Skip obsolete events after a long stall instead of playing a pile-up.

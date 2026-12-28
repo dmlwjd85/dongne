@@ -74,7 +74,7 @@ export function bidHtml(s,seat,price,crowd,art){
 }
 
 /** 남은 시간 막대. 멈춤 중에는 시간도 멈춘다. 돌려준 함수를 부르면 끝난다 */
-export function startClock(root,ms,paused,done){
+export function startClock(root,ms,paused,done,deadline){
   let left=ms, last=performance.now();
   const draw=()=>{
     const el=root.querySelector('.sale-clock');
@@ -85,7 +85,10 @@ export function startClock(root,ms,paused,done){
   };
   const timer=setInterval(()=>{
     const now=performance.now();
-    if(!paused())left-=now-last;
+    if(!paused()){
+      const end=deadline?.();
+      left=end ? end-Date.now() : left-(now-last);
+    }
     last=now;
     draw();
     if(left<=0){clearInterval(timer);done()}

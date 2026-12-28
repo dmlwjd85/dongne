@@ -487,6 +487,8 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 #pauseVeil{position:absolute;inset:0;z-index:150;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:0;border-radius:0;
   background:rgb(8 7 10 / .55);color:var(--gold-hi);font-family:var(--serif);cursor:pointer}
 #pauseVeil[hidden]{display:none}
+#pauseVeil:disabled{opacity:1;cursor:default}
+#pauseTime{font:700 clamp(16px,2.4vw,24px)/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 #pauseVeil b{font-size:clamp(30px,6vw,56px);letter-spacing:.3em;padding-left:.3em;text-shadow:0 3px 0 #000}
 #pauseVeil small{font-size:15px;color:var(--text);letter-spacing:.1em}
 

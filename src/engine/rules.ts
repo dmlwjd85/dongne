@@ -61,6 +61,7 @@ export const SALE_BOT_CASH = 40 * MAN;
 export const PLAY_RATE = 0.6;
 /** 시간 제한 (밀리초). 내놓은 땅을 살지는 5초 안에 정한다 */
 export const DECISION_MS = 30_000;
+export const PAUSE_MS = 60 * 60_000;
 export const SALE_ASK_MS = 5_000;
 
 /** 힘 게이지: 운 70%, 조절 30% */

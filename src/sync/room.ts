@@ -1,6 +1,6 @@
 import { createGame } from '../engine/engine';
 import { newSeed } from '../engine/rng';
-import { MAX_PLAYERS, PLAY_RATE, TURN_LIMITS } from '../engine/rules';
+import { MAX_PLAYERS, PAUSE_MS, PLAY_RATE, TURN_LIMITS } from '../engine/rules';
 import type { Action, GameState } from '../engine/types';
 import { assignChars, isCharId, pickChar } from '../characters';
 import type { Net } from './net';
@@ -28,7 +28,13 @@ export interface RoomSeat {
 
 interface Presence { name: string; at: number; char?: string; ready?: number; relay?: boolean }
 
+type PauseRequest = { type: 'pause'; on: boolean; version: number };
+interface PauseInfo { uid: string; until: number; left: number }
+
 export interface RoomPublic {
+  /** Server time for the whole room, even across a referee handoff. */
+  pause?: PauseInfo;
+  pauseVersion?: number;
   status: RoomStatus;
   mode: RoomMode;
   seats: RoomSeat[];
@@ -61,6 +67,8 @@ export interface Room {
   mySeat(): number | null;
   state(): GameState | null;
   deadline(): number;
+  pauseInfo?(): PauseInfo | undefined;
+  setPause?(on: boolean): void;
   /** 연결이 끊긴 자리 */
   away(): number[];
   send(a: Action): string | null;
@@ -288,6 +296,7 @@ export class HostRoom implements Room {
   private seen = new Map<string, number>();
   private beat: ReturnType<typeof setInterval>;
   /** 턴 맞추기: 이 기기(방장 화면)에서 연출이 끝난 판, 지금 판이 처음 나온 때, 최대 대기 타이머 */
+  private pauseTimer?: ReturnType<typeof setTimeout>;
   private myReady = -1;
   private since = { seq: -1, t: 0 };
   private capTimer: ReturnType<typeof setTimeout> | null = null;
@@ -304,6 +313,10 @@ export class HostRoom implements Room {
     this.pub = pub;
     if (state) {
       this.ref = this.newReferee(state, localDeadline(net, pub.deadline));
+      if (pub.pause) {
+        this.ref.freeze();
+        this.armPause();
+      }
       this.startSync(state);
     }
     this.stops.push(net.on(`${this.path}/joinRequests`, (v) => this.onRequests(v)));
@@ -395,6 +408,43 @@ export class HostRoom implements Room {
   away() {
     return this.pub.seats.map((_, i) => i).filter((i) => this.isAway(i));
   }
+  pauseInfo() {
+    const pause = this.pub.pause;
+    return pause && { ...pause, until: localDeadline(this.net, pause.until) };
+  }
+
+  private armPause() {
+    clearTimeout(this.pauseTimer);
+    const pause = this.pauseInfo();
+    if (pause) this.pauseTimer = setTimeout(() => this.setPause(false), Math.max(0, pause.until - Date.now()));
+  }
+
+  setPause(on: boolean) {
+    this.changePause(on, this.net.uid);
+  }
+
+  private changePause(on: boolean, uid: string) {
+    const current = this.pub.pause;
+    if (this.detached || !this.ref || this.ref.state.winner || this.pub.status !== 'play' || on === !!current) return;
+    if (current && uid !== current.uid && uid !== this.net.uid) return;
+    this.pub.pauseVersion = (this.pub.pauseVersion ?? 0) + 1;
+    if (current) {
+      delete this.pub.pause;
+      this.ref.thaw(current.left);
+      // When paused during animation, give clients time to finish on resume.
+      if (!this.isGo(this.ref.state.seq)) {
+        this.since.seq = this.firstReady.seq = -1;
+        this.startSync(this.ref.state);
+        this.checkGo();
+      }
+    } else {
+      this.pub.pause = { uid, until: Date.now() + (this.net.serverOffset?.() ?? 0) + PAUSE_MS, left: this.ref.freeze() };
+    }
+    this.armPause();
+    this.w.fire();
+    void this.publish();
+  }
+
   private isAway(seat: number): boolean {
     const s = this.pub.seats[seat];
     if (!this.loaded || !s || s.bot || s.uid === this.net.uid) return false;
@@ -415,7 +465,7 @@ export class HostRoom implements Room {
   /** 모든 화면(방장 화면 + 끊기지 않은 사람 참가자)에서 지금 판의 연출이 끝났으면 다음 행동을 연다 */
   private checkGo() {
     const s = this.ref?.state;
-    if (this.detached || !s || this.pub.status !== 'play' || (this.pub.go ?? -1) >= s.seq) return;
+    if (this.detached || this.pub.pause || !s || this.pub.status !== 'play' || (this.pub.go ?? -1) >= s.seq) return;
     const done = this.myReady >= s.seq && this.pub.seats.every((seat, i) => {
       if (seat.bot || seat.uid === this.net.uid || this.isAway(i)) return true;
       return Number(this.requests[seat.uid]?.ready ?? -1) >= s.seq;
@@ -490,6 +540,7 @@ export class HostRoom implements Room {
   detach() {
     this.detached = true;
     this.ref?.stop();
+    clearTimeout(this.pauseTimer);
     clearInterval(this.beat);
     if (this.capTimer) clearTimeout(this.capTimer);
     if (this.graceTimer) clearTimeout(this.graceTimer);
@@ -604,10 +655,13 @@ export class HostRoom implements Room {
       if ((this.seen.get(uid) ?? 0) >= n) continue;
       this.seen.set(uid, n);
       const seat = this.pub.seats.findIndex((s) => s.uid === uid);
-      const a = parse<Action>(raw?.a);
+      const a = parse<Action | PauseRequest>(raw?.a);
       // 재접속·지연·재전송된 버튼 입력은 다음 선택에 적용하지 않는다.
       if (seat < 0 || !a || raw.seq !== this.ref.state.seq || this.isAway(seat)) continue;
-      this.ref.apply(seat, a);
+      if (a.type === 'pause') {
+        // The last action remains in Firebase. Never replay a completed pause.
+        if (a.version === (this.pub.pauseVersion ?? 0) && typeof a.on === 'boolean') this.changePause(a.on, uid);
+      } else this.ref.apply(seat, a);
     }
   }
 }
@@ -725,7 +779,19 @@ export class GuestRoom implements Room {
     const go = this.pub?.go;
     return go === undefined || go >= seq; // 옛 방장 화면(go 없음)이면 기다리지 않는다
   }
+  pauseInfo() {
+    const pause = this.pub?.pause;
+    return pause && { ...pause, until: localDeadline(this.net, pause.until) };
+  }
+  setPause(on: boolean) {
+    if (this.pub?.pause && this.pub.pause.uid !== this.net.uid) return;
+    this.post({ type: 'pause', on, version: this.pub?.pauseVersion ?? 0 });
+  }
   send(a: Action) {
+    if (this.pub?.pause) return '잠시 멈춘 게임이에요.';
+    return this.post(a);
+  }
+  private post(a: Action | PauseRequest) {
     if (this.detached || !this.online) return '다시 연결하고 있어요.';
     if (this.mySeat() === null) return '참가자가 아니에요.';
     this.n += 1;

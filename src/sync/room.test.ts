@@ -225,6 +225,21 @@ describe('온라인 방: 출발선 땅 팔기', () => {
   }
   const change = (host: HostRoom, cash: number[]) => host.state()!.players.map((p, i) => p.cash - cash[i]);
 
+  it('매입 대기 중 정지해도 이미 누른 답과 남은 3초를 보존한다', async () => {
+    vi.useFakeTimers();
+    try {
+      const {host, a, b} = await sale();
+      b.send({type:'saleWant', yes:true});
+      vi.advanceTimersByTime(2000);
+      a.setPause(true);
+      vi.advanceTimersByTime(120000);
+      expect(host.state()!.pending?.kind).toBe('saleAsk');
+      host.setPause(false);
+      expect(a.deadline()).toBe(Date.now()+3000);
+      a.send({type:'saleWant', yes:true});
+      expect(host.state()!.pending).toMatchObject({kind:'saleBid',buyers:[2,1]});
+    } finally { vi.useRealTimers(); }
+  });
   it('한 명만 누르면 5초를 다 기다리지 않고 모두 답한 때 팔린다', async () => {
     const { host, a, b, cash } = await sale();
     const seq = host.state()!.seq;
@@ -480,6 +495,102 @@ describe('멀티 연속 행동', () => {
       expect(host.state()!.seq).toBe(seq);
       vi.advanceTimersByTime(1);
       expect(guest.state()!.seq).toBe(seq+1);
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+describe('함께 잠시 멈춤', () => {
+  async function game() {
+    const db = new MemDb();
+    const host = await HostRoom.create(db.net('H'), 'home', '가', 15);
+    const guest = await GuestRoom.join(db.net('G'), host.code, '나');
+    rooms.push(host,guest);
+    host.start();
+    const seq = host.state()!.seq;
+    host.ready(seq);
+    guest.ready(seq);
+    return { host, guest, db, seq };
+  }
+
+  it('참가자가 멈추면 1시간 후 남은 23초로 재개하고 그때도 무응답이면 한 번만 자동 진행한다', async () => {
+    vi.useFakeTimers();
+    try {
+      const { host, guest, seq } = await game();
+      vi.advanceTimersByTime(7000);
+      guest.setPause(true);
+      const until = Date.now() + 3600000;
+      expect(host.pauseInfo()).toEqual({ until, left: 23000, uid: 'G' });
+      expect(guest.pauseInfo()).toEqual(host.pauseInfo());
+      expect(host.send({type:'roll'})).not.toBeNull();
+      vi.advanceTimersByTime(3599999);
+      expect(host.state()!.seq).toBe(seq);
+      expect(guest.pauseInfo()!.until).toBe(until);
+      vi.advanceTimersByTime(1);
+      expect(guest.pauseInfo()).toBeUndefined();
+      expect(guest.deadline()).toBe(Date.now()+23000);
+      vi.advanceTimersByTime(22999);
+      expect(guest.state()!.seq).toBe(seq);
+      vi.advanceTimersByTime(1);
+      expect(guest.state()!.seq).toBe(seq+1);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('방장 재접속과 접속 신호에 정지 시간이 늘어나지 않고 직접 재개 직후에도 한 번만 굴린다', async () => {
+    vi.useFakeTimers();
+    try {
+      const { db, host, guest, seq } = await game();
+      vi.advanceTimersByTime(5000);
+      host.setPause(true);
+      const pause = guest.pauseInfo();
+      guest.setPause(false);
+      host.detach();
+      vi.advanceTimersByTime(1200000);
+      const back = (await HostRoom.resume(db.net('H'),host.code))!;
+      rooms.push(back);
+      expect(back.pauseInfo()).toEqual(pause);
+      expect(back.state()!.seq).toBe(seq);
+      back.setPause(false);
+      expect(guest.deadline()).toBe(Date.now()+25000);
+      expect(back.send({ type:'roll' })).toBeNull();
+      expect(guest.state()!.seq).toBe(seq+1);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('연출 중 정지하면 준비 신호가 와도 재개 후에 첫 30초를 센다', async () => {
+    vi.useFakeTimers();
+    try {
+      const { host, guest, seq } = await game();
+      host.state()!.forced = [[2,2]];
+      host.send({ type:'roll' });
+      host.setPause(true);
+      for (const r of [host,guest]) r.ready(seq+1);
+      vi.advanceTimersByTime(300000);
+      expect(guest.isGo(seq+1)).toBe(false);
+      expect(guest.deadline()).toBe(0);
+      host.setPause(false);
+      expect(guest.isGo(seq+1)).toBe(true);
+      expect(guest.deadline()).toBe(Date.now()+30000);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('끊긴 참가자 대신 굴리는 AI도 정지하며 재개하면 필살기 없이 진행한다', async () => {
+    vi.useFakeTimers();
+    try {
+      const db = new MemDb();
+      const host = await HostRoom.create(db.net('H'), 'tv', '선생님', 15);
+      const guest = await GuestRoom.join(db.net('G'), host.code, '나');
+      rooms.push(host,guest);
+      host.start();
+      const seq = host.state()!.seq;
+      for (const r of [host,guest]) r.ready(seq);
+      host.setPause(true);
+      guest.leave();
+      vi.advanceTimersByTime(1800000);
+      expect(host.state()!.seq).toBe(seq);
+      host.setPause(false);
+      vi.advanceTimersByTime(2600);
+      expect(host.state()!.seq).toBe(seq+1);
+      expect(host.state()!.players[0].ult).toBe(false);
     } finally { vi.useRealTimers(); }
   });
 });

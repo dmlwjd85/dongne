@@ -31,6 +31,7 @@ export class Referee {
   deadline = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
+  private frozen = false;
   private substitute: ReturnType<typeof setTimeout> | null = null;
   /** 땅 팔기에서 지금 판에 모인 답 (먼저 누른 차례)과 마감 시각 */
   private sale: { seq: number; end: number; replies: Map<number, number> } = { seq: -1, end: 0, replies: new Map() };
@@ -46,7 +47,7 @@ export class Referee {
 
   apply(seat: number, action: Action): ActionResult {
     if (action.type === 'saleAnswers' || action.type === 'saleBids') return { ok: false, error: '한 사람씩 답해 주세요.' };
-    if (this.stopped || (this.opts.gate && !this.opts.gate(this.state.seq)))
+    if (this.frozen || this.stopped || (this.opts.gate && !this.opts.gate(this.state.seq)))
       return { ok: false, error: '아직 선택할 수 없어요.' };
     const pend = this.state.pending;
     if (pend?.kind === 'saleAsk' || pend?.kind === 'saleBid') return this.reply(seat, action);
@@ -106,6 +107,7 @@ export class Referee {
 
   /** 같은 선택에서 접속 신호가 와도 진행 중인 30초 시계를 재시작하지 않는다. */
   refresh() {
+    if (this.frozen) return;
     if (this.timer === null && this.substitute === null) this.schedule();
     else this.updateSubstitute();
   }
@@ -135,6 +137,24 @@ export class Referee {
     }, 2500);
   }
 
+  /** Pause the current decision without discarding bids or changing its seq. */
+  freeze() {
+    const left = this.deadline ? Math.max(1, this.deadline - Date.now()) : 0;
+    this.frozen = true;
+    this.cancelSubstitute();
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    this.deadline = 0;
+    return left;
+  }
+
+  thaw(left: number) {
+    if (!this.frozen || this.stopped) return;
+    this.frozen = false;
+    this.sale.end = 0;
+    this.schedule(left ? Date.now() + left : 0);
+  }
+
   stop() {
     this.cancelSubstitute();
     this.stopped = true;
@@ -147,7 +167,7 @@ export class Referee {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.deadline = 0;
-    if (this.stopped) return;
+    if (this.stopped || this.frozen) return;
     const pend = this.state.pending;
     if (!pend || this.state.winner) return;
     const seat = pend.actor;

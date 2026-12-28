@@ -961,6 +961,11 @@ def arena(kind='soccer', c='#e4dccb', seats=('#3f7fc8', '#5b9be0'), sig=None, sa
         stadium(0, 1.3, .15, 3.7, 2.9, 2.1, c, seats, None if kind == 'soccer' else '#c9703a', roof, 4, 22)
         if kind == 'baseball':
             SIG['baseball'](-2.9, -1.9, .15, .75)
+            f = C(.02, .004, 2)                                  # 흙 내야와 흰 베이스
+            f.add(E((0, 1.3, .36), (2.28, 1.80, .05)), '#5fae4f'); f.add(B((0, .95, .40), (.86, .86, .05), .04, (0, 0, pi/4)), '#c98a55', .01); f.add(B((0, .95, .44), (.50, .50, .04), .04, (0, 0, pi/4)), '#6fbb55', .01)
+            for u, v in ((0, -.14), (1.09, .95), (0, 2.04), (-1.09, .95)):
+                f.add(B((u, v, .50), (.13, .13, .04), .03, (0, 0, pi/4)), WHT, .005)
+            f.bake(.028, TOY())
     signal(zf, sig, sat, ss)
     return grow(zf, 'paved')
 

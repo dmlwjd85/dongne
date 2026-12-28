@@ -112,6 +112,14 @@ try {
     const z = selector => Number(getComputedStyle(document.querySelector(selector)).zIndex);
     if (!(z('#tfxl') < z('.raised-row') && z('#pulse') < z('.raised-row') &&
           z('#signs') < z('.raised-row') && z('#tfxl') < z('#ents'))) throw Error('판 겹침 순서');
+    // 출발과 여행 칸에 선 집은 뒤 칸 그림보다 앞, 그 칸에 꽂은 깃발보다 뒤에 선다.
+    const tops = [...document.querySelectorAll('#ents>.corner-top')];
+    if (tops.length !== 2) throw Error('앞줄 귀퉁이 지붕');
+    [1,26].forEach((tile,k) => {
+      const piece = document.querySelector('#ents>.piece[data-tile="'+tile+'"]');
+      const [back,roof,flag] = [piece,tops[k],piece.nextElementSibling].map(el=>Number(el.style.zIndex));
+      if (!(back < roof && roof < flag)) throw Error('귀퉁이 지붕 겹침 '+tile);
+    });
     for (const i of [9,18]) {
       const name = document.querySelector('.cor[data-i="'+i+'"]');
       const rect = name.getBoundingClientRect();

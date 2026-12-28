@@ -341,7 +341,7 @@ html.tablet[data-tier="2"] .pawn.turn .mk{animation:turnpop .34s cubic-bezier(.2
 .mdimall{position:absolute;left:0;top:0;width:2048px;height:2048px;background:rgb(10 8 6 / .5)}
 .mobj{position:absolute;max-width:none;pointer-events:none;filter:drop-shadow(0 0 1.2px #fff3c4) drop-shadow(0 0 4px rgba(236,211,152,.95)) drop-shadow(0 0 11px rgba(201,165,92,.85))}
 /* 귀퉁이 칸 그림 */
-img.corner.art{position:absolute;max-width:none;border-radius:0;pointer-events:none}
+img.corner.art,.corner-top{position:absolute;max-width:none;border-radius:0;pointer-events:none}
 /* 도착 칸 금빛 테두리 층: 판 바닥 바로 위, 건물·말 아래 */
 #tfxl{position:absolute;inset:0;pointer-events:none}
 /* 산 땅의 지도 구역이 살아 움직이는 층 (은은하게) */

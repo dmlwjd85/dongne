@@ -75,7 +75,7 @@ def glaze(name='glaze', rough=.36, coat=.45, sss=.16, felt=0.0, bump=.10, bscale
 GROUND = {'grass', 'plaza', 'street', 'sea', 'sand', 'base', 'icing', 'floor'}
 
 
-def shell(co, faces, tint, m):
+def shell(co, faces, tint, m, part=None):
     me = bpy.data.meshes.new('clay')
     n, f = len(co), len(faces)
     k = faces.shape[1]
@@ -89,6 +89,8 @@ def shell(co, faces, tint, m):
     me.update(calc_edges=True)
     at = me.attributes.new('tint', 'FLOAT_COLOR', 'POINT')
     at.data.foreach_set('color', np.concatenate([np.clip(tint, 0, 1), np.ones((n, 1), np.float32)], 1).astype(np.float32).ravel())
+    if part is not None:                                         # 몇 번째 부품인가. 도트로 옮길 때 부품 사이에 선을 긋는다
+        me.attributes.new('part', 'INT', 'POINT').data.foreach_set('value', np.asarray(part, np.int32))
     ob = bpy.data.objects.new('clay', me)
     ob['st'] = STAGE[0]
     ob['ground'] = m.name.split('.')[0] in GROUND
@@ -277,7 +279,8 @@ class Clay:
         best = np.full(len(v), 9.0, np.float32)                  # 가장 가까운 두 부품의 색을 붓 폭만큼 섞는다
         tint = np.zeros((len(v), 3), np.float32)
         wsum = np.zeros(len(v), np.float32)
-        for g, c, k, cut, a, b in self.ops:
+        part = np.zeros(len(v), np.int32)
+        for i, (g, c, k, cut, a, b) in enumerate(self.ops):
             if cut:
                 continue
             on = np.nonzero(((v > a-.12) & (v < b+.12)).all(1))[0]
@@ -286,6 +289,7 @@ class Clay:
             e = g(v[on])
             old = best[on]
             new = np.minimum(old, e)
+            part[on[e < old]] = i
             keep = np.exp((new-old)/edge)
             w = np.exp(-(e-new)/edge)
             tint[on] = tint[on]*keep[:, None]+c*w[:, None]
@@ -298,7 +302,7 @@ class Clay:
             tint = tint*(1-a)+c*a
         if warp:
             v = np.asarray(warp(v), np.float32)
-        return shell(v, f[:, ::-1], tint, m or glaze())
+        return shell(v, f[:, ::-1], tint, m or glaze(), part)
 
 
 # ------------------------------------------------------------------ 땅과 물: 높이로 빚는 판

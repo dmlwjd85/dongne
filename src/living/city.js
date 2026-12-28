@@ -85,10 +85,15 @@ export function cityArt(pack, tiles) {
     slot.cap=cap;
     await cap.decode().catch(()=>{slot.missing=true});
   }));
-  // 앞칸이 뒤칸 받침을 가리도록 먼 칸부터 쌓는다. 태블릿은 찬스 칸을 바닥 그림에 함께 굽는다
+  // 앞칸이 뒤칸 받침을 가리도록 먼 칸부터 쌓는다. 태블릿은 찬스 칸을 바닥 그림에 함께 굽고, 다가갔을 때만 원래 그림을 보인다
+  const faces=new Map();
   tiles.map((t,i)=>[t.c[1],i]).sort((a,b)=>a[0]-b[0]).forEach(([,i])=>{
     if(slots[i])layer.append(slots[i].cap);
-    else if(actions.has(i) && !tablet)layer.append(actionFace(i));
+    else if(actions.has(i)){
+      const face=actionFace(i);
+      if(tablet){face.style.visibility='hidden';faces.set(i,face)}
+      layer.append(face);
+    }
   });
   function reset(){
     for(const slot of slots)if(slot)slot.cap.hidden=false;
@@ -97,7 +102,7 @@ export function cityArt(pack, tiles) {
   const chance=tiles.find((_,i)=>i>9 && i<18 && pack.tiles[i].kind==='chance');
   // 36칸 판은 가운데 지도를 상자 바닥으로 내린다. 지도 좌표도 같은 값으로 옮긴다 (app.js sinkRegions)
   const box=rail ? boxGeometry(tiles,illustrated) : null;
-  return {slots,ready,node,rail,chance,layer,reset,illustrated,tiles,actions,actionFace,box,skin};
+  return {slots,ready,node,rail,chance,layer,reset,illustrated,tiles,actions,actionFace,faces,box,skin};
 }
 
 // Same cubic-bezier as the CSS camera (CAM_CURVE in app.js: .37,0,.63,1). One timeline drives both the GPU and the text layer.
@@ -151,6 +156,7 @@ export function cityBoard(world, stage, art, root, boxes) {
       ctx.fill();
       ctx.restore();
     }
+    ctx.imageSmoothingQuality='high';
     for(const {m,img} of art.actions.values()){
       if(!img)continue;
       ctx.save();

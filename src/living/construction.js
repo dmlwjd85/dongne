@@ -5,10 +5,11 @@ const ease=x=>1-(1-clamp(x))**3;
 const beats=[0,170,490,665,838]; // hammer.mp3 onsets, ms
 // Pre-rendered 3D frames, cut to a pixel grid by scripts/diorama/hammer.py.
 // The butt of the handle stays put in every cell. FACE is where frame 0 touches the work.
-// The canvas holds two of its pixels per dot, so the dots stay even.
-const DOT=.75,CELL=192,SWING=14,FACE=[68,162],HIT=128,FLASH=7;
-const WIDE=279,TALL=360,SHARP=2/DOT; // CSS size, canvas pixels per unit
-function paintSite(c,slot,prior,img,site,level,t,first){
+// One cell is 144 board units wide. DOT is the width of a dot in those units.
+const CELL=288,DOT=144/CELL,SWING=14,FACE=[102,243],HIT=96/DOT,FLASH=7;
+const WIDE=280,TALL=360,SHARP=2; // CSS size, canvas pixels per unit behind the mallet
+// c holds the plinth, the building and the dust. front holds everything made of dots.
+function paintSite(c,front,slot,prior,img,site,level,t,first){
   const {tile,m}=slot;
   const w=tile.w,h=tile.d;
   const time=t-318;
@@ -16,22 +17,26 @@ function paintSite(c,slot,prior,img,site,level,t,first){
   const Y=level===1?66:level===2?99:138;
   const q=(a,b,z=0)=>[a*tile.u[0]+b*tile.v[0],a*tile.u[1]+b*tile.v[1]-z];
   const snap=n=>Math.round(n/DOT)*DOT;
-  const dot=(x,y,n,k)=>{c.fillStyle=k;c.fillRect(snap(x),snap(y),n*DOT,n*DOT)};
+  const dot=(pen,x,y,n,k)=>{pen.fillStyle=k;pen.fillRect(snap(x),snap(y),n*DOT,n*DOT)};
   // Whole cells only, on whole dots, never rotated or smoothed.
   const cell=(sheet,size,n,x,y,alpha)=>{
     if(!sheet?.naturalWidth || alpha<=0)return;
-    c.save();c.globalAlpha=Math.min(1,alpha);c.imageSmoothingEnabled=false;
-    c.drawImage(sheet,n*size,0,size,size,snap(x),snap(y),size*DOT,size*DOT);c.restore();
+    front.globalAlpha=Math.min(1,alpha);
+    front.drawImage(sheet,n*size,0,size,size,snap(x),snap(y),size*DOT,size*DOT);
+    front.globalAlpha=1;
   };
   const plate=(image,y=0)=>{
     c.save();c.translate(0,y);c.transform(m.a,m.b,m.c,m.d,m.e-tile.c[0],m.f-tile.c[1]);
     c.drawImage(image,0,0,13,16);c.restore();
   };
   const sparkle=(x,y,r,alpha)=>{
-    c.globalAlpha=alpha;
-    for(let n=0;n<=r;n++)for(const [i,j] of n?[[n,0],[-n,0],[0,n],[0,-n]]:[[0,0]])
-      dot(x+i*DOT,y+j*DOT,1,n>r-3?'#ffc65c':'#fff8dc');
-    c.globalAlpha=1;
+    front.globalAlpha=alpha;
+    for(let n=0;n<=r;n++){
+      const thick=n<r*.4?1:0; // a plump middle, then arms one dot wide
+      for(const [i,j] of n?[[n,0],[-n,0],[0,n],[0,-n]]:[[0,0]])
+        dot(front,x+(i-thick)*DOT,y+(j-thick)*DOT,1+2*thick,n>r*.7?'#ffc65c':'#fff8dc');
+    }
+    front.globalAlpha=1;
   };
   const top=[.08,.23,.42,.60,.78].map(n=>n*Y);
   const beat=beats.filter(v=>time>=v).length-1;
@@ -100,7 +105,7 @@ function paintSite(c,slot,prior,img,site,level,t,first){
       const x=side*(.32+.28*age)*w;
       const y=Math.sin(j*14)*.23*h-(45+j%6*10)*age+83*age*age-lift*.26;
       c.globalAlpha=thick*(1-age)*.92;
-      dot(x,y,2+(j%4>1),j%3?'#b18b60':'#fff5d3');
+      dot(c,x,y,3+2*(j%4>1),j%3?'#b18b60':'#fff5d3');
     }
     c.restore();
   }
@@ -128,7 +133,7 @@ function paintSite(c,slot,prior,img,site,level,t,first){
   }
   if(done>0)for(let i=0;i<11;i++){
     const a=2*Math.PI*i/11;
-    sparkle((.41+done*.16)*w*Math.cos(a),-Y*.39+(.41+done*.14)*h*Math.sin(a),Math.round(Math.sin(done*Math.PI)*(6+i%5)),Math.sin(done*Math.PI));
+    sparkle((.41+done*.16)*w*Math.cos(a),-Y*.39+(.41+done*.14)*h*Math.sin(a),Math.round(Math.sin(done*Math.PI)*(9+i%5*1.5)),Math.sin(done*Math.PI));
   }
 }
 
@@ -173,7 +178,7 @@ export function prepareSite(){
 }
 export async function construct({slot,prior,img,level,host,first,cues}){
   const canvas=document.createElement('canvas');
-  canvas.width=Math.round(WIDE*SHARP);canvas.height=Math.round(TALL*SHARP);
+  canvas.width=WIDE*SHARP;canvas.height=TALL*SHARP;
   canvas.className='construction';
   const [x,y]=slot.tile.c;
   canvas.style.cssText='position:absolute;pointer-events:none;width:'+WIDE+'px;height:'+TALL+'px;left:'+(x-WIDE/2)+'px;top:'+(y-251)+'px;z-index:'+Math.round(y-105);
@@ -181,6 +186,18 @@ export async function construct({slot,prior,img,level,host,first,cues}){
   if(!c)return;
   dustSprite??=makeDust();
   host.appendChild(canvas);
+  // The dots get a canvas of their own. Two pixels per dot on a sharp screen,
+  // one on a small one, so the dots stay even and thin outlines never break up.
+  const tool=document.createElement('canvas');
+  const shown=canvas.getBoundingClientRect().width/WIDE*(window.devicePixelRatio||1);
+  const fine=(shown*DOT>1.15?2:1)/DOT;
+  tool.width=WIDE*fine;tool.height=TALL*fine;
+  tool.className='construction-tool';
+  tool.style.cssText=canvas.style.cssText;
+  const front=tool.getContext('2d');
+  front.imageSmoothingEnabled=false;
+  host.appendChild(tool);
+  const clear=()=>{canvas.remove();tool.remove()};
   const start=performance.now();
   let elapsed=0,previous=start,swept=false,hammer=false,lock=false;
   // Keep a single watchdog per construction. A throttled WebView can stop
@@ -192,7 +209,7 @@ export async function construct({slot,prior,img,level,host,first,cues}){
   });
   function watchdog(){
     if(!document.getElementById('pauseVeil').hidden){timer=setTimeout(watchdog,2500);return}
-    canvas.remove();
+    clear();
     cancelAnimationFrame(frame);
     resume?.();
   }
@@ -202,9 +219,11 @@ export async function construct({slot,prior,img,level,host,first,cues}){
       const now=performance.now();
       if(!document.getElementById('pauseVeil').hidden){previous=now;await nextFrame();continue}
       elapsed+=now-previous;previous=now;
-      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
-      c.setTransform(SHARP,0,0,SHARP,canvas.width/2,240*SHARP);
-      paintSite(c,slot,prior,img,site,level,Math.min(1636,elapsed),first);
+      for(const [pen,scale] of [[c,SHARP],[front,fine]]){
+        pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,WIDE*scale,TALL*scale);
+        pen.setTransform(scale,0,0,scale,WIDE/2*scale,240*scale);
+      }
+      paintSite(c,front,slot,prior,img,site,level,Math.min(1636,elapsed),first);
       // Paint first. The first strike anchors the five recorded impacts.
       // Skip obsolete events after a long stall instead of playing a pile-up.
       if(elapsed>=42 && !swept){
@@ -222,5 +241,5 @@ export async function construct({slot,prior,img,level,host,first,cues}){
       if(elapsed>=1636)break;
       await nextFrame();
     }
-  }finally{clearTimeout(timer);canvas.remove()}
+  }finally{clearTimeout(timer);clear()}
 }

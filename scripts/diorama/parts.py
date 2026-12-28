@@ -1327,7 +1327,7 @@ def arcade(cx, cy, z, w, d, h, wall='#d98a5c', roof='#7fcfd0', seed=2):
     g.bake(.038, GLASS())
     b = C(.02, .004, 4)
     b.add(C.brick((cx, cy+d-.1, z+h*.33), (R, .1, h*.33), .08), '#ffcf7a')
-    b.add(C.cap((cx, cy+d-.12, z+h*.58), (cx, cy+d-.02, z+h*.58), min(R, h*.38)), '#ffcf7a', .02)
+    b.add(C.ell((cx, cy+d-.14, z+h*.58), (R*.97, .13, h*.39)), '#ffcf7a', .02)      # 뒷벽은 지붕 곡선 안에 숨는다
     for i in range(9):                                           # 줄전구
         t = i/8
         b.add(C.ell((cx-R*.95+R*1.9*t, cy-d-.05, z+h*.64-.28*math.sin(pi*t)), .10), '#ffe89a')

@@ -25,7 +25,7 @@ function checkTile(key:string,frames=[-1,0,1,2,3]) {
     const [w,h,alpha] = data.toString('ascii',12,16)==='VP8X'
       ? [data.readUIntLE(24,3)+1,data.readUIntLE(27,3)+1,!!(data[20]&16)]
       : [(bits&16383)+1,((bits>>>14)&16383)+1,!!(bits&(1<<28))];
-    expect([w,h,alpha],file).toEqual([468,576,true]);
+    expect([w,h,alpha],file).toEqual([624,768,true]);
     const hash = createHash('sha256').update(data).digest('hex');
     expect(seen.has(hash),file+' 앞 단계와 동일한 그림').toBe(false);
     seen.add(hash);

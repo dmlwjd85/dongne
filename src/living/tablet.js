@@ -64,6 +64,7 @@ export function modelCache(art,backdrop,ground) {
   function paint({l,r,t,b},strip=null) {
     const {pen,x,y} = strip || {pen:ctx,x:0,y:0};
     pen.save();
+    pen.imageSmoothingQuality='high'; // 도트 그림은 네 배쯤 줄어든다. 낮은 품질로 줄이면 자글거린다
     pen.translate(-x,-y);
     pen.beginPath();
     pen.rect(l,t,r-l,b-t);
@@ -146,6 +147,17 @@ export function modelCache(art,backdrop,ground) {
       world.style.setProperty('--roof-cut','path(evenodd,"'+path+'")');
     });
   }
+  // 판 전체를 구운 그림은 한 눈금이 화소 하나라 다가가면 도트가 뭉개진다.
+  // 다가가서 멈춘 동안에만 그 칸과 양옆 세 칸을 원래 그림으로 보여 준다. 움직이기 전에는 다시 구운 그림으로 돌린다.
+  let near=new Set();
+  function sharpen(tile){
+    const was=near;
+    near=new Set(tile==null?[]:[-3,-2,-1,0,1,2,3].map(d=>(tile+d+order.length)%order.length));
+    for(const i of new Set([...was,...near])){
+      const img=cached.get(i)?.img ?? art.faces.get(i);
+      if(img)img.style.visibility=near.has(i)?'':'hidden';
+    }
+  }
   function bind(i,img,lift=0) {
     if (!img?.naturalWidth || !img.isConnected) return;
     const strip = lift ? stripFor(i) : null;
@@ -153,7 +165,7 @@ export function modelCache(art,backdrop,ground) {
     const clip=strip?outline(img,order[i].m,lift):'';
     cached.set(i,{img,lift,strip,clip});
     if(clip)queueClip();
-    img.style.visibility='hidden';
+    img.style.visibility=near.has(i)?'':'hidden';
     paint(order[i],strip);
     if(strip && !flat)makeFlat();
     updateFlat(order[i]);
@@ -191,6 +203,7 @@ export function modelCache(art,backdrop,ground) {
   function reset() {
     for(const item of cached.values())item.img.style.visibility='';
     cached.clear();
+    sharpen();
     for(const {pen} of strips.values())pen.canvas.remove();
     strips.clear();
     flat?.canvas.remove();
@@ -208,7 +221,7 @@ export function modelCache(art,backdrop,ground) {
   }
   reset();
   art.layer.before(canvas);
-  return {bind,release,reset,refresh,setRim,get canZoom(){return !!flat}};
+  return {bind,release,reset,refresh,setRim,sharpen,get canZoom(){return !!flat}};
 }
 
 // Local map only. Boats, smoke and highlights share one texture; hold the

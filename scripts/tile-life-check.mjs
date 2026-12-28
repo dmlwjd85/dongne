@@ -40,7 +40,7 @@ try {
         if(seen.has(img.src))continue;
         seen.add(img.src);
         ctx.clearRect(0,0,468,576);
-        ctx.drawImage(img,0,0);
+        ctx.drawImage(img,0,0,468,576);
         const data=ctx.getImageData(0,0,468,576).data;
         let printed=0;
         const det=9.25*7.55+1.74*1.94;
@@ -62,7 +62,7 @@ try {
         const list=surfaces();
         const check=document.querySelectorAll('.city-caps [hidden]').length===lots.length && list.every(el=>{
           const img=el.parentElement.querySelector('.city-model');
-          return img?.naturalWidth===468 && img.style.transform===el.style.transform;
+          return img?.naturalWidth===624 && img.style.transform===el.style.transform;
         });
         levels.push([list.length,check]);
       }

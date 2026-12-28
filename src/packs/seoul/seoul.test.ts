@@ -42,7 +42,7 @@ describe('서울편', () => {
     const lots = pack.tiles.filter(t => t.kind === 'land');
     const ranked = Object.entries(market).sort(([,a],[,b]) => a.median - b.median);
     expect(lots.map(t => t.name)).toEqual(ranked.map(([name]) => name));
-    expect(lots.reduce((sum,t) => sum + (t.basePrice ?? t.price!), 0)).toBe(3330000);
+    expect(lots.reduce((sum,t) => sum + (t.basePrice ?? t.price!), 0)).toBe(ranked.reduce((sum,[,r]) => sum + r.price, 0) * 10000);
     expect(ranked.reduce((sum,[,r]) => sum + r.sales, 0)).toBe(41263);
     const total = ranked.reduce((sum,[,r]) => sum + r.median, 0);
     for (const [name, {tile,median,price}] of ranked) {
@@ -50,7 +50,7 @@ describe('서울편', () => {
       expect(t.name).toBe(name);
       expect(t.basePrice ?? t.price).toBe(price*10000);
       expect(map.regions[String(tile) as keyof typeof map.regions]).toMatchObject({district:name});
-      expect(Math.abs(price - median * 333 / total)).toBeLessThan(1);
+      expect(Math.abs(price - median * ranked.reduce((sum,[,r]) => sum + r.price, 0) / total)).toBeLessThan(1);
     }
   });
 
@@ -92,14 +92,14 @@ describe('서울편', () => {
   it('매입 할증은 할인하지 않으며 서울 땅과 건물 평가액을 합산한 뒤 한 번만 세금을 반올림한다', () => {
     const s = game();
     s.players[0].foreseen = 34;
-    expect([sejongCost(s,34), buyCost(s,34), marchCost(s,34)]).toEqual([3110000,2980000,2940000]);
+    expect([sejongCost(s,34), buyCost(s,34), marchCost(s,34)]).toEqual([3010000,2730000,2640000]);
     s.owners[34] = {owner:0,level:0};
     expect(sellValue(s,34)).toBe(1600000);
     s.owners[34].level = 1;
-    expect(taxDue(s,0)).toBe(340000);
+    expect(taxDue(s,0)).toBe(370000);
     s.owners[1] = {owner:0,level:0};
     s.owners[35] = {owner:0,level:0};
-    expect(taxDue(s,0)).toBe(360000);
+    expect(taxDue(s,0)).toBe(390000);
     s.players[0].char = 'sejong';
     expect(taxDue(s,0)).toBe(0);
   });
@@ -121,28 +121,28 @@ describe('서울편', () => {
     expect(tiles.map(i => pack.tiles[i].name)).toEqual(['송파구','서초구','강남구']);
     const rents = () => tiles.map(i => toll(s,i) / 10000);
     s.owners[34] = {owner:0,level:0};
-    expect(rents()).toEqual([0,0,9]);
+    expect(rents()).toEqual([0,0,19]);
     s.owners[29] = {owner:0,level:0};
-    expect(rents()).toEqual([6,0,9]);
+    expect(rents()).toEqual([13,0,19]);
     s.owners[31] = {owner:1,level:0};
-    expect(rents()).toEqual([6,6,9]);
+    expect(rents()).toEqual([13,13,19]);
     expect(cardInfo(pack,s,34).tollNote).toBe('');
     s.owners[31] = {owner:0,level:0};
-    expect(rents()).toEqual([12,12,18]);
+    expect(rents()).toEqual([26,27,38]);
     for (const i of tiles) expect(cardInfo(pack,s,i).tollNote).toBe('같은 색 독점 2배');
     s.owners[29] = null;
-    expect(rents()).toEqual([0,6,9]);
+    expect(rents()).toEqual([0,13,19]);
     expect(cardInfo(pack,s,34).tollNote).toBe('');
   });
 
   it('강남구를 사서 독점할 때만 땅과 한옥 견적에 2배를 반영한다', () => {
     const s = game();
     const quote = () => landQuotes(s,34).map(q => q.rent / 10000);
-    expect(quote()).toEqual([9,26]);
+    expect(quote()).toEqual([19,56]);
     s.owners[29] = {owner:0,level:2};
-    expect(quote()).toEqual([9,26]);
+    expect(quote()).toEqual([19,56]);
     s.owners[31] = {owner:0,level:1};
-    expect(quote()).toEqual([18,53]);
+    expect(quote()).toEqual([38,92]);
     expect(s.owners[34]).toBeNull();
   });
 

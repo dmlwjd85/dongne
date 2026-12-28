@@ -9,7 +9,7 @@
     "sales": 16,
     "median": 5.8,
     "landFactor": 6.054,
-    "price": 7
+    "price": 8
   },
   "노성면": {
     "sales": 2,
@@ -33,7 +33,7 @@
     "sales": 12,
     "median": 10.36,
     "landFactor": 6.054,
-    "price": 13
+    "price": 14
   },
   "성동면": {
     "sales": 3,
@@ -56,7 +56,7 @@
     "sales": 1,
     "median": 8.82,
     "landFactor": 6.054,
-    "price": 11
+    "price": 12
   },
   "부적면": {
     "sales": 8,
@@ -72,7 +72,7 @@
   "부창동": {
     "sales": 68,
     "median": 211.31,
-    "price": 45
+    "price": 46
   },
   "취암동": {
     "sales": 37,
@@ -82,6 +82,6 @@
   "내동": {
     "sales": 56,
     "median": 363.15,
-    "price": 78
+    "price": 79
   }
 }

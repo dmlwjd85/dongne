@@ -13,18 +13,18 @@
   "대산읍": {
     "sales": 14,
     "median": 249.21,
-    "price": 32
+    "price": 30
   },
   "부석면": {
     "sales": 9,
     "median": 6.06,
     "landFactor": 6.054,
-    "price": 5
+    "price": 4
   },
   "인지면": {
     "sales": 31,
     "median": 135.42,
-    "price": 17
+    "price": 16
   },
   "고북면": {
     "sales": 8,
@@ -40,7 +40,7 @@
   "해미면": {
     "sales": 10,
     "median": 94.68,
-    "price": 12
+    "price": 11
   },
   "음암면": {
     "sales": 34,
@@ -50,31 +50,31 @@
   "성연면": {
     "sales": 126,
     "median": 239.27,
-    "price": 30
+    "price": 29
   },
   "동문1동": {
     "sales": 50,
     "median": 267.06,
-    "price": 34
+    "price": 32
   },
   "수석동": {
     "sales": 85,
     "median": 294.26,
-    "price": 37
+    "price": 35
   },
   "석남동": {
     "sales": 179,
     "median": 436.37,
-    "price": 55
+    "price": 53
   },
   "부춘동": {
     "sales": 71,
     "median": 241.97,
-    "price": 31
+    "price": 29
   },
   "동문2동": {
     "sales": 30,
     "median": 253.19,
-    "price": 32
+    "price": 31
   }
 }

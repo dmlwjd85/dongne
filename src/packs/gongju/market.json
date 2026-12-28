@@ -9,7 +9,7 @@
     "sales": 8,
     "median": 9.44,
     "landFactor": 6.054,
-    "price": 9
+    "price": 8
   },
   "계룡면": {
     "sales": 10,
@@ -27,7 +27,7 @@
     "sales": 3,
     "median": 8.17,
     "landFactor": 6.054,
-    "price": 8
+    "price": 7
   },
   "의당면": {
     "sales": 21,
@@ -54,32 +54,32 @@
   "옥룡동": {
     "sales": 26,
     "median": 144.13,
-    "price": 22
+    "price": 21
   },
   "웅진동": {
     "sales": 25,
     "median": 158.62,
-    "price": 24
+    "price": 23
   },
   "중학동": {
     "sales": 3,
     "median": 53.84,
     "landFactor": 6.054,
-    "price": 50
+    "price": 48
   },
   "신관동": {
     "sales": 97,
     "median": 252.1,
-    "price": 39
+    "price": 37
   },
   "금학동": {
     "sales": 5,
     "median": 265.0,
-    "price": 40
+    "price": 39
   },
   "월송동": {
     "sales": 68,
     "median": 402.26,
-    "price": 62
+    "price": 60
   }
 }

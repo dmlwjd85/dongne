@@ -5,6 +5,7 @@ import { PLACES, REGIONS, TOWN_LIST, built, findPlaces, placeOf, placesIn, townO
 import { POINT_RULES, awayKm, cityState, costOf, offOf, priceOf, unlock, wallet, type CityState } from './points';
 import { SPOT_TOTAL, collection, countOf, showCollection } from './collection';
 import { askHome } from './hometown';
+import { cityHome, eok } from '../ui/estate';
 import { WHOLE, frameOf, placeTags, project, ringOf } from './atlas-layout';
 
 /* 전국 여행 지도: 권역을 누르면 그 자리로 확대되고, 도시를 누르면 옆 카드가 바뀐다.
@@ -147,6 +148,8 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
     const status = state === 'locked'
       ? `<div class="fare"><span>${LOCK}포인트 ${points} / ${price}${sale}<small>${people}</small></span><i style="--pct:${Math.min(100, 100 * points / cost)}%"></i></div>`
       : `<div class="fare ${state}"><span>${state === 'open' ? (id === w.free ? '✓ 사는 도시라서 무료' : '✓ 열린 도시') : state === 'ready' ? COIN + `<em>${price}포인트면 열려요</em>${sale}<small>${people}</small>` : `준비 중인 도시${sale}<small>${people}</small>`}</span></div>`;
+    const real = cityHome(id);
+    const estate = real ? `<p class="estate">84㎡ 아파트 시세 <b>약 ${eok(real.home)}</b><small>전국 가운데 값의 ${real.times}배</small></p>` : '';
     const all = placesIn(picked.region), region = REGIONS.find((r) => r.id === picked.region)!.name;
     const goal = `<p class="goal"><b>${region} ${all.filter((p) => w.open.includes(p.id)).length} / ${all.length}</b> 다 모으면 새 인물이 와요 (예정)</p>`;
     const label = state === 'ready' ? '도시 열기'
@@ -156,7 +159,7 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
     journey.innerHTML = (ready ? pitchHtml(PACK_UI[id].region, PITCH[id])
       : `<span class="pk">곧 만나요</span><h2>${name}</h2><p class="ph">대표 명소 · ${picked.spot}</p><p class="pb">아직 게임판을 준비하고 있어요. ${
         id === w.home ? '사는 도시라서 판이 나오면 저절로 열려요.' : `판이 나오면 ${cost}포인트로 열 수 있어요.`}</p>`)
-      + status + away + goal + `<div class="trip-actions">${ready ? '<button class="browse">명소 구경</button><button class="view-board">게임판 보기</button>' : ''}
+      + status + estate + away + goal + `<div class="trip-actions">${ready ? '<button class="browse">명소 구경</button><button class="view-board">게임판 보기</button>' : ''}
       <button class="depart primary" ${hide ? 'hidden' : ''} ${state === 'locked' ? 'disabled' : ''}>${label}</button></div>`;
     if (ready) {
       $('.browse').onclick = () => browseLandmarks(id);

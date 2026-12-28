@@ -54,9 +54,12 @@
   #act:has(.lot-saving) .lot-skip{margin-top:6px}
 }
 
-.lot-basis{color:#c6d5da;font-size:12px;line-height:1.4;margin:-3px 0 7px;letter-spacing:-.02em}
+.lot-basis{color:#e6eef0;font-size:13px;line-height:1.4;margin:-3px 0 7px;letter-spacing:-.02em}
+.lot-basis b{color:#ffe29a}
+.lot-basis small{color:#c6d5da;font-size:11.5px;white-space:nowrap}
 @media(max-height:410px){
   #choiceDialog #act:has(.lot-saving) .lot-art{height:29px}
   #choiceDialog #act:has(.lot-saving) .lot-total{padding:2px 0}
-  .lot-basis{margin:0 0 2px;font-size:11px}
+  .lot-basis{margin:0 0 2px;font-size:11.5px}
+  .lot-basis small{display:none}
 }

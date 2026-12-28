@@ -1080,10 +1080,10 @@ def firework(x, y, z, r=.7, cols=('#ff6f8f', '#ffd04a', '#7fd0ff')):
 def gongju_0():
     from cities.gongju import chestnut
     zf = startyard()
-    cityhall(((-2.2, 2.6, 1.6, 1.0, 2.0, 2, 4), (2.2, 2.6, 1.6, 1.0, 2.0, 2, 4), (0, 2.5, 1.5, 1.1, 2.9, 3, 4)), zf, wall='#fbefd9', roof='#4d6f92')
-    porch(0, 1.1, .15, 1.2)
-    chestnut(3.35, -.75, zf(3.35, -.75), .86)
-    chestnut(-4.0, .35, zf(-4.0, .35), .58)
+    cityhall(((-2.3, 2.7, 1.5, .95, 2.2, 3, 4), (2.3, 2.7, 1.5, .95, 2.2, 3, 4), (0, 2.6, 1.2, 1.05, 3.3, 4, 3)), zf, wall='#fbefd9')
+    porch(0, 1.25, .15, 1.15)
+    chestnut(3.35, -.55, zf(3.35, -.55), 1.12)
+    chestnut(-3.75, .30, zf(-3.75, .30), .92)
     grove([(-4.3, 3.7, .1, 1.4), (4.3, 3.7, .1, 1.4)], GREEN, 3)
     person(1.6, -2.4, zf(1.6, -2.4), 1.35, 1)
     person(-1.2, -3.4, zf(-1.2, -3.4), 1.35, 3)
@@ -1111,8 +1111,8 @@ def gongju_17():
     """백제문화제: 황포돛배와 등불, 왕의 행차."""
     zf = ground(water=area([(-5.6, -1.9), (-2.4, -2.2), (.8, -1.8), (5.6, -2.1), (5.6, -5.6), (-5.6, -5.6)]), sea='river', foam=.3, waves=.7, tone='spring', way=lambda x, y: np.abs(y+.35)-.85)
     rampart(-4.6, 4.6, 2.9, .1, 1.7, .6, (0, .85, 1.35), 4)
-    hall(0, 2.95, 1.8, 1.5, .65, .95, 3, (.52, .50, .95, 1.0, .36), 4, True, False, True)
-    ship(-2.2, -3.4, .0, 1.35, .08, '#e8a23c')
+    hall(0, 2.95, 1.8, 1.05, .45, .75, 3, (.42, .40, .66, .70, .26), 4, base=False, open_=True, tile='#4f6b78')
+    ship(-2.2, -3.4, .0, 1.35, .08)
     ship(2.4, -3.7, .0, 1.05, -.1, '#ffc93c')
 
     def palanquin():                                             # 왕이 탄 가마
@@ -1136,8 +1136,8 @@ def gongju_17():
         f.add(C.ell((x, y, .28), (.14, .13, .20)), '#ffd36a')
     l.bake(.026, TOY())
     f.bake(.026, glaze('lampglow', .2, .8, .1, bump=0, glow=1.6, dirt=0))
-    firework(-3.3, 3.6, 4.0, .75)
-    firework(3.4, 3.6, 4.2, .80, ('#7fd0ff', '#ffffff', '#ff8fd0'))
+    firework(-2.9, 2.0, 3.0, .62)
+    firework(3.0, 2.0, 3.1, .66, ('#7fd0ff', '#ffffff', '#ff8fd0'))
 
 
 def gongju_26():

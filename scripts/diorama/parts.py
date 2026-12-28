@@ -724,8 +724,9 @@ def ship(x, y, z, s=1.0, rz=0.0, sail='#e8953e', hull='#a8683f'):
 
 
 def wallway(P, z, h, d=.55, seed=2, teeth=True, cols=('#c4b49e', '#b0a08c', '#d5c7b2', '#a29280'), row=.46, step=.60):
-    """굽이도는 성벽. P는 벽 가운데를 지나는 점들이고 나아가는 쪽의 오른편이 바깥이다."""
+    """굽이도는 성벽. P는 벽 가운데를 지나는 점들이고 나아가는 쪽의 오른편이 바깥이다. z에 땅 높이 함수를 주면 언덕을 타고 오른다."""
     rr = random.Random(seed)
+    base_ = z if callable(z) else lambda x, y: z
     P = np.array(P, float)
     L = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
     n, rows = max(2, int(round(L[-1]/step))), max(1, int(round(h/row)))
@@ -738,18 +739,19 @@ def wallway(P, z, h, d=.55, seed=2, teeth=True, cols=('#c4b49e', '#b0a08c', '#d5
     w = L[-1]/n
     for i in range(n):
         c, t, e = on_((i+.5)*w)
-        g.add(C.brick((*c, z+h/2), (w/2+.10, d-.08, h/2), .14, (0, 0, t)), cols[1])
-        g.add(C.brick((*c, z+h+.01), (w/2+.10, d-.16, .05), .04, (0, 0, t)), '#dccdb6', .02)
+        z0 = base_(*c)
+        g.add(C.brick((*c, z0+h/2), (w/2+.10, d-.08, h/2), .14, (0, 0, t)), cols[1])
+        g.add(C.brick((*c, z0+h+.01), (w/2+.10, d-.16, .05), .04, (0, 0, t)), '#dccdb6', .02)
         for j in range(rows):
             c, t, e = on_((i+.5+(.25 if j % 2 else -.25))*w)
             for q in (1, -1):
                 if q*(e[0]*.25-e[1]) > .05:                      # 보이는 쪽에만 돌을 박는다
-                    g.add(C.brick((*(c+q*e*(d-.02)), z+h*(j+.5)/rows), (w*.5, .14, h/rows*.52), .13, (0, 0, t)), cols[rr.randrange(4)], .02)
+                    g.add(C.brick((*(c+q*e*(d-.02)), base_(*c)+h*(j+.5)/rows), (w*.5, .14, h/rows*.52), .13, (0, 0, t)), cols[rr.randrange(4)], .02)
     if teeth:
         m = max(2, int(round(L[-1]/.74)))
         for i in range(m):
             c, t, e = on_((i+.5)*L[-1]/m)
-            g.add(C.brick((*(c+e*(d-.18)), z+h+.20), (.24, .17, .26), .13, (0, 0, t)), cols[(i*2) % 4], .03)
+            g.add(C.brick((*(c+e*(d-.18)), base_(*c)+h+.20), (.24, .17, .26), .13, (0, 0, t)), cols[(i*2) % 4], .03)
     return g.bake(.040, STONE())
 
 

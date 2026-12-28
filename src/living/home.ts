@@ -21,7 +21,7 @@ import { interruptedRoom, resumeRoom, forgetRoom } from '../sync/reconnect';
 import { getNet } from '../sync/net';
 import { GuestRoom, HostRoom, isRoomCode, setSlowPace, type Room, type RoomMode } from '../sync/room';
 import { CHARACTERS } from '../characters';
-import { SKILLS, skillTiming, skillDescription } from '../engine/skills';
+import { SKILLS, skillAt, skillTiming } from '../engine/skills';
 import { getPack } from '../packs';
 
 type SeatKind = 'human' | 'ai' | 'off';
@@ -125,10 +125,10 @@ function cardsHtml(cur: string | null | undefined, taken: Record<string, string>
     return `<button type="button" class="ccard${on ? ' on' : ''}${t ? ' lock' : ''}" data-pick="${c.id}" style="--cc:${c.color}" ${t ? 'disabled' : ''} aria-pressed="${on}" aria-label="${c.name}${t ? `, ${esc(t)}님이 골랐어요` : on ? ', 선택됨' : ''}">
       <span class="cimg"><img src="img/${c.id}-front.webp" alt=""></span><b>${c.name}</b><small>${BLURB[c.id] ?? ''}</small>${SKILLS[c.id] ? `<i class="cskill">필살기 ${SKILLS[c.id].ult}</i>` : ''}${t ? `<em class="ctag lk">${esc(t)} 선택</em>` : on ? '<em class="ctag">내 말</em>' : ''}</button>`;
   }).join('');
-  const sk = cur ? SKILLS[cur] : undefined;
+  const sk = skillAt(cur, getPack(region).inflation);
   const info = sk ? `<div class="cskillinfo">
     <p><b>기본 능력 · ${esc(sk.passive)}</b> ${esc(sk.passiveText)}</p>
-    <p><b>필살기 · ${esc(sk.ult)}</b> ${esc(skillDescription(sk, getPack(region)))}</p>
+    <p><b>필살기 · ${esc(sk.ult)}</b> ${esc(sk.ultText)}</p>
     <p class="skill-when">${esc(skillTiming(sk))}</p>
     <p>${esc(sk.note)}</p>
     <p><b>예시</b> ${esc(sk.example)}</p></div>` : '';

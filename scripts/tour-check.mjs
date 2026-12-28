@@ -1,5 +1,6 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import {openAllCities} from './city-packs.mjs';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 const origin=process.argv[2]||'http://localhost:4181/dongne/';
 try{
@@ -10,6 +11,7 @@ try{
   page.on('response',r=>{if(r.status()>=400){console.log(r.url());errors.push(r.url())}});
   await page.route('https://fonts.googleapis.com/**',r=>r.abort());
   const snap=async name=>{if(process.env.CAPTURE)await page.screenshot({path:process.env.CAPTURE+'/'+name+'.jpg',quality:90})};
+  await openAllCities(page);
   await page.goto(origin+'?pack=seosan&render=tablet&quality=full&res=fast&speed=4&mode=auto'+(promo?'&promo=1':''));
   await page.waitForSelector('#world.ready');
   if(!promo){

@@ -63,6 +63,12 @@ export type Pending =
   | { kind: 'tradeOwner'; actor: number; tile: number; buyer: number; price: number }
   | { kind: 'tradeBuyer'; actor: number; tile: number; owner: number; price: number }
   | { kind: 'salaryBuild'; actor: number; tile: number; cost: number; next: 'land' | 'end' }
+  /** 출발을 지난 사람이 가진 땅·명소를 내놓을지. next는 끝난 뒤 이어서 할 일 */
+  | { kind: 'saleOffer'; actor: number; next: 'land' | 'end' }
+  /** 내놓은 값에 살 사람을 찾는 중. buyers는 그 값을 낼 수 있는 사람들이고 동시에 답한다 */
+  | { kind: 'saleAsk'; actor: number; tile: number; price: number; buyers: number[]; next: 'land' | 'end' }
+  /** 둘 이상이 매입을 눌러 값을 써내는 중. buyers는 먼저 누른 차례 */
+  | { kind: 'saleBid'; actor: number; tile: number; price: number; buyers: number[]; next: 'land' | 'end' }
   | { kind: 'festival'; actor: number }
   | { kind: 'pickSpot'; actor: number }
   | { kind: 'raise'; actor: number; amount: number; to: number | 'bank' | 'pool'; after: After }
@@ -83,6 +89,13 @@ export type Action =
   | { type: 'noTrade' }
   | { type: 'answer'; reply: 'accept' | 'reject' | 'counter'; price?: number }
   | { type: 'salaryBuild'; yes: boolean; /** 다른 칸을 고르면 그 칸 (없으면 추천 칸) */ tile?: number }
+  | { type: 'sale'; tile: number; price: number }
+  | { type: 'noSale' }
+  /** 한 사람의 답. 심판(또는 이 기기)이 모아서 아래 두 행동으로 한 번에 처리한다 */
+  | { type: 'saleWant'; yes: boolean }
+  | { type: 'saleBid'; price: number }
+  | { type: 'saleAnswers'; yes: number[] }
+  | { type: 'saleBids'; bids: { seat: number; price: number }[] }
   | { type: 'festival'; tile: number | null }
   | { type: 'pick'; tile: number }
   | { type: 'sell'; tile: number }
@@ -113,7 +126,12 @@ export type GameEvent =
   | { type: 'sell'; seat: number; tile: number; amount: number }
   | { type: 'tradeAsk'; seat: number; owner: number; tile: number; price: number }
   | { type: 'tradeCounter'; seat: number; buyer: number; tile: number; price: number }
-  | { type: 'tradeDone'; seat: number; owner: number; tile: number; price: number }
+  | { type: 'tradeDone'; seat: number; owner: number; tile: number; price: number;
+      /** 출발선에서 내놓은 땅이 팔렸다. bids는 값을 써낸 사람이 둘 이상일 때 높은 차례 */
+      sale?: true; bids?: { seat: number; price: number }[] }
+  | { type: 'saleOpen'; seat: number; tile: number; price: number }
+  | { type: 'saleRace'; seat: number; tile: number; price: number; buyers: number[] }
+  | { type: 'saleNo'; seat: number; tile: number }
   | { type: 'tradeNo'; seat: number; tile: number }
   | { type: 'bankrupt'; seat: number }
   | { type: 'finale'; seats: number[] }

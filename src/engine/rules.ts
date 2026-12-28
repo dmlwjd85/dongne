@@ -2,6 +2,8 @@
 export const MAN = 10_000;
 export const START_CASH = 200 * MAN;
 export const SALARY = 20 * MAN;
+/** 물가가 비싼 도시의 월급은 물가가 오른 폭의 이만큼만 오른다. 큰 도시에서는 땅과 집 사기가 조금 빠듯하다 */
+export const SALARY_CATCHUP = 0.5;
 export const ISLAND_FARE = 10 * MAN;
 export const ISLAND_TURNS = 3;
 export const TRAVEL_FEE = 5 * MAN;
@@ -17,12 +19,10 @@ export const MAX_PLAYERS = 4;
 export const TOP_LEVEL = 3;
 /** 단계별 짓는 값 배수 (땅만·한옥·아파트·신도시) */
 export const BUILD_RATE = [1, 0.5, 1, 2] as const;
-/** 고가 땅의 매입 할증액 중 통행료 기준에 반영할 비율 */
-export const SEOUL_TOLL_PREMIUM = 0.25;
-/** 단계별 통행료 배수 */
-export const TOLL_THRESHOLD = 60 * MAN;
-export const TOLL_SPREAD = 80 * MAN;
-export const TOLL_RATE = [0.2, 0.6, 1.5, 4] as const;
+/** 단계별 통행료 배수. 통행료는 어느 땅이든 땅값에 정비례한다 */
+export const TOLL_RATE = [0.2, 0.6, 1.5, 3] as const;
+/** 이 값부터는 돈이 모자란 사람에게도 구매 창을 열어 얼마나 더 모아야 하는지 보여 준다 */
+export const SAVING_PRICE = 40 * MAN;
 export const LEVEL_NAMES = ['땅', '한옥', '아파트', '신도시'] as const;
 export const ERA_NAMES = ['', '조선시대', '근대', '현대'] as const;
 
@@ -43,7 +43,7 @@ export const WIN_SPOTS = 9;
 export const SEAT_BONUS = 15 * MAN;
 /** 월급날 증축: 내 땅·명소 한 곳을 반값에 한 단계. 현금이 이만큼 남을 때만.
  *  처음엔 아파트까지였는데 사용자 요청("랜드마크도 월급 받으면 올릴 수 있게")으로 신도시·랜드마크까지 (2026-12-11).
- *  추천은 낮은 단계 → 싼 곳부터, 사람은 다른 칸을 고를 수 있다. 도심(통행료 배수 땅)은 계속 뺀다. */
+ *  추천은 낮은 단계 → 싼 곳부터, 사람은 다른 칸을 고를 수 있다. */
 export const SALARY_BUILD_KEEP = 30 * MAN;
 export const SALARY_BUILD_DISCOUNT = 0.5;
 /** 막판 대축제: 정한 턴이 있을 때 마지막 이만큼 턴은 모든 통행료 1.5배, 꼴찌는 주사위 조절이 30% → 50% */
@@ -53,10 +53,15 @@ export const FINALE_CONTROL = 0.5;
 /** 흥정 창을 저절로 띄우는 기준: 이 흥정으로 명소가 이만큼 이상 되면 */
 export const TRADE_POPUP_SPOTS = 4;
 
+/** 출발선 땅 팔기: 가장 높게 부를 수 있는 값, AI가 돈이 이보다 적을 때 땅을 내놓는다 */
+export const SALE_MAX = 99_999 * MAN;
+export const SALE_BOT_CASH = 40 * MAN;
+
 /** 직접 플레이의 연출 속도. 선택 시간과 더빙 재생 속도는 별개다. */
 export const PLAY_RATE = 0.6;
-/** 시간 제한 (밀리초) */
+/** 시간 제한 (밀리초). 내놓은 땅을 살지는 5초 안에 정한다 */
 export const DECISION_MS = 30_000;
+export const SALE_ASK_MS = 5_000;
 
 /** 힘 게이지: 운 70%, 조절 30% */
 export const GAUGE_CONTROL = 0.3;

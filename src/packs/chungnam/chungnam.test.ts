@@ -30,17 +30,17 @@ describe('충남 지역팩', () => {
     expect(lands.filter((n) => n.endsWith('군'))).toHaveLength(7);
   });
 
-  it('권역 5색 × 3칸, 시·군별 아파트 매매가 비율로 땅값 결정', () => {
+  it('권역 5색 × 3칸, 시·군별 아파트 매매가에 따른 땅값', () => {
     const groups = chungnam.groups.map((_, g) => chungnam.tiles.filter((t) => t.group === g).map((t) => t.name));
     expect(groups).toEqual([
-      ['계룡시', '금산군', '논산시'],
+      ['예산군', '청양군', '홍성군'],
       ['서천군', '부여군', '공주시'],
-      ['청양군', '예산군', '홍성군'],
+      ['계룡시', '금산군', '논산시'],
       ['태안군', '보령시', '서산시'],
-      ['당진시', '아산시', '천안시'],
+      ['당진시', '천안시', '아산시'],
     ]);
     const prices = chungnam.tiles.filter((t) => t.kind === 'land').map((t) => t.price ?? 0);
-    expect(prices.map(p=>p/MAN)).toEqual([23,20,22,19,20,25,20,17,22,22,21,25,24,29,29]);
+    expect(prices.map(p=>p/MAN)).toEqual([16,19,21,18,19,23,22,19,21,21,20,23,23,28,28]);
   });
 
   it('명소 12곳은 모두 25만 원', () => {

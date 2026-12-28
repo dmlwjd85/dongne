@@ -1,22 +1,19 @@
 import market from './market.json';
+import { inflate, roundMan } from '../../engine/money';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
 import { dangjin } from '../dangjin';
 
 // 서울 25개 구를 다섯 생활권의 15칸으로 묶어 대표 구 이름을 표시한다.
-// 2025.11~2026.10 실거래가로 정한 기본가와 별도로 게임 안의 저축 목표를 정한다.
-const askingPrices: Partial<Record<keyof typeof market, number>> = {
-  송파구: 250, 서초구: 280, 강남구: 320,
-};
+/** 땅값이 비싼 만큼 처음 돈과 월급, 명소 값도 커진다 (docs/regional-market.md) */
+const inflation = 8;
+
 function land(name:keyof typeof market, group:number, intro:string): PackTile {
-  const base = market[name].price;
-  const asking = askingPrices[name];
-  return { kind:'land', name, group, price:(asking ?? base) * MAN, intro,
-    ...(asking !== undefined && {basePrice:base * MAN}),
+  return { kind:'land', name, group, price:market[name].price * MAN, intro,
     waterfront:['송파구','마포구','영등포구'].includes(name) };
 }
 function spot(name:string, intro:string, historic=false): PackTile {
-  return { kind:'spot', name, price: SPOT_PRICE, intro, historic,
+  return { kind:'spot', name, price:roundMan(SPOT_PRICE * inflation), intro, historic,
     waterfront:['서울숲','반포대교'].includes(name) };
 }
 const titles:Record<number,string>={
@@ -29,6 +26,8 @@ const titles:Record<number,string>={
 
 export const seoul:RegionPack={
   market,
+  inflation,
+  startCash:1000*MAN,
   id:'seoul', name:'서울편', nickname:'서울의 마블', winGroups:2, taxLand:true,
   groups:[
     {name:'동남권',color:'#78c7d8'}, {name:'동북권',color:'#e6b875'},
@@ -75,5 +74,5 @@ export const seoul:RegionPack={
       stageNames:['남산 전망대','소나무 산책길','사랑의 자물쇠','케이블카 야경']},
   ],
   chanceMoveTo:{8:28},
-  chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'반포대교로 가요.':c.effect})),
+  chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'반포대교로 가요.':inflate(c.effect,inflation)})),
 };

@@ -197,6 +197,75 @@ describe('온라인 방: 방장이 고른 판', () => {
   });
 });
 
+describe('온라인 방: 출발선 땅 팔기', () => {
+  /** 방장(0)이 5번 땅을 20만 원에 내놓고 참가자 둘(1·2)이 답하는 판. 모든 화면의 연출은 끝났다 */
+  async function sale() {
+    const db = new MemDb();
+    const host = await HostRoom.create(db.net('H'), 'home', '선생님', 20);
+    const a = await GuestRoom.join(db.net('A'), host.code, '가람');
+    const b = await GuestRoom.join(db.net('B'), host.code, '나래');
+    rooms.push(host, a, b);
+    host.start();
+    const s = structuredClone(host.state()!);
+    s.owners[5] = { owner: 0, level: 0 };
+    s.pending = { kind: 'saleOffer', actor: 0, next: 'end' };
+    s.seq += 1;
+    (host as unknown as { ref: { reset(s: unknown): void } }).ref.reset(s);
+    const ready = async () => {
+      const seq = host.state()!.seq;
+      for (const r of [host, a, b]) r.ready(seq);
+      await Promise.resolve();
+    };
+    await ready();
+    expect(host.send({ type: 'sale', tile: 5, price: 200_000 })).toBeNull();
+    await ready();
+    expect(host.state()!.pending).toMatchObject({ kind: 'saleAsk', buyers: [1, 2] });
+    return { host, a, b, ready, cash: host.state()!.players.map((p) => p.cash) };
+  }
+  const change = (host: HostRoom, cash: number[]) => host.state()!.players.map((p, i) => p.cash - cash[i]);
+
+  it('한 명만 누르면 5초를 다 기다리지 않고 모두 답한 때 팔린다', async () => {
+    const { host, a, b, cash } = await sale();
+    const seq = host.state()!.seq;
+    a.send({ type: 'saleWant', yes: true });
+    expect(host.state()!.seq).toBe(seq); // 아직 한 명이 고민 중
+    b.send({ type: 'saleWant', yes: false });
+    expect(host.state()!.owners[5]?.owner).toBe(1);
+    expect(change(host, cash)).toEqual([200_000, -200_000, 0]);
+  });
+  it('둘 다 누르면 값을 써내고 높은 사람이 산다. 남의 답을 대신 보내거나 두 번 답할 수 없다', async () => {
+    const { host, a, b, ready, cash } = await sale();
+    expect(host.send({ type: 'saleWant', yes: true })).toBe('이번 땅은 살 수 없어요.');
+    b.send({ type: 'saleAnswers', yes: [2] });
+    expect(host.state()!.pending?.kind).toBe('saleAsk');
+    b.send({ type: 'saleWant', yes: true });
+    b.send({ type: 'saleWant', yes: false }); // 처음 답이 남는다
+    a.send({ type: 'saleWant', yes: true });
+    expect(host.state()!.pending).toMatchObject({ kind: 'saleBid', buyers: [2, 1] });
+    await ready();
+    a.send({ type: 'saleBid', price: 330_000 });
+    b.send({ type: 'saleBid', price: 310_000 });
+    expect(host.state()!.owners[5]?.owner).toBe(1);
+    expect(change(host, cash)).toEqual([330_000, -330_000, 0]);
+  });
+  it('답이 없으면 5초 뒤 마감하고, 접속 신호가 와도 마감이 미뤄지지 않는다', async () => {
+    vi.useFakeTimers();
+    try {
+      const { host, a } = await sale();
+      const end = host.deadline();
+      expect(end - Date.now()).toBe(5000);
+      vi.advanceTimersByTime(3000);
+      (host as unknown as { ref: { refresh(): void } }).ref.refresh();
+      expect(host.deadline()).toBe(end);
+      a.send({ type: 'saleWant', yes: true });
+      vi.advanceTimersByTime(2700);
+      expect(host.state()!.owners[5]?.owner).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('온라인 사람 자리의 선택 보호', () => {
   it('연출 후 30초를 한 번만 세고, 접속 신호와 연결 끊김에도 거래를 대신 수락하지 않는다', async () => {
     vi.useFakeTimers();

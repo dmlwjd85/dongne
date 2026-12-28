@@ -1,0 +1,85 @@
+{
+  "탄천면": {
+    "sales": 10,
+    "median": 2.67,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "이인면": {
+    "sales": 8,
+    "median": 9.44,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "계룡면": {
+    "sales": 10,
+    "median": 14.63,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "정안면": {
+    "sales": 4,
+    "median": 7.71,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "우성면": {
+    "sales": 3,
+    "median": 8.17,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "의당면": {
+    "sales": 21,
+    "median": 126.94,
+    "price": 12
+  },
+  "신풍면": {
+    "sales": 6,
+    "median": 6.37,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "사곡면": {
+    "sales": 2,
+    "median": 16.16,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "유구읍": {
+    "sales": 13,
+    "median": 106.68,
+    "price": 10
+  },
+  "옥룡동": {
+    "sales": 26,
+    "median": 144.13,
+    "price": 14
+  },
+  "웅진동": {
+    "sales": 25,
+    "median": 158.62,
+    "price": 15
+  },
+  "중학동": {
+    "sales": 3,
+    "median": 53.84,
+    "landFactor": 6.054,
+    "price": 31
+  },
+  "신관동": {
+    "sales": 97,
+    "median": 252.1,
+    "price": 24
+  },
+  "금학동": {
+    "sales": 5,
+    "median": 265.0,
+    "price": 25
+  },
+  "월송동": {
+    "sales": 68,
+    "median": 402.26,
+    "price": 38
+  }
+}

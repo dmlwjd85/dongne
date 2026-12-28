@@ -9,72 +9,72 @@
     "sales": 5,
     "median": 13.94,
     "landFactor": 6.054,
-    "price": 9
+    "price": 8
   },
   "감포읍": {
     "sales": 3,
     "median": 30.3,
     "landFactor": 6.054,
-    "price": 20
+    "price": 17
   },
   "안강읍": {
     "sales": 74,
     "median": 72.52,
-    "price": 8
+    "price": 7
   },
   "강동면": {
     "sales": 9,
     "median": 117.69,
-    "price": 13
+    "price": 11
   },
   "천북면": {
     "sales": 18,
     "median": 255.84,
-    "price": 27
+    "price": 24
   },
   "외동읍": {
     "sales": 66,
     "median": 98.73,
-    "price": 11
+    "price": 9
   },
   "불국동": {
     "sales": 12,
     "median": 150.95,
-    "price": 16
+    "price": 14
   },
   "월성동": {
     "sales": 7,
     "median": 206.82,
-    "price": 22
+    "price": 20
   },
   "선도동": {
     "sales": 69,
     "median": 193.59,
-    "price": 21
+    "price": 18
   },
   "현곡면": {
     "sales": 123,
     "median": 342.02,
-    "price": 37
+    "price": 32
   },
   "건천읍": {
     "sales": 72,
     "median": 438.71,
-    "price": 47
+    "price": 42
   },
   "황오동": {
     "sales": 12,
     "median": 208.08,
-    "price": 22
+    "price": 20
   },
   "황성동": {
     "sales": 164,
     "median": 237.59,
-    "price": 25
+    "price": 23
   },
   "용강동": {
     "sales": 189,
     "median": 471.19,
-    "price": 50
+    "price": 45
   }
 }

@@ -1,14 +1,18 @@
 import market from './market.json';
+import { inflate, roundMan } from '../../engine/money';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
 import { dangjin } from '../dangjin';
+
+/** 땅값이 비싼 만큼 처음 돈과 월급, 명소 값도 커진다 (docs/regional-market.md) */
+const inflation = 2.2;
 
 function land(name: keyof typeof market, group: number, intro: string): PackTile {
   return {kind:'land', name, group, price:market[name].price * MAN, intro};
 }
 
 function spot(name:string, intro:string, stageNames:NonNullable<PackTile['stageNames']>, historic = false): PackTile {
-  return {kind:'spot', name, intro, historic, stageNames, price:SPOT_PRICE,
+  return {kind:'spot', name, intro, historic, stageNames, price:roundMan(SPOT_PRICE * inflation),
     sea:['태종대','자갈치시장','부산항','해동용궁사','광안대교','해운대해수욕장'].includes(name)};
 }
 
@@ -21,27 +25,27 @@ const titles: Record<number,string> = {
 };
 
 export const busan: RegionPack = {
-  market, id:'busan', name:'부산편', nickname:'부산의 마블', winGroups:2,
+  market, id:'busan', inflation, name:'부산편', nickname:'부산의 마블', winGroups:2,
   groups:[
-    {name:'서부산',color:'#dcc268'}, {name:'원도심',color:'#f29c80'},
+    {name:'원도심',color:'#f29c80'}, {name:'서부산',color:'#dcc268'},
     {name:'서면·북항',color:'#86abe4'}, {name:'동래',color:'#a9c97e'}, {name:'해운대·기장',color:'#71cdd2'},
   ],
   tiles:[
     {kind:'start',name:'출발(부산시청)'},
-    land('사하구',0,'낙동강이 바다로 들어가는 곳이에요. 강을 따라 끝까지 내려가면 다대포해수욕장의 넓은 모래밭이 나와요.'),
+    land('영도구',0,'섬 하나가 통째로 한 구예요. 뭍과 섬을 잇는 다리를 찾아보고, 남쪽 끝 태종대까지 내려가 봐요.'),
     {kind:'chance',name:'찬스'},
-    land('북구',0,'구포와 덕천, 화명이 낙동강을 따라 이어져요. 이 칸에는 이웃 사상구도 함께 담았어요.'),
-    land('강서구',0,'낙동강이 실어 온 흙이 쌓여 넓은 들이 되었어요. 김해국제공항과 부산신항, 섬 가덕도가 모두 이 구에 있어요.'),
+    land('중구',0,'부산항 옆 오래된 도심이에요. 용두산공원에서 내려와 남포동을 지나면 자갈치시장이 나와요.'),
+    land('서구',0,'6·25전쟁 때 대통령이 머물던 집이 부민동에 있어요. 바닷가로 내려가면 송도해수욕장과 암남공원이 나와요.'),
     spot('을숙도','낙동강이 바다와 만나는 곳에 생긴 섬이에요. 갈대밭 앞 물가에 내려앉은 철새가 몇 마리인지 세어 봐요.',
       ['갈대숲 나무다리','철새 물가','낙동강하구에코센터','고니 떼 나는 을숙도']),
-    land('영도구',1,'섬 하나가 통째로 한 구예요. 뭍과 섬을 잇는 다리를 찾아보고, 남쪽 끝 태종대까지 내려가 봐요.'),
+    land('사하구',1,'낙동강이 바다로 들어가는 곳이에요. 강을 따라 끝까지 내려가면 다대포해수욕장의 넓은 모래밭이 나와요.'),
     spot('감천문화마을','6·25전쟁 때 피란 온 사람들이 산비탈에 모여 살며 커진 마을이에요. 앞집 지붕 위로 뒷집 창문이 보이는 까닭을 생각해 봐요.',
       ['산비탈 계단식 집','벚꽃 골목 산책','초승달 포토존','등불 켜진 골목 잔치']),
-    land('중구',1,'부산항 옆 오래된 도심이에요. 용두산공원에서 내려와 남포동을 지나면 자갈치시장이 나와요.'),
+    land('북구',1,'구포와 덕천, 화명이 낙동강을 따라 이어져요. 이 칸에는 이웃 사상구도 함께 담았어요.'),
     {kind:'island',name:'무인도(오륙도)'},
     spot('태종대','영도 남쪽 끝의 바닷가 벼랑이에요. 하얀 영도등대 아래로 겹겹이 쌓인 바위와 부딪치는 파도를 찾아봐요.',
       ['절벽 위 등대','해송과 신선바위','벼랑 아래 유람선','등대 불빛 바다']),
-    land('서구',1,'6·25전쟁 때 대통령이 머물던 집이 부민동에 있어요. 바닷가로 내려가면 송도해수욕장과 암남공원이 나와요.'),
+    land('강서구',1,'낙동강이 실어 온 흙이 쌓여 넓은 들이 되었어요. 김해국제공항과 부산신항, 섬 가덕도가 모두 이 구에 있어요.'),
     spot('자갈치시장','남항 바닷가에 있는 큰 수산물 시장이에요. 2006년에 새로 지은 건물의 지붕은 날개를 편 갈매기를 닮았어요.',
       ['갈매기 지붕 시장','파라솔 난전','유람선 닿는 부두','자갈치 새벽 어시장']),
     spot('용두산공원','언덕 위 부산타워는 1973년에 세웠어요. 꼭대기를 보세요. 경주 불국사 다보탑의 지붕 모양을 본떴어요.',
@@ -77,5 +81,5 @@ export const busan: RegionPack = {
       ['모래사장과 파라솔','파도와 갈매기','모래축제','한여름 해운대']),
   ],
   chanceMoveTo:{8:12},
-  chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'자갈치시장으로 가요.':c.effect})),
+  chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'자갈치시장으로 가요.':inflate(c.effect,inflation)})),
 };

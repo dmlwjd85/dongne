@@ -42,7 +42,7 @@ describe('천안편', () => {
     const levels=[0,1,2,3] as const;
     expect(levels.map(l=>levelName(s,35,l))).toEqual(['역 앞 수레','동네 과자점','호두과자 본점','전국구 선물가게']);
     expect(pack.tiles[32].name).toBe('천안삼거리');
-    expect(levels.map(l=>levelName(s,32,l))).toEqual(['삼거리 옛길','버드나무 쉼터','영남루 산책길','흥타령 마당']);
+    expect(levels.map(l=>levelName(s,32,l))).toEqual(['능수버들 세 갈래 길','흥타령 춤꾼들','장구 치는 마당','등불 켠 춤판']);
     expect(levelName(s,22,3)).toBe('랜드마크');
     const frames = levels.map(l=>readFileSync('public/img/city/cheonan/walnut-'+l+'.webp','base64'));
     expect(new Set(frames).size).toBe(4);

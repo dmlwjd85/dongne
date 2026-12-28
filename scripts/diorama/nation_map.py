@@ -53,7 +53,7 @@ def heads(m):
     return out
 
 
-PLAIN = {('dangjin', 0)}            # 큰 기와집처럼 보이는 출발 성문은 지도에 세우지 않고 동네 집으로 채운다
+PLAIN = set()                                                     # 지도에 세우지 않을 귀퉁이 (도시, 번호)
 TALL = {'lotte': 1.75}               # 우리나라에서 가장 높은 건물은 신도시보다 우뚝하게
 # 뒤집으면 틀리는 것: 태극기, 글씨, 방향이 정해진 것
 FACING = ('memorial', 'campus', 'mod(', 'kyore', 'yugwan', 'independence', 'imsi', 'assembly', 'donghaebi', 'provincial', 'port(')

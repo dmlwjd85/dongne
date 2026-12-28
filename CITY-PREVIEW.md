@@ -121,7 +121,7 @@ convert scripts/gyeongju-art/cheom.webp -resize 100x100 -quality 94 public/img/d
 [전국 지도](docs/cheonan-atlas.webp) · [실제 판](docs/cheonan-board.webp) · [네 모서리](docs/cheonan-corners.webp) · [천안호두과자와 천안삼거리의 네 단계](docs/cheonan-pair.webp) · [명소 선정 근거와 교과 연결](docs/소개글-출처-천안.md)
 
 - `?pack=cheonan`에서 명소 구경을 열면 천안호두과자가 가장 먼저 나온다. `?pack=cheonan&scene=workshop`으로 건설 장면을 본다. 도착 안내는 한국어 음성 합성과 자막을 사용한다.
-- 천안삼거리는 옛길과 주변 공원의 영남루를 함께 보여 준다. 천안호두과자는 역전 수레에서 기념품점으로 성장한다. 긴 이름은 중앙 지도와 테두리에서만 줄였다.
+- 천안삼거리는 능수버들이 선 세 갈래 길에서 흥타령 춤판이 점점 커진다. 천안호두과자는 가게 앞에 수레와 선물 상자, 손님이 늘어난다. 긴 이름은 중앙 지도와 테두리에서만 줄였다.
 - `scripts/cheonan-art`에 원화와 소품을 두고 `scripts/cheonan.js`에서 단계마다 배치한다. [가격 산정](docs/regional-market.md)에 이어 아래 명령으로 그림을 다시 만든다.
 
 ```sh

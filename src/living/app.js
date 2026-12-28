@@ -1513,11 +1513,12 @@ async function tilePop(i, reduce) {
   holder.appendChild(cut);
   if (corner) holder.appendChild(corner.cloneNode(true)).style.cssText += ';position:absolute';
   ents.appendChild(holder);
-  if (corner) corner.style.visibility = 'hidden';
+  const still = [corner, cornerTops.get(i)].filter(Boolean);
+  for (const el of still) el.style.visibility = 'hidden';
   const kids = [...holder.children];
   await Promise.all(kids.map((k) => k.animate(bounce(12), { duration: dur, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished));
   holder.remove();
-  if (corner) corner.style.visibility = '';
+  for (const el of still) el.style.visibility = '';
 }
 
 
@@ -1664,6 +1665,19 @@ function syncAmbient(s) {
 // ---------------------------------------------------------------- 네 귀퉁이 칸 (그림이 들어오기 전까지 금선 문양)
 const CORNERS = Object.fromEntries([I_START, I_ISLAND, I_FEST, I_TRAVEL].map((k, j) => [k, PUI.corners[j]]));
 const cornerEls = new Map();
+// 앞줄 귀퉁이(출발·여행)에 선 집은 뒤 칸보다 앞에 있다. 그런데 귀퉁이 층은 칸 그림보다 아래라 지붕이 뒤 칸에 가렸다.
+// 뒤 칸과 겹치는 윗부분만 한 장 더 떠서 그 칸 그림 바로 위에 세운다. 그 칸에 선 말과 깃발보다는 아래다.
+const cornerTops = new Map();
+function raiseCorner(i, el, [x, y, w]) {
+  const t = TILES[i], [a, b] = t.q.map((p) => p.map((v, k) => t.c[k] + (v - t.c[k]) / t.depth - (k ? y : x)));
+  const edge = (px) => `${px}px ${(a[1] + (px - a[0]) * (b[1] - a[1]) / (b[0] - a[0]) + 6).toFixed(1)}px`;
+  const top = el.cloneNode();
+  top.className = 'corner-top'; top.alt = ''; top.removeAttribute('data-tile');
+  top.style.clipPath = `polygon(0 0,${w}px 0,${edge(w)},${edge(0)})`;
+  top.style.zIndex = String(Math.round(backY(i === I_START ? i + 1 : i - 1)) - 1);
+  cornerTops.set(i, top);
+  ents.appendChild(top);
+}
 function makeCorners() {
   for (const [k, [name, sub]] of Object.entries(CORNERS)) {
     const i = Number(k), t = TILES[i];
@@ -1682,6 +1696,7 @@ function makeCorners() {
       el.style.transform = `scale(${t.depth})`;
       $('corners').appendChild(el);
       cornerEls.set(i, el);
+      if (city && (i === I_START || i === I_TRAVEL)) raiseCorner(i, el, img);
       continue;
     }
     const el = document.createElement('div');
@@ -3411,7 +3426,7 @@ function reset(seed,watch=false,restored=null) {
   $('win').hidden = true;
   $('dicefx').replaceChildren(); clearPop();
   stage.querySelectorAll('.payday,.deed,#tollPop').forEach(el=>el.remove());
-  ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
+  ents.replaceChildren(...cornerTops.values()); $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
   bannerTurn = ''; turnHold = null;
@@ -3482,7 +3497,7 @@ function startRoom(r) {
   room = r; roomQueue = []; savedClock = null;
   $('win').hidden = true;
   $('dicefx').replaceChildren(); clearPop();
-  ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
+  ents.replaceChildren(...cornerTops.values()); $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
   if (coachDone) coachDone();
   const tutMode = mode === 'tutorial';

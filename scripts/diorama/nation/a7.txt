@@ -1,5 +1,5 @@
 @gunpo|철쭉 동산과 수리산의 도시|수리산 태을봉에 오르고 덕고개 당숲 단풍을 만나요. 역전시장을 구경하고 누리천문대에서 별을 봐요.
-C isle=lake:duck fest=blossom go=subway mark=azalea
+C isle=lake:duck fest=azalea go=subway mark=azalea
 5 museum('dome',sig='telescope')|도서관 위에 있는 작은 천문대예요. 책을 읽고 별도 봐요.|밤하늘을 보는 시간을 미리 신청하고 가요.
 7 oldhouse('giwa','pine',sig='onggi')|동래 정씨 집안이 오래 살아온 기와집이에요.|안채는 1783년, 사랑채는 1877년에 지었어요.
 10 forest('maple',floor='way',sig='jangseung')|마을을 지켜 달라고 제사를 지내던 숲이에요. 큰 나무가 줄지어 섰어요.|음력 10월 1일에 마을 제사를 지냈어요.

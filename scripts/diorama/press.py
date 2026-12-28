@@ -14,7 +14,7 @@ import dots
 SRC = GEO = ONLY = None
 ROOT = Path(__file__).resolve().parents[2]
 IMG = ROOT/'public/img'
-DIR = dict(dangjin='', chungnam='cn/', pyeongtaek='pt/', seosan='ss/', suncheon='sc/', gyeongju='gj/', busan='bs/', cheonan='ca/', seoul='sl/', daejeon='dj/', samcheok='sk/', gyeryong='gr/', nonsan='ns/', asan='as/', boryeong='br/', gongju='gu/')
+DIR = dict(dangjin='dangjin/', chungnam='cn/', pyeongtaek='pt/', seosan='ss/', suncheon='sc/', gyeongju='gj/', busan='bs/', cheonan='ca/', seoul='sl/', daejeon='dj/', samcheok='sk/', gyeryong='gr/', nonsan='ns/', asan='as/', boryeong='br/', gongju='gu/')
 FIRST = dict(dangjin='삽교호', chungnam='공산성', pyeongtaek='평택항', seosan='해미읍성', suncheon='순천만국가정원', gyeongju='첨성대', busan='광안대교', cheonan='천안호두과자', seoul='남산서울타워', daejeon='성심당', samcheok='죽서루', gyeryong='사계고택', nonsan='관촉사', asan='외암민속마을', boryeong='대천해수욕장', gongju='무령왕릉')
 FACE = np.array([[9.25, -1.74], [1.94, 7.55]])                   # city.js placement와 같은 칸 윗면
 

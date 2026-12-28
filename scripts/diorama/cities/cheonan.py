@@ -1,6 +1,8 @@
 """천안 12곳."""
 from parts import *
 from cities.chungnam import slabs_, STEP, WAY, _twin, _memorial
+from charm import SIG, blob, coil, hanbok, hotpot
+from cities.more import fire
 
 
 def _ball(x, y, z, r=.42):
@@ -57,30 +59,52 @@ def gakwon():
 
 
 def gwangdeok():
-    zf = ground(way=WAY(-1.4))
-    g = C(.16, .03, 3)                                           # 천년 은행나무
-    g.add(C.rope([(1.1, 1.6, -.1), (1.0, 1.6, 1.2), (1.1, 1.6, 2.4), (1.0, 1.6, 3.6)], [.95, .70, .60, .42]), '#a5785a')
-    for a, b in ((-1.7, 4.4), (1.5, 4.2), (-.7, 4.9), (.7, 5.0)):
-        g.add(C.rope([(1.05, 1.6, 2.3), (1.05+a*.55, 1.55, 3.3), (1.05+a, 1.5, b)], [.42, .30, .20]), '#a5785a')
+    """광덕사: 절 앞에 가지를 벌린 호두나무와 데굴데굴 호두."""
+    zf = ground(tone='deep', way=WAY(-1.6), hills=lambda x, y: .5*np.clip((y-.8)/1.6, 0, 1))
+    g = C(.16, .03, 3)
+    g.add(C.rope([(.9, 1.5, -.1), (.8, 1.5, 1.2), (.9, 1.5, 2.4), (.8, 1.5, 3.6)], [.95, .70, .60, .42]), '#a5785a')
+    for a, b in ((-1.7, 4.3), (1.6, 4.1), (-.7, 4.8), (.7, 4.9)):
+        g.add(C.rope([(.85, 1.5, 2.3), (.85+a*.55, 1.45, 3.3), (.85+a, 1.4, b)], [.42, .30, .20]), '#a5785a')
     for k in range(7):
         a = 2*pi*k/7
-        g.add(C.rope([(1.1, 1.6, .5), (1.1+.9*math.cos(a), 1.6+.8*math.sin(a), .15), (1.1+1.4*math.cos(a), 1.6+1.2*math.sin(a), 0)], [.34, .24, .12]), '#96694e')
+        g.add(C.rope([(.9, 1.5, .5), (.9+.9*math.cos(a), 1.5+.8*math.sin(a), .15), (.9+1.4*math.cos(a), 1.5+1.2*math.sin(a), 0)], [.34, .24, .12]), '#96694e')
     g.bake(.042, WOOD())
     f = C(.08, .02, 4)
     rr = random.Random(3)
-    for i in range(110):
+    for i in range(118):
         a, b = rr.uniform(0, 2*pi), math.asin(rr.uniform(-.45, 1))
-        f.add(C.ell((1.0+2.75*math.cos(b)*math.cos(a), 1.7+2.0*math.cos(b)*math.sin(a), 5.2+1.7*math.sin(b)), rr.uniform(.42, .62)), GREEN[i % 3] if i % 4 else LIME[i % 3])
+        f.add(C.ell((.8+2.9*math.cos(b)*math.cos(a), 1.6+2.0*math.cos(b)*math.sin(a), 5.1+1.6*math.sin(b)), rr.uniform(.42, .62)), GREEN[i % 3] if i % 4 else LIME[i % 3])
     f.bake(.048, LEAF())
-    hall(-2.5, 1.8, .1, 1.5, .85, 1.5, 3, (.6, .6, 1.2, 1.0, .42), 4, steps=1)
-    pagoda(-.6, -.2, .12, 3, .85, .8)
-    hall(3.5, -.6, .1, .68, .5, 1.1, 2, (.42, .42, .75, .42, .3), 5)
-    lush(zf, [(-3.9, .2, 1.0), (-2.6, -.6, .8), (1.0, -1.0, .8), (2.4, -1.2, .7)], 1, 1)
-    lantern(-2.0, -1.3, zf(-2, -1.3), 1.2)
+    n = C(.02, .008, 5)                                          # 가지에 달린 초록 호두
+    for i in range(13):
+        a = pi*(1.02+.96*i/12)
+        n.add(C.ell((.8+2.6*math.cos(a), 1.6+2.05*math.sin(a), 4.15+.75*math.sin(i*1.9)), (.23, .22, .25)), ('#b9d45c', '#cfe27a')[i % 2])
+    n.bake(.030, TOY())
+
+    def nut(x, y, k, open_=False):                               # 바닥에 구르는 호두
+        w = C(.02, .012, int(k*9))
+        z = zf(x, y)
+        w.add(C.ell((x, y, z+.62*k), (.70*k, .62*k, .64*k)), '#d29a5c')
+        w.add(C.rope([(x+.02*k, y-.60*k*math.cos(t), z+.62*k+.66*k*math.sin(t)) for t in LIN(-1.2, 1.5, 9)], .07*k), '#b97e42', .02)
+        for i in range(7):
+            u = -.52+.17*i
+            w.dab(C.rope([(x+u*k+.05*k*math.sin(j*2+i), y-.62*k*math.sqrt(max(.05, 1-(u/.7)**2-(v/.68)**2)), z+.62*k+v*k) for j, v in enumerate(LIN(-.45, .45, 6))], .035*k), '#a86c36', .02)
+        w.bake(.028, TOY())
+    nut(-2.2, -1.3, 1.35)
+    nut(-3.4, -.7, .95)
+    nut(2.7, -1.6, 1.05)
+    hall(-2.75, 2.7, zf(-2.75, 2.4)-.05, 1.15, .55, 1.0, 3, (.46, .44, .82, .74, .30), 4, steps=1, tile='#5d6470')
+    pagoda(3.55, .9, zf(3.55, .9)-.05, 3, .62, .72)
+    lush(zf, [(-4.0, 1.2, .9), (3.9, -.4, .8), (.9, -.9, .7)], 1, 1)
     slabs_(zf)
-    deco(zf, 'cherry', 1, skip=('pine', 'lamp'))
+    with at(1):
+        nut(3.5, -3.2, .85)
+        nut(1.6, -3.0, .60)
+    garden(zf, hedge=[(1, -3.7, -3.9)], azalea=[(2, 1.7, -4.1)], lamp_=[(2, -1.5, -3.5)], cherry_=[(3, 3.8, -4.0+.2, 1.9)])
     with at(2):
-        hall(3.0, -2.7, .1, .62, .34, .95, 1, (.42, .42, .6, .4, .22), 6, False, steps=1)
+        person(-2.7, -3.0, zf(-2.7, -3), 1.3, 0)
+    with at(3):
+        person(2.5, -4.0, zf(2.5, -4), 1.25, 1)
 
 
 def hongdae():
@@ -214,32 +238,40 @@ def oven():
 
 
 def samgeori():
-    zf = ground(way=trail([(-.2, -5.2), (-.3, -3.2), (.3, -1.8), (.2, -.6)], .6), bare=oval(-.4, -1.9, 3.3, 1.1))
-    hall(.4, 1.4, 1.15, 2.9, .85, 1.4, 6, (.72, .70, 1.3, 2.2, .42), 4, base=False, open_=True, rail=True)
-    g = C(.03, .012, 3)
-    for x in LIN(-2.2, 3.0, 7):
-        for y in (.75, 1.9):
-            g.add(C.cap((x, y, .1), (x, y, 1.4), .17), '#c4483a')
-    g.add(C.brick((.4, 1.4, 1.3), (3.1, 1.05, .15), .12), '#b8743f', .02)
-    g.bake(.036, TOY())
-    stairs(-.6, -.9, .3, .1, 1.35, .6)
-    willow(-3.2, 2.7, zf(-3.2, 2.7), 5.2, 3)
-    willow(3.8, 2.9, zf(3.8, 2.9), 4.4, 5)
+    """천안삼거리: 능수버들이 늘어진 세 갈래 길에서 흥타령 춤판이 벌어졌다."""
+    a = trail([(0, -5.4), (.1, -3.4), (0, -1.2)], .62)
+    b = trail([(0, -1.4), (-1.6, -.2), (-3.4, .6), (-5.4, 1.0)], .55)
+    c = trail([(0, -1.4), (1.8, -.5), (3.4, -.1), (5.4, 0)], .55)
+    zf = ground(way=lambda x, y: np.minimum(np.minimum(a(x, y), b(x, y)), c(x, y)), hills=lambda x, y: .35*np.clip((y-.8)/1.6, 0, 1))
+    willow(-.4, 2.5, zf(-.4, 2.5), 6.3, 3)
+    willow(-3.7, 3.4, zf(-3.7, 3.4), 3.9, 5)
+    p = C(.03, .012, 3)                                          # 영남루
+    for x in (1.95, 3.05, 4.15):
+        for y in (1.35, 2.5):
+            p.add(C.cap((x, y, .1), (x, y, 1.25), .13), '#c4483a')
+    p.add(C.brick((3.05, 1.95, 1.2), (1.35, .80, .12), .10), '#b8743f', .02)
+    p.bake(.034, TOY())
+    hall(3.05, 1.95, 1.05, 1.15, .52, .95, 3, (.44, .42, .74, .76, .28), 4, base=False, open_=True, rail=True, tile='#4f6b78')
     s = C(.03, .008, 4)                                          # 세 갈래 이정표
-    X, Y = -3.0, -1.5
-    s.add(C.cap((X, Y, 0), (X, Y, 2.3), .13, .11), '#a8683f')
-    for h, q, c in ((1.95, 1, '#d98f4e'), (1.55, -1, '#e8a86a'), (1.15, 1, '#c98048')):
-        s.add(C.brick((X+q*.28, Y-.14, h), (.62, .08, .16), .06), c, .02)
-        s.add(C.brick((X+q*.92, Y-.14, h), (.13, .08, .13), .04, (0, pi/4, 0)), c, .03)
-    s.add(C.ell((X, Y, 2.4), .17), '#ffd04a', .02)
+    X, Y = 1.05, -1.75
+    s.add(C.cap((X, Y, 0), (X, Y, 2.5), .13, .11), '#a8683f')
+    for h, q, c_ in ((2.10, 1, '#f0b05a'), (1.68, -1, '#e88a5a'), (1.26, 1, '#8fc46a')):
+        s.add(C.brick((X+q*.34, Y-.14, h), (.66, .08, .17), .06), c_, .02)
+        s.add(C.brick((X+q*1.02, Y-.14, h), (.14, .08, .14), .04, (0, pi/4, 0)), c_, .03)
+    s.add(C.ell((X, Y, 2.6), .17), '#ffd04a', .02)
     s.bake(.028, WOOD())
-    lush(zf, [(3.9, .4, 1.1), (3.6, -.9, .9), (-2.2, -.4, .8), (1.9, -.6, .8)], 1, 1)
-    slabs_(zf, ((-.2, -4.5), (-.25, -3.8)))
-    deco(zf, 'cherry', -1, skip=('pine',), first=(-1.6, -4.0))
-    with at(3):
-        bench(2.4, -3.0, zf(2.4, -3), 1.1)
+    for x, y, t, k, q in ((-2.7, -1.5, '#ffe08a', '#e8503a', .15), (-1.45, -2.1, '#fff6e6', '#4f94d0', 0), (-3.4, -2.8, '#ffd0dc', '#3fae96', .2)):
+        hanbok(x, y, zf(x, y), 1.18, q, t, k, 2)
+    lush(zf, [(-4.0, -.5, .8), (4.0, -.9, .8), (2.4, .35, .7)], 1, 1)
+    slabs_(zf, ((0, -4.5), (.05, -3.8), (.1, -3.1)))
+    with at(1):
+        hanbok(-2.0, -3.4, zf(-2, -3.4), 1.12, .1, '#c9e6a8', '#b07fcf', 2)
+    garden(zf, hedge=[(1, 2.4, -3.9)], azalea=[(2, 3.6, -2.3)], cherry_=[(3, 3.9, -3.5, 2.1)])
     with at(2):
-        person(.6, -2.2, zf(.6, -2.2), 1.25, 1)
+        SIG['janggu'](-.8, -3.9, zf(-.8, -3.9), .72)
+    with at(3):
+        from cities.more import lanterns
+        lanterns([(-3.9+.9*i, -.4, 3.1-.5*math.sin(pi*i/9)) for i in range(10)])
 
 
 def seongseong():
@@ -273,50 +305,33 @@ def seongseong():
 
 
 def sundae():
+    """병천순대거리: 보글보글 순댓국 뚝배기와 돌돌 만 순대."""
     ground(pave=ALL)
     z = .15
-    hall(-2.1, 2.0, z, 1.85, .9, 1.45, 4, (.5, .55, 1.15, 1.25, .4), 4, False)
-    hall(2.2, 2.0, z, 1.75, .9, 1.45, 4, (.5, .55, 1.15, 1.2, .4), 5, False)
-    hall(0, 3.7, z+.5, 1.3, .75, 1.7, 3, (.45, .5, 1.05, .85, .38), 6, False)
-    a = C(.02, .005, 3)
-    for x, c in ((-3.0, '#3fae96'), (3.0, '#e8503a')):
-        for k in range(6):
-            a.add(C.rope([(x-.85+.34*k, .75, z+1.55), (x-.85+.34*k, .1, z+1.42), (x-.85+.34*k, -.35, z+1.08)], .175), c if k % 2 else '#fff3e0', .02)
-        a.add(C.brick((x, .15, z+.36), (.85, .36, .32), .12), '#c98a55')
-        for k in range(8):
-            a.add(C.ell((x-.62+.18*k, .1-.12*(k % 2), z+.74), .13), ('#ff8a3a', '#8d4a38', '#ffc247')[k % 3], .01)
-    a.bake(.030, TOY())
-    k = C(.05, .012, 4)                                          # 커다란 순대국 가마솥
-    X, Y = .2, -.9
-    k.add(C.spun((X, Y, z+.15), [(0, .85), (.35, 1.35), (.9, 1.62), (1.05, 1.68), (1.12, 1.64)]), '#5f4a46')
-    k.add(C.hoop((X, Y, z+1.22), 1.60, .13), '#7d6058', .03)
-    for q in (-1, 1):
-        k.add(C.hoop((X+q*1.72, Y, z+.95), .22, .09, (0, pi/2, 0)), '#7d6058', .03)
-    k.bake(.036, glaze('pot', .3, .6, .08, bump=.1))
-    s = C(.03, .006, 5)
-    s.add(C.ell((X, Y, z+1.12), (1.48, 1.48, .12)), '#fff0d8')
-    rr = random.Random(3)
-    for i in range(11):
-        r, t = rr.uniform(.3, 1.1), i*2.4
-        s.add(C.cap((X+r*math.cos(t), Y+r*math.sin(t), z+1.2), (X+r*math.cos(t), Y+r*math.sin(t), z+1.30), .24), '#7a3f34', .01)
-        s.dab(C.ell((X+r*math.cos(t), Y+r*math.sin(t), z+1.55), (.15, .15, .06)), '#e0b49a', .02)
-    for i in range(9):
-        s.add(C.hoop((X+.95*math.cos(i*1.7), Y+.95*math.sin(i*1.7), z+1.24), .09, .045), '#7fc45a', .01)
-    s.bake(.030, TOY())
-    smoke(X-.2, Y+.2, z+1.7, .95)
-    grove([(-4.0, 3.9, .1, 1.3), (4.1, 3.9, .1, 1.3)], GREEN, 3)
+    for i, (x, w, h, c, q) in enumerate(((-3.15, 1.0, 2.0, '#e8c08a', '#3fae96'), (-.95, .95, 2.3, '#d98a5c', '#e8503a'), (1.2, .95, 2.1, '#f0dfc2', '#4f7fd0'), (3.35, .95, 2.35, '#c97a5a', '#f0a030'))):
+        block(x, 3.2, z, w, .75, h, c, '#fff8ea', 2, 2, '#ffdf94', '#8a6a5a', seed=i+3, door=False, lit=.9)
+        a = C(.02, .005, i+3)
+        for k in range(6):                                       # 줄무늬 차양
+            u = x-w*.86+w*1.72*k/5
+            a.add(C.rope([(u, 2.42, z+1.28), (u, 1.95, z+1.18), (u, 1.62, z+.92)], .175), q if k % 2 else '#fff3e0', .02)
+        a.add(C.brick((x, 2.38, z+1.62), (w*.80, .09, .20), .07), '#fff3dc', .01)   # 간판
+        a.add(C.rope([(x-.35, 2.27, z+1.62), (x-.05, 2.27, z+1.68), (x+.32, 2.27, z+1.58)], .085), '#74403c', .01)
+        a.bake(.030, TOY())
+    hotpot(-1.15, -.55, z, 1.42)
+    smoke(-1.4, -.2, z+2.4, 1.0)
+    coil(2.45, -.85, z, 1.18)
+    grove([(-4.35, 4.3, .1, 1.0), (4.4, 4.3, .1, 1.0)], GREEN, 3)
+    with at(1):
+        person(.9, -2.3, z, 1.35, 1)
+        person(-.1, -2.7, z, 1.25, 2)
     with at(2):
-        b = C(.03, .008, 6)                                      # 아궁이와 작은 솥
-        b.add(C.spun((3.0, -2.6, z), [(0, .62), (.6, .56)]), '#c9785a')
-        b.dab(C.ell((3.0, -3.15, z+.28), (.26, .2, .22)), '#ff9a2a', .03)
-        b.add(C.spun((3.0, -2.6, z+.55), [(0, .45), (.3, .58), (.42, .55), (.55, .3)]), '#4b4148', .02)
-        b.add(C.ell((3.0, -2.6, z+1.15), .09), '#ffd04a', .01)
-        b.bake(.030, TOY())
-        smoke(3.0, -2.6, z+1.35, .5)
-    town('none', 1, skip=('lamp',))
+        cart(3.0, -3.3, z, 1.15)
+        person(1.9, -3.5, z, 1.3, 0)
     with at(3):
-        cherry(-3.8, -1.7, .1, 2.3, 4)
-        bench(3.6, -3.9, z, 1.0)
+        hotpot(-3.3, -3.2, z, .62)
+        person(-2.1, -3.6, z, 1.3, 3)
+        from cities.more import lanterns
+        lanterns([(-3.9+.87*i, 1.3, 2.9-.35*math.sin(pi*i/9)) for i in range(10)])
 
 
 def taehak():
@@ -410,36 +425,31 @@ def walnut():
 
 
 def yugwan():
-    zf = ground(way=WAY(-2.6, .85), hills=lambda x, y: .8*np.clip((y+.4)/1.4, 0, 1))
-    g = C(.04, .014, 3)
-    g.add(C.brick((0, 1.9, .75), (3.2, 1.7, .75), .20), '#e2d7c6')
-    for q in range(13):
-        if abs(-2.9+.483*q) > 1.1:
-            g.add(C.brick((-2.9+.483*q, .25, 1.62), (.13, .13, .26), .08), '#f3eadc', .02)
-    g.bake(.038, STONE())
-    stairs(0, -2.3, .3, .1, 1.5, 1.05)
-    hall(0, 1.95, 1.45, 2.35, .95, 1.7, 3, (.78, .75, 1.4, 1.6, .48), 4, base=False, glow=False)
-    d = C(.02, .006, 4)                                          # 붉은 문
-    for x in (-1.5, 0, 1.5):
-        d.add(C.brick((x, .86, 2.55), (.55, .10, .62), .08), '#d8433a')
-        d.dab(C.cap((x, .74, 1.9), (x, .74, 3.2), .025), '#8d2f28', .01)
-        for q in (-1, 1):
-            d.add(C.ell((x+q*.12, .74, 2.5), .055), '#ffd04a', .005)
-    d.bake(.030, TOY())
-    for x in (-3.0, 3.0):
-        taegeuk(x-.3, -.4, zf(x, -.4), 2.7, 1.1)
-    lush(zf, [(-2.4, -.5, 1.0), (2.2, -.6, 1.0), (-3.4, -1.2, .9), (3.4, -1.3, .9)], 4, 1)
-    grove(on(zf, [(-3.9, 2.4, 1.4), (3.9, 2.4, 1.4), (-3.6, 3.9, 1.4), (3.6, 3.9, 1.4)]), DARK, 3)
-    slabs_(zf, STEP[:2])
-    deco(zf, 'cherry', 1, skip=('pine',))
-    with at(3):                                                  # 흰 꽃 화환
-        w = C(.02, .005, 5)
-        x, y = 3.2, -2.8
-        for k in range(16):
-            a = 2*pi*k/16
-            for j in range(3):
-                q = a+j*2.1
-                w.add(C.ell((x+.55*math.cos(a)+.09*math.cos(q), y, 1.05+.55*math.sin(a)+.09*math.sin(q)), .12), ('#fffaf2', '#fff0c8', '#7fc45a')[(k+j) % 3])
-        w.add(C.cap((x-.35, y+.2, 0), (x, y+.1, 1.5), .06), '#a8683f')
-        w.add(C.cap((x+.35, y+.2, 0), (x, y+.1, 1.5), .06), '#a8683f')
-        w.bake(.026, TOY())
+    """유관순열사사적지: 태극기를 번쩍 든 유관순 누나와 언덕 위 추모각, 매봉산 봉화."""
+    H = lambda x, y: 1.35*np.clip((y-.4)/1.7, 0, 1)
+    zf = ground(tone='spring', way=WAY(-2.2, .75), hills=H)
+    hall(2.05, 2.9, 1.42, 1.25, .60, 1.05, 3, (.48, .46, .84, .82, .30), 4, True, glow=False, tile='#5d6470', steps=1)
+    stairs(2.05, -.1, 1.75, .15, 1.55, .62)
+    b = C(.05, .014, 4)                                          # 매봉산 봉화대
+    for j, (r, h) in enumerate(((.95, .30), (.82, .75), (.70, 1.15))):
+        for i in range(9):
+            t = 2*pi*i/9+j*.35
+            b.add(C.ell((-3.35+r*math.cos(t), 2.9+r*.9*math.sin(t), 1.35+h), (.34, .30, .26)), ('#c6b7a4', '#a99a8e', '#d8cab6')[(i+j) % 3])
+    b.add(C.spun((-3.35, 2.9, 1.3), [(0, .85), (1.35, .62)]), '#a99a8e')
+    b.bake(.040, STONE())
+    fire(-3.35, 2.85, 2.75, 1.25)
+    p = C(.04, .012, 4)
+    for r, h, c in ((1.42, .18, '#c6b7a4'), (1.12, .42, '#e0d3c0')):
+        p.add(C.spun((-.95, -.35, 0), [(0, r), (h, r*.97)]), c, .02)
+    p.bake(.036, STONE())
+    hanbok(-.95, -.35, .42, 1.95, .06, '#fffaf2', '#3d3a46', 1, '#fffaf2', True)
+    for i, (x, y, k) in enumerate(((-3.1, -1.3, 1.02), (1.25, -1.6, 1.02), (2.5, -1.1, .95))):   # 함께 만세를 부르는 이웃
+        hanbok(x, y, zf(x, y), k, 0, ('#fffaf2', '#f3efe6')[i % 2], ('#4b4756', '#6d6878', '#8a8494')[i], 1, '#fffaf2', True, i != 1)
+    grove(on(zf, [(-1.6, 4.1, 1.4), (-.3, 4.3, 1.5), (4.1, 3.6, 1.3), (-4.3, 4.1, 1.1)]), DARK, 3)
+    lush(zf, [(-4.0, .6, .9), (3.9, .4, .9), (.8, .9, .7)], 1, 1)
+    slabs_(zf, STEP[:3])
+    garden(zf, hedge=[(1, 2.5, -3.9)], azalea=[(1, -3.6, -2.9), (3, 1.6, -3.2)], cherry_=[(3, -3.8, -3.9, 2.0)])
+    with at(1):
+        hanbok(3.7, -2.3, zf(3.7, -2.3), .95, 0, '#fffaf2', '#5a5566', 1, '#fffaf2', True)
+    with at(2):
+        hanbok(-2.2, -3.0, zf(-2.2, -3), 1.0, 0, '#f3efe6', '#4b4756', 1, '#fffaf2', True)

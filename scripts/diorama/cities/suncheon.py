@@ -1,7 +1,7 @@
 """순천 12곳."""
 from parts import *
 from cities.chungnam import slabs_, STEP, WAY
-from cities.seosan import rounded3
+from parts import rounded3
 import parts as _p
 
 

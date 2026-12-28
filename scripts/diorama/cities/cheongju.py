@@ -8,14 +8,17 @@ from land.home import puppy
 
 
 def kites(pts, cols=('#e8504a', '#3f7fc8', '#ffc247')):
-    """방패연. (x, y, z)"""
+    """꼬리 긴 가오리연. (x, y, z). 흰 바탕에 빨간 점은 일장기로 보이니 네 빛깔로 나눈다."""
     k = C(.02, .003, 3)
     for i, (x, y, z) in enumerate(pts):
-        c = cols[i % len(cols)]
-        k.add(C.brick((x, y, z), (.40, .04, .50), .07, (.25, (i % 3-1)*.14, .12)), '#fffaf2')
-        k.dab(C.ell((x, y, z+.02), (.19, .22, .19)), c, .01)
-        k.dab(C.brick((x, y, z+.40), (.42, .12, .07), .02, (.25, (i % 3-1)*.14, .12)), c, .01)
-        k.add(C.rope([(x, y, z-.48), (x+.22, y, z-1.0), (x-.06, y, z-1.45), (x+.10, y, z-1.8)], .032), c, .005)
+        c = [cols[(i+j) % len(cols)] for j in range(3)]+['#5cb85a']
+        t = pi/4+(i % 3-1)*.16
+        for (u, v), co in zip(((0, .30), (-.30, 0), (.30, 0), (0, -.30)), (c[0], c[2], c[1], c[3])):
+            a = t-pi/4
+            k.add(C.brick((x+u*math.cos(a)+v*math.sin(a), y, z-u*math.sin(a)+v*math.cos(a)), (.215, .045, .215), .035, (0, t, 0)), co, .008)
+        k.add(C.rope([(x, y, z-.58), (x+.20, y, z-.95), (x-.08, y, z-1.35), (x+.10, y, z-1.75)], .034), '#fff3dc', .005)
+        for (u, v), co in zip(((.15, -.98), (-.02, -1.35)), (c[0], c[1])):
+            k.add(C.ell((x+u, y-.05, z+v), (.13, .06, .08)), co, .01)
     k.bake(.024, TOY())
 
 

@@ -67,7 +67,7 @@ SEA = dict(sea=('#3a9cc4', '#5cc2d2', '#b8f0e4'), river=('#3f9ec0', '#62c0cc', '
 
 
 def ground(water=None, way=None, bare=None, sand=None, pave=None, tone='spring', top=.18, sea='sea', foam=.40, waves=1.0,
-           way_col=('#d3b184', '#f0d7a8'), bare_col=('#d3b184', '#ecd2a0'), pave_col=None, brick=(1.05, .66), round_=.55, hills=None):
+           way_col=('#d3b184', '#f0d7a8'), bare_col=('#d3b184', '#ecd2a0'), pave_col=None, brick=(1.05, .66), round_=.55, hills=None, sun=None, rolls=0.0):
     """칸 전체의 땅. 모두 '거리' 함수이고 음수가 안쪽이다. 높이를 돌려주는 함수를 준다."""
     a, b, c = (lin(q) for q in TONE[tone])
     pc = [lin(q) for q in (pave_col or ('#c9b193', '#dcc7a8', '#b99e84', '#e6d5ba'))]
@@ -91,6 +91,9 @@ def ground(water=None, way=None, bare=None, sand=None, pave=None, tone='spring',
     def col(x, y, _):
         k = blend(np.broadcast_to(a, (*x.shape, 3)), b, .5+.6*waves2(x, y, 1.1, 1))
         k = blend(k, c, .9*waves2(x, y, 1.9, 5)-.15)
+        if rolls:
+            u = np.tanh((hills(x, y+.15)-hills(x, y-.15))/.3*1.5)*rolls
+            k = blend(blend(k, c*1.12, u), a*.55, -u)
         n = .035*waves2(x, y, 3, 2)
         if water and tone not in ('sand', 'rock', 'mud', 'stone', 'snow'):
             k = blend(k, lin('#e3c48c'), (.24+n*2-water(x, y))/.06)
@@ -116,7 +119,7 @@ def ground(water=None, way=None, bare=None, sand=None, pave=None, tone='spring',
     m = glaze('plaza', .34, .5, .14, bump=.08, bscale=9) if pave and pave is ALL else glaze('grass', .62, .12, .18, felt=.5, bump=.55, bscale=17) if tone not in ('sand', 'mud', 'snow') else glaze('sand', .7, .08, .1, bump=.35, bscale=20)
     field(z, col, m, .045, .20, (lambda x, y: water(x, y) > -.12) if water else None)
     if water:
-        pool(water, sea, foam, waves)
+        pool(water, sea, foam, waves, sun=sun)
 
     def zf(x, y):
         x, y = np.array([[x]], np.float32), np.array([[y]], np.float32)
@@ -124,8 +127,8 @@ def ground(water=None, way=None, bare=None, sand=None, pave=None, tone='spring',
     return zf
 
 
-def pool(d, tone='sea', foam=.40, waves=1.0, level=0.0):
-    """땅에 안긴 물. foam은 물가 거품의 폭."""
+def pool(d, tone='sea', foam=.40, waves=1.0, level=0.0, sun=None):
+    """땅에 안긴 물. foam은 물가 거품의 폭. sun=(x, y)이면 그 자리의 해가 물결에 붉게 비친다."""
     deep, mid, mint = (lin(q) for q in SEA[tone])
 
     def lace(x, y):
@@ -143,6 +146,13 @@ def pool(d, tone='sea', foam=.40, waves=1.0, level=0.0):
         q = -d(x, y)
         c = blend(np.broadcast_to(mid, (*x.shape, 3)), deep, (q-.9)/1.6+.28*waves2(x, y, .9, 4))
         c = blend(c, mint, 1.05-q/.60+.18*waves2(x, y, 2, 2))
+        if sun:
+            t = np.clip((sun[1]-y)/7.5, 0, 1)
+            w = (np.abs(x-sun[0])-.25*waves2(x, y, 1.3, 6))/(1.35+1.5*(1-t))
+            glow = np.clip(1.25-w-.62*t+.34*np.sin(7.5*y+1.4*waves2(x, y, 1.1, 2)), 0, 1)
+            a, b = sun[2:] if len(sun) > 2 else ('#f08a3c', '#ffc766')
+            c = blend(c, lin(a), glow*1.15)
+            c = blend(c, lin(b), np.clip(glow*2.2-1.35-.5*w, 0, 1))
         c = blend(c, lin('#ffffff'), np.clip(np.sin(5*x+2.5*waves2(x, y, 1.2, 1))*np.sin(3.1*y+1)-.86, 0, 1)*2.2)
         return blend(c, lin('#ffffff'), lace(x, y)/.035+.5) if foam else c
     field(z, col, glaze('sea', .10, 1.0, .10, bump=.05, bscale=3, dirt=.25), .045, .20, lambda x, y: d(x, y) < .42)
@@ -666,8 +676,19 @@ def mireuk(x, y, z, H=5.0, c='#d3c4ad', hat=1, seed=3, bells=False):
 
 
 # ------------------------------------------------------------------ 물가의 것들
-def ship(x, y, z, s=1.0, rz=0.0, sail='#e0793c', hull='#a8683f'):
-    """황포돛배."""
+def rounded3(T, n=5):
+    """점들을 부드럽게 잇는 곡선."""
+    P = [np.array(p, float) for p in T]
+    out = []
+    for i in range(len(P)-1):
+        a, b, c, d = P[max(0, i-1)], P[i], P[i+1], P[min(len(P)-1, i+2)]
+        for t in LIN(0, 1, n, endpoint=False):
+            out.append(tuple(.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3)))
+    return out+[tuple(P[-1])]
+
+
+def ship(x, y, z, s=1.0, rz=0.0, sail='#e8953e', hull='#a8683f'):
+    """황포돛배. 바람을 안고 부푼 네모 돛 두 폭에 대나무 활대를 댔다."""
     g = C(.05, .008, 3)
 
     def cup(p):
@@ -678,11 +699,84 @@ def ship(x, y, z, s=1.0, rz=0.0, sail='#e0793c', hull='#a8683f'):
     g.cut(C.ell((0, 0, .52), (.92, .31, .24)), '#7d4a2c', .03)
     for q in (-1, 1):
         g.dab(C.rope([(-1.1, q*.18, .50), (-.5, q*.42, .34), (.5, q*.42, .34), (1.1, q*.18, .50)], .05), '#f0d09a', .012)
-    for u, H in ((-.34, 1.5), (.46, 1.8)):
-        g.add(C.cap((u, 0, .3), (u, 0, H+.35), .055, .045), '#7d4a2c', .03)
-        for j in range(4):
-            t = j/3
-            g.add(C.ell((u+.03, -.10-.06*math.sin(pi*(t*.7+.2)), .62+(H-.55)*t), (.40-.08*t, .13, (H-.55)/6+.05)), sail if j % 2 else tuple(np.minimum(1, lin(sail)*1.15)), .03)
+    f, z0, dark = C(.02, .004, 5), .70, lin('#8a4a26')
+    for u, H, w in ((-.56, 1.85, .43), (.42, 2.35, .56)):
+        f.add(C.cap((u, .10, .3), (u, .10, H+.26), .06, .045), '#7d4a2c')
+        f.add(C.ell((u, .10, H+.32), .08), '#ffc52e', .01)
+        half = lambda t, w=w: w*(1.04-.20*t)
+
+        def cloth(p, u=u, H=H, w=w):
+            t = (p[..., 2]-z0)/(H-z0)
+            hw = w*(1.04-.20*np.clip(t, 0, 1))
+            e = np.clip((p[..., 0]-u)/hw, -1.1, 1.1)
+            bow = .30*np.sin(pi*np.clip(t*.92+.04, 0, 1))*(1-.62*e*e)
+            qx, qz = np.abs(p[..., 0]-u)-hw+.12, np.abs(t-.5)*(H-z0)-(H-z0)/2+.12
+            q = np.sqrt(np.maximum(qx, 0)**2+np.maximum(qz, 0)**2)+np.minimum(np.maximum(qx, qz), 0)-.12
+            d = (np.abs(p[..., 1]+bow)-.055)*.75
+            return np.sqrt(np.maximum(d+.04, 0)**2+np.maximum(q+.04, 0)**2)+np.minimum(np.maximum(d, q)+.04, 0)-.04
+        f._add(cloth, (u-w-.12, -.48, z0-.12), (u+w+.12, .16, H+.12), sail if u > 0 else tuple(np.minimum(1, lin(sail)*1.30)), .01)
+        for j in range(5):                                       # 활대
+            t = .02+.24*j
+            bow = .30*math.sin(pi*min(1, t*.92+.04))
+            f.add(C.rope([(u+half(t)*1.03*e, -bow*(1-.62*e*e)-.055, z0+(H-z0)*t) for e in LIN(-1, 1, 9)], .036), dark, .012)
+    for o in (g.bake(.030, TOY()), f.bake(.028, TOY())):
+        put(o, x, y, z, rz, s)
+
+
+def wallway(P, z, h, d=.55, seed=2, teeth=True, cols=('#c4b49e', '#b0a08c', '#d5c7b2', '#a29280'), row=.46, step=.60):
+    """굽이도는 성벽. P는 벽 가운데를 지나는 점들이고 나아가는 쪽의 오른편이 바깥이다. z에 땅 높이 함수를 주면 언덕을 타고 오른다."""
+    rr = random.Random(seed)
+    base_ = z if callable(z) else lambda x, y: z
+    P = np.array(P, float)
+    L = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+    n, rows = max(2, int(round(L[-1]/step))), max(1, int(round(h/row)))
+
+    def on_(u):
+        a, b = (np.array([np.interp(v, L, P[:, k]) for k in (0, 1)]) for v in (max(0, u-.12), min(L[-1], u+.12)))
+        t = math.atan2(*(b-a)[::-1])
+        return np.array([np.interp(u, L, P[:, k]) for k in (0, 1)]), t, np.array((math.sin(t), -math.cos(t)))
+    g = C(.035, .014, seed)
+    w = L[-1]/n
+    for i in range(n):
+        c, t, e = on_((i+.5)*w)
+        z0 = base_(*c)
+        g.add(C.brick((*c, z0+h/2), (w/2+.10, d-.08, h/2), .14, (0, 0, t)), cols[1])
+        g.add(C.brick((*c, z0+h+.01), (w/2+.10, d-.16, .05), .04, (0, 0, t)), '#dccdb6', .02)
+        for j in range(rows):
+            c, t, e = on_((i+.5+(.25 if j % 2 else -.25))*w)
+            for q in (1, -1):
+                if q*(e[0]*.25-e[1]) > .05:                      # 보이는 쪽에만 돌을 박는다
+                    g.add(C.brick((*(c+q*e*(d-.02)), base_(*c)+h*(j+.5)/rows), (w*.5, .14, h/rows*.52), .13, (0, 0, t)), cols[rr.randrange(4)], .02)
+    if teeth:
+        m = max(2, int(round(L[-1]/.74)))
+        for i in range(m):
+            c, t, e = on_((i+.5)*L[-1]/m)
+            g.add(C.brick((*(c+e*(d-.18)), base_(*c)+h+.20), (.24, .17, .26), .13, (0, 0, t)), cols[(i*2) % 4], .03)
+    return g.bake(.040, STONE())
+
+
+def ivy(x0, x1, y, z0, z1, holes=(), n=150, seed=4, r=(.17, .27), cols=GREEN):
+    """벽을 뒤덮은 담쟁이. holes=(가운데 x, 반폭, 아래, 위)인 창과 문은 비워 둔다."""
+    rr = random.Random(seed)
+    f = C(.05, .014, 5)
+    for i in range(n):
+        x, zz, k = x0+(x1-x0)*rr.random(), z0+(z1-z0)*rr.random(), rr.uniform(*r)
+        if any(abs(x-a) < b+k*.55 and c-k*.5 < zz < e+k*.5 for a, b, c, e in holes):
+            continue
+        f.add(C.ell((x, y+rr.uniform(-.05, .02), zz), (k, .14, k*.92)), cols[rr.randrange(len(cols))])
+    return f.bake(.040, LEAF())
+
+
+def chapel(x, y, z, s=1.0, rz=0.0, c='#fff8ea', roof='#7f8fa6', door='#8d5533'):
+    """잔디 위의 조그만 경당."""
+    g = C(.03, .008, 3)
+    g.add(C.brick((0, 0, .12), (.72, .72, .12), .08), '#d6c8b4')
+    g.add(C.brick((0, 0, .72), (.56, .56, .60), .14), c, .02)
+    g.add(C.spun((0, 0, 1.24), [(0, .92), (.10, .90), (.42, .46), (.84, .07)], 4, .45, pi/4), roof, .02)
+    g.add(C.brick((0, -.56, .58), (.22, .08, .42), .21), door, .012)
+    g.dab(C.brick((0, -.64, .60), (.14, .08, .33), .13), '#ffd985', .01)
+    g.add(C.cap((0, 0, 2.0), (0, 0, 2.62), .065), '#f0c04a', .01)
+    g.add(C.cap((-.20, 0, 2.40), (.20, 0, 2.40), .065), '#f0c04a', .01)
     put(g.bake(.030, TOY()), x, y, z, rz, s)
 
 
@@ -693,15 +787,20 @@ def _n(v):
 def yacht(pts, seed=1):
     """흰 돛단배들. (x, y, 크기, 돛 색)"""
     for x, y, s, c in pts:
-        g = C(.05, .004, 3)
-        g.add(C.ell((0, 0, .16), (.62, .24, .20)), '#fff8ee')
-        g.dab(C.brick((0, 0, .10), (.7, .3, .06), .03), '#d9606a', .012)
-        g.add(C.cap((0, 0, .2), (0, 0, 1.75), .045, .035), '#c98a55', .02)
-        for q, w in ((-1, .30), (1, .42)):
-            for j in range(5):
-                t = j/5
-                g.add(C.ell((q*(.05+w*(1-t)*.55), -.04, .42+1.15*t), (w*(1-t)*.62+.05, .075, .17)), c, .05)
-        put(g.bake(.030, TOY()), x, y, .02, 0, s)
+        g = C(.04, .004, 3)
+        g.add(C.ell((0, 0, .16), (.66, .26, .21)), '#fff8ee')
+        g.dab(C.brick((0, 0, .10), (.75, .3, .06), .03), '#d9606a', .012)
+        g.add(C.cap((0, .04, .2), (0, .04, 1.95), .045, .035), '#c98a55', .02)
+        for q, w, H in ((-1, .46, 1.18), (1, .62, 1.48)):
+
+            def cloth(p, q=q, w=w, H=H):
+                u, t = q*p[..., 0]-.07, (p[..., 2]-.36)/H
+                bow = .13*np.sin(pi*np.clip(t, 0, 1))*np.clip(1-u/w, 0, 1)
+                e = np.maximum.reduce([-u, (u-w*(1-np.clip(t, 0, 1.2)**1.3))*.88, .36-p[..., 2], p[..., 2]-.36-H])
+                d = (np.abs(p[..., 1]+bow)-.05)*.85
+                return np.sqrt(np.maximum(d+.04, 0)**2+np.maximum(e+.04, 0)**2)+np.minimum(np.maximum(d, e)+.04, 0)-.04
+            g._add(cloth, (min(q*.03, q*(w+.12)), -.25, .30), (max(q*.03, q*(w+.12)), .12, .42+H), c if q > 0 else tuple(np.minimum(1, lin(c)*.90)), .01)
+        put(g.bake(.026, TOY()), x, y, .02, 0, s)
 
 
 def buoys(pts):
@@ -1233,26 +1332,21 @@ def mound(x, y, r, h, tone=('#7db556', '#5fa04a', '#a4ca68'), ry=None, z=0.0, se
     g.bake(.045, glaze('turf', .62, .12, .18, felt=.5, bump=.45, bscale=15))
 
 
-def relief(x, y, z, H=5.6, seed=4, c='#d2bfa6'):
-    """큰 바위에 새긴 세 부처."""
-    g = C(.22, .05, seed)
-    rr = random.Random(seed)
-    l = lin(c)
-    for i in range(20):
-        a, q = i*2.4, math.sqrt((i+.4)/20)
-        px, h = 2.7*q*math.cos(a), H*(1-.62*(abs(q*math.cos(a)))**1.8)*rr.uniform(.88, 1.02)
-        g.add(C.cap((x+px, y+.5+.75*q*math.sin(a), z), (x+px*.86, y+.7+.7*q*math.sin(a), z+h-.55), .85, .55), ('#bda68e', '#a8937f', '#cdb79d')[i % 3])
-    g.bake(.045, STONE())
-    n = C(.12, .02, 5)
-    n.add(C.ell((x, y-.42, z+H*.45), (1.85, .42, H*.40)), tuple(l*.72))
-    n.bake(.045, STONE())
-    mireuk(x, y-.85, z+.35, H*.70, c, 0, 3)
-    for q in (-1, 1):
-        mireuk(x+q*1.22, y-.80, z+.35, H*.52, c, 0, 4+q)
-    f = C(.02, .005, 3)
-    for u, v, r in ((0, H*.70*.725+.35, .62), (-1.22, H*.52*.725+.35, .46), (1.22, H*.52*.725+.35, .46)):
-        f.add(C.hoop((x+u, y-.62, z+v), r, .07, (pi/2, 0, 0)), '#ecd9b0', .02)
-    f.bake(.034, STONE())
+def relief(x, y, z, H=5.6, seed=4, c='#dcc9a9'):
+    """처마바위 아래에서 눈웃음 짓는 세 부처."""
+    from charm import smiling, cliff
+    cliff(x, y+1.35, z, 3.7, H, seed)
+    k = H*.92/4.2
+    U = 2.35*k/1.15
+    smiling(x, y-.95, z+.20, k, c, 0)
+    smiling(x-U, y-.80, z+.15, k*.74, c, 1)
+    smiling(x+U, y-.80, z+.15, k*.74, c, 2)
+    g = C(.10, .03, 6)                                           # 연꽃 대좌
+    for u, r in ((0, 1.25*k), (-U, .94*k), (U, .94*k)):
+        for i in range(9):
+            t = pi+pi*i/8
+            g.add(C.ell((x+u+r*math.cos(t), y-.88+r*.85*math.sin(t), z+.14), (.26, .22, .20)), ('#e6d6b8', '#cdb996')[i % 2])
+    g.bake(.036, STONE())
 
 
 def arch_bridge(x, y, z, w, h, d=.8, rz=0.0, cols=('#d2c4ae', '#beaf9a', '#e0d3bf'), rail=False):

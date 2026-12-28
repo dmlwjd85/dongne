@@ -3,7 +3,7 @@ from parts import *
 from cities.chungnam import slabs_, STEP, WAY
 from cities.pyeongtaek import _crane, boxes_
 from cities.suncheon import _hills
-from cities.more import SILK, GOLDEN, muddy, scallop
+from cities.more import SILK, GOLDEN, muddy, scallop, statue
 
 
 def rounded3_(P, n=8):
@@ -1303,7 +1303,7 @@ def nonsan_17():
     glasshouse(2.35, 2.5, .15, 1.75, 1.55, .85, '#cdeef0', '#fff8ee', 6, 'y', 1.0)
     g = C(.05, .008, 3)                                          # 삼단 딸기 케이크
     for r, z0, h, c in ((1.65, .15, .62, '#ffd9e2'), (1.18, .77, .55, '#fffaf2'), (.74, 1.32, .50, '#ffd9e2')):
-        g.add(C.cap((0, -1.0, z0+.1), (0, -1.0, z0+h-.08), r), c, .02)
+        g.add(C.spun((0, -1.0, z0), [(0, r), (h*.88, r), (h, r*.95)]), c, .02)
         for i in range(int(r*13)):
             a = 2*pi*i/int(r*13)
             g.add(C.ell((r*math.cos(a), -1.0+r*math.sin(a), z0+h), (.15, .15, .13)), '#fffaf2', .03)
@@ -1330,9 +1330,8 @@ def nonsan_26():
 def gyeryong_0():
     zf = startyard()
     cityhall(((-2.3, 2.6, 1.6, 1.0, 1.8, 2, 4), (2.3, 2.6, 1.6, 1.0, 1.8, 2, 4), (0, 2.6, 1.25, 1.1, 2.6, 3, 3)), zf, wall='#eef0ea', glass='#8fd0e4')
-    g = C(.05, .008, 3)                                          # 산 모양 지붕
-    g.add(C.rope([(-1.7, 2.5, 2.85), (-.75, 2.5, 3.65), (0, 2.5, 3.15), (.85, 2.5, 3.95), (1.75, 2.5, 2.85)], [.16, .24, .22, .24, .16]), '#4fa06a')
-    g.bake(.030, TOY())
+    from cities.gyeryong import dragon
+    statue(lambda: dragon(.15, 0, .10, .62), 3.1, -.65, zf(3.1, -.65), 1.0, 0, .95, .30)
     porch(0, 1.2, .15, 1.2)
     pines([(-4.2, .9, zf(-4.2, .9), 2.2), (4.2, .9, zf(4.2, .9), 2.2)], 4)
     grove([(-4.2, 4.2, .1, 1.4), (4.2, 4.2, .1, 1.4)], GREEN, 3)

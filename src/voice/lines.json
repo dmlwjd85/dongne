@@ -1502,142 +1502,6 @@
       "tag": "[cheerful]",
       "text": "동백섬에 꽃이 피는 봄, 부산으로 떠나요!"
     },
-    "br-arrive-0": {
-      "tag": "[cheerful]",
-      "text": "보령시청에서 출발해요!"
-    },
-    "br-arrive-1": {
-      "tag": "[cheerful]",
-      "text": "주산면 벚꽃 길을 지나요."
-    },
-    "br-arrive-2": {
-      "tag": "[cheerful]",
-      "text": "보령 여행 중에 찬스!"
-    },
-    "br-arrive-3": {
-      "tag": "[cheerful]",
-      "text": "웅천읍에서 돌 다듬는 소리가 들려요."
-    },
-    "br-arrive-4": {
-      "tag": "[cheerful]",
-      "text": "남포면 방조제 길을 달려요."
-    },
-    "br-arrive-5": {
-      "tag": "[cheerful]",
-      "text": "무창포해수욕장에 바닷길이 열렸어요!"
-    },
-    "br-arrive-6": {
-      "tag": "[cheerful]",
-      "text": "성주면 산길을 올라요."
-    },
-    "br-arrive-7": {
-      "tag": "[cheerful]",
-      "text": "죽도 상화원 회랑을 걸어요."
-    },
-    "br-arrive-8": {
-      "tag": "[cheerful]",
-      "text": "미산면 호숫길에 왔어요."
-    },
-    "br-arrive-9": {
-      "tag": "[cheerful]",
-      "text": "원산도 모래밭에서 쉬어 가요."
-    },
-    "br-arrive-10": {
-      "tag": "[cheerful]",
-      "text": "보령석탄박물관 갱으로 들어가요."
-    },
-    "br-arrive-11": {
-      "tag": "[cheerful]",
-      "text": "청라면 은행마을에 도착했어요."
-    },
-    "br-arrive-12": {
-      "tag": "[cheerful]",
-      "text": "성주사지에서 돌탑 넷을 세어 봐요."
-    },
-    "br-arrive-13": {
-      "tag": "[cheerful]",
-      "text": "보령호에 물이 가득해요."
-    },
-    "br-arrive-14": {
-      "tag": "[cheerful]",
-      "text": "오서산 억새밭을 걸어요."
-    },
-    "br-arrive-16": {
-      "tag": "[cheerful]",
-      "text": "오천면 바닷가에 왔어요."
-    },
-    "br-arrive-17": {
-      "tag": "[cheerful]",
-      "text": "청소면 작은 역을 지나요."
-    },
-    "br-arrive-18": {
-      "tag": "[cheerful]",
-      "text": "보령머드축제가 열렸어요! 진흙탕에서 놀아요."
-    },
-    "br-arrive-19": {
-      "tag": "[cheerful]",
-      "text": "충청수영성 돌문으로 들어가요."
-    },
-    "br-arrive-20": {
-      "tag": "[cheerful]",
-      "text": "천북면 언덕에 올랐어요."
-    },
-    "br-arrive-21": {
-      "tag": "[cheerful]",
-      "text": "대천동 시장 거리에 왔어요."
-    },
-    "br-arrive-22": {
-      "tag": "[cheerful]",
-      "text": "천북굴단지에서 굴을 구워요!"
-    },
-    "br-arrive-24": {
-      "tag": "[cheerful]",
-      "text": "죽정동에 도착했어요."
-    },
-    "br-arrive-25": {
-      "tag": "[cheerful]",
-      "text": "대천항에서 섬으로 가는 배를 타요!"
-    },
-    "br-arrive-26": {
-      "tag": "[cheerful]",
-      "text": "신흑동 바닷가에 왔어요."
-    },
-    "br-arrive-27": {
-      "tag": "[cheerful]",
-      "text": "대천역에서 기차를 타요!"
-    },
-    "br-arrive-28": {
-      "tag": "[cheerful]",
-      "text": "보령해저터널로 바다 밑을 달려요!"
-    },
-    "br-arrive-29": {
-      "tag": "[cheerful]",
-      "text": "명천동 시청 앞이에요."
-    },
-    "br-arrive-30": {
-      "tag": "[cheerful]",
-      "text": "세금을 내는 날이에요."
-    },
-    "br-arrive-31": {
-      "tag": "[cheerful]",
-      "text": "동대동 거리에 도착했어요."
-    },
-    "br-arrive-32": {
-      "tag": "[cheerful]",
-      "text": "한내돌다리를 사뿐사뿐 건너요."
-    },
-    "br-arrive-34": {
-      "tag": "[cheerful]",
-      "text": "궁촌동에 도착했어요."
-    },
-    "br-arrive-35": {
-      "tag": "[cheerful]",
-      "text": "대천해수욕장에서 여름을 즐겨요!"
-    },
-    "br-season-spring": {
-      "tag": "[cheerful]",
-      "text": "벚꽃 핀 호숫가를 따라 봄, 보령으로 떠나요!"
-    },
     "as-arrive-0": {
       "tag": "[cheerful]",
       "text": "아산시청에서 출발해요!"
@@ -1773,142 +1637,6 @@
     "as-season-spring": {
       "tag": "[cheerful]",
       "text": "산성에 철쭉 피는 봄, 아산으로 떠나요!"
-    },
-    "ns-arrive-0": {
-      "tag": "[cheerful]",
-      "text": "논산시청에서 출발해요!"
-    },
-    "ns-arrive-1": {
-      "tag": "[cheerful]",
-      "text": "광석면 딸기밭에 왔어요!"
-    },
-    "ns-arrive-2": {
-      "tag": "[cheerful]",
-      "text": "논산 여행 중에 찬스!"
-    },
-    "ns-arrive-3": {
-      "tag": "[cheerful]",
-      "text": "상월면에서 고구마를 캐요!"
-    },
-    "ns-arrive-4": {
-      "tag": "[cheerful]",
-      "text": "노성면 선비 마을에 도착했어요."
-    },
-    "ns-arrive-5": {
-      "tag": "[cheerful]",
-      "text": "명재고택 장독대를 구경해요."
-    },
-    "ns-arrive-6": {
-      "tag": "[cheerful]",
-      "text": "양촌면에서 곶감을 말려요!"
-    },
-    "ns-arrive-7": {
-      "tag": "[cheerful]",
-      "text": "쌍계사 꽃 문살을 찾아봐요."
-    },
-    "ns-arrive-8": {
-      "tag": "[cheerful]",
-      "text": "벌곡면 골짜기에 왔어요."
-    },
-    "ns-arrive-9": {
-      "tag": "[cheerful]",
-      "text": "탑정호 섬에서 쉬어 가요."
-    },
-    "ns-arrive-10": {
-      "tag": "[cheerful]",
-      "text": "대둔산 폭포 앞에 도착했어요!"
-    },
-    "ns-arrive-11": {
-      "tag": "[cheerful]",
-      "text": "연산면 대추 마을에 왔어요!"
-    },
-    "ns-arrive-12": {
-      "tag": "[cheerful]",
-      "text": "개태사에서 큰 무쇠솥을 찾아봐요."
-    },
-    "ns-arrive-13": {
-      "tag": "[cheerful]",
-      "text": "돈암서원에서 글 읽는 소리가 나요."
-    },
-    "ns-arrive-14": {
-      "tag": "[cheerful]",
-      "text": "옥녀봉에서 금강을 내려다봐요."
-    },
-    "ns-arrive-16": {
-      "tag": "[cheerful]",
-      "text": "성동면 강가 들녘이에요."
-    },
-    "ns-arrive-17": {
-      "tag": "[cheerful]",
-      "text": "채운면 돌다리를 건너요."
-    },
-    "ns-arrive-18": {
-      "tag": "[cheerful]",
-      "text": "논산딸기축제가 열렸어요! 딸기가 가득해요."
-    },
-    "ns-arrive-19": {
-      "tag": "[cheerful]",
-      "text": "강경젓갈시장에서 새우젓을 골라요!"
-    },
-    "ns-arrive-20": {
-      "tag": "[cheerful]",
-      "text": "강경읍 포구에 도착했어요."
-    },
-    "ns-arrive-21": {
-      "tag": "[cheerful]",
-      "text": "은진면 언덕을 지나요."
-    },
-    "ns-arrive-22": {
-      "tag": "[cheerful]",
-      "text": "강경근대거리에서 옛 은행을 만나요."
-    },
-    "ns-arrive-24": {
-      "tag": "[cheerful]",
-      "text": "부적면 호숫가에 왔어요."
-    },
-    "ns-arrive-25": {
-      "tag": "[cheerful]",
-      "text": "백제군사박물관에서 계백 장군을 만나요."
-    },
-    "ns-arrive-26": {
-      "tag": "[cheerful]",
-      "text": "연무읍에 도착했어요."
-    },
-    "ns-arrive-27": {
-      "tag": "[cheerful]",
-      "text": "논산역에서 기차를 타요!"
-    },
-    "ns-arrive-28": {
-      "tag": "[cheerful]",
-      "text": "선샤인랜드에서 전차를 타요!"
-    },
-    "ns-arrive-29": {
-      "tag": "[cheerful]",
-      "text": "부창동에 도착했어요."
-    },
-    "ns-arrive-30": {
-      "tag": "[cheerful]",
-      "text": "세금을 내는 날이에요."
-    },
-    "ns-arrive-31": {
-      "tag": "[cheerful]",
-      "text": "취암동 번화가에 왔어요."
-    },
-    "ns-arrive-32": {
-      "tag": "[cheerful]",
-      "text": "화지중앙시장에서 딸기를 골라요!"
-    },
-    "ns-arrive-34": {
-      "tag": "[cheerful]",
-      "text": "내동 시청 앞이에요."
-    },
-    "ns-arrive-35": {
-      "tag": "[cheerful]",
-      "text": "관촉사에서 은진미륵을 올려다봐요!"
-    },
-    "ns-season-spring": {
-      "tag": "[cheerful]",
-      "text": "빨간 딸기가 익는 봄, 논산으로 떠나요!"
     },
     "gr-arrive-0": {
       "tag": "[cheerful]",
@@ -2181,6 +1909,278 @@
     "gu-season-spring": {
       "tag": "[cheerful]",
       "text": "성벽 아래 꽃이 피는 봄, 공주로 떠나요!"
+    },
+    "ns-arrive-0": {
+      "tag": "[cheerful]",
+      "text": "논산시청에서 출발해요!"
+    },
+    "ns-arrive-1": {
+      "tag": "[cheerful]",
+      "text": "광석면 딸기밭에 왔어요!"
+    },
+    "ns-arrive-2": {
+      "tag": "[cheerful]",
+      "text": "논산 여행 중에 찬스!"
+    },
+    "ns-arrive-3": {
+      "tag": "[cheerful]",
+      "text": "상월면에서 고구마를 캐요!"
+    },
+    "ns-arrive-4": {
+      "tag": "[cheerful]",
+      "text": "노성면 선비 마을에 도착했어요."
+    },
+    "ns-arrive-5": {
+      "tag": "[cheerful]",
+      "text": "명재고택 장독대를 구경해요."
+    },
+    "ns-arrive-6": {
+      "tag": "[cheerful]",
+      "text": "양촌면에서 곶감을 말려요!"
+    },
+    "ns-arrive-7": {
+      "tag": "[cheerful]",
+      "text": "쌍계사 꽃 문살을 찾아봐요."
+    },
+    "ns-arrive-8": {
+      "tag": "[cheerful]",
+      "text": "벌곡면 골짜기에 왔어요."
+    },
+    "ns-arrive-9": {
+      "tag": "[cheerful]",
+      "text": "탑정호 섬에서 쉬어 가요."
+    },
+    "ns-arrive-10": {
+      "tag": "[cheerful]",
+      "text": "대둔산 폭포 앞에 도착했어요!"
+    },
+    "ns-arrive-11": {
+      "tag": "[cheerful]",
+      "text": "연산면 대추 마을에 왔어요!"
+    },
+    "ns-arrive-12": {
+      "tag": "[cheerful]",
+      "text": "개태사에서 큰 무쇠솥을 찾아봐요."
+    },
+    "ns-arrive-13": {
+      "tag": "[cheerful]",
+      "text": "돈암서원에서 글 읽는 소리가 나요."
+    },
+    "ns-arrive-14": {
+      "tag": "[cheerful]",
+      "text": "옥녀봉에서 금강을 내려다봐요."
+    },
+    "ns-arrive-16": {
+      "tag": "[cheerful]",
+      "text": "성동면 강가 들녘이에요."
+    },
+    "ns-arrive-17": {
+      "tag": "[cheerful]",
+      "text": "채운면 돌다리를 건너요."
+    },
+    "ns-arrive-18": {
+      "tag": "[cheerful]",
+      "text": "논산딸기축제가 열렸어요! 딸기가 가득해요."
+    },
+    "ns-arrive-19": {
+      "tag": "[cheerful]",
+      "text": "강경젓갈시장에서 새우젓을 골라요!"
+    },
+    "ns-arrive-20": {
+      "tag": "[cheerful]",
+      "text": "강경읍 포구에 도착했어요."
+    },
+    "ns-arrive-21": {
+      "tag": "[cheerful]",
+      "text": "은진면 언덕을 지나요."
+    },
+    "ns-arrive-22": {
+      "tag": "[cheerful]",
+      "text": "강경근대거리에서 옛 은행을 만나요."
+    },
+    "ns-arrive-24": {
+      "tag": "[cheerful]",
+      "text": "부적면 호숫가에 왔어요."
+    },
+    "ns-arrive-25": {
+      "tag": "[cheerful]",
+      "text": "백제군사박물관에서 계백 장군을 만나요."
+    },
+    "ns-arrive-26": {
+      "tag": "[cheerful]",
+      "text": "연무읍에 도착했어요."
+    },
+    "ns-arrive-27": {
+      "tag": "[cheerful]",
+      "text": "논산역에서 기차를 타요!"
+    },
+    "ns-arrive-28": {
+      "tag": "[cheerful]",
+      "text": "선샤인랜드에서 전차를 타요!"
+    },
+    "ns-arrive-29": {
+      "tag": "[cheerful]",
+      "text": "부창동에 도착했어요."
+    },
+    "ns-arrive-30": {
+      "tag": "[cheerful]",
+      "text": "세금을 내는 날이에요."
+    },
+    "ns-arrive-31": {
+      "tag": "[cheerful]",
+      "text": "취암동 번화가에 왔어요."
+    },
+    "ns-arrive-32": {
+      "tag": "[cheerful]",
+      "text": "화지중앙시장에서 딸기를 골라요!"
+    },
+    "ns-arrive-34": {
+      "tag": "[cheerful]",
+      "text": "내동 시청 앞이에요."
+    },
+    "ns-arrive-35": {
+      "tag": "[cheerful]",
+      "text": "관촉사에서 은진미륵을 올려다봐요!"
+    },
+    "ns-season-spring": {
+      "tag": "[cheerful]",
+      "text": "빨간 딸기가 익는 봄, 논산으로 떠나요!"
+    },
+    "br-arrive-0": {
+      "tag": "[cheerful]",
+      "text": "보령시청에서 출발해요!"
+    },
+    "br-arrive-1": {
+      "tag": "[cheerful]",
+      "text": "주산면 벚꽃 길을 지나요."
+    },
+    "br-arrive-2": {
+      "tag": "[cheerful]",
+      "text": "보령 여행 중에 찬스!"
+    },
+    "br-arrive-3": {
+      "tag": "[cheerful]",
+      "text": "웅천읍에서 돌 다듬는 소리가 들려요."
+    },
+    "br-arrive-4": {
+      "tag": "[cheerful]",
+      "text": "남포면 방조제 길을 달려요."
+    },
+    "br-arrive-5": {
+      "tag": "[cheerful]",
+      "text": "무창포해수욕장에 바닷길이 열렸어요!"
+    },
+    "br-arrive-6": {
+      "tag": "[cheerful]",
+      "text": "성주면 산길을 올라요."
+    },
+    "br-arrive-7": {
+      "tag": "[cheerful]",
+      "text": "죽도 상화원 회랑을 걸어요."
+    },
+    "br-arrive-8": {
+      "tag": "[cheerful]",
+      "text": "미산면 호숫길에 왔어요."
+    },
+    "br-arrive-9": {
+      "tag": "[cheerful]",
+      "text": "원산도 모래밭에서 쉬어 가요."
+    },
+    "br-arrive-10": {
+      "tag": "[cheerful]",
+      "text": "보령석탄박물관 갱으로 들어가요."
+    },
+    "br-arrive-11": {
+      "tag": "[cheerful]",
+      "text": "청라면 은행마을에 도착했어요."
+    },
+    "br-arrive-12": {
+      "tag": "[cheerful]",
+      "text": "성주사지에서 돌탑 넷을 세어 봐요."
+    },
+    "br-arrive-13": {
+      "tag": "[cheerful]",
+      "text": "보령호에 물이 가득해요."
+    },
+    "br-arrive-14": {
+      "tag": "[cheerful]",
+      "text": "오서산 억새밭을 걸어요."
+    },
+    "br-arrive-16": {
+      "tag": "[cheerful]",
+      "text": "오천면 바닷가에 왔어요."
+    },
+    "br-arrive-17": {
+      "tag": "[cheerful]",
+      "text": "청소면 작은 역을 지나요."
+    },
+    "br-arrive-18": {
+      "tag": "[cheerful]",
+      "text": "보령머드축제가 열렸어요! 진흙탕에서 놀아요."
+    },
+    "br-arrive-19": {
+      "tag": "[cheerful]",
+      "text": "충청수영성 돌문으로 들어가요."
+    },
+    "br-arrive-20": {
+      "tag": "[cheerful]",
+      "text": "천북면 언덕에 올랐어요."
+    },
+    "br-arrive-21": {
+      "tag": "[cheerful]",
+      "text": "대천동 시장 거리에 왔어요."
+    },
+    "br-arrive-22": {
+      "tag": "[cheerful]",
+      "text": "천북굴단지에서 굴을 구워요!"
+    },
+    "br-arrive-24": {
+      "tag": "[cheerful]",
+      "text": "죽정동에 도착했어요."
+    },
+    "br-arrive-25": {
+      "tag": "[cheerful]",
+      "text": "대천항에서 섬으로 가는 배를 타요!"
+    },
+    "br-arrive-26": {
+      "tag": "[cheerful]",
+      "text": "신흑동 바닷가에 왔어요."
+    },
+    "br-arrive-27": {
+      "tag": "[cheerful]",
+      "text": "대천역에서 기차를 타요!"
+    },
+    "br-arrive-28": {
+      "tag": "[cheerful]",
+      "text": "보령해저터널로 바다 밑을 달려요!"
+    },
+    "br-arrive-29": {
+      "tag": "[cheerful]",
+      "text": "명천동 시청 앞이에요."
+    },
+    "br-arrive-30": {
+      "tag": "[cheerful]",
+      "text": "세금을 내는 날이에요."
+    },
+    "br-arrive-31": {
+      "tag": "[cheerful]",
+      "text": "동대동 거리에 도착했어요."
+    },
+    "br-arrive-32": {
+      "tag": "[cheerful]",
+      "text": "한내돌다리를 사뿐사뿐 건너요."
+    },
+    "br-arrive-34": {
+      "tag": "[cheerful]",
+      "text": "궁촌동에 도착했어요."
+    },
+    "br-arrive-35": {
+      "tag": "[cheerful]",
+      "text": "대천해수욕장에서 여름을 즐겨요!"
+    },
+    "br-season-spring": {
+      "tag": "[cheerful]",
+      "text": "벚꽃 핀 호숫가를 따라 봄, 보령으로 떠나요!"
     },
     "sk-arrive-0": {
       "tag": "[cheerful]",

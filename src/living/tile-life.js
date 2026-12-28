@@ -30,6 +30,26 @@ export const places = {
   eulsuk:['wave',55,84],gamcheon:['window',46,62],taejong:['beacon',85,31],jagalchi:['wave',50,97],
   yongdu:['beacon',50,12],imsi:['smoke',77,27],harbor:['beacon',83,34],beomeo:['leaf',56,80],
   dongnae:['leaf',36,72],yonggung:['wave',50,94],gwangan:['beacon',43,24],haeundae:['wave',50,94],
+  // boryeong
+  muchangpo:['wave',70,78],sanghwa:['wave',78,90],coal:['glint',28,72],seongju:['leaf',70,72],
+  boryeongho:['wave',60,76],oseosan:['motes',55,62],suyeong:['lantern',60,56],gulgol:['smoke',38,66],
+  daechonhang:['wave',72,52],tunnel:['wave',50,88],hannae:['wave',30,70],daecheonbeach:['wave',60,55],
+  // asan
+  yeongin:['motes',45,60],gongseri:['leaf',20,48],bonggok:['leaf',50,45],hyeonchungsa:['leaf',76,46],
+  gokgyo:['leaf',50,55],flowerhouse:['motes',50,62],onyangjang:['smoke',56,60],folkmuseum:['leaf',72,44],
+  onyangspa:['smoke',50,56],maengssi:['leaf',24,46],jijunghae:['motes',50,62],oeam:['wave',40,88],
+  // nonsan
+  myeongjae:['leaf',20,50],ssanggye:['leaf',76,48],daedun:['wave',54,70],gaetae:['smoke',72,66],
+  donam:['leaf',24,48],oknyeo:['wave',60,86],gangjeot:['window',50,48],geundae:['lantern',60,58],
+  gunsa:['motes',50,70],sunshine:['lantern',40,56],hwaji:['smoke',74,60],eunjin:['motes',60,68],
+  // gyeryong
+  ipam:['smoke',48,66],hyangjeok:['leaf',40,46],musangsa:['leaf',78,48],amyong:['wave',52,74],
+  juchoseok:['motes',50,62],cheonhwang:['motes',40,56],goemok:['leaf',34,46],byeongyeong:['motes',50,70],
+  dugye:['wave',40,78],cheonma:['leaf',36,50],haneulsori:['motes',40,60],sagye:['leaf',28,52],
+  // gongju
+  gapsa:['leaf',28,32],gyeryongsan:['motes',60,40],jeongan:['wave',45,88],suguk:['motes',45,72],
+  magoksa:['leaf',27,48],goma:['wave',45,96],gongsan2:['leaf',30,72],gjmuseum:['glint',60,66],
+  sanseong:['window',31,64],ugeumchi:['motes',58,60],seokjang:['smoke',55,78],muryeong2:['motes',60,66],
   // samcheok
   hwanseon:['mist',62,72],miin:['foam',62,66],gongyang:['leaf',29,28],cablesk:['wave',58,92],
   jangho:['wave',40,104],suro:['leaf',25,42],marketsk:['window',31,64],donghaebi:['wave',58,102],

@@ -1,0 +1,20 @@
+동네방네 아산편 지도
+
+원자료   통계청 통계지리정보서비스(SGIS) 행정구역 경계
+https://sgis.kostat.go.kr/  공공누리 제1유형
+
+경계 가공   vuski/admdongkor, 2025년 1월 1일 자료
+https://github.com/vuski/admdongkor/tree/master/ver20250101
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+산줄기와 골짜기의 높이   AWS Terrain Tiles (Mapzen terrarium)
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+원자료 가운데 SRTM과 GMTED2010은 미국 지질조사국, ETOPO1은 미국 해양대기청이 제공합니다.
+
+게임용으로 아산시의 행정구역을 15개 권역으로 묶어 경계선을 단순화했습니다.
+온양3동과 온양5동은 온양2동 권역에, 온양4동은 방축동 권역에 넣었습니다. 좁은 온양 시내를 넓히고 북쪽 들을 줄인 그림 지도입니다.
+집, 나무, 밭, 배의 수와 자리는 각색했습니다.
+가격은 국토교통부 공개 실거래 자료의 2026년 7~12월 수집분을 사용했습니다.
+https://github.com/IEBKK/budongsan

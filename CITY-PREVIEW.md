@@ -40,6 +40,11 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 | 천안 | [12곳](docs/cheonan-landmarks.webp) | [60장](docs/cheonan-levels.webp) |
 | 부산 | [12곳](docs/busan-landmarks.webp) | [60장](docs/busan-levels.webp) |
 | 삼척 | [12곳](docs/samcheok-landmarks.webp) | [60장](docs/samcheok-levels.webp) |
+| 공주 | [12곳](docs/gongju-landmarks.webp) | [60장](docs/gongju-levels.webp) |
+| 보령 | [12곳](docs/boryeong-landmarks.webp) | [60장](docs/boryeong-levels.webp) |
+| 아산 | [12곳](docs/asan-landmarks.webp) | [60장](docs/asan-levels.webp) |
+| 논산 | [12곳](docs/nonsan-landmarks.webp) | [60장](docs/nonsan-levels.webp) |
+| 계룡 | [12곳](docs/gyeryong-landmarks.webp) | [60장](docs/gyeryong-levels.webp) |
 | 서울 | [12곳](docs/seoul-landmarks.webp) | [60장](docs/seoul-levels.webp) |
 
 - 공통 주거와 명소의 원화는 `scripts/places/`와 `scripts/daejeon-art/`에 있다. 실제 지형과 건축물의 특징을 작은 칸에 맞게 그렸으며 조경과 부속 시설은 게임용으로 각색했다. 충남과 서산에 함께 나오는 마애여래삼존상은 같은 원화에 다른 길과 조경을 입힌다.
@@ -55,6 +60,20 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 export CHROMIUM=/usr/bin/chromium
 node scripts/pt-board.mjs daejeon
 ```
+
+### 충남 다섯 도시 · 공주, 보령, 아산, 논산, 계룡
+
+| 게임판 | 첫 명소 | 그림 | 조사표 |
+| --- | --- | --- | --- |
+| 공주 | 무령왕릉 | [구매 전](docs/gongju-start.webp) · [실제 판](docs/gongju-board.webp) · [단계별 60장](docs/gongju-levels.webp) · [명소 확대](docs/gongju-landmarks.webp) | [벽돌로 쌓은 왕릉에서 금강 꽃섬까지](docs/소개글-출처-공주.md) |
+| 보령 | 대천해수욕장 | [구매 전](docs/boryeong-start.webp) · [실제 판](docs/boryeong-board.webp) · [단계별 60장](docs/boryeong-levels.webp) · [명소 확대](docs/boryeong-landmarks.webp) | [바다 밑을 달려 섬으로 가는 여름 도시](docs/소개글-출처-보령.md) |
+| 아산 | 외암민속마을 | [구매 전](docs/asan-start.webp) · [실제 판](docs/asan-board.webp) · [단계별 60장](docs/asan-levels.webp) · [명소 확대](docs/asan-landmarks.webp) | [돌담 마을을 지나 임금님의 온천으로](docs/소개글-출처-아산.md) |
+| 논산 | 관촉사 | [구매 전](docs/nonsan-start.webp) · [실제 판](docs/nonsan-board.webp) · [단계별 60장](docs/nonsan-levels.webp) · [명소 확대](docs/nonsan-landmarks.webp) | [큰 돌부처가 반기는 딸기 고장](docs/소개글-출처-논산.md) |
+| 계룡 | 사계고택 | [구매 전](docs/gyeryong-start.webp) · [실제 판](docs/gyeryong-board.webp) · [단계별 60장](docs/gyeryong-levels.webp) · [명소 확대](docs/gyeryong-landmarks.webp) | [용의 전설과 새 도읍의 꿈을 찾아서](docs/소개글-출처-계룡.md) |
+
+- 다섯 판 모두 `?pack=<도시>`의 명소 구경과 `?pack=<도시>&scene=workshop`이 표의 첫 명소부터 시작한다. 도착 안내는 기기 한국어 음성 합성과 자막을 사용한다.
+- 바다 없는 도시(공주, 아산, 논산, 계룡)는 강과 호수 물가의 다섯 칸을 `waterfront`로 적어 이순신의 거북선이 쓸모 있게 했다.
+- `atlas.py`는 칸 자리를 보고 늘이고 줄일 곳을 스스로 정한다. 바다가 있는 쪽은 `SEASIDE`, 호수는 `LAKES`, 먼 섬을 뺄 때는 `CLIP`을 지도 설정에 적는다.
 
 ### 삼척편 · 동굴 속 폭포에서 바다 위 하늘길까지
 

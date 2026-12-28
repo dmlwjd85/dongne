@@ -1,0 +1,87 @@
+{
+  "광석면": {
+    "sales": 7,
+    "median": 5.07,
+    "landFactor": 6.054,
+    "price": 7
+  },
+  "상월면": {
+    "sales": 16,
+    "median": 5.8,
+    "landFactor": 6.054,
+    "price": 7
+  },
+  "노성면": {
+    "sales": 2,
+    "median": 13.01,
+    "landFactor": 6.054,
+    "price": 17
+  },
+  "양촌면": {
+    "sales": 2,
+    "median": 6.81,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "벌곡면": {
+    "sales": 9,
+    "median": 6.82,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "연산면": {
+    "sales": 12,
+    "median": 10.36,
+    "landFactor": 6.054,
+    "price": 13
+  },
+  "성동면": {
+    "sales": 3,
+    "median": 2.63,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "채운면": {
+    "sales": 3,
+    "median": 9.87,
+    "landFactor": 6.054,
+    "price": 13
+  },
+  "강경읍": {
+    "sales": 21,
+    "median": 117.47,
+    "price": 25
+  },
+  "은진면": {
+    "sales": 1,
+    "median": 8.82,
+    "landFactor": 6.054,
+    "price": 11
+  },
+  "부적면": {
+    "sales": 8,
+    "median": 14.04,
+    "landFactor": 6.054,
+    "price": 18
+  },
+  "연무읍": {
+    "sales": 31,
+    "median": 135.17,
+    "price": 29
+  },
+  "부창동": {
+    "sales": 68,
+    "median": 211.31,
+    "price": 45
+  },
+  "취암동": {
+    "sales": 37,
+    "median": 227.27,
+    "price": 49
+  },
+  "내동": {
+    "sales": 56,
+    "median": 363.15,
+    "price": 78
+  }
+}

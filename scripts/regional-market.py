@@ -28,6 +28,11 @@ boards = {
     'pyeongtaek': (['41220'], '현덕면 포승읍 안중읍 청북읍 오성면 팽성읍 서탄면 진위면 고덕면 송북동 서정동 신장동 세교동 비전동 고덕동'),
     'cheonan': (['44131','44133'], '광덕면 풍세면 신방동 목천읍 병천면 북면 직산읍 성거읍 성환읍 백석동 불당동 쌍용동 성정동 신안동 봉명동'),
     'samcheok': (['51230'], '하장면 노곡면 미로면 도계읍 근덕면 원덕읍 조비동 남양동 정라동 원당동 당저동 건지동 마달동 교동 갈천동'),
+    'gongju': (['44150'], '탄천면 이인면 계룡면 정안면 우성면 의당면 신풍면 사곡면 유구읍 옥룡동 웅진동 중학동 신관동 금학동 월송동'),
+    'boryeong': (['44180'], '주산면 웅천읍 남포면 성주면 미산면 청라면 오천면 청소면 천북면 대천동 죽정동 신흑동 명천동 동대동 궁촌동'),
+    'asan': (['44200'], '선장면 송악면 영인면 인주면 음봉면 둔포면 염치읍 신창면 도고면 방축동 온양2동 온양6동 온양1동 배방읍 탕정면'),
+    'nonsan': (['44230'], '광석면 상월면 노성면 양촌면 벌곡면 연산면 성동면 채운면 강경읍 은진면 부적면 연무읍 부창동 취암동 내동'),
+    'gyeryong': (['44250'], '왕대마을 은동마을 구로실 엄사리 엄사지구 엄사사거리 유동리 소라실 광수마을 배골 동금암 서금암 팥거리 농소리 대실지구'),
     'daejeon': (['30110','30140','30170','30200','30230'], '대청동 용운동 산내동 신탄진동 회덕동 송촌동 구즉동 노은동 온천동 관저동 도마동 둔산동 산성동 문화동 은행동'),
 }
 aliases = {'은행선화동': '은행동'}
@@ -36,7 +41,25 @@ for name in '불당동 쌍용동 성정동 왕조동 신장동 비전동 노은�
         aliases[name[:-1] + n + '동'] = name
 
 # 삼척은 네 행정동이 넓어 신고된 법정동으로 나눈다. 정상동과 정하동은 정라동, 사직동은 남양동 칸이다.
-legal = {'samcheok': {'정상동': '정라동', '정하동': '정라동', '사직동': '남양동'}}
+# 보령 시내와 논산 시내도 신고된 법정동으로 나눈다. 아산은 방축동만 따로 떼고 나머지는 행정동 경계를 쓴다.
+legal = {'samcheok': {'정상동': '정라동', '정하동': '정라동', '사직동': '남양동'},
+         'boryeong': {},
+         'asan': {'방축동': '방축동'},
+         'nonsan': {**dict.fromkeys('화지동 반월동 관촉동 덕지동 지산동'.split(), '취암동'), **dict.fromkeys('강산동 대교동 등화동'.split(), '부창동')}}
+by_ward = {'asan'}
+
+def gyeryong(item, kind):
+    """계룡은 법정 단위가 적어 단지로 한 번 더 나눈다. 단지 묶음은 게임 칸을 나누려고 정한 것이고 동네 경계가 아니다."""
+    place, name = item['umd'].split()[-1], item['name']
+    if kind == 'land':
+        return {'왕대리': ['왕대마을', '은동마을'], '두계리': ['구로실'], '농소리': ['농소리']}.get(place, [])
+    if place == '금암동':
+        return ['광수마을', '배골', '동금암' if '2차' in name or '주공' in name else '서금암']
+    if place == '엄사리':
+        return ['엄사리' if name in ('성원', '경남무궁화') else '엄사사거리' if name == '삼진' else '엄사지구']
+    return {'두계리': ['팥거리'], '농소리': ['대실지구'], '유동리': ['유동리', '소라실']}.get(place, [])
+
+shared = {'gyeryong': '왕대마을 은동마을 유동리 소라실 광수마을 배골'.split()}
 
 cache = Path(sys.argv[2])
 cache.mkdir(exist_ok=True, parents=True)
@@ -72,13 +95,17 @@ for board, (codes, names) in boards.items():
                 shapes[name] = geometry
         for kind in ('apt','land'):
             for item, unit in records(code,kind):
+                if board == 'gyeryong':
+                    for name in gyeryong(item, kind):
+                        samples[board, name, kind].append(unit)
+                    continue
                 locality = item["umd"].split()[0]
                 # The 2025 boundary cuts through the new Yonggang complex.
                 # Keep the reported legal dong, and merge the old Jungbu ward below.
                 if board == 'gyeongju' and locality == '용강동':
                     samples[board, locality, kind].append(unit)
                     continue
-                if board in legal and locality.endswith('동'):
+                if board in legal and locality.endswith('동') and (board not in by_ward or locality in legal[board]):
                     samples[board, legal[board].get(locality, locality), kind].append(unit)
                     continue
                 if locality.endswith(("읍","면")) and locality in shapes:
@@ -119,7 +146,8 @@ for city, (_, names) in boards.items():
         if not values:
             raise ValueError(f'No comparable trades in {city} {name}')
         unit = round(median(values),2)
-        rows[name] = dict(sales=len(values), median=unit, **({'landFactor':factor} if fallback else {}))
+        rows[name] = dict(sales=len(values), median=unit, **({'landFactor':factor} if fallback else {}),
+                          **({'shared':True} if name in shared.get(city, ()) else {}))
     values = {k:round(v['median'] * v.get('landFactor',1) * 100) for k,v in rows.items()}
     total = sum(values.values())
     budget = 338 if city=='chungnam' else 302 if city=="dangjin" else 333

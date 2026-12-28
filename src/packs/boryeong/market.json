@@ -1,0 +1,86 @@
+{
+  "주산면": {
+    "sales": 6,
+    "median": 3.82,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "웅천읍": {
+    "sales": 11,
+    "median": 7.41,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "남포면": {
+    "sales": 7,
+    "median": 7.62,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "성주면": {
+    "sales": 3,
+    "median": 3.86,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "미산면": {
+    "sales": 4,
+    "median": 4.39,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "청라면": {
+    "sales": 4,
+    "median": 12.62,
+    "landFactor": 6.054,
+    "price": 14
+  },
+  "오천면": {
+    "sales": 2,
+    "median": 5.78,
+    "landFactor": 6.054,
+    "price": 7
+  },
+  "청소면": {
+    "sales": 8,
+    "median": 6.66,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "천북면": {
+    "sales": 7,
+    "median": 13.57,
+    "landFactor": 6.054,
+    "price": 15
+  },
+  "대천동": {
+    "sales": 44,
+    "median": 179.98,
+    "price": 34
+  },
+  "죽정동": {
+    "sales": 47,
+    "median": 183.49,
+    "price": 34
+  },
+  "신흑동": {
+    "sales": 7,
+    "median": 206.83,
+    "price": 39
+  },
+  "명천동": {
+    "sales": 73,
+    "median": 259.2,
+    "price": 49
+  },
+  "동대동": {
+    "sales": 61,
+    "median": 267.11,
+    "price": 50
+  },
+  "궁촌동": {
+    "sales": 5,
+    "median": 282.62,
+    "price": 53
+  }
+}

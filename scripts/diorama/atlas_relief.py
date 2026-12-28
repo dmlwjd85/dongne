@@ -213,13 +213,19 @@ def relief(m, size=2340, samples=40):
     land = mask(city)
     E = heights(m)
     lab = cv2.connectedComponents(((~land) & (E < 1.5)).astype(np.uint8))[1]
-    sea = np.isin(lab, [i for i in np.unique(lab[:, -30:]) if i])
+    side = getattr(c, 'SEASIDE', '')                             # 바다가 닿는 가장자리: W E N S
+    rims = dict(E=lab[:, -30:], W=lab[:, :30], N=lab[:30], S=lab[-30:])
+    sea = np.isin(lab, [i for q in side for i in np.unique(rims[q]) if i])
     sea &= ~land
     for lon, lat, r in getattr(c, 'WATER', ()):                  # 표고 자료에 메워진 항구
         x, y = px(m, lon, lat)
         cv2.circle(k := np.zeros((N, N), np.uint8), (int(x), int(y)), int(r), 1, -1)
         sea |= k > 0
         land &= k == 0
+    for lon, lat, r in getattr(c, 'DRY', ()):                    # 바다로 잘못 잡힌 낮은 들
+        x, y = px(m, lon, lat)
+        cv2.circle(k := np.zeros((N, N), np.uint8), (int(x), int(y)), int(r), 1, -1)
+        sea &= k == 0
     land &= ~sea
     out = ~land & ~sea
     E = np.maximum(E, 0)
@@ -229,10 +235,17 @@ def relief(m, size=2340, samples=40):
     inside = dist(land)
     coast = dist(~sea)
     n1, n2 = noise(26, 3), noise(90, 5)
-    cost = 1+np.where(sea, 400, 0)+(cv2.GaussianBlur(E, (0, 0), 1.5)/18)**1.15
+    cost = 1+np.where(sea, 400, 0)+np.where(land, 0, getattr(c, 'STAY', 0))+(cv2.GaussianBlur(E, (0, 0), 1.5)/18)**1.15
     rivers = [(route(cost, [px(m, *p) for p in P]), w0, w1) for P, w0, w1 in c.RIVERS]
     water = np.max([ribbon(P, w0, w1) for P, w0, w1 in rivers], 0)
+    for lon, lat, rx, ry, a in getattr(c, 'LAKES', ()):          # 호수와 저수지
+        x, y = px(m, lon, lat)
+        cv2.ellipse(k := np.zeros((N, N), np.uint8), (int(x), int(y)), (int(rx), int(ry)), a, 0, 360, 255, -1, cv2.LINE_AA)
+        k = cv2.GaussianBlur(k, (0, 0), 7).astype(np.float32)/255+.55*(noise(18, 21)-.5)
+        water = np.maximum(water, step(k, .46, .54))
+    lake = cv2.dilate(water, np.ones((9, 9), np.uint8))
     bank = np.max([ribbon(P, w0+7, w1+9) for P, w0, w1 in rivers], 0)
+    bank = np.maximum(bank, lake)
     slope = cv2.GaussianBlur(np.hypot(cv2.Sobel(hill, cv2.CV_32F, 1, 0), cv2.Sobel(hill, cv2.CV_32F, 0, 1)), (0, 0), 3)
     rc = 1+np.where(sea, 900, 0)+(hill*3)**2+slope*6+np.where(water > .2, 14, 0)+np.where(coast < 9, 30, 0)
     roads = [route(rc, [px(m, *p) for p in P]) for P in c.ROADS]
@@ -303,6 +316,8 @@ def relief(m, size=2340, samples=40):
     T = samp(col).reshape(-1, 3)
     wet = (samp(sea.astype(np.float32)) > .5).reshape(-1)[F].all(1)
     for sel, mat in ((~wet, glaze('turf', .66, .04, .18, felt=.45, bump=.35, bscale=13)), (wet, glaze('sea', .14, .9, .10, bump=.10, bscale=2.2, dirt=.15))):
+        if not sel.any():
+            continue
         ob = shell(V, F[sel], T, mat)
         ob.data.attributes.new('P0', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', V.astype(np.float32).ravel())
 
@@ -356,16 +371,18 @@ def relief(m, size=2340, samples=40):
     for lon, lat, h in getattr(c, 'LIGHTS', ()):
         x, y = px(m, lon, lat)
         stamp(proto(lambda: lighthouse(0, 0, 0, 3.0, .42)), x, y, max(zat(x, y), -.1), h)
-    w = C(.02, .004, 5)                                          # 흰 물결
-    for _ in range(4000):
+    w, seen = C(.02, .004, 5), 0                                 # 흰 물결
+    for _ in range(4000 if sea.any() else 0):
         x, y = rr.random()*N, rr.random()*N
         if off[int(y), int(x)] < 34 or not free(x, y, 26):
             continue
         busy.append((x, y, 26))
+        seen += 1
         a, b = W_(x, y)
         s_ = rr.uniform(.7, 1.05)
         w.add(C.rope([(a-.62*s_, b-.10, -.28), (a-.2*s_, b+.12, -.20), (a+.2*s_, b+.12, -.20), (a+.62*s_, b-.10, -.28)], [.03, .10, .10, .03]), '#ffffff')
-    ob = w.bake(.05, glaze('cream', .32, .6, .3, bump=.05))
+    if seen:
+        w.bake(.05, glaze('cream', .32, .6, .3, bump=.05))
 
     # ---- 찍기
     sc = bpy.context.scene

@@ -594,3 +594,49 @@ describe('함께 잠시 멈춤', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('로그인한 기기에서 다시 열기', () => {
+  it('전원이 나간 뒤 새 기기의 참가자가 먼저 와도 같은 판, 자리, 시각으로 복귀한다', async () => {
+    vi.stubGlobal('window', {dongneCheckpoint:{}});
+    try {
+      const db = new MemDb();
+      const host = await HostRoom.create(db.net('old-H'), 'home', '가', 15);
+      const guest = await GuestRoom.join(db.net('old-G'), host.code, '나');
+      rooms.push(host,guest);
+      host.start();
+      const seq = host.state()!.seq;
+      host.ready(seq);
+      guest.ready(seq);
+      host.setPause(true);
+      const first = (await host.checkpoint())!, second = (await guest.checkpoint())!;
+      const path = 'dongneRooms/'+host.code+'/public';
+      const original = host.state();
+      const until = host.pauseInfo()!.until;
+      expect(first.key).not.toBe(second.key);
+      expect(JSON.stringify(db.root)).not.toContain(first.key);
+      host.detach();
+      guest.detach();
+      db.write(path+'/parked',true);
+      expect(await resumeRoom(db.net('unknown'),host.code)).toBeNull();
+      expect(await resumeRoom(db.net('new-H'),host.code,{...first, key:second.key})).toBeNull();
+      expect(await resumeRoom(db.net('new-H'),host.code,{...first, stamp:until+1})).toBeNull();
+      const backG = (await resumeRoom(db.net('new-G'),host.code,second))!;
+      const backH = (await resumeRoom(db.net('new-H'),host.code,first))!;
+      rooms.push(backG,backH);
+      expect(backG.code).toBe(backH.code);
+      expect(backG.mySeat()).toBe(1);
+      expect(backH.mySeat()).toBe(0);
+      expect(backG.state()).toEqual(original);
+      expect(backH.state()).toEqual(original);
+      expect(backH.pauseInfo?.()?.until).toBe(until);
+      expect(backH.pauseInfo?.()?.uid).toBe('new-H');
+      expect(backH.send({type:'roll'})).not.toBeNull();
+      backH.setPause?.(false);
+      expect(backG.pauseInfo?.()).toBeUndefined();
+      expect(backH.send({type:'roll'})).toBeNull();
+      expect(backG.state()?.seq).toBe(seq+1);
+      expect(await resumeRoom(db.net('old-H'),host.code)).toBeNull();
+      expect(await resumeRoom({...db.net('late-H'),serverOffset:()=>3600001},host.code,first)).toBeNull();
+    } finally { vi.unstubAllGlobals(); }
+  });
+});

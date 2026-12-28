@@ -11,6 +11,7 @@ describe('남은 선택 시간', () => {
     vi.advanceTimersByTime(11000);
     clock.pause(true);
     vi.advanceTimersByTime(45000);
+    expect(clock.left()).toBe(19000);
     expect(clock.expired()).toBe(false);
     clock.pause(false);
     expect(render).toHaveBeenLastCalledWith(19);

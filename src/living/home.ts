@@ -35,6 +35,7 @@ interface Conf {
 }
 interface Dn {
   start(mode: 'direct' | 'auto' | 'tutorial', conf?: Conf): void;
+  restoreSolo(data: unknown): void;
   startRoom(room: Room): void;
   stop(): void;
 }
@@ -247,6 +248,17 @@ function joinHtml(): string {
     <button class="go primary" data-do="join" ${busy ? 'disabled' : ''}>${busy ? '들어가는 중…' : '참가하기'}</button>`;
 }
 
+function checkpoint() {
+  const value = window.dongneCheckpoint?.value;
+  return value && value.until > Date.now() && PACK_LIST.some(p => p.id === value.pack) ? value : null;
+}
+function continueButton() {
+  const value = checkpoint();
+  if (!value || room) return '';
+  const minutes = Math.ceil((value.until - Date.now()) / 60000);
+  return `<button class="go" data-do="continue" id="hContinue" ${busy ? 'disabled' : ''}>
+    <span>${busy ? '불러오는 중…' : '▶ 이어서 하기'}</span><small>${esc(packName(value.pack))} · ${value.mode === 'room' ? '멀티' : '이 기기로'} · ${value.turn}턴 · ${minutes}분 남음</small></button>`;
+}
 function render(): void {
   const tabs = ([['here', '이 기기로'], ['make', '방 만들기'], ['join', '참가하기']] as const)
     .map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${l}</button>`)
@@ -257,7 +269,7 @@ function render(): void {
     ? packUi.region+'편 시작하기' : '');
   const focus = document.activeElement as HTMLInputElement | null;
   const keep = focus && panel.contains(focus) && focus.tagName === 'INPUT' ? { id: focus.id, i: focus.dataset.i, pos: focus.selectionStart } : null;
-  panel.innerHTML = `<div class="htabs" role="tablist">${tabs}</div><div class="hbody">${body}${msg ? `<p class="hmsg" role="alert">${esc(msg)}</p>` : ''}</div>`;
+  panel.innerHTML = `${continueButton()}<div class="htabs" role="tablist">${tabs}</div><div class="hbody">${body}${msg ? `<p class="hmsg" role="alert">${esc(msg)}</p>` : ''}</div>`;
   if (keep) {
     const el = (keep.id ? panel.querySelector(`#${keep.id}`) : panel.querySelector(`.hname[data-i="${keep.i}"]`)) as HTMLInputElement | null;
     if (el) {
@@ -413,6 +425,7 @@ panel.addEventListener('click', async (e) => {
   const b = t.closest<HTMLElement>('[data-do]');
   if (!b) return;
   const act = b.dataset.do;
+  if(act==='continue')return void continueGame();
   if(act==='access')return openStore();
   if(act==='hometown')return void map.pickHome();
   if(act==='bonus'){void offerBonusStory();return}
@@ -505,8 +518,51 @@ try {
   }
 } catch { /* */ }
 // 방에 다시 들어가는 중이거나 바로 판을 연 주소에서는 묻지 않는다
+const AUTO_CONTINUE = 'dongne-open-checkpoint';
+async function continueGame() {
+  const value = checkpoint();
+  if (!value || busy || room) return render();
+  restoreFullscreen();
+  if (value.pack !== packId) {
+    try { sessionStorage.setItem(AUTO_CONTINUE,String(value.until)); } catch { /* second click */ }
+    return setPack(value.pack,false);
+  }
+  try {
+    const data = JSON.parse(value.body);
+    if (value.mode === 'solo') {
+      setSlowPace(false);
+      setupBoard();
+      w.__dn.restoreSolo(data);
+      return;
+    }
+    setSlowPace(true);
+    const live = await withNet(async () => resumeRoom(await getNet(), data.code, data));
+    if (live) {
+      if (!live.pauseInfo?.()) void window.dongneCheckpoint?.write(null).catch(() => {});
+      return follow(live);
+    }
+    if (!msg) {
+      msg = '이미 끝났거나 저장 시간이 지난 방이에요.';
+      void window.dongneCheckpoint?.write(null).then(render).catch(() => {});
+    }
+  } catch { msg = '저장된 판을 불러오지 못했어요. 다시 시도해 주세요.'; }
+  render();
+}
 async function resumeOrWelcome() {
   if (window.dongneResume?.data) await restoreSession();
+  const saved = checkpoint();
+  if (saved) {
+    let auto = false;
+    try {
+      auto = sessionStorage.getItem(AUTO_CONTINUE) === String(saved.until);
+      sessionStorage.removeItem(AUTO_CONTINUE);
+    } catch { /* storage blocked */ }
+    const timer = setInterval(() => {
+      if (home.hidden || !checkpoint() || !document.getElementById('hContinue')) clearInterval(timer);
+      if (!home.hidden && document.getElementById('hContinue')) render();
+    },30000);
+    return auto ? continueGame() : render();
+  }
   const hint = interruptedRoom();
   if (hint && PACK_LIST.some(p => p.id === hint.pack)) {
     if (hint.pack !== packId) return setPack(hint.pack, false);

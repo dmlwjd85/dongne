@@ -71,7 +71,32 @@
   }
   // The frame receives game fields only. Other settings, lobby identities,
   // network session keys and backups never leave this document.
+  let pending;
+  function checkpoint(value) {
+    let queue = Promise.resolve();
+    const vault = {
+      value,
+      write(next) {
+        const task = queue.then(() => new Promise((resolve,reject) => {
+          const request = crypto.randomUUID();
+          const timeout = setTimeout(() => pending?.ack(false), 15000);
+          pending = { request, ack(ok) {
+            clearTimeout(timeout);
+            pending = null;
+            if (!ok) return reject(Error('저장 확인 실패'));
+            vault.value = next;
+            resolve();
+          }};
+          send('bichum:checkpoint',{ request, value:next });
+        }));
+        queue = task.catch(() => {});
+        return task;
+      },
+    };
+    return vault;
+  }
   function mount(data) {
+    if (data.guest === false && 'checkpoint' in data) window.dongneCheckpoint = checkpoint(data.checkpoint);
     const allowed = new Set(data.keys);
     const transient = new Map();
     const values = key => allowed.has(key) ? slots : transient;
@@ -123,6 +148,8 @@
     const data = event.data;
     if (event.source !== parent || parent !== top || event.origin !== site) return;
     if (data?.game !== game || data.play !== play) return;
+    if (data.type === 'bichum:checkpoint-ack' && active && data.channel === channel &&
+        pending && pending.request === data.request) return pending.ack(data.ok === true);
     if (data.type === 'bichum:screen' && active && data.channel === channel && typeof data.fullscreen === 'boolean') {
       const port = window.DongnePlaygroundScreen;
       if (port) {

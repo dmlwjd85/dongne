@@ -1,4 +1,5 @@
 import { createGame } from '../engine/engine';
+import { newBadge, ticketFor, badgeOwner, validClaim, moveSeat, type Claim, type Ticket } from './ticket';
 import { newSeed } from '../engine/rng';
 import { MAX_PLAYERS, PAUSE_MS, PLAY_RATE, TURN_LIMITS } from '../engine/rules';
 import type { Action, GameState } from '../engine/types';
@@ -22,11 +23,12 @@ export interface RoomSeat {
   uid: string;
   name: string;
   bot: boolean;
+  badge?: string;
   /** 말 캐릭터 id */
   char?: string;
 }
 
-interface Presence { name: string; at: number; char?: string; ready?: number; relay?: boolean }
+interface Presence { name: string; at: number; char?: string; ready?: number; relay?: boolean; badge?: string; claim?: Claim }
 
 type PauseRequest = { type: 'pause'; on: boolean; version: number };
 interface PauseInfo { uid: string; until: number; left: number }
@@ -52,6 +54,10 @@ export interface RoomPublic {
   away?: number[];
   /** 교실 화면은 진행 기기가 바뀌어도 관전할 수 있다. */
   displayUid?: string;
+  displayBadge?: string;
+  returnUntil?: number;
+  parked?: boolean;
+  origin?: { id: string; uid: string; claim?: Claim };
 }
 
 export interface Room {
@@ -67,6 +73,7 @@ export interface Room {
   mySeat(): number | null;
   state(): GameState | null;
   deadline(): number;
+  checkpoint?(): Promise<Ticket | null>;
   pauseInfo?(): PauseInfo | undefined;
   setPause?(on: boolean): void;
   /** 연결이 끊긴 자리 */
@@ -356,8 +363,9 @@ export class HostRoom implements Room {
       }
     }
     if (!code) throw new Error('방 번호를 못 정했어요. 다시 해 주세요.');
-    const seats: RoomSeat[] = mode === 'home' ? assignChars([{ uid: net.uid, name: cleanName(hostName), bot: false }]) : [];
-    const pub: RoomPublic = { status: 'lobby', mode, seats, turnLimit: cleanLimit(turnLimit), aiLevel, view: null, deadline: 0, at: Date.now(), pack, ...(mode === 'tv' ? { displayUid: net.uid } : {}) };
+    const identity = await newBadge();
+    const seats: RoomSeat[] = mode === 'home' ? assignChars([{ uid: net.uid, name: cleanName(hostName), bot: false, ...identity }]) : [];
+    const pub: RoomPublic = { status: 'lobby', mode, seats, turnLimit: cleanLimit(turnLimit), aiLevel, view: null, deadline: 0, at: Date.now(), pack, ...(mode === 'tv' ? { displayUid: net.uid, ...(identity.badge ? {displayBadge:identity.badge} : {}) } : {}) };
     const room = new HostRoom(net, code, pub, null);
     await room.publish();
     save(HOST_KEY, code);
@@ -379,6 +387,7 @@ export class HostRoom implements Room {
     // stale one for the next referee if this device also loses its connection.
     if (pub.status === 'play') await net.remove(`${ROOT}/${code}/joinRequests/${net.uid}`);
     const room = new HostRoom(net, code, fixed, pub.status === 'play' ? state : null);
+    if (fixed.pause) room.prepareReturn();
     save(HOST_KEY, code);
     return room;
   }
@@ -413,6 +422,28 @@ export class HostRoom implements Room {
     return pause && { ...pause, until: localDeadline(this.net, pause.until) };
   }
 
+  private offlineReady?: Promise<void>;
+  // Keep the original owner locked. A closed referee leaves a read-only
+  // snapshot. Returning players elect one new referee from that exact board.
+  private prepareReturn() {
+    if (!this.pub.returnUntil || !this.net.whenOffline) return;
+    this.delegate = null;
+    this.offlineReady = Promise.all([
+      this.net.cancelOffline?.(this.path + '/hostUid'),
+      this.net.whenOffline(this.path + '/public/parked', true),
+    ]).then(() => {});
+    void this.offlineReady.catch(() => {});
+  }
+  async checkpoint() {
+    await this.offlineReady;
+    return ticketFor(this.pub, this.myUid, this.code);
+  }
+  private cancelReturn() {
+    if (!this.offlineReady) return;
+    this.offlineReady = undefined;
+    void this.net.cancelOffline?.(this.path + '/public/parked').catch(() => {});
+  }
+
   private armPause() {
     clearTimeout(this.pauseTimer);
     const pause = this.pauseInfo();
@@ -429,6 +460,7 @@ export class HostRoom implements Room {
     if (current && uid !== current.uid && uid !== this.net.uid) return;
     this.pub.pauseVersion = (this.pub.pauseVersion ?? 0) + 1;
     if (current) {
+      this.cancelReturn();
       delete this.pub.pause;
       this.ref.thaw(current.left);
       // When paused during animation, give clients time to finish on resume.
@@ -439,9 +471,12 @@ export class HostRoom implements Room {
       }
     } else {
       this.pub.pause = { uid, until: Date.now() + (this.net.serverOffset?.() ?? 0) + PAUSE_MS, left: this.ref.freeze() };
+      if (this.pub.displayBadge || this.pub.seats.some(s => s.badge)) {
+        this.pub.returnUntil = this.pub.pause.until;
+        this.prepareReturn();
+      }
     }
     this.armPause();
-    this.w.fire();
     void this.publish();
   }
 
@@ -548,10 +583,17 @@ export class HostRoom implements Room {
   }
   leave() {
     if (this.detached) return;
+    this.cancelReturn();
     if (this.delegate) void this.net.cancelOffline?.(`${this.path}/hostUid`).catch(() => {});
     this.detach();
-    this.pub.status = 'closed';
-    void this.publish();
+    if (this.pub.pause && this.pub.returnUntil) {
+      // Returning to the title screen while saved is equivalent to closing
+      // the tab. Do not destroy the other players' checkpoints.
+      void this.net.set(this.path + '/public/parked', true);
+    } else {
+      this.pub.status = 'closed';
+      void this.publish();
+    }
     save(HOST_KEY, null);
   }
 
@@ -574,6 +616,7 @@ export class HostRoom implements Room {
   // the referee. Firebase performs the handoff only if the host actually disconnects.
   private delegateIfNeeded() {
     if (!this.loaded || this.detached || !this.net.whenOffline || this.pub.status !== 'play') return;
+    if (this.pub.pause && this.pub.returnUntil) return;
     const next = this.ref?.state.winner ? null : this.pub.seats.find((s, i) =>
       !s.bot && s.uid !== this.net.uid && this.requests[s.uid]?.relay === true && !this.isAway(i))?.uid ?? null;
     if (next === this.delegate) return;
@@ -604,12 +647,25 @@ export class HostRoom implements Room {
     this.w.fire();
   }
 
+  private async acceptReturn(uid: string, claim: Claim) {
+    if (!this.pub.returnUntil || this.pub.returnUntil <= Date.now() + (this.net.serverOffset?.() ?? 0)) return;
+    if (!await validClaim(this.pub, claim, this.code, uid)) return;
+    const old = badgeOwner(this.pub, claim.badge);
+    if (!old || this.detached || this.pub.status !== 'play' || old === this.myUid || uid === this.myUid ||
+        this.requests[uid]?.claim?.sig !== claim.sig || this.pub.returnUntil !== claim.stamp ||
+        this.pub.seats.some(s => s.uid === uid) || this.pub.displayUid === uid) return;
+    moveSeat(this.pub, old, uid);
+    await this.publish();
+  }
+
   private onRequests(v: unknown) {
     this.loaded = true;
     const nextRequests = (v && typeof v === 'object' ? v : {}) as Record<string, Presence>;
     // Measure silence on this device. A tablet with a slow wall clock is not offline.
     for (const uid of this.heard.keys()) if (!nextRequests[uid]?.at) this.heard.delete(uid);
     for (const [uid, r] of Object.entries(nextRequests)) {
+      if (this.pub.status === 'play' && r?.claim && r.claim.sig !== this.requests[uid]?.claim?.sig)
+        void this.acceptReturn(uid, r.claim).catch(() => {});
       if (r?.at && r.at !== this.requests[uid]?.at) this.heard.set(uid, Date.now());
     }
     this.requests = nextRequests;
@@ -624,6 +680,11 @@ export class HostRoom implements Room {
       // 참가자가 고른 캐릭터를 반영한다 (이미 다른 사람이 가진 것이면 무시)
       for (const [uid, r] of Object.entries(this.requests)) {
         const i = this.pub.seats.findIndex((s) => s.uid === uid);
+        if (i >= 0 && typeof r?.badge === 'string' && r.badge.length === 88 &&
+            !badgeOwner(this.pub,r.badge) && uid !== this.myUid) {
+          this.pub.seats[i].badge = r.badge;
+          changed = true;
+        }
         if (i < 0 || !isCharId(r?.char) || this.pub.seats[i].char === r.char) continue;
         const next = pickChar(this.pub.seats, i, r.char);
         if (next) {
@@ -687,6 +748,7 @@ export class GuestRoom implements Room {
     private net: Net,
     readonly code: string,
     private name: string,
+    private identity: {badge?: string},
   ) {
     this.stops.push(
       net.on(`${ROOT}/${code}/public`, (v) => {
@@ -714,7 +776,7 @@ export class GuestRoom implements Room {
     const seated = (pub.seats ?? []).some((s) => s.uid === net.uid);
     if (pub.status === 'play' && !seated && pub.displayUid !== net.uid) throw new Error('이미 시작한 방이에요.');
     if (pub.status === 'lobby' && !seated && (pub.seats ?? []).length >= MAX_PLAYERS) throw new Error('방이 꽉 찼어요.');
-    const room = new GuestRoom(net, code, cleanName(name));
+    const room = new GuestRoom(net, code, cleanName(name), pub.status === 'lobby' ? await newBadge() : {});
     if (!room.pub) {
       room.pub = pub;
       room.view = parse<GameState>(pub.view);
@@ -730,13 +792,16 @@ export class GuestRoom implements Room {
     return room;
   }
 
+  async checkpoint() {
+    return ticketFor(this.pub, this.myUid, this.code);
+  }
   private remember() {
     save(GUEST_KEY, JSON.stringify({ code: this.code, name: this.name, ...(this.char ? { char: this.char } : {}) }));
   }
 
   private async ping() {
     if (this.detached) return;
-    await this.net.set(`${ROOT}/${this.code}/joinRequests/${this.net.uid}`, { name: this.name, at: Date.now(), relay: true, ...(this.char ? { char: this.char } : {}), ...(this.readySeq >= 0 ? { ready: this.readySeq } : {}) });
+    await this.net.set(`${ROOT}/${this.code}/joinRequests/${this.net.uid}`, { name: this.name, at: Date.now(), relay: true, ...this.identity, ...(this.char ? { char: this.char } : {}), ...(this.readySeq >= 0 ? { ready: this.readySeq } : {}) });
   }
 
   get mode(): RoomMode {

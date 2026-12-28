@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
 
@@ -8,6 +8,9 @@ const BUILD = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 }).format(new Date()) + ' KST';
+
+/** index.html에 심을 옛 그림 비우기 (src/fresh.js) */
+const FRESH = readFileSync(new URL('./src/fresh.js', import.meta.url), 'utf8').replace(/\/\*\*[\s\S]*?\*\/\s*/, '').replace('export ', '').trim();
 
 /** 넣어 둔 음성·음악 파일 (public/voice, public/bgm). 게임은 이 목록에 있는 것만 불러서 없는 파일 404가 안 난다 */
 function audioFiles(): string[] {
@@ -55,7 +58,8 @@ self.addEventListener('fetch', (e) => {
     if (url.pathname !== new URL('./', location.href).pathname && url.pathname !== new URL('index.html', location.href).pathname) return;
     // A 429 is a normal HTTP response. Keep the installed shell available then, too.
     e.respondWith((async () => {
-      const res = await fetch(req).catch(() => null);
+      // max-age가 남아 있어도 새 화면이 나왔는지 서버에 물어본다.
+      const res = await fetch(req, {cache:'no-cache'}).catch(() => fetch(req)).catch(() => null);
       if (res && res.status !== 429 && res.status < 500) return res;
       return (await caches.match('./', {cacheName:CACHE}).catch(() => null)) || res || Response.error();
     })());
@@ -65,7 +69,8 @@ self.addEventListener('fetch', (e) => {
     const cache = await caches.open(CACHE).catch(() => null);
     const hit = await cache?.match(req).catch(() => null);
     if (hit) return hit;
-    const res = await fetch(req);
+    // 그림은 새로 그려도 이름이 같다. 브라우저가 쥔 옛 그림을 보관함에 넣지 않게 바뀌었는지 확인하고 받는다.
+    const res = await fetch(req, {cache:'no-cache'});
     if (cache && res.ok && res.status !== 206) {
       e.waitUntil(cache.put(req, res.clone()).catch(() => {}));
     }
@@ -91,7 +96,7 @@ export default defineConfig(({mode})=>({
       handler(html: string) {
         if (!html.includes('bichum-trial.js')) return html;
         return html.replace(/<script\b(?=[^>]*\btype="module")[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g,
-        (_, url) => '<script type="module">if (window.bichumReady) await window.bichumReady; await import(' + JSON.stringify(url) + ')</script>');
+        (_, url) => '<script type="module">' + FRESH + '\nconst art = fresh(' + JSON.stringify(BUILD) + ');\nif (window.bichumReady) await window.bichumReady;\nawait art;\nawait import(' + JSON.stringify(url) + ')</script>');
       },
     },
   }],

@@ -278,13 +278,7 @@ def oseosan():
     zf = ground(tone='autumn', top=.2, hills=H, way=trail([(-1.6, -5.2), (-1.1, -3.6), (.6, -2.0), (-.5, -.3), (.9, 1.4), (.2, 2.6)], .42))
     rr = random.Random(5)
     tr = trail([(-1.6, -5.2), (-1.1, -3.6), (.6, -2.0), (-.5, -.3), (.9, 1.4), (.2, 2.6)], .62)
-    P = []
-    while len(P) < 74:                                           # 길을 비우고 고르게 흩은 억새 포기
-        best = max(((rr.uniform(-4.35, 4.35), rr.uniform(-3.7, 4.2)) for _ in range(14)), key=lambda q: min([9]+[(q[0]-u)**2+(q[1]-v)**2 for u, v, _, _ in P]))
-        x, y = best
-        if float(tr(np.array(x), np.array(y))) > -.30 or (abs(x-.4) < 2.0 and y > 2.0):
-            continue
-        P.append((x, y, zf(x, y), rr.uniform(.80, 1.08)))
+    P = [(x, y, zf(x, y), rr.uniform(.80, 1.08)) for x, y in spread(66, lambda x, y: float(tr(np.array(x), np.array(y))) < -.30 and not (abs(x-.4) < 2.0 and y > 2.0), 5)]
     silvergrass(P, 4)
     z = zf(.4, 3.1)
     g = C(.04, .008, 5)                                          # 꼭대기 전망 마루

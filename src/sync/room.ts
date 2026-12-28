@@ -97,6 +97,12 @@ export function cleanName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').slice(0, NAME_MAX) || '손님';
 }
 
+// Public deadlines use server time. Both the referee and decision clock
+// compare against their own Date.now(), including after a host handoff.
+function localDeadline(net: Net, deadline = 0) {
+  return deadline ? deadline - (net.serverOffset?.() ?? 0) : 0;
+}
+
 export function isRoomCode(code: string): boolean {
   return /^\d{4}$/.test(code);
 }
@@ -297,7 +303,7 @@ export class HostRoom implements Room {
   ) {
     this.pub = pub;
     if (state) {
-      this.ref = this.newReferee(state, pub.deadline);
+      this.ref = this.newReferee(state, localDeadline(net, pub.deadline));
       this.startSync(state);
     }
     this.stops.push(net.on(`${this.path}/joinRequests`, (v) => this.onRequests(v)));
@@ -542,7 +548,7 @@ export class HostRoom implements Room {
     this.delegateIfNeeded();
     this.pub.at = Date.now();
     this.pub.view = this.ref ? JSON.stringify(this.ref.state) : null;
-    this.pub.deadline = this.ref?.deadline ?? 0;
+    this.pub.deadline = this.ref?.deadline ? this.ref.deadline + (this.net.serverOffset?.() ?? 0) : 0;
     await this.net.set(`${this.path}/public`, this.pub);
     this.w.fire();
   }
@@ -705,7 +711,7 @@ export class GuestRoom implements Room {
     return this.view;
   }
   deadline() {
-    return this.pub?.deadline ?? 0;
+    return localDeadline(this.net, this.pub?.deadline);
   }
   away() {
     return this.pub?.away ?? [];

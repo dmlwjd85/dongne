@@ -48,7 +48,8 @@ export async function resumeRoom(net: Net, code: string): Promise<Room | null> {
 /** Bound to one board generation. Disconnect freezes the local referee. Only
  * the server's current host runs it after reconnect or promotion. */
 export function monitorRoom(room: Room, swap: (r: Room) => void, closed: () => void) {
-  const code = room.code!;
+  if (!room.code) return () => {};
+  const code = room.code;
   let disposed = false, suspended = false, online = true, restoring = false;
   const stops: (() => void)[] = [];
   let retry: ReturnType<typeof setTimeout> | undefined;

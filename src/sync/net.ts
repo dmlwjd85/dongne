@@ -5,6 +5,8 @@ import { freshImport } from '../stale';
  */
 export interface Net {
   readonly uid: string;
+  /** Firebase server time minus this device's wall clock, in ms. */
+  serverOffset?(): number;
   set(path: string, value: unknown): Promise<void>;
   remove(path: string): Promise<void>;
   /** 경로의 값이 바뀔 때마다(처음 한 번 포함) 부른다 */
@@ -159,7 +161,13 @@ export async function connectFirebase(): Promise<Net> {
     uid = (await timeout(signInAnonymously(auth), 10000)).user.uid;
   }
   const db = getDatabase(app);
+  let offset = 0;
+  onValue(ref(db, '.info/serverTimeOffset'), snap => {
+    const value = snap.val();
+    if (Number.isFinite(value)) offset = value;
+  });
   return {
+    serverOffset: () => offset,
     uid,
     connection: cb => onValue(ref(db, '.info/connected'), snap => cb(snap.val() === true)),
     whenOffline: (path, value) => onDisconnect(ref(db, path)).set(value),

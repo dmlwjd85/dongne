@@ -903,7 +903,8 @@ html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 #act .aim[data-aim=even] .aim-track>div:last-child{background:#903829}
 #act .aim-tip{display:block;text-align:center;margin-top:6px;color:var(--dim);word-break:keep-all}
 #act .aim-roll{touch-action:none;-webkit-touch-callout:none;user-select:none;box-shadow:0 4px #7c4924}
-#act .aim-roll.pressed{transform:translateY(3px);box-shadow:inset 0 3px 5px #4f27197a}
+/* Keep the hit area still from pointerdown through pointerup. */
+#act .aim-roll.pressed,#act .aim-roll:active{transform:none;box-shadow:inset 0 3px 5px #4f27197a}
 
 /* Separate scale from the walking transform. Feet and floor marker stay anchored. */
 .pawn .figure{position:absolute;inset:0;transform-origin:0 0}

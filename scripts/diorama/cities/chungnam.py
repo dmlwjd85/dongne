@@ -106,21 +106,9 @@ def gwanchok():
 
 
 def hyeonchung():
-    zf = ground(way=WAY(-2.4, .85), hills=lambda x, y: .9*np.clip((y+.2)/1.2, 0, 1)*np.clip((4.6-np.abs(x))/1.2, 0, 1))
-    st = C(.04, .014, 2)
-    st.add(C.brick((0, 1.7, .75), (3.0, 1.75, .75), .20), '#e2d7c6')
-    for q in range(12):
-        st.add(C.brick((-2.75+.5*q, -.02, 1.55), (.13, .13, .28), .08), '#f3eadc', .02)
-    st.add(C.cap((-2.9, -.02, 1.75), (-.95, -.02, 1.75), .10), '#f3eadc', .02)
-    st.add(C.cap((2.9, -.02, 1.75), (.95, -.02, 1.75), .10), '#f3eadc', .02)
-    st.bake(.038, STONE())
-    stairs(0, -2.4, -.0, .1, 1.5, .95)
-    hall(0, 1.75, 1.45, 2.35, 1.0, 1.75, 5, (.80, .78, 1.5, 1.6, .5), 4, base=False)
-    for x, y, h in ((-3.8, 1.6, 4.2), (3.9, 1.5, 4.3), (-3.4, -.5, 2.9), (3.4, -.6, 3.0)):
-        oldpine(x, y, zf(x, y), h, int(h*3), 1 if x < 0 else -1)
-    lush(zf, [(-1.9, -1.0, .9), (1.9, -1.0, .9), (-2.0, -2.0, .8), (2.0, -2.0, .8)], 1, 1)
-    slabs_(zf, STEP[:2])
-    deco(zf, 'pavilion', 1, skip=('pine',))
+    """현충사: 아산편과 같은 자리를 반대쪽에서 본 모습."""
+    from cities.asan import yisunsin
+    yisunsin(-1)
 
 
 def _twin(x, y, z, H, s=1.0, c='#fbf3e4'):

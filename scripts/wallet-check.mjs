@@ -232,8 +232,12 @@ try{
   await screen.locator('.hlist li',{hasText:'학생'}).waitFor();
   await screen.locator('[data-do=start]').click();
   await pupil.locator('.aim-roll').waitFor({timeout:60000});
-  await pupil.close(); // 두 탭이 지갑을 함께 쓰므로 큰 화면만 남겨 AI가 이어 두게 한다
-  await screen.evaluate(()=>__dn.room.ref.state.players.forEach((p,k)=>{if(k)p.alive=false}));
+  await pupil.close(); // 두 탭이 지갑을 함께 쓰므로 큰 화면만 남긴다
+  await screen.evaluate(()=>{ // 나간 학생의 차례는 AI가 대신하지 않으므로, 시간이 다 됐을 때의 행동으로 끝까지 넘긴다
+    const ref=__dn.room.ref;
+    ref.state.players.forEach((p,k)=>{if(k)p.alive=false});
+    for(let n=0;n<40 && !ref.state.winner;n++)ref.commit(0,DN.E.timeoutAction(ref.state));
+  });
   await screen.locator('#win .gain:not(.found)').waitFor({timeout:120000});
   await snap(screen,'win-class');
   assert.match(await screen.locator('#win .gain:not(.found)').textContent(),/우리 반/);

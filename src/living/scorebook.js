@@ -143,7 +143,7 @@ export function setupScorebook({state,me,chars,img,paused}){
   const dlg=document.createElement('dialog');
   dlg.id='scorebook';
   dlg.setAttribute('aria-labelledby','sb-name');
-  dlg.innerHTML='<button type="button" aria-label="상세 정보 닫기" autofocus>닫기 ×</button><div class="sb-content"></div>';
+  dlg.innerHTML='<span data-choice-time role="timer" hidden></span><button type="button" aria-label="상세 정보 닫기" autofocus>닫기 ×</button><div class="sb-content"></div>';
   document.body.append(dlg);
   const content=dlg.querySelector('.sb-content');
   let seat=-1,opened;

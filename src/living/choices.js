@@ -5,7 +5,7 @@ const titles = {
   march: '만세 행진', chancePick: '찬스 카드 선택', island: '무인도 탈출',
   buy: '땅 구매', spot: '명소 구매', build: '건물 업그레이드', salaryBuild: '월급날 증축',
   saleOffer: '출발선 땅 팔기', saleAsk: '땅이 나왔어요!', saleBid: '값 써내기',
-  tradeOffer: '흥정하기', tradeOwner: '매입 제안', tradeBuyer: '가격 확인',
+  tradeOffer: '흥정하기', tradeOwner: '내 땅 팔기', tradeBuyer: '판매가 확인',
   pickSpot: '명소 선택', travel: '여행지 선택', festival: '축제 열기', raise: '땅 팔기',
 };
 
@@ -43,7 +43,7 @@ export function setupChoices(cancelAim) {
       $('choiceHero').src = 'img/' + hero + '-cheer-body.webp';
       panel.style.setProperty('--seat', color);
       panel.dataset.action = action;
-      back.textContent = (action === 'roll' ? '주사위 굴리기' : title) + ' 계속하기';
+      $('choiceResume').textContent = (action === 'roll' ? '주사위 굴리기' : title) + ' 계속하기';
       act.innerHTML = html;
       if (!active()) panel.appendChild(act);
       act.scrollTop = 0;

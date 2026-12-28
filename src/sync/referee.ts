@@ -10,8 +10,6 @@ export interface RefereeOptions {
   botDelay: number;
   /** 사람 차례 시간 제한을 쓸지 */
   timers: boolean;
-  /** 사람 차례 시간 제한을 이만큼 늘린다 (살아 있는 판은 연출이 길어서) */
-  extraMs?: number;
   /**
    * 턴 맞추기: 이 판(seq)의 연출이 모든 화면에서 끝났는지. 끝나기 전에는 AI도 두지 않고 시간 제한도 세지 않는다.
    * 끝났다고 알게 되면 방이 refresh()를 부른다.
@@ -23,7 +21,7 @@ export interface RefereeOptions {
 
 /**
  * 판을 쥐고 있는 심판 (혼자 하기·방장 기기에서만 돈다).
- * - AI 차례, 끊긴 사람 차례는 AI가 대신 둔다.
+ * - AI 자리에만 AI가 둔다. 연결이 끊겨도 사람의 결정권은 만료까지 유지한다.
  * - 사람이 시간 안에 안 고르면 자동으로 굴리거나 "안 사기"를 한다.
  * - 출발선 땅 팔기는 여러 사람이 동시에 답한다. 답을 모았다가 모두 답하거나 시간이 다 되면 한 번에 처리한다.
  */
@@ -37,16 +35,20 @@ export class Referee {
   constructor(
     public state: GameState,
     private onChange: (s: GameState) => void,
-    private isAway: (seat: number) => boolean,
     private opts: RefereeOptions,
+    resumeDeadline = 0,
   ) {
-    this.schedule();
+    this.schedule(resumeDeadline);
   }
 
   apply(seat: number, action: Action): ActionResult {
     if (action.type === 'saleAnswers' || action.type === 'saleBids') return { ok: false, error: '한 사람씩 답해 주세요.' };
+    if (this.stopped || (this.opts.gate && !this.opts.gate(this.state.seq)))
+      return { ok: false, error: '아직 선택할 수 없어요.' };
     const pend = this.state.pending;
     if (pend?.kind === 'saleAsk' || pend?.kind === 'saleBid') return this.reply(seat, action);
+    if (this.deadline && Date.now() >= this.deadline)
+      return { ok: false, error: '선택 시간이 끝났어요.' };
     return this.commit(seat, action);
   }
 
@@ -71,11 +73,11 @@ export class Referee {
     return { ok: true, state: this.state };
   }
 
-  /** 답을 기다릴 사람 자리 (AI와 끊긴 사람은 마감 때 AI가 정한다) */
+  /** 답을 기다릴 사람 자리. 연결이 끊긴 사람도 마감까지 기다리고 대신 사지 않는다 */
   private salePeople(): number[] {
     const pend = this.state.pending;
     if (pend?.kind !== 'saleAsk' && pend?.kind !== 'saleBid') return [];
-    return pend.buyers.filter((i) => !this.state.players[i].bot && !this.isAway(i));
+    return pend.buyers.filter((i) => !this.state.players[i].bot);
   }
 
   private closeSale() {
@@ -99,9 +101,9 @@ export class Referee {
     this.onChange(state);
   }
 
-  /** 끊긴 사람이 생기거나 돌아왔을 때 다시 계산 */
+  /** 같은 선택에서 접속 신호가 와도 진행 중인 30초 시계를 재시작하지 않는다. */
   refresh() {
-    this.schedule();
+    if (this.timer === null) this.schedule();
   }
 
   stop() {
@@ -110,7 +112,7 @@ export class Referee {
     this.timer = null;
   }
 
-  private schedule() {
+  private schedule(resumeDeadline = 0) {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.deadline = 0;
@@ -128,14 +130,14 @@ export class Referee {
       if (this.sale.seq !== seq) this.sale = { seq, end: 0, replies: new Map() };
       const people = this.salePeople().filter((i) => !this.sale.replies.has(i));
       if (people.length && !this.opts.timers) return;
-      if (!this.sale.end) this.sale.end = Date.now() + (people.length ? timeLimit(pend) : botDelay * 1.6);
+      if (!this.sale.end) this.sale.end = people.length && resumeDeadline > 0 ? Math.min(resumeDeadline, Date.now() + timeLimit(pend)) : Date.now() + (people.length ? timeLimit(pend) : botDelay * 1.6);
       this.deadline = people.length ? this.sale.end : 0;
       this.timer = setTimeout(() => {
         if (this.state.seq === seq) this.closeSale();
       }, Math.max(0, this.sale.end - Date.now()) + (gate && people.length ? SALE_LATE_MS : 0));
       return;
     }
-    if (p.bot || this.isAway(seat)) {
+    if (p.bot) {
       // 주사위·이동 연출을 볼 수 있게 조금 기다린다
       const extra = this.state.events.some((e) => e.type === 'dice' || e.type === 'chance' || e.type === 'move') ? 1.4 : 1;
       this.timer = setTimeout(() => {
@@ -145,12 +147,14 @@ export class Referee {
       return;
     }
     if (!this.opts.timers) return;
-    const ms = timeLimit(pend) + (this.opts.extraMs ?? 0);
-    this.deadline = Date.now() + ms;
+    // 방장이 새로고침해도 이미 공개한 마감 시각을 유지한다.
+    const now = Date.now();
+    const limit = now + timeLimit(pend);
+    this.deadline = resumeDeadline > 0 ? Math.min(resumeDeadline, limit) : limit;
     this.timer = setTimeout(() => {
       if (this.state.seq !== seq) return;
       const a = timeoutAction(this.state);
-      if (a) this.apply(seat, a);
-    }, ms);
+      if (a) this.commit(seat, a);
+    }, Math.max(0, this.deadline - now));
   }
 }

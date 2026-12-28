@@ -1269,7 +1269,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       return null;
     }
     case 'tradeOwner': {
-      if (a.type !== 'answer') return '수락·거절·되받아 제시 중에 골라 주세요.';
+      if (a.type !== 'answer') return '팔기, 거절, 더 높은 가격 제시 중 하나를 골라 주세요.';
       if (a.reply === 'accept') return doTrade(s, ctx, pend.tile, pend.buyer, seat, pend.price);
       if (a.reply === 'reject') {
         ctx.ev({ type: 'tradeNo', seat, tile: pend.tile });
@@ -1278,9 +1278,9 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
         return null;
       }
       const price = roundMan(a.price ?? NaN);
-      if (!(price > pend.price)) return '처음 값보다 높게 불러야 해요.';
+      if (a.reply !== 'counter' || !Number.isFinite(price) || !(price > pend.price)) return '처음 값보다 높게 불러야 해요.';
       ctx.ev({ type: 'tradeCounter', seat, buyer: pend.buyer, tile: pend.tile, price });
-      ctx.log(`${p.name}님이 ${won(price)}을 되받아 불렀어요.`);
+      ctx.log(`${p.name}님이 ${won(price)}에 팔겠다고 제안했어요.`);
       setPending(s, { kind: 'tradeBuyer', actor: pend.buyer, tile: pend.tile, owner: seat, price });
       return null;
     }
@@ -1306,6 +1306,11 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       return null;
     }
     case 'pickSpot': {
+      if (a.type === 'skipChoice') {
+        ctx.log(`${p.name}님이 명소를 고르지 않아 이동하지 않았어요.`);
+        endMove(s, ctx);
+        return null;
+      }
       if (a.type !== 'pick') return '갈 명소를 골라 주세요.';
       if (tileOf(s, a.tile)?.kind !== 'spot') return '명소만 고를 수 있어요.';
       moveForwardTo(s, ctx, seat, a.tile, true);
@@ -1317,7 +1322,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
         payToll(s, ctx, seat, pend.tile);
         return null;
       }
-      if (a.type !== 'skill') return '명량을 쓸지 골라 주세요.';
+      if (a.type !== 'skill' || p.char !== 'sunsin' || !canUlt(s,seat)) return '명량을 쓸지 골라 주세요.';
       const amount = toll(s, pend.tile);
       p.ult = true;
       p.cash += amount;
@@ -1343,6 +1348,12 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       return null;
     }
     case 'chancePick': {
+      if (a.type === 'skipChoice') {
+        s.discard.push(...pend.cards);
+        ctx.log(`${p.name}님이 고르지 않은 찬스 카드는 모두 지나갔어요.`);
+        endMove(s, ctx);
+        return null;
+      }
       if (a.type !== 'card' || !pend.cards.includes(a.card)) return '찬스 카드를 골라 주세요.';
       for (const c of pend.cards) if (c !== a.card) s.discard.push(c);
       useCard(s, ctx, seat, a.card);
@@ -1386,7 +1397,8 @@ function useUlt(s: GameState, ctx: Ctx, p: Player, seat: number, a: Extract<Acti
   if (!sk) return '이 캐릭터는 필살기가 없어요.';
   if (p.ult) return '필살기는 한 판에 한 번만 쓸 수 있어요.';
   if (p.laps < 1) return '필살기는 한 바퀴 돈 뒤부터 쓸 수 있어요.';
-  const tiles = [...new Set(a.tiles ?? [])].filter((i) => Number.isInteger(i) && i >= 0 && i < tileCount(s));
+  const tiles = [...new Set(a.tiles ?? [])];
+  if (tiles.some(i => !Number.isInteger(i) || i < 0 || i >= tileCount(s))) return '고른 칸을 확인해 주세요.';
   const name = (i: number) => tileOf(s, i).name;
   switch (p.char) {
     case 'jeongho': {
@@ -1480,8 +1492,8 @@ function useUlt(s: GameState, ctx: Ctx, p: Player, seat: number, a: Extract<Acti
       return handle(s, ctx, p, { kind: 'roll', actor: seat }, { type: 'roll', gauge: a.gauge });
     }
     case 'seondeok': {
-      const sum = Math.round(a.sum ?? NaN);
-      if (!(sum >= 2 && sum <= 12)) return '2부터 12까지 숫자를 골라 주세요.';
+      const sum = a.sum ?? NaN;
+      if (!Number.isInteger(sum) || !(sum >= 2 && sum <= 12)) return '2부터 12까지 숫자를 골라 주세요.';
       p.ult = true;
       const target = (p.pos + sum) % tileCount(s);
       if (emptyLots(s).includes(target)) p.foreseen = target;
@@ -1519,12 +1531,8 @@ function doTrade(s: GameState, ctx: Ctx, tile: number, buyer: number, owner: num
 
 export function timeLimit(p: Pending | null): number {
   if (!p) return 0;
-  if (p.kind === 'roll' || p.kind === 'island' || p.kind === 'travel') return R.DICE_MS;
-  if (p.kind === 'tradeOwner' || p.kind === 'tradeBuyer' || p.kind === 'tradeOffer') return R.TRADE_MS;
-  if (p.kind === 'saleOffer') return R.SALE_OFFER_MS;
-  if (p.kind === 'saleAsk') return R.SALE_ASK_MS;
-  if (p.kind === 'saleBid') return R.SALE_BID_MS;
-  return R.CHOICE_MS;
+  // 땅이 나왔을 때 살지 말지는 5초, 나머지 선택은 모두 같은 시간이다
+  return p.kind === 'saleAsk' ? R.SALE_ASK_MS : R.DECISION_MS;
 }
 
 /** 시간이 지나면 하는 행동: 자동으로 굴리기, 안 사기, 거절 */
@@ -1555,15 +1563,9 @@ export function timeoutAction(state: GameState): Action | null {
       return { type: 'answer', reply: 'reject' };
     case 'festival':
       return { type: 'festival', tile: null };
-    case 'pickSpot': {
-      const n = tileCount(state);
-      const from = state.players[p.actor].pos;
-      for (let k = 1; k <= n; k += 1) {
-        const i = (from + k) % n;
-        if (tileOf(state, i).kind === 'spot') return { type: 'pick', tile: i };
-      }
-      return null;
-    }
+    case 'pickSpot':
+    case 'chancePick':
+      return { type: 'skipChoice' };
     case 'raise': {
       const mine = ownedBy(state, p.actor).sort((a, b) => sellValue(state, a) - sellValue(state, b));
       return mine.length ? { type: 'sell', tile: mine[0] } : null;
@@ -1572,7 +1574,5 @@ export function timeoutAction(state: GameState): Action | null {
       return { type: 'noSkill' };
     case 'march':
       return { type: 'march', tiles: [] };
-    case 'chancePick':
-      return { type: 'card', card: p.cards[0] };
   }
 }

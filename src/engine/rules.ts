@@ -57,13 +57,11 @@ export const TRADE_POPUP_SPOTS = 4;
 export const SALE_MAX = 99_999 * MAN;
 export const SALE_BOT_CASH = 40 * MAN;
 
-/** 시간 제한 (밀리초) */
-export const SALE_OFFER_MS = 25_000;
+/** 직접 플레이의 연출 속도. 선택 시간과 더빙 재생 속도는 별개다. */
+export const PLAY_RATE = 0.6;
+/** 시간 제한 (밀리초). 내놓은 땅을 살지는 5초 안에 정한다 */
+export const DECISION_MS = 30_000;
 export const SALE_ASK_MS = 5_000;
-export const SALE_BID_MS = 12_000;
-export const DICE_MS = 15_000;
-export const CHOICE_MS = 10_000;
-export const TRADE_MS = 15_000;
 
 /** 힘 게이지: 운 70%, 조절 30% */
 export const GAUGE_CONTROL = 0.3;

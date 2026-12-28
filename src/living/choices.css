@@ -94,3 +94,12 @@
   #choiceDialog button:enabled:not(.aim-roll):active{transform:translateY(1px) scale(.98)}
 }
 #rollStops.odd .even,#rollStops.even .odd{display:none}
+
+[data-choice-time]{font:700 15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#ffdf96;white-space:nowrap}
+[data-choice-time].urgent{color:#ffa594}
+#act .counter-offer{margin:14px 0 6px;border-block:1px solid var(--hair);padding:0 2px 8px}
+#act .counter-offer summary{color:var(--gold-hi);font-weight:bold;cursor:pointer;padding:12px 0 6px}
+#act .counter-offer[open] summary{padding-bottom:12px}
+#act .counter-offer .btns{margin-top:10px}
+#act .counter-offer small{color:var(--dim)}
+#act .counter-offer+p.muted{margin:10px 0 0;font-size:14px}

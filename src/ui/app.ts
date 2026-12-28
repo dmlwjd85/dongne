@@ -1,5 +1,6 @@
 import { landOffer } from './land-offer';
 import { Sfx } from '../audio/sfx';
+import { sellerChoices, bindCounter } from './trade';
 import { assets, buyCost, baseToll, buildCost, hasGroup, ownedBy, sellValue, tileValue, toll, totalSell, tradeWorthPopup, won, money } from '../engine/engine';
 import * as R from '../engine/rules';
 import type { Action, GameEvent, GameState, Level, Owned, Pending } from '../engine/types';
@@ -81,7 +82,7 @@ const PENDING_TEXT: Record<Pending['kind'], string> = {
 /** 지금 붙잡고 있는 도착·구매 연출 */
 interface Focus {
   plan: FxPlan;
-  /** 말이 선 사람이 AI(또는 끊겨서 AI가 대신)인가 */
+  /** 말이 선 사람이 AI이거나 연결이 끊겼나 */
   bot: boolean;
   /** 이 칸에서 고르는 동안 소개 카드를 붙잡아 두나 */
   hold: boolean;
@@ -135,6 +136,7 @@ export class App {
       this.prefillCode = code;
       this.screen = 'join';
     }
+    bindCounter(root);
     root.addEventListener('click', (e) => this.onClick(e));
     root.addEventListener('pointerdown', (e) => this.onDown(e));
     window.addEventListener('pointerup', () => this.onUp());
@@ -404,7 +406,7 @@ export class App {
           p.oneDie ? '주사위 1개' : '',
           p.ticket ? '탈출권' : '',
           p.coupon ? '반값 쿠폰' : '',
-          away.includes(i) ? '끊김(AI가 대신)' : '',
+          away.includes(i) ? '연결 끊김' : '',
         ].filter(Boolean);
         return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${seatColor(p.char, i)}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}${s.round === 1 && i > 0 ? ` · 뒤 순서 보너스 +${man(R.SEAT_BONUS * i)}만` : ''}</small>${
           tags.length ? `<span class="tags">${tags.map((t) => `<i>${t}</i>`).join('')}</span>` : ''
@@ -513,12 +515,9 @@ export class App {
           <div class="btns"><button class="primary" data-act="trade">흥정하기</button><button class="ghost" data-act="noTrade" data-auto="1">안 할래요</button></div>`;
       }
       case 'tradeOwner':
-        return `<p><b>${esc(s.players[pend.buyer].name)}</b>님이 내 땅 <b>${esc(tiles[pend.tile].name)}</b>을(를) <b>${won(pend.price)}</b>에 사고 싶대요. (값어치 ${won(tileValue(s, pend.tile))})</p>
-          <div class="btns"><button class="primary" data-act="answer" data-reply="accept">팔기</button><button class="ghost" data-act="answer" data-reply="reject" data-auto="1">거절</button></div>
-          <label class="money">되받아 부르기 <input id="counterPrice" data-fresh="1" type="number" min="${man(pend.price) + 1}" step="1" value="${Math.ceil(man(pend.price * 1.3))}" />만 원</label>
-          <div class="btns"><button data-act="counter">이 값으로 되받기 (한 번만)</button></div>`;
+        return sellerChoices(s, pend, tiles[pend.tile].name, 'classic');
       case 'tradeBuyer':
-        return `<p><b>${esc(s.players[pend.owner].name)}</b>님이 <b>${esc(tiles[pend.tile].name)}</b> 값으로 <b>${won(pend.price)}</b>을 되받아 불렀어요.</p>
+        return `<p><b>${esc(s.players[pend.owner].name)}</b>님이 <b>${esc(tiles[pend.tile].name)}</b> <b>${won(pend.price)}</b>에 팔겠대요. 시간이 지나면 거절돼요.</p>
           <div class="btns"><button class="primary" data-act="answer" data-reply="accept" ${p.cash < pend.price ? 'disabled' : ''}>사기</button><button class="ghost" data-act="answer" data-reply="reject" data-auto="1">안 살래요</button></div>`;
       case 'festival': {
         const mine = ownedBy(s, me);
@@ -1043,6 +1042,7 @@ export class App {
       case 'answer':
         return this.send({ type: 'answer', reply: el.dataset.reply as 'accept' | 'reject' });
       case 'counter':
+        if (!this.root.querySelector<HTMLInputElement>('#counterPrice')?.reportValidity()) return;
         return this.send({ type: 'answer', reply: 'counter', price: Math.round(Number(this.val('counterPrice')) * R.MAN) });
       case 'festival':
         return this.send({ type: 'festival', tile: el.dataset.tile === 'none' ? null : Number(el.dataset.tile) });

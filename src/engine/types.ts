@@ -103,7 +103,8 @@ export type Action =
   | { type: 'skill'; tiles?: number[]; sum?: number; gauge?: number }
   | { type: 'noSkill' }
   | { type: 'march'; tiles: number[] }
-  | { type: 'card'; card: number };
+  | { type: 'card'; card: number }
+  | { type: 'skipChoice' };
 
 export type WinReason = 'bankrupt' | 'monopoly' | 'spots' | 'turns';
 

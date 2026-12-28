@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { act, buyCost, createGame, marchCost, sejongCost, sellValue, taxDue, levelName, salaryOptions, toll, topLevel } from '../../engine/engine';
+import { act, baseToll, buyCost, createGame, marchCost, sejongCost, sellValue, taxDue, levelName, salaryOptions, toll, topLevel } from '../../engine/engine';
 import { botAction } from '../../engine/ai';
 import { guideLine } from '../../voice/audio';
 import { seoul as pack } from '.';
@@ -109,6 +109,21 @@ describe('서울편', () => {
     }
     expect(salaryOptions(s,0).map(x => x.tile)).toEqual(lots);
   });
+
+  it.each([[29,46,137,342,684],[31,47,142,356,711],[34,66,199,497,993]])(
+    '고가 땅 %i번의 단계별 안내와 실제 통행료가 일치한다', (i, ...fees) => {
+      const s = game();
+      for (const level of [0,1,2,3] as const) {
+        expect(baseToll(s,i,level)).toBe(fees[level]*10000);
+        s.owners[i] = {owner:1,level};
+        expect(cardInfo(pack,s,i).toll).toBe(fees[level]*10000);
+        s.players[0].pos = i-3;
+        s.forced = [[1,2]];
+        const r = act(s,0,{type:'roll'});
+        if (!r.ok) throw Error(r.error);
+        expect(r.state.events.find(e=>e.type==='toll')).toMatchObject({amount:fees[level]*10000});
+      }
+    });
 
   it('송파·서초·강남을 한 명이 모두 소유할 때만 독점 배율을 한 번 적용한다', () => {
     const s = game();

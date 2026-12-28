@@ -22,7 +22,7 @@ try {
         s={...s,turn:1,pending:{kind:'roll',actor:1},events:[],seq:s.seq+1};
         cb();
       };
-      __dn.startRoom({state:()=>s,mySeat:()=>seat,watch:f=>{cb=f;return ()=>{}},isGo:()=>true,deadline:()=>Date.now()+30000,
+      __dn.startRoom({state:()=>s,mySeat:()=>seat,away:()=>[],watch:f=>{cb=f;return ()=>{}},isGo:()=>true,deadline:()=>Date.now()+30000,
         ready:()=>{},send:a=>{sent.push(a);return null},leave:()=>{}});
     };
     ask('roll');
@@ -96,6 +96,34 @@ try {
   await dialog.locator('[data-close-ult]').tap();
   await dialog.locator('.aim-roll').tap();
   assert.deepEqual(await p.evaluate(()=>sent.map(a=>a.type)),['skill','roll']);
+  const roll=dialog.locator('.aim-roll');
+  const askRoll=()=>p.evaluate(()=>ask('roll'));
+  const sentActions=()=>p.evaluate(()=>sent.slice(2));
+  // Tapping the top edge used to move the button out from under the finger.
+  await askRoll();
+  await roll.tap({position:{x:50,y:1}});
+  await askRoll();
+  await roll.click({position:{x:50,y:1},delay:70});
+  await askRoll();
+  await roll.dispatchEvent('click',{detail:1});
+  assert.deepEqual(await sentActions(),Array(3).fill({type:'roll'}));
+  await askRoll();
+  // Captured drag outside must cancel. Neither the native echo nor the next
+  // fresh press may be mistaken for a second activation of that gesture.
+  const box=await roll.boundingBox();
+  await p.mouse.move(box.x+40,box.y+10);
+  await p.mouse.down();
+  await p.mouse.move(2,2);
+  await p.mouse.up();
+  assert.equal((await sentActions()).length,3);
+  await roll.click({delay:340});
+  const aimed=await sentActions();
+  assert.equal(aimed.length,4);
+  assert.ok([.25,.75].includes(aimed[3].gauge));
+  await askRoll();
+  await roll.press('Space');
+  assert.deepEqual((await sentActions()).at(-1),{type:'roll'});
+  assert.equal((await sentActions()).length,5);
   assert.deepEqual(errors,[]);
   console.log('PASS human choices, skill, folding, pause, trade, timeout and opponent');
 }finally{await b.close()}

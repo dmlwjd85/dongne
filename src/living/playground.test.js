@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
+import { cleanWallet, setHome, freeCityFor } from './points';
+import { TOWN_LIST } from './places';
 
 const source = readFileSync('public/bichum-trial.js', 'utf8');
 const key = 'dongne-wallet';
@@ -59,8 +61,7 @@ it('마친 판에서 포인트와 구매 도시는 남기고 거주지와 온라
   nav.state = {};
   events['dongne:change-board']({ detail: nav.state });
   const next = frame(events.last.slots, 'seoul', nav);
-  expect(JSON.parse(next.store.getItem(key)).home).toBe('거주지');
-  expect(nav.state).toBe(null);
+  expect(JSON.parse(next.store.getItem(key)).home).toBeUndefined();
   expect(JSON.parse(frame(events.last.slots).store.getItem(key)).home).toBeUndefined();
 });
 
@@ -70,3 +71,32 @@ it('잘못된 지갑 원문을 그대로 보내지 않는다', () => {
   events.pagehide();
   expect(events.last.slots[key]).toBeUndefined();
 });
+
+it('시작 지역과 포인트 도시를 보존하고 지역 변경 시 무료 지역만 닫는다', () => {
+  const { events, store } = frame()
+  const wallet = { points: 57, startRegion: '태안군', home:'태안군', moved: null, free:'chungnam', open:['seoul','chungnam'], games:['abcd-a1','7777:6:5'] }
+  store.setItem(key, JSON.stringify(wallet))
+  store.setItem('dongne-pack','chungnam')
+  store.setItem('dongne-host','7777')
+  events['dongne:region-selected']()
+  const slots = events.last.slots
+  expect(Object.keys(slots).sort()).toEqual(['dongne-pack',key])
+  expect(JSON.parse(slots[key])).toEqual({points:57,startRegion:'태안군',free:'chungnam',moved:null,open:['seoul','chungnam'],games:['abcd-a1']})
+  const next = frame(slots)
+  const loaded = cleanWallet(JSON.parse(next.store.getItem(key)))
+  const moved = setHome(loaded, 'seoul', Date.now())
+  expect(moved).toMatchObject({home:'seoul',open:['seoul'],free:null,points:57})
+  next.store.setItem(key, JSON.stringify({...moved,startRegion:'seoul'}))
+  next.events.pagehide()
+  const again = cleanWallet(JSON.parse(next.events.last.slots[key]))
+  expect(again).toEqual(moved)
+  expect(setHome(again,'dangjin',Date.now())).toBeNull()
+})
+
+it('모든 시·군을 새 프로필로 복원할 때 시작 지역과 가까운 무료 판이 일치한다', () => {
+  for (const {id} of TOWN_LIST) {
+    const free=freeCityFor(id)
+    const saved=frame({[key]: JSON.stringify({startRegion:id, free, open:[free]})})
+    expect(cleanWallet(JSON.parse(saved.store.getItem(key)))).toMatchObject({home:id,free,open:[free]})
+  }
+})

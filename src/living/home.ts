@@ -16,6 +16,8 @@ import { shouldAskHome } from './hometown';
 import { POINT_RULES, bonusOf, isOpen, wallet, winPoints } from './points';
 import { pwa, BUILD } from '../pwa';
 import { PACK_LIST, packId, packUi, setPack } from './packsel';
+import { restoreSession } from '../sync/room-session';
+import { interruptedRoom, resumeRoom, forgetRoom } from '../sync/reconnect';
 import { getNet } from '../sync/net';
 import { GuestRoom, HostRoom, isRoomCode, setSlowPace, type Room, type RoomMode } from '../sync/room';
 import { CHARACTERS } from '../characters';
@@ -150,8 +152,8 @@ function common(): string {
 
 /** 아직 열지 않은 도시에서는 새 판과 방 만들기 대신 지도로 안내한다. 튜토리얼과 시티투어는 모든 도시에서 해 볼 수 있다 */
 const mapFirst = (): string => (wallet().home === null
-  ? `<p class="hhint need">먼저 <b>사는 도시</b>를 골라 주세요. 그 도시는 무료로 열려요.</p>
-  <button class="go primary" data-do="hometown">사는 도시 고르기</button>`
+  ? `<p class="hhint need">먼저 <b>시작 지역</b>을 골라 주세요. 그 도시는 무료로 열려요.</p>
+  <button class="go primary" data-do="hometown">시작 지역 고르기</button>`
   : `<p class="hhint need"><b>${packUi.region}편</b>은 아직 잠겨 있어요. 지도에서 포인트로 열거나 이미 연 도시로 떠나 보세요.</p>
   <button class="go primary" data-do="atlas">지도에서 도시 고르기</button>`);
 
@@ -228,7 +230,7 @@ function roomPick(r: Room): string {
 function lobbyHtml(): string {
   const r = room!;
   return `<div class="hcode"><small>방 번호</small><b>${esc(r.code ?? '')}</b><span>${esc(packName(r.pack()))} · ${r.mode === 'tv' ? '교실 · 이 기기는 큰 화면' : '집 · 각자 기기'}</span></div>
-    <p class="hhint">다른 기기에서 동네방네를 열고 <b>참가하기</b>에 이 번호를 넣으면 들어와요.</p>
+    <p class="hhint">다른 기기에서 동네방네를 열고 <b>참가하기</b>에 이 번호를 넣으면 들어와요. 연결이 끊기면 AI가 이동만 해요.</p>
     ${seatList(r)}
     <div class="hbtns"><button data-do="addBot" ${r.seats().length >= 4 ? 'disabled' : ''}>AI 넣기</button><button class="ghost" data-do="close">방 닫기</button></div>
     <button class="go primary" data-do="start">시작하기 <small>${r.turnLimit() ? `${r.turnLimit()}턴` : '끝까지'}</small></button>`;
@@ -312,7 +314,7 @@ async function doJoin(name: string): Promise<void> {
     try { sessionStorage.setItem(AUTOJOIN, JSON.stringify({ code: joinCode, name })); } catch { /* 안 되면 번호를 다시 넣으면 된다 */ }
     msg = `${packName(want)} 방이에요. 판을 바꿔서 들어가요…`;
     render();
-    return setPack(want); // 다시 불러온다
+    return setPack(want, false); // 다시 불러온다
   }
   follow(r);
 }
@@ -321,7 +323,7 @@ async function doJoin(name: string): Promise<void> {
 function follow(r: Room): void {
   room = r;
   unwatch?.();
-  unwatch = r.watch(() => {
+  const update = () => {
     if (room !== r) return;
     if (r.status() === 'closed') {
       msg = '방이 닫혔어요.';
@@ -338,8 +340,9 @@ function follow(r: Room): void {
       return;
     }
     render();
-  });
-  render();
+  };
+  unwatch = r.watch(update);
+  update();
 }
 
 function drop(leave = true): void {
@@ -502,5 +505,21 @@ try {
   }
 } catch { /* */ }
 // 방에 다시 들어가는 중이거나 바로 판을 연 주소에서는 묻지 않는다
-if (!home.hidden && tab !== 'join' && shouldAskHome()) void map.pickHome();
+async function resumeOrWelcome() {
+  if (window.dongneResume?.data) await restoreSession();
+  const hint = interruptedRoom();
+  if (hint && PACK_LIST.some(p => p.id === hint.pack)) {
+    if (hint.pack !== packId) return setPack(hint.pack, false);
+    setSlowPace(true);
+    const live = await withNet(async () => resumeRoom(await getNet(), hint.code));
+    if (live) return follow(live);
+    if (msg) {
+      msg = '이전 방에 연결하지 못했어요. 새로고침하면 다시 시도해요.';
+      return render();
+    }
+    forgetRoom(hint.code);
+  }
+  if (shouldAskHome()) void map.pickHome();
+}
+if (!home.hidden && tab !== 'join') void resumeOrWelcome();
 }

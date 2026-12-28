@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { timeoutAction } from '../engine/engine';
 import type { Net } from './net';
+import { resumeRoom } from './reconnect';
 import { GuestRoom, HostRoom, SoloRoom, SYNC_GRACE_MS, SYNC_MAX_MS } from './room';
 
 /** 테스트용 메모리 데이터베이스 (여러 기기가 같이 쓴다) */
@@ -320,7 +322,7 @@ describe('온라인 사람 자리의 선택 보호', () => {
     expect(host.state()!.seq).toBe(s.seq+1);
   });
 
-  it('기기를 나간 사람은 필살기를 쓸 수 있는 상태여도 AI에게 위임되지 않는다', async () => {
+  it('접속이 끊겨도 필살기를 쓰지 않고 주사위만 굴린다', async () => {
     vi.useFakeTimers();
     try {
       const db = new MemDb();
@@ -332,12 +334,152 @@ describe('온라인 사람 자리의 선택 보호', () => {
       Object.assign(s.players[0], {laps:2,cash:10000});
       guest.leave();
       host.ready(s.seq);
-      vi.advanceTimersByTime(29999);
+      vi.advanceTimersByTime(2499);
       expect(host.state()!.seq).toBe(s.seq);
       vi.advanceTimersByTime(1);
       expect(host.state()!.seq).toBe(s.seq+1);
       expect(host.state()!.players[0].ult).toBe(false);
       expect(host.state()!.events.some(e=>e.type==='dice')).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+describe('온라인 자리 복귀', () => {
+  it('재접속하면 대리 이동을 취소하고 원래 마감과 선택권을 유지한다', async () => {
+    vi.useFakeTimers()
+    try {
+      const db = new MemDb()
+      const host = await HostRoom.create(db.net('H'),'tv','선생님',20)
+      const guest = await GuestRoom.join(db.net('G'),host.code,'시하','kimgu')
+      rooms.push(host,guest)
+      host.start()
+      const seq = host.state()!.seq
+      guest.ready(seq)
+      host.ready(seq)
+      const deadline = host.deadline()
+      db.write('dongneRooms/'+host.code+'/joinRequests/G',{name:'시하',at:Date.now()-90000})
+      expect(host.away()).toEqual([])
+      vi.advanceTimersByTime(8000)
+      guest.leave()
+      vi.advanceTimersByTime(1900)
+      expect(await resumeRoom(db.net('X'),host.code)).toBeNull()
+      const back = (await resumeRoom(db.net('G'),host.code))!
+      rooms.push(back)
+      vi.advanceTimersByTime(6000)
+      expect(back.mySeat()).toBe(0)
+      expect(back.state()?.players[0].char).toBe('kimgu')
+      expect(host.away()).toEqual([])
+      expect(back.deadline()).toBe(deadline)
+      expect(host.state()?.seq).toBe(seq)
+      expect(back.send({type:'roll'})).toBeNull()
+      expect(host.state()?.seq).toBe(seq+1)
+    } finally { vi.useRealTimers() }
+  })
+
+  it('방장이 끊기면 서버가 지목한 참가자만 진행하고 원 방장은 원래 자리로 돌아온다', async () => {
+    vi.useFakeTimers()
+    try {
+      const db = new MemDb()
+      const hostNet = db.net('H')
+      const whenOffline = vi.fn(async (_key: string, _uid: unknown) => {})
+      hostNet.whenOffline = whenOffline
+      const host = await HostRoom.create(hostNet,'home','처음',20)
+      const guest = await GuestRoom.join(db.net('G'),host.code,'둘째')
+      rooms.push(host,guest)
+      host.start()
+      const path='dongneRooms/'+host.code+'/hostUid'
+      expect(whenOffline).toHaveBeenCalledWith(path,'G')
+      const seq=host.state()!.seq
+      host.ready(seq)
+      guest.ready(seq)
+      const deadline=host.deadline()
+      host.detach()
+      guest.detach()
+      db.write(path,'G')
+      const relay=(await resumeRoom(db.net('G'),host.code))!
+      rooms.push(relay)
+      expect(relay.kind).toBe('host')
+      expect(relay.deadline()).toBe(deadline)
+      expect(relay.away()).toEqual([0])
+      vi.advanceTimersByTime(2501)
+      expect(relay.state()?.seq).toBe(seq+1)
+      expect(relay.state()?.players[0].ult).toBe(false)
+      const back=(await resumeRoom(db.net('H'),host.code))!
+      rooms.push(back)
+      expect(back.kind).toBe('guest')
+      expect(back.mySeat()).toBe(0)
+      expect(back.state()).toEqual(relay.state())
+      expect(relay.away()).toEqual([])
+    } finally { vi.useRealTimers() }
+  })
+})
+
+describe('멀티 연속 행동', () => {
+  it.each([15,20,30])('%i턴 방에서 방장과 참가자가 시간 만료 없이 결승까지 직접 선택한다', async limit => {
+    vi.useFakeTimers();
+    try {
+      const db = new MemDb();
+      const host = await HostRoom.create(db.net('H'), 'home', '가', limit);
+      const guest = await GuestRoom.join(db.net('G'), host.code, '나');
+      rooms.push(host, guest);
+      host.start();
+      const seats = [host, guest];
+      const rolls = [0,0];
+      const choices = new Set<string>();
+      for (let step = 0; step < 500 && !host.state()!.winner; step++) {
+        const s = host.state()!, { seq } = s;
+        const p = s.pending!;
+        const actor = seats[p.actor];
+        // Vary animation completion order. Neither a fast host nor a fast
+        // participant should be able to spend a roll before the new gate.
+        seats[seq%2].ready(seq);
+        expect(actor.isGo(seq)).toBe(false);
+        seats[1-seq%2].ready(seq);
+        expect(actor.isGo(seq)).toBe(true);
+        expect(actor.deadline()).toBe(Date.now()+30000);
+        const action = timeoutAction(s)!;
+        choices.add(p.kind);
+        if (action.type === 'roll') {
+          const n = rolls[p.actor]++;
+          if (n === 0) {
+            s.players[p.actor].pos = p.actor ? 32 : 34;
+            s.owners[p.actor ? 3 : 1] = { owner:p.actor, level:0 };
+          }
+          s.forced = [n === 0 ? [2,2] : n === 1 ? [3,3] : n === 2 ? [1,1] : [2,5]];
+        }
+        expect(actor.send(action)).toBeNull();
+        const next = host.state()!;
+        expect(next.seq).toBe(seq+1);
+        expect(guest.state()!.seq).toBe(seq+1);
+        if (action.type === 'roll') {
+          expect(next.events.filter(e => e.type === 'dice')).toHaveLength(1);
+          if (rolls[p.actor] === 3) expect(next.players[p.actor].island).toBeGreaterThan(0);
+        }
+      }
+      for (const k of ['saleOffer','salaryBuild','buy','island']) expect(choices.has(k)).toBe(true);
+      expect(host.state()!.winner).toBeTruthy();
+      expect(guest.state()!.winner).toEqual(host.state()!.winner);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('방장과 참가자가 65초 어긋나도 각 기기에서 같은 시점에 마감한다', async () => {
+    vi.useFakeTimers();
+    try {
+      const db = new MemDb();
+      const host = await HostRoom.create({ ...db.net('H'), serverOffset: () => 20000 }, 'home', '가', 15);
+      const guest = await GuestRoom.join({ ...db.net('G'), serverOffset: () => -45000 }, host.code, '나');
+      rooms.push(host,guest);
+      host.start();
+      const seq = host.state()!.seq;
+      expect(guest.deadline()).toBe(0);
+      host.ready(seq);
+      guest.ready(seq);
+      expect(guest.deadline() - (Date.now() + 65000)).toBe(30000);
+      expect(host.deadline() - Date.now()).toBe(30000);
+      vi.advanceTimersByTime(29999);
+      expect(host.state()!.seq).toBe(seq);
+      vi.advanceTimersByTime(1);
+      expect(guest.state()!.seq).toBe(seq+1);
     } finally { vi.useRealTimers(); }
   });
 });

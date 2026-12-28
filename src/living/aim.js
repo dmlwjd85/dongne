@@ -40,6 +40,9 @@ export function aimPanel(s,seat,DN) {
 // Only change the highlight at a boundary, not on every animation frame.
 export function aimControl(host,active,cues,showStops){
   let held=null, timer=0;
+  // Only consume the native echo of a pointer sequence handled here.
+  // A click on a new decision (including a click-only input device) is genuine.
+  const handled=new WeakSet();
   function cancel(){
     clearTimeout(timer);
     if(!held)return;
@@ -80,19 +83,29 @@ export function aimControl(host,active,cues,showStops){
   host.addEventListener('pointerdown',e=>{
     const b=e.target.closest('button.aim-roll');
     if(!e.isPrimary || e.button!==0 || !b)return;
-    b.setPointerCapture(e.pointerId);
+    // A lost release must never lock the next press.
+    cancel();
+    handled.delete(b);
     down(b,e.pointerId);
+    if(held)try{b.setPointerCapture?.(e.pointerId)}catch{/* Native click is still available. */}
   });
   host.addEventListener('pointerup',e=>{
-    if(held && held.id===e.pointerId)
-      release(e.pointerId,held.button.contains(document.elementFromPoint(e.clientX,e.clientY)));
+    if(!held || held.id!==e.pointerId)return;
+    const {button}=held;
+    handled.add(button);
+    const hit=document.elementFromPoint(e.clientX,e.clientY);
+    release(e.pointerId,button.contains(hit));
   });
   // The captured pointer also generates a native click, including after a drag out.
   host.addEventListener('click',e=>{
-    if(e.detail && e.target.closest('.aim-roll'))e.stopImmediatePropagation();
+    if(e.detail && handled.delete(e.target.closest('.aim-roll')))e.stopImmediatePropagation();
   },true);
-  for(const type of ['lostpointercapture','pointercancel'])
-    host.addEventListener(type,e=>{if(held?.id===e.pointerId)cancel()});
+  host.addEventListener('pointercancel',e=>{
+    if(held?.id!==e.pointerId)return;
+    handled.add(held.button);
+    cancel();
+  });
+  host.addEventListener('lostpointercapture',e=>{if(held?.id===e.pointerId)cancel()});
   host.addEventListener('keydown',e=>{
     if(e.code==='Space' && e.target.matches('.aim-roll')){
       e.stopPropagation();e.preventDefault();

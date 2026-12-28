@@ -1,16 +1,19 @@
-/* 사는 도시 고르기 창. 고른 곳은 이 기기의 지갑(points.ts)에만 적고 온라인 방에는 보내지 않는다. */
+/* 게임 시작 지역. 비춤에서는 현재 프로필에, 단독 실행에서는 기기에 저장한다. */
 import { bindFullscreen } from './fullscreen';
 import { REGIONS, built, findTowns, placeOf, townOf, type RegionId, type Town } from './places';
 import { POINT_RULES, bonusOf, chooseHome, freeCityFor, moveAfter, wallet } from './points';
 
 const LATER = 'dongne-hometown-later';
+function laterStore(hasProgress: boolean) {
+  return 'bichumReady' in window || hasProgress ? localStorage : sessionStorage;
+}
 /** 처음 화면에서 먼저 물어볼까? 이미 도시를 연 사람은 한 번만, 새로 온 사람은 고를 때까지 켤 때마다 묻는다 */
 export function shouldAskHome(): boolean {
   const w = wallet();
-  try { return w.home === null && !(w.open.length ? localStorage : sessionStorage).getItem(LATER); } catch { return w.home === null; }
+  try { return w.home === null && !laterStore(!!w.open.length).getItem(LATER); } catch { return w.home === null; }
 }
 const later = () => {
-  try { (wallet().open.length ? localStorage : sessionStorage).setItem(LATER, '1'); } catch { /* 사생활 보호 모드 */ }
+  try { laterStore(!!wallet().open.length).setItem(LATER, '1'); } catch { /* 사생활 보호 모드 */ }
 };
 /** 받침에 맞춰 붙인다: 서울은, 충주는 */
 const eun = (name: string) => name + (/[가-힣]$/.test(name) && (name.charCodeAt(name.length - 1) - 0xac00) % 28 ? '은' : '는');
@@ -32,11 +35,14 @@ export function askHome(): Promise<string | null> {
 
   const wait = moveAfter(before, Date.now());
   const list = (query = '', region: RegionId | '' = '') => {
-    box.innerHTML = `<header><div><h2 id="homeAsk">당신이 살고 있는 도시를 고르세요</h2><p>${before.home
-      ? `지금은 ${townOf(before.home)!.name}에 산다고 적혀 있어요. 이사했거나 잘못 골랐으면 바꿔 주세요.`
-      : 'bichumReady' in window ? '이 창에서 무료로 열려요. 사는 곳은 계정에 저장하지 않아요.'
+    box.innerHTML = `<header><div><h2 id="homeAsk">시작 지역을 고르세요</h2><p>${before.home
+      ? `지금 시작 지역은 ${townOf(before.home)!.name}이에요.`
+      : 'bichumReady' in window
+      ? (window as Window & { bichumGuest?: boolean }).bichumGuest
+        ? '한 지역을 무료로 열어요. 체험 기록은 이 탭에 임시 저장돼요.'
+        : '한 지역을 무료로 열어요. 시작 지역과 진행 기록은 내 비춤 프로필에 저장돼요.'
       : '그 도시는 무료로 열려요. 이 기기에만 적어 두고 친구에게는 보이지 않아요.'}</p></div>
-      <input type="search" placeholder="이름이나 첫소리 (예: 수원, ㅅㅇ)" aria-label="사는 곳 이름" autocomplete="off"></header>
+      <input type="search" placeholder="이름이나 첫소리 (예: 수원, ㅅㅇ)" aria-label="시작 지역 이름" autocomplete="off"></header>
       <nav aria-label="권역">${REGIONS.map((r) => `<button data-region="${r.id}">${r.name}</button>`).join('')}</nav>
       <div class="found"></div><footer><button type="button" data-fullscreen hidden></button><button class="shut">${before.home ? '그대로 둘게요' : '나중에 고를게요'}</button></footer>`;
     bindFullscreen(box.querySelector<HTMLButtonElement>('[data-fullscreen]')!);
@@ -76,13 +82,13 @@ export function askHome(): Promise<string | null> {
     const id = freeCityFor(t.id), city = placeOf(id)!.name;
     const had = before.open.includes(id), closing = before.free && before.free !== id ? placeOf(before.free)?.name : '';
     box.innerHTML = `<div class="sure"><img src="${import.meta.env.BASE_URL}img/destinations/${id}.webp" alt="">
-      <h2 id="homeAsk">${t.name}에 살고 있나요?</h2>
+      <h2 id="homeAsk">${eun(t.name)} 어때요?</h2>
       <p>${built(t.id) ? (had ? `${city}편은 이미 열려 있어요.` : `<b>${city}편</b>을 무료로 열어 드려요.`)
       : `${eun(t.name)} 아직 게임판이 없어서 ${had ? `가까운 <b>${city}편</b>을 그대로 쓰면 돼요.` : `가까운 <b>${city}편</b>을 먼저 무료로 열어 드려요.`}${
         placeOf(t.id) ? ` ${t.name}편이 나오면 저절로 열려요.` : ''}`}</p>
       <p>여기서 멀리 있는 도시일수록 싸게 열 수 있어요.${bonusOf(t.id) ? ` 인구가 적은 곳이라 이길 때마다 <b>${bonusOf(t.id)}포인트</b>를 더 받아요.` : ''}</p>
       ${before.home ? `<p>${closing ? `무료로 열려 있던 ${closing}편은 닫혀요. ` : ''}포인트로 연 도시는 그대로예요. 바꾸고 나면 ${POINT_RULES.moveDays}일 동안은 다시 바꿀 수 없어요.</p>` : ''}
-      <button class="primary" data-yes>네, ${t.name}에 살아요</button><button data-no>다시 고르기</button></div>`;
+      <button class="primary" data-yes>${t.name} 선택하기</button><button data-no>다시 고르기</button></div>`;
     box.querySelector<HTMLElement>('[data-yes]')!.onclick = () => { result = chooseHome(t.id); box.close(); };
     box.querySelector<HTMLElement>('[data-no]')!.onclick = back;
     box.querySelector<HTMLElement>('[data-yes]')!.focus();
@@ -90,7 +96,7 @@ export function askHome(): Promise<string | null> {
 
   if (wait) {
     const day = new Date(wait);
-    box.innerHTML = `<div class="sure"><h2 id="homeAsk">사는 도시는 ${townOf(before.home!)!.name}이에요</h2>
+    box.innerHTML = `<div class="sure"><h2 id="homeAsk">시작 지역은 ${townOf(before.home!)!.name}이에요</h2>
       <p>얼마 전에 바꿔서 ${day.getMonth() + 1}월 ${day.getDate()}일부터 다시 바꿀 수 있어요.</p><button class="primary shut">알겠어요</button></div>`;
     box.querySelector<HTMLElement>('.shut')!.onclick = () => box.close();
   } else list();

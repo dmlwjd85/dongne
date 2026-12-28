@@ -25,7 +25,7 @@ export const POINT_RULES = {
 
 export interface Wallet {
   points: number;
-  /** 사는 곳(도시 id 또는 군 이름). 이 기기에만 두고 온라인 방에도 보내지 않는다. 아직 안 골랐으면 null */
+  /** 시작 지역(도시 id 또는 군 이름). 온라인 방에는 보내지 않는다. 아직 안 골랐으면 null */
   home: string | null;
   /** 사는 곳 덕분에 무료로 열린 도시. 사는 곳을 바꾸면 닫힌다 */
   free: string | null;
@@ -73,12 +73,13 @@ export const priceOf = (w: Wallet, id: string): number => Math.max(1, Math.round
 
 // ---------------------------------------------------------------- 규칙 (저장소를 모르는 순수 함수)
 export function cleanWallet(raw: unknown): Wallet {
-  const v = (raw && typeof raw === 'object' ? raw : {}) as Partial<Wallet>;
+  const v = (raw && typeof raw === 'object' ? raw : {}) as Partial<Wallet> & { startRegion?: unknown };
+  const region = v.startRegion ?? v.home;
   const list = (x: unknown): string[] => (Array.isArray(x) ? [...new Set(x.filter((i): i is string => typeof i === 'string'))] : []);
   const points = Number(v.points);
   return {
     points: Number.isFinite(points) ? Math.max(0, Math.floor(points)) : 0,
-    home: typeof v.home === 'string' && townOf(v.home) ? v.home : null,
+    home: typeof region === 'string' && townOf(region) ? region : null,
     free: typeof v.free === 'string' ? v.free : null,
     moved: typeof v.moved === 'number' && Number.isFinite(v.moved) ? v.moved : null,
     open: list(v.open),
@@ -142,7 +143,10 @@ let memory: Wallet | null = null; // 저장이 막힌 사생활 보호 모드에
 
 function write(w: Wallet): void {
   memory = w;
-  try { localStorage.setItem(KEY, JSON.stringify(w)); } catch { /* 사생활 보호 모드 */ }
+  try {
+    const selection = typeof window !== 'undefined' && 'bichumReady' in window && w.home && townOf(w.home);
+    localStorage.setItem(KEY, JSON.stringify(selection ? { ...w, startRegion: w.home } : w));
+  } catch { /* 사생활 보호 모드 */ }
 }
 
 /** 다른 탭에서 바뀌었을 수 있으니 쓸 때마다 저장소에서 다시 읽는다 */
@@ -173,8 +177,14 @@ export function unlock(id: string): boolean {
 /** 사는 곳 고르기. 무료로 열린 도시의 id 를 돌려준다(바꿀 수 없으면 null) */
 export function chooseHome(home: string): string | null {
   const next = setHome(wallet(), home, Date.now());
-  if (next) write(next);
-  return next && freeCityFor(home);
+  if (!next) return null;
+  const id = freeCityFor(home);
+  write(next);
+  try {
+    localStorage.setItem('dongne-pack', id);
+    window.dispatchEvent(new Event('dongne:region-selected'));
+  } catch { /* 저장이 막혀도 이번 판에는 적용한다. */ }
+  return id;
 }
 
 /** 예전에 지역팩을 산 사람의 도시는 포인트 없이 열어 둔다 */

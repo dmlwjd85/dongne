@@ -49,16 +49,14 @@ describe('지역별 입체 그림과 여행 지도',()=>{
   });
 
   for(const [id,pack] of Object.entries(PACKS)){
-    const customMap = !['dangjin','chungnam'].includes(id);
     const icons = models['../packs/'+id+'/models.json'];
     const names = pack.tiles.filter(t=>t.kind==='spot').map(t=>t.name);
 
     it(id+' 대표 명소, 명소 순서와 단계별 그림',()=>{
       expect(icons,id+' models.json 누락').toBeDefined();
       expect(names).toContain(PITCH[id].picks[0][0]);
-      // pt-board places the icons in file order, unlike the two original boards.
-      if (customMap) expect(Object.keys(icons)).toEqual(names);
-      else expect(Object.keys(icons).sort()).toEqual([...names].sort());
+      // pt-board places the icons in file order.
+      expect(Object.keys(icons)).toEqual(names);
       expect(new Set(Object.values(icons)).size).toBe(names.length);
       for(const key of Object.values(icons)) checkTile(id+'/'+key);
     });
@@ -70,13 +68,13 @@ describe('지역별 입체 그림과 여행 지도',()=>{
       expect(ui.mapNames).toHaveLength(4);
       const dir=ui.img.slice('img/'.length);
       for (const n of [0,9,17,26]) asset(dir+'t/corner-'+n+'.webp');
-      for (const file of ['base.webp','base-s.webp']) asset(dir+file);
-      for (const layer of ['base','gray','base-spring','base-summer','base-autumn','base-winter']) {
-        for(let x=0;x<4;x++) for(let y=0;y<4;y++) asset(dir+'tiles/'+layer+'-'+x+y+'.webp');
+      // ridge: 뒷벽 앞으로 솟은 산, tiles: 판을 펼칠 때, map: 다가갔을 때 쓰는 두 배 그림. 계절과 빈 땅의 색은 쓸 때 입힌다
+      for (const file of ['base.webp','base-s.webp','ridge.webp']) asset(dir+file);
+      for(let x=0;x<4;x++) for(let y=0;y<4;y++) {
+        asset(dir+'tiles/base-'+x+y+'.webp');
+        if (!['00','30'].includes(''+x+y)) asset(dir+'map/'+x+y+'.webp');
       }
-      if (!customMap) return;
       asset(dir+'source.txt');
-      asset(dir+'home.webp');
       for(const key of Object.values(icons)) asset(dir+'r/'+key+'.webp');
       const map = maps['./'+dir+'map.json'];
       expect(map,id+' src/living/'+dir+'map.json 누락').toBeDefined();

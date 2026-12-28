@@ -1,0 +1,79 @@
+{
+  "도척면": {
+    "sales": 8,
+    "median": 211.79,
+    "price": 20
+  },
+  "곤지암읍": {
+    "sales": 63,
+    "median": 362.05,
+    "price": 34
+  },
+  "초월읍": {
+    "sales": 193,
+    "median": 523.59,
+    "price": 50
+  },
+  "퇴촌면": {
+    "sales": 13,
+    "median": 56.1,
+    "landFactor": 6.054,
+    "price": 32
+  },
+  "남종면": {
+    "sales": 6,
+    "median": 62.89,
+    "landFactor": 6.054,
+    "price": 36
+  },
+  "송정동": {
+    "sales": 66,
+    "median": 427.73,
+    "price": 41
+  },
+  "오포2동": {
+    "sales": 108,
+    "median": 335.75,
+    "price": 32
+  },
+  "능평동": {
+    "sales": 29,
+    "median": 505.19,
+    "price": 48
+  },
+  "오포1동": {
+    "sales": 162,
+    "median": 794.26,
+    "price": 75
+  },
+  "신현동": {
+    "sales": 69,
+    "median": 624.71,
+    "price": 59
+  },
+  "광남1동": {
+    "sales": 134,
+    "median": 643.54,
+    "price": 61
+  },
+  "광남2동": {
+    "sales": 341,
+    "median": 729.52,
+    "price": 69
+  },
+  "탄벌동": {
+    "sales": 120,
+    "median": 426.39,
+    "price": 40
+  },
+  "쌍령동": {
+    "sales": 105,
+    "median": 543.58,
+    "price": 52
+  },
+  "경안동": {
+    "sales": 124,
+    "median": 862.89,
+    "price": 82
+  }
+}

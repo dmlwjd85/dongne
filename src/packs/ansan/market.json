@@ -1,0 +1,78 @@
+{
+  "대부동": {
+    "sales": 11,
+    "median": 36.87,
+    "landFactor": 6.054,
+    "price": 21
+  },
+  "초지동": {
+    "sales": 236,
+    "median": 578.82,
+    "price": 55
+  },
+  "선부동": {
+    "sales": 263,
+    "median": 582.97,
+    "price": 55
+  },
+  "안산동": {
+    "sales": 14,
+    "median": 302.0,
+    "price": 29
+  },
+  "월피동": {
+    "sales": 47,
+    "median": 472.17,
+    "price": 45
+  },
+  "반월동": {
+    "sales": 84,
+    "median": 632.8,
+    "price": 60
+  },
+  "본오동": {
+    "sales": 125,
+    "median": 468.27,
+    "price": 44
+  },
+  "이동": {
+    "sales": 10,
+    "median": 529.47,
+    "price": 50
+  },
+  "사이동": {
+    "sales": 161,
+    "median": 550.26,
+    "price": 52
+  },
+  "사동": {
+    "sales": 49,
+    "median": 560.11,
+    "price": 53
+  },
+  "성포동": {
+    "sales": 113,
+    "median": 562.84,
+    "price": 53
+  },
+  "해양동": {
+    "sales": 60,
+    "median": 575.79,
+    "price": 55
+  },
+  "와동": {
+    "sales": 4,
+    "median": 528.46,
+    "price": 50
+  },
+  "중앙동": {
+    "sales": 138,
+    "median": 718.57,
+    "price": 68
+  },
+  "고잔동": {
+    "sales": 23,
+    "median": 950.48,
+    "price": 90
+  }
+}

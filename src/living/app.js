@@ -24,6 +24,7 @@ import {plaqueCache} from './plaques.js';
 import {mapLife,sparkCanvas} from './tablet.js';
 import {layout36,wideButtons,hasCityMap} from './dangjin36.js';
 import {citySkin} from './city-skin.js';
+import {labelOf,spreadLabels} from './map-labels.js';
 import {sinkRegions,sinkPoint} from './box-map.js';
 import {preloadPop,popImages,popPlace,popAim,popOut,clearPop} from './pop-out.js';
 import {preview,cityArt,cityBoard,pawnImage} from './city.js';
@@ -83,7 +84,7 @@ const { E, R, SK, botAction, BOT_LEVEL_NAMES, TOUR, pack, ui: PUI, FX, TR, seatC
 const PIMG = PUI.img; // 이 판의 그림 폴더 (판 바탕·칸 그림)
 const board36=pack.tiles.length===36;
 const fileId=i=>board36 && +i>13 ? +i-1 : i;
-const adjusted=board36 ? layout36(window.GEO,window.ART,window.REGIONS,pack.id) : null;
+const adjusted=board36 ? layout36(window.GEO,window.ART,window.REGIONS) : null;
 const GEO = adjusted?.geo ?? window.PACKART?.[pack.id]?.GEO ?? window.GEO;
 if(adjusted){window.ART=adjusted.art;window.REGIONS=adjusted.regions;}
 const $ = (id) => document.getElementById(id);
@@ -230,8 +231,6 @@ function tileBoxes({ W, H, cols, rows }) {
 function layTiles() {
   // 판 바탕: 2048 좌표 그대로
   world.querySelector('.base').innerHTML = tileBoxes(TILESETS.base).map((t) => `<img class="tl" data-k="${t.k}" src="${PIMG}tiles/base-${t.k}.webp" alt="" decoding="async" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px">`).join('');
-  // 흑백 층(svg 안)
-  $('grayT').innerHTML = tileBoxes(TILESETS.base).map((t) => `<image href="${PIMG}tiles/gray-${t.k}.webp" x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}"/>`).join('');
   // 거실: 원본 2720×1530을 4720×2655로 늘려 깐다 → 위치·크기는 %로
   const R = TILESETS.room;
   const roomArt = citySkin(pack.id)?.room ?? 'img/tiles/room'; // 고장마다 다른 자리(city-skin.js)
@@ -383,6 +382,11 @@ function tileNear({tile,pt}) {
   const far=TILES.map(t=>Math.hypot(t.c[0]-pt[0],t.c[1]-pt[1])), least=Math.min(...far);
   return least<230 ? far.indexOf(least) : undefined;
 }
+/** 지금 카메라에 보이는 판의 네모와 한 눈금의 화소 수 */
+function mapView() {
+  const [x,y,sx,sy]=camNow,{W,H}=camFit();
+  return {l:-x/sx,r:(W-x)/sx,t:-y/sy,b:(H-y)/sy,k:Math.min(2.5,devicePixelRatio || 1)*sy};
+}
 // Wait for the actual transform, including a slow first frame. A timer can
 // otherwise start the highlight while the camera is still moving.
 let cameraRun=0;
@@ -393,6 +397,7 @@ async function moveCameraRun(ms) {
   if(measure)window.dispatchEvent(new CustomEvent('dongne-zoom',{detail:ms}));
   try {
     // Read stage dimensions before switching layers to avoid a second style flush.
+    board?.detail?.();
     camApply(ms);
     city?.models?.sharpen();
     if(city?.models?.canZoom)world.classList.add('zooming');
@@ -403,6 +408,7 @@ async function moveCameraRun(ms) {
     if(run===cameraRun){
       world.classList.remove('zooming');
       if(camZ)city?.models?.sharpen(tileNear(camZ));
+      if(camZ && board36 && gfxTier()<1)board?.detail?.(mapView());
       if(tablet && board36)camHush(false);
       if(measure)window.dispatchEvent(new Event('dongne-zoom-end'));
     }
@@ -723,17 +729,10 @@ function mapZones() {
 /** 컬러로 돌아오는 구역은 흑백 조각을 한 번 덮었다가 천천히 걷어 낸다 (색 섞기 없이 투명도만) */
 function zoneReveal(pts) {
   if (tablet || lite() || reduceMotion()) return;
-  const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  el.setAttribute('viewBox', '0 0 2048 2048'); el.setAttribute('class', 'grayfade'); el.setAttribute('aria-hidden', 'true');
-  const id = `zf${Math.random().toString(36).slice(2, 8)}`;
-  el.innerHTML = `<defs><clipPath id="${id}"><path d="${pts}" clip-rule="evenodd"/></clipPath></defs><g clip-path="url(#${id})">${sunkGray()}</g>`;
-  (world.querySelector('.board-bed') ?? $('grayl')).after(el);
+  const el = board?.veil?.(pts);
+  if (!el) return;
+  (world.querySelector('.map-detail') ?? world.querySelector('.board-bed') ?? $('grayl')).after(el);
   el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: D(1400), easing: 'ease-out', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
-}
-/** 구역을 걷어 낼 때 쓰는 흑백 그림: 상자 판이면 바닥으로 내린 크기 */
-function sunkGray() {
-  const s = city?.box?.sink;
-  return s ? `<g transform="matrix(${s.k} 0 0 ${s.k} ${s.x} ${s.y})">${$('grayT').innerHTML}</g>` : $('grayT').innerHTML;
 }
 let zonesLit = new Set();
 /** 판이 땅 테두리(window.MAPLAND: 다각형 목록)를 주면 #mapland 잘라내기를 한 번 만든다 */
@@ -763,13 +762,11 @@ function drawMarks(s, pulse = null) {
   const key = `${gen}/${mine}/${stage.dataset.renderer}/${s.owners.map(o=>o ? o.owner*4+o.level : '').join(',')}`;
   if(key===markKey)return;
   // 아직 아무도 안 산 칸은 튀어나온 모양 그대로 두고 색만 회색 톤으로 (산 칸은 원래 색)
-  let g = '';
   const mask=[], open=[], openKeys=new Set(); // open: 상자 바닥에서 흑백으로 남을 구역
   for (let i = 0; i < N; i += 1) {
     if (!properties.has(i) || s.owners[i]) continue;
     const corners=quadPts(i,-2);
     if(board?.mask)mask.push("M"+corners+"Z");
-    g += `<polygon points="${corners}"/>`;
   }
   // 특수 칸은 처음부터 컬러이며 매입 연출 대상에서도 제외한다.
   const zones = mapZones(), lit = new Set();
@@ -777,7 +774,7 @@ function drawMarks(s, pulse = null) {
   for (const [k, pts] of Object.entries(zones)) {
     if (!properties.has(Number(k))) continue;
     const o = s.owners[Number(k)];
-    if (!o) { mask.push(pts); open.push(pts); openKeys.add(k); g += `<path d="${pts}" clip-rule="evenodd"/>`; continue; }
+    if (!o) { mask.push(pts); open.push(pts); openKeys.add(k); continue; }
     lit.add(k);
     zh += `<path class="zone${o.owner === mine ? ' mine' : ''}" d="${pts}" fill-rule="evenodd" stroke="${colorOf(o.owner)}"/>`;
   }
@@ -787,8 +784,6 @@ function drawMarks(s, pulse = null) {
   if (fresh.length === 1) zoneReveal(zones[fresh[0]]);
   zonesLit = lit;
   board?.mask?.(mask.join(' '),{zones:open.join(' '),keys:openKeys});
-  const clip = $('ungray');
-  if (stage.dataset.renderer!=='tablet' && clip._h !== g) { clip.innerHTML = g; clip._h = g; }
   let h = zh;
   for (let i = 0; i < N; i += 1) {
     const o = s.owners[i];
@@ -921,18 +916,10 @@ function layoutNames() {
   // Keep each caption with its illustration. Share tight gaps between the
   // labels on either side, without changing the POI or camera coordinates.
   const illustrated=hasCityMap(pack.id);
-  const labels=illustrated ? keys.map(k=>{
-    const r=REGIONS[k],kind=pack.tiles[k].kind,label=MAP_NAME[k] ?? PUI.shortNames?.[r.name] ?? r.name;
-    const size=Math.min(26,mf*.88,138/label.length)*(kind==='spot' ? .94 : 1);
-    return {k,kind,label,size,x:r.c[0],y:r.c[1]+(r.up ? (kind==='land'?-26:-58) : kind==='land'?24:46),width:size*label.length};
-  }).sort((a,b)=>a.x-b.x) : [];
-  for(const [i,a] of labels.entries()){
-    for(const b of labels.slice(i+1)){
-      if(Math.abs(a.y-b.y)>(a.size+b.size)*.55+6)continue;
-      const gap=(a.width+b.width)/2+10-(b.x-a.x);
-      if(gap>0){a.x-=gap/2;b.x+=gap/2}
-    }
-  }
+  const labels=illustrated ? spreadLabels(keys.map(k=>{
+    const r=REGIONS[k];
+    return labelOf(k,r,pack.tiles[k].kind,MAP_NAME[k] ?? PUI.shortNames?.[r.name] ?? r.name,mf);
+  })) : [];
   for(const {k,kind,label,x,y,size} of labels){
     h += `<div class="mn pt-map-name ${kind}" data-region="${k}" style="left:${x}px;top:${y}px;font-size:${size.toFixed(1)}px">${esc(label)}</div>`;
   }
@@ -2524,29 +2511,13 @@ function applySeason(i) {
   weather.set(SEASONS[i].key);
   seasonBase();
 }
-/** 판 바탕 그림: 화려하게면 계절 색감을 미리 입힌 그림(base-봄여름가을겨울.webp), 가볍게면 원래 그림.
- *  예전에는 2048 판 그림에 CSS 필터를 걸었는데, 칸으로 다가갈 때마다 판 전체를 다시 계산해 휴대폰에서 버벅였다.
- *  새 그림을 다 받아 풀어 둔 뒤에 바꿔 끼워서 판이 비어 보이지 않게 한다. */
-let baseWant = '';
+/** 가운데 지도에 계절 색감을 입힌다. 화려하게면 봄여름가을겨울, 가볍게면 원래 색. 그림을 새로 받지 않고 판을 한 번 다시 그린다. */
+let baseWant;
 function seasonBase() {
-  const name = !lite() && seasonNow >= 0 ? `base-${SEASONS[seasonNow].key}` : 'base';
+  const name = !lite() && seasonNow >= 0 ? SEASONS[seasonNow].key : undefined;
   if (name === baseWant) return;
   baseWant = name;
-  const imgs = [...document.querySelectorAll('#world>.base>img')];
-  const urls = imgs.map((im) => im.dataset.k).map((k) => `${PIMG}tiles/${name}-${k}.webp`);
-  if (imgs.every((im,i)=>im.getAttribute('src')===urls[i])) return;
-  // Swap the complete decoded set in one task. A missing or superseded season
-  // must never clear the current board, even if ownership changes mid-download.
-  const next=imgs.map((im,i)=>{
-    const copy=im.cloneNode(false);
-    copy.src=urls[i];
-    return copy;
-  });
-  Promise.all([boardReady,...next.map(im=>im.decode())]).then(()=>{
-    if(baseWant!==name || !imgs[0]?.isConnected)return;
-    imgs.forEach((im,i)=>im.replaceWith(next[i]));
-    board?.season?.(next);
-  }).catch(()=>{if(baseWant===name)baseWant=''});
+  boardReady?.then(() => { if (baseWant === name) board?.season?.(name); });
 }
 GFX.onGfxChange(seasonBase);
 async function showSeason(round, i) {

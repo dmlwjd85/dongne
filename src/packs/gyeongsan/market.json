@@ -1,0 +1,79 @@
+{
+  "용성면": {
+    "sales": 3,
+    "median": 9.02,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "남산면": {
+    "sales": 5,
+    "median": 13.9,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "자인면": {
+    "sales": 7,
+    "median": 104.78,
+    "price": 10
+  },
+  "진량읍": {
+    "sales": 162,
+    "median": 105.18,
+    "price": 10
+  },
+  "와촌면": {
+    "sales": 6,
+    "median": 111.75,
+    "price": 11
+  },
+  "압량읍": {
+    "sales": 74,
+    "median": 312.44,
+    "price": 30
+  },
+  "서부1동": {
+    "sales": 146,
+    "median": 208.39,
+    "price": 20
+  },
+  "동부동": {
+    "sales": 100,
+    "median": 229.06,
+    "price": 22
+  },
+  "남부동": {
+    "sales": 65,
+    "median": 241.32,
+    "price": 23
+  },
+  "금락리": {
+    "sales": 57,
+    "median": 212.01,
+    "price": 20
+  },
+  "동서리": {
+    "sales": 21,
+    "median": 233.45,
+    "price": 22
+  },
+  "서사리": {
+    "sales": 46,
+    "median": 407.45,
+    "price": 39
+  },
+  "북부동": {
+    "sales": 36,
+    "median": 277.56,
+    "price": 26
+  },
+  "중방동": {
+    "sales": 69,
+    "median": 459.42,
+    "price": 44
+  },
+  "서부2동": {
+    "sales": 203,
+    "median": 508.1,
+    "price": 48
+  }
+}

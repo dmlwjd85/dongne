@@ -1,0 +1,82 @@
+{
+  "장수면": {
+    "sales": 3,
+    "median": 2.42,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "단산면": {
+    "sales": 4,
+    "median": 3.32,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "부석면": {
+    "sales": 4,
+    "median": 3.43,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "봉현면": {
+    "sales": 5,
+    "median": 6.78,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "풍기읍 동부리": {
+    "sales": 13,
+    "median": 114.61,
+    "price": 11
+  },
+  "풍기읍 성내리": {
+    "sales": 4,
+    "median": 117.07,
+    "price": 11
+  },
+  "휴천3동": {
+    "sales": 34,
+    "median": 174.14,
+    "price": 17
+  },
+  "휴천2동": {
+    "sales": 23,
+    "median": 189.17,
+    "price": 18
+  },
+  "휴천1동": {
+    "sales": 25,
+    "median": 300.0,
+    "price": 28
+  },
+  "영주동": {
+    "sales": 5,
+    "median": 194.87,
+    "price": 18
+  },
+  "하망동": {
+    "sales": 27,
+    "median": 249.21,
+    "price": 24
+  },
+  "상망동": {
+    "sales": 38,
+    "median": 250.23,
+    "price": 24
+  },
+  "안정면": {
+    "sales": 3,
+    "median": 3.44,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "가흥2동": {
+    "sales": 49,
+    "median": 315.53,
+    "price": 30
+  },
+  "가흥1동": {
+    "sales": 41,
+    "median": 394.16,
+    "price": 37
+  }
+}

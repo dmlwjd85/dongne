@@ -1,0 +1,77 @@
+{
+  "도원동": {
+    "sales": 144,
+    "median": 206.05,
+    "price": 20
+  },
+  "두류동": {
+    "sales": 48,
+    "median": 573.1,
+    "price": 54
+  },
+  "대명동": {
+    "sales": 137,
+    "median": 617.05,
+    "price": 59
+  },
+  "공산동": {
+    "sales": 61,
+    "median": 253.36,
+    "price": 24
+  },
+  "군위읍": {
+    "sales": 3,
+    "median": 288.77,
+    "price": 27
+  },
+  "불로·봉무동": {
+    "sales": 53,
+    "median": 400.09,
+    "price": 38
+  },
+  "구지면": {
+    "sales": 92,
+    "median": 238.43,
+    "price": 23
+  },
+  "유가읍": {
+    "sales": 206,
+    "median": 343.71,
+    "price": 33
+  },
+  "다사읍": {
+    "sales": 419,
+    "median": 370.81,
+    "price": 35
+  },
+  "읍내동": {
+    "sales": 70,
+    "median": 254.88,
+    "price": 24
+  },
+  "산격동": {
+    "sales": 41,
+    "median": 307.66,
+    "price": 29
+  },
+  "평리동": {
+    "sales": 140,
+    "median": 541.27,
+    "price": 51
+  },
+  "동인동": {
+    "sales": 48,
+    "median": 607.96,
+    "price": 58
+  },
+  "대신동": {
+    "sales": 65,
+    "median": 692.13,
+    "price": 66
+  },
+  "범어동": {
+    "sales": 326,
+    "median": 1000.57,
+    "price": 95
+  }
+}

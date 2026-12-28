@@ -1,0 +1,80 @@
+{
+  "산내면": {
+    "sales": 10,
+    "median": 7.74,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "운봉읍": {
+    "sales": 2,
+    "median": 9.13,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "인월면": {
+    "sales": 4,
+    "median": 160.39,
+    "price": 15
+  },
+  "금동": {
+    "sales": 7,
+    "median": 127.63,
+    "price": 12
+  },
+  "노암동": {
+    "sales": 27,
+    "median": 150.07,
+    "price": 14
+  },
+  "향교동": {
+    "sales": 20,
+    "median": 153.8,
+    "price": 15
+  },
+  "주천면": {
+    "sales": 12,
+    "median": 13.95,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "죽항동": {
+    "sales": 7,
+    "median": 155.42,
+    "price": 15
+  },
+  "동충동": {
+    "sales": 7,
+    "median": 243.82,
+    "price": 23
+  },
+  "왕정동": {
+    "sales": 15,
+    "median": 151.35,
+    "price": 14
+  },
+  "도통동": {
+    "sales": 15,
+    "median": 204.39,
+    "price": 19
+  },
+  "조산동": {
+    "sales": 7,
+    "median": 263.53,
+    "price": 25
+  },
+  "고죽동": {
+    "sales": 3,
+    "median": 350.79,
+    "price": 33
+  },
+  "월락동": {
+    "sales": 31,
+    "median": 379.47,
+    "price": 36
+  },
+  "신정동": {
+    "sales": 14,
+    "median": 410.93,
+    "price": 39
+  }
+}

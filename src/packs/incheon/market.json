@@ -1,0 +1,79 @@
+{
+  "하점면": {
+    "sales": 4,
+    "median": 15.52,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "화도면": {
+    "sales": 6,
+    "median": 21.26,
+    "landFactor": 6.054,
+    "price": 12
+  },
+  "강화읍": {
+    "sales": 19,
+    "median": 146.34,
+    "price": 14
+  },
+  "개항동": {
+    "sales": 3,
+    "median": 211.67,
+    "price": 20
+  },
+  "운서동": {
+    "sales": 105,
+    "median": 371.9,
+    "price": 35
+  },
+  "송림동": {
+    "sales": 110,
+    "median": 401.42,
+    "price": 38
+  },
+  "문학동": {
+    "sales": 3,
+    "median": 250.42,
+    "price": 24
+  },
+  "논현동": {
+    "sales": 248,
+    "median": 435.94,
+    "price": 41
+  },
+  "구월동": {
+    "sales": 342,
+    "median": 598.99,
+    "price": 57
+  },
+  "계산동": {
+    "sales": 255,
+    "median": 407.6,
+    "price": 39
+  },
+  "산곡동": {
+    "sales": 489,
+    "median": 458.93,
+    "price": 44
+  },
+  "부평동": {
+    "sales": 371,
+    "median": 523.96,
+    "price": 50
+  },
+  "아라동": {
+    "sales": 610,
+    "median": 739.9,
+    "price": 70
+  },
+  "청라동": {
+    "sales": 358,
+    "median": 769.52,
+    "price": 73
+  },
+  "송도동": {
+    "sales": 1393,
+    "median": 882.87,
+    "price": 84
+  }
+}

@@ -1,3 +1,5 @@
+import type { City } from '../packs/nation';
+import { NATION } from '../packs/nationList';
 import { botAction } from '../engine/ai';
 import { money, assets, buyCost, houseCost, tileOf } from '../engine/engine';
 import type { GameState, Action } from '../engine/types';
@@ -89,6 +91,8 @@ export function routes(pack:string) {
   if(pack==='busan')return [14838,15482,20196,28946];
   if(pack==='samcheok')return [9626,20196,799,3907];
   if(pack==='seoul')return [268,244,76,272];
+  const nation=NATION[pack]?.city as City|undefined;
+  if(nation)return nation.routes;
   return [95,90,28,46];
 }
 

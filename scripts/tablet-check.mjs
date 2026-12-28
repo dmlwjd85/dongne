@@ -15,27 +15,18 @@ try {
   });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  // Record the initial grayscale clip before any tiles are bought.
-  await page.addInitScript(()=>{
-    const clip=CanvasRenderingContext2D.prototype.clip;
-    CanvasRenderingContext2D.prototype.clip=function(...args){
-      if(!window.initialGray && this.canvas.width===1536 && args[0] instanceof Path2D && args[1]==='evenodd')
-        window.initialGray=args[0];
-      return clip.apply(this,args);
-    };
-  });
   await page.goto(url.href);
   await page.waitForSelector('#world.ready');
   assert.equal(await page.evaluate(()=>window.__dn.state().pack),pack);
   assert.equal(await page.evaluate(()=>window.__dn.TILES.length),36);
   assert.equal(await page.getAttribute('#stage','data-renderer'), 'tablet');
   await page.evaluate(()=>{
-    const pen=document.createElement('canvas').getContext('2d');
+    // 사기 전에는 흑백으로 인쇄한 면, 찬스와 세금은 처음부터 색이 있는 면이다
     DN.pack.tiles.forEach(({kind,name},i)=>{
-      const gray=pen.isPointInPath(window.initialGray,...__dn.TILES[i].c,'evenodd');
-      if(gray!==(kind==='land'||kind==='spot'))throw Error('시작 시 색상 오류 '+name);
+      const cap=document.querySelector('.city-model[data-cap="'+i+'"]');
+      if(!!cap?.src.endsWith('--1.webp')!==(kind==='land'||kind==='spot'))throw Error('시작 시 색상 오류 '+name);
     });
-    if(!['dangjin','chungnam'].includes(DN.pack.id)){
+    {
       const labels=[...document.querySelectorAll('#nms .pt-map-name')];
       if(labels.length!==31)throw Error('지도 지명 누락');
       const boxes=labels.map(el=>el.getBoundingClientRect());

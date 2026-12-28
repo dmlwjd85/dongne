@@ -1,0 +1,78 @@
+{
+  "도개면": {
+    "sales": 7,
+    "median": 7.71,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "선산읍": {
+    "sales": 46,
+    "median": 222.61,
+    "price": 21
+  },
+  "고아읍": {
+    "sales": 172,
+    "median": 310.67,
+    "price": 29
+  },
+  "도량동": {
+    "sales": 137,
+    "median": 115.13,
+    "price": 11
+  },
+  "형곡동": {
+    "sales": 77,
+    "median": 118.93,
+    "price": 11
+  },
+  "선주원남동": {
+    "sales": 165,
+    "median": 211.76,
+    "price": 20
+  },
+  "공단동": {
+    "sales": 120,
+    "median": 175.53,
+    "price": 17
+  },
+  "임오동": {
+    "sales": 72,
+    "median": 254.34,
+    "price": 24
+  },
+  "상모사곡동": {
+    "sales": 103,
+    "median": 281.72,
+    "price": 27
+  },
+  "인동동": {
+    "sales": 211,
+    "median": 174.18,
+    "price": 17
+  },
+  "양포동": {
+    "sales": 314,
+    "median": 260.11,
+    "price": 25
+  },
+  "산동읍": {
+    "sales": 199,
+    "median": 417.36,
+    "price": 40
+  },
+  "송정동": {
+    "sales": 124,
+    "median": 303.28,
+    "price": 29
+  },
+  "신평동": {
+    "sales": 34,
+    "median": 327.69,
+    "price": 31
+  },
+  "원평동": {
+    "sales": 53,
+    "median": 695.43,
+    "price": 66
+  }
+}

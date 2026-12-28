@@ -1,0 +1,80 @@
+{
+  "동해면": {
+    "sales": 51,
+    "median": 52.12,
+    "price": 5
+  },
+  "구룡포읍": {
+    "sales": 13,
+    "median": 96.39,
+    "price": 9
+  },
+  "호미곶면": {
+    "sales": 3,
+    "median": 23.81,
+    "landFactor": 6.054,
+    "price": 14
+  },
+  "기계면": {
+    "sales": 8,
+    "median": 10.35,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "청하면": {
+    "sales": 6,
+    "median": 11.28,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "흥해읍": {
+    "sales": 232,
+    "median": 281.93,
+    "price": 27
+  },
+  "제철동": {
+    "sales": 5,
+    "median": 113.45,
+    "price": 11
+  },
+  "연일읍": {
+    "sales": 73,
+    "median": 156.56,
+    "price": 15
+  },
+  "오천읍": {
+    "sales": 179,
+    "median": 176.42,
+    "price": 17
+  },
+  "중앙동": {
+    "sales": 8,
+    "median": 189.19,
+    "price": 18
+  },
+  "두호동": {
+    "sales": 101,
+    "median": 205.03,
+    "price": 19
+  },
+  "장량동": {
+    "sales": 252,
+    "median": 237.24,
+    "price": 23
+  },
+  "상대동": {
+    "sales": 38,
+    "median": 181.05,
+    "price": 17
+  },
+  "효곡동": {
+    "sales": 80,
+    "median": 381.02,
+    "price": 36
+  },
+  "대이동": {
+    "sales": 98,
+    "median": 427.32,
+    "price": 41
+  }
+}

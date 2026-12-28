@@ -50,7 +50,7 @@ GRASS = [
 WATER_ = [
     ('돛단배 뜬 날', lambda zf, x, y: yacht([(x, y, 1.05, WHT), (x+1.0, y+.4, .8, '#ffc27a')])), ('황포돛배 나들이', lambda zf, x, y: ship(x, y, .02, 1.25, .12)), ('갈매기 떼', lambda zf, x, y: flock([(x-1.0, y+1.8, 3.2), (x, y+1.4, 2.7), (x+.8, y+1.9, 3.5)], 1.2)),
     ('고깃배 두 척', lambda zf, x, y: (boat(x, y, .02, 1.0, .15), boat(x-1.5 if x > 0 else x+1.5, y+.8, .02, .8, 2.9, BLU))), ('카약 타는 날', lambda zf, x, y: (canoe(x, y, .02, 1.05, .2, 0), canoe(x-1.2 if x > 0 else x+1.2, y+.7, .02, .95, -.2, 1))),
-    ('돌고래 뛰는 바다', lambda zf, x, y: (sig('dolphin', x, y, .05, 1.0, .2),)), ('노란 부표 줄', lambda zf, x, y: buoys([(x-1.4+.6*i, y-.4+.12*math.sin(i*1.4)) for i in range(6)])), ('오리 가족', lambda zf, x, y: [sig('duck', x-.9+.75*i, y-.15*i, .03, (.62, .40, .40)[i]) for i in range(3)]),
+    ('물수리 앉은 말뚝', lambda zf, x, y: (blob([(K((0, 0, 0), (0, 0, 1.0), .14), '#a8683a'), (K((.7, .3, 0), (.7, .3, .7), .12), '#a8683a')], x, y, 0), gull(x-.05, y, 1.0, 1.35))), ('노란 부표 줄', lambda zf, x, y: buoys([(x-1.4+.6*i, y-.4+.12*math.sin(i*1.4)) for i in range(6)])), ('오리 가족', lambda zf, x, y: [sig('duck', x-.9+.75*i, y-.15*i, .03, (.62, .40, .40)[i]) for i in range(3)]),
     ('유람선 나들이', lambda zf, x, y: _ferry(x, y, .95)), ('백조 두 마리', lambda zf, x, y: (sig('swan', x, y, .03, .72), sig('swan', x-1.3 if x > 0 else x+1.3, y+.5, .03, .58, 3.1))), ('물새 노는 바위', lambda zf, x, y: (rocks([(x, y, 0, .75), (x+.65, y+.3, 0, .55)], 8), gull(x-.1, y-.1, .75, 1.3))),
 ]
 PAVED = [
@@ -99,10 +99,18 @@ def woods(zf, pts, trees='green', seed=3):
             cherry(x, y, zf(x, y)-.03, h, seed+i)
         elif trees == 'ginkgo':
             ginkgo([(x, y, zf(x, y)-.05, h*.62)], seed+i)
+        elif trees == 'willow':
+            willow(x, y, zf(x, y)-.03, h*1.05, seed+i)
+        elif trees == 'bamboo':
+            bamboo([(x+.35*a, y+.3*b, zf(x, y)-.05) for a, b in ((-1, 0), (0, .8), (1, 0), (0, -.8))], seed+i, h*1.0)
+        elif trees == 'camellia':
+            tree(x, y, zf(x, y)-.03, h, DARK, seed+i); flowers([(x+.42*math.cos(k*2.4)*h*.3, y-.35, zf(x, y)+h*(.48+.09*k)) for k in range(5)], (RED, '#c42f3a'), seed+i, .19)
+        elif trees == 'palm':
+            SIG['palm'](x, y, zf(x, y), h*.36) if 'palm' in SIG else tree(x, y, zf(x, y)-.03, h, GREEN, seed+i)
         elif trees == 'mix':
             tree(x, y, zf(x, y)-.03, h, (GREEN, FOREST['maple'], GOLD, LIME)[(i+seed) % 4], seed+i)
         else:
-            tree(x, y, zf(x, y)-.03, h, c, seed+i)
+            tree(x, y, zf(x, y)-.03, h, c or GREEN, seed+i)
 
 
 def yard_(tone='spring', way=True, hill=0.0, pave=None, water=None, tw=.75):
@@ -111,23 +119,56 @@ def yard_(tone='spring', way=True, hill=0.0, pave=None, water=None, tw=.75):
 
 
 # ------------------------------------------------------------------ 절, 성, 옛집
+def hero(sig, k=2.0):
+    """기와집이 서로 닮아 보이지 않게, 그곳을 상징하는 물건을 앞에 크게 세운다."""
+    if not sig:
+        return None, 1.0
+    if isinstance(sig, str):
+        return sig, k
+    return [(n, x, y, q*(k if i == 0 else 1.15)) for i, (n, x, y, q) in enumerate(sig)], 1.0
+
+
+ROOFS = ('#3f6f5f', '#5d6470', '#7a5a4a', '#3d6472', '#6a5f7a')       # 절마다 다른 기와 빛: 이끼, 먹, 흙, 쪽, 자주
+
+
 def temple(n=1, tower=0, trees='maple', pond=False, bell=False, tile='#4d6f92', sig=None, sat=(2.7, -.9), ss=.9, red=True):
-    """절. n 전각 수, tower 돌탑 층수."""
+    """절. 층층 법당, 높은 돌탑, 큰 부처, 범종 가운데 하나가 주인공이다. 모두 큰 기와집 한 채로 보이지 않게 한다."""
+    v = SEED[0] % 4
+    if tower >= 5 or (n > 1 and v == 0):
+        v = 1 if tower else 0
+    if bell:
+        v = 3
+    tile = ROOFS[SEED[0]//4 % 5] if tile == '#4d6f92' else tile
     P = oval(2.3, -1.4, 1.7, 1.05) if pond else None
     zf = yard_('deep', hill=.75, water=P)
-    if n > 1:
-        hall(1.3, 3.9, zf(1.3, 3.9)-.05, 1.7, .85, 1.6, 4, (.68, .68, 1.25, 1.2, .44), 6, red, True, tile=tile)
-    hall(-.2 if n > 1 else 0, 1.5, zf(0, 1.5)-.05, 2.35, 1.0, 1.5, 5, (.76, .76, 1.40, 1.75, .46), 4, red, True, tile=tile, steps=2)
-    if tower:
-        x = -2.9 if not bell else 2.9
-        pagoda(x, -.7, zf(x, -.7), tower, .92, .78)
-    if bell:
-        SIG['bell'](-3.1, -.6, zf(-3.1, -.6), .95)
+    z = lambda x, y: zf(x, y)-.05
+    if v == 0:                                                   # 층마다 줄어드는 높은 법당
+        hall(0, 1.7, z(0, 1.7), 1.95, 1.15, 1.25, 5, (.80, .80, .95, 1.30, .46), 4, red, True, tile=tile, steps=2)
+        hall(0, 1.8, z(0, 1.7)+2.35, 1.35, .80, .85, 4, (.74, .74, .85, .90, .44), 5, red, False, tile=tile)
+        hall(0, 1.9, z(0, 1.7)+4.05, .82, .52, .70, 3, (.66, .66, .95, .40, .42), 6, red, False, tile=tile)
+        blob([(S((0, 0, 0), [(0, .16), (.12, .20), (.30, .11), (.62, .05)]), YEL)], 0, 1.9, z(0, 1.7)+6.1)
+    elif v == 1:                                                 # 마당 가득한 돌탑과 뒤편의 작은 법당
+        hall(1.7, 3.6, z(1.7, 3.6), 1.55, .72, 1.05, 4, (.60, .60, 1.05, 1.0, .40), 6, red, True, tile=tile)
+        pagoda(-.7, .7, zf(-.7, .7), max(5, tower or 5), 1.45, 1.10)
+        lanterns([(-3.0+.75*i, -.9, 1.35-.18*math.sin(pi*i/8)) for i in range(9)]) if SEED[0] % 3 == 0 else None
+    elif v == 2:                                                 # 큰 금부처
+        hall(1.9, 3.5, z(1.9, 3.5), 1.45, .72, 1.05, 4, (.60, .60, 1.05, .9, .40), 6, red, True, tile=tile)
+        blob([(B((0, 0, .22), (1.75, 1.25, .24), .12), '#cdbfae'), (B((0, 0, .56), (1.35, .95, .16), .10), '#e4d8c6', .02)], -.6, 1.0, z(-.6, 1.0))
+        SIG['buddha'](-.6, 1.0, z(-.6, 1.0)+.66, 2.7)
+        if tower:
+            pagoda(-3.4, 1.2, zf(-3.4, 1.2), tower, .78, .70)
+    else:                                                        # 범종각
+        blob([(B((0, 0, .20), (3.0, 1.75, .24), .12), '#cdbfae'), (B((0, 0, .52), (2.65, 1.45, .14), .10), '#e4d8c6', .02)], -.5, .9, z(-.5, .9))
+        SIG['bell'](-.5, .9, z(-.5, .9)+.60, 1.72, 0, '#5a9f86', tile)
+        hall(2.6, 3.9, z(2.6, 3.9), 1.05, .60, .95, 3, (.52, .52, .95, .6, .36), 6, red, True, tile=tile)
+        if tower:
+            pagoda(-3.9, .4, zf(-3.9, .4), tower, .74, .66)
     if pond:
-        lotus(2.0, -1.4, .05, .75); pads([(2.9, -1.1, .05, .3), (2.6, -1.9, .05, .26)], 3) if False else None
-    woods(zf, [(-3.8, 2.6, 3.4), (3.9, 2.4, 3.3), (-2.4, 4.4, 2.8)], trees)
-    signal(zf, sig, sat, ss)
-    lush(zf, [(-1.9, -.9, .8), (1.7, -.5, .7) if not pond else (3.9, .4, .8)], SEED[0], 1)
+        lotus(2.0, -1.4, .05, .85)
+    woods(zf, [(-3.9, 3.0, 3.2), (4.1, 2.4, 2.9), (-2.4, 4.6, 2.6)], trees)
+    if sig not in ('buddha', 'bell') or v not in (2, 3):
+        signal(zf, sig, sat, ss*(1.35 if isinstance(sig, str) else 1))
+    lush(zf, [(-1.9, -1.3, .8), (1.7, -.9, .7) if not pond else (3.9, .4, .8)], SEED[0], 1)
     return grow(zf)
 
 
@@ -169,46 +210,71 @@ def ruinfort(trees='pine', sig=None, sat=(-2.4, -.9), ss=.95, height=1.7, hall_=
 
 
 def oldhouse(kind='giwa', trees='pine', wall=True, sig=None, sat=(2.6, -1.3), ss=.85, tile='#4a5f78', pond=False):
-    """옛집. giwa 기와집, choga 초가집, mix 둘 다."""
+    """옛집. giwa 기와집, choga 초가집, mix 둘 다. 집은 뒤로 물리고 그 집의 이야기를 담은 물건을 마당에 크게 놓는다."""
     zf = yard_('spring', water=oval(2.6, -1.6, 1.6, .95) if pond else None)
+    tile = ('#7b7f86', '#6f6a62', '#66757a', '#857468')[SEED[0] % 4] if tile == '#4a5f78' else tile
     if kind == 'choga':
-        choga(.6, 2.1, .12, 1.9, 1.1, 1.15, 1.2, 0, 3); choga(-2.8, .5, .12, 1.2, .85, .95, 1.1, 0, 5)
+        choga(.9, 2.7, .12, 1.6, .95, 1.0, 1.05, 0, 3); choga(-2.9, 1.5, .12, 1.0, .75, .85, .95, 0, 5)
     elif kind == 'mix':
-        hall(.8, 2.2, .12, 2.1, .95, 1.25, 5, (.66, .66, 1.25, 1.5, .42), 4, False, tile=tile); choga(-2.7, .3, .12, 1.25, .85, .95, 1.12, 0, 5)
+        hall(1.1, 3.0, .12, 1.45, .72, 1.0, 4, (.54, .54, .95, 1.0, .36), 4, False, tile=tile); choga(-2.8, 1.4, .12, 1.05, .75, .85, 1.0, 0, 5)
     else:
-        hall(.4, 2.5, .12, 2.4, 1.0, 1.35, 5, (.68, .68, 1.3, 1.75, .44), 4, False, tile=tile); hall(-3.0, .4, .12, .95, .95, 1.1, 2, (.50, .52, .95, .55, .34), 6, False, tile=tile)
+        hall(.9, 3.2, .12, 1.55, .74, 1.0, 4, (.54, .54, .95, 1.1, .36), 4, False, tile=tile); hall(-2.9, 2.0, .12, .80, .72, .90, 2, (.44, .46, .80, .45, .30), 6, False, tile=tile)
     if wall:
-        fence([(-1.5, -.9), (.0, -1.0)] if pond else [(1.2, -.9), (4.2, -.9)], .12, .72, tile)
-    woods(zf, [(3.8, 1.6, 3.2), (-4.0, 3.0, 3.0), (-1.9, 4.4, 2.4)], trees)
-    signal(zf, sig, sat, ss)
-    lush(zf, [(-1.7, -.6, .8)], SEED[0], 1)
+        fence([(-1.5, -.9), (.0, -1.0)] if pond else [(-4.4, -.4), (-2.6, -.5)], .12, .62, tile)
+    jars([(3.5, 1.3), (4.1, 1.7), (3.9, .7), (3.2, .6)], zf)
+    big, k = hero(sig, 2.0)
+    signal(zf, big, (-.2, .55) if not pond else (-.9, .6), ss*k if isinstance(big, str) else 1)
+    woods(zf, [(4.0, 3.2, 2.9), (-4.2, 3.6, 2.7)], trees)
+    lush(zf, [(-2.4, -1.2, .8), (2.2, -1.0, .6) if not pond else (4.2, .2, .6)], SEED[0], 1)
     return grow(zf)
 
 
+def jars(pts, zf):
+    """장독대."""
+    for i, (x, y) in enumerate(pts):
+        q = (.42, .34, .30, .36)[i % 4]
+        blob([(S((0, 0, 0), [(0, .55*q/.42), (.30*q/.42, .80*q/.42), (.72*q/.42, .72*q/.42), (.95*q/.42, .50*q/.42)]), ('#a5643f', '#96583a', '#b8734a')[i % 3]), (E((0, 0, 1.0*q/.42), (.55*q/.42, .55*q/.42, .13)), '#d0a070', .02)], x, y, zf(x, y)-.03, .72)
+
+
 def seowon(trees='ginkgo', sig='book', sat=(2.7, -1.4), ss=.75, gate=True, tile='#4a5f78'):
-    """서원과 향교."""
-    zf = yard_('spring', hill=.55)
-    hall(0, 2.8, zf(0, 2.8)-.05, 2.2, .95, 1.4, 5, (.70, .70, 1.3, 1.6, .44), 4, False, True, tile=tile, steps=1)
-    for q in (-1, 1):
-        hall(q*3.2, .9, .12, .95, .75, 1.0, 2, (.46, .46, .85, .6, .32), 6+q, False, tile=tile)
-    if gate:
-        redgate(0, -1.0, .12, 1.05, 2.2)
-    woods(zf, [(-3.9, 3.4, 3.4), (3.9, 3.5, 3.2)], trees)
-    signal(zf, sig, sat, ss)
-    lush(zf, [(-1.7, -.5, .7), (1.7, -.4, .7)], SEED[0], 1)
+    """서원과 향교. 앞에 트인 다락집과 붉은 홍살문, 마당에 큰 책이나 붓을 놓는다."""
+    zf = yard_('spring', hill=.35)
+    tile = ('#6d7563', '#75695c', '#5f7276', '#7d7a6a')[SEED[0] % 4] if tile == '#4a5f78' else tile
+    if SEED[0] % 2:                                              # 다락집이 앞, 배움채는 뒤에 작게
+        for x in (-2.75, -1.65, -.55):
+            for y in (.65, 1.75):
+                blob([(K((0, 0, 0), (0, 0, 1.55), .17), '#a5683f')], x, y, .12)
+        hall(-1.65, 1.2, 1.60, 1.45, .68, .95, 3, (.56, .56, .95, 1.0, .38), 4, False, False, True, True, tile=tile)
+        hall(2.2, 3.7, zf(2.2, 3.7)-.05, 1.35, .66, .95, 4, (.50, .50, .90, .9, .34), 6, False, True, tile=tile)
+        redgate(2.3, .3, .12, 1.0, 2.3) if gate else None
+        at_ = (.5, -.9)
+    else:
+        hall(-1.7, 3.6, zf(-1.7, 3.6)-.05, 1.45, .70, .95, 4, (.52, .52, .92, 1.0, .36), 4, False, True, tile=tile)
+        hall(2.9, 2.6, .12, .80, .62, .85, 2, (.42, .42, .78, .45, .30), 7, False, tile=tile)
+        redgate(-.1, 1.2, .12, 1.55, 3.3) if gate else None
+        at_ = (2.1, .1)
+    big, k = hero(sig, 2.0)
+    signal(zf, big, at_, ss*k if isinstance(big, str) else 1)
+    grove(on(zf, [(-3.9, 3.0, 3.6), (4.1, 4.0, 3.1)]), FOREST.get(trees, GREEN), 3) if trees == 'ginkgo' else woods(zf, [(-4.0, 3.2, 3.2), (4.1, 3.9, 3.0)], trees)
+    lush(zf, [(-2.7, -1.1, .7), (3.4, -1.0, .7)], SEED[0], 1)
     return grow(zf)
 
 
 def office(tile='#4d6f92', trees='green', double=True, sig='drum', sat=(-2.9, -1.2), ss=.85):
-    """관아와 객사."""
-    zf = yard_('spring', bare_ if False else True)
-    hall(0, 2.4, .12, 3.1, 1.05, 1.5, 6, (.76, .76, 1.45, 2.4, .46), 4, True, True, tile=tile, steps=2)
+    """관아와 객사. 두 층 문루가 주인공이고 큰 북과 깃발을 세운다."""
+    zf = yard_('spring', True)
+    tile = ('#2f6f78', '#4c6b58', '#5b5f78')[SEED[0] % 3] if tile == '#4d6f92' else tile
+    for x in (-1.75, -.6, .6, 1.75):
+        for y in (.9, 2.3):
+            blob([(B((0, 0, .18), (.26, .26, .18), .08), '#cdbfae'), (K((0, 0, .3), (0, 0, 1.75), .19), '#c4483a', .01)], x, y, .12)
+    hall(0, 1.6, 1.85, 2.15, .92, 1.15, 5, (.74, .74, 1.15, 1.55, .46), 4, True, False, True, True, tile=tile)
     if double:
-        hall(3.3, -.2, .12, .85, .70, 1.0, 2, (.46, .46, .85, .55, .32), 7, True, tile=tile)
-    flags([(-1.6, .1, .15), (1.4, .1, .15)], (RED, BLU), 2.2)
-    woods(zf, [(-4.0, 3.2, 3.0), (4.1, 3.4, 2.8)], trees)
-    signal(zf, sig, sat, ss)
-    lush(zf, [(-3.7, .6, .8)], SEED[0], 1)
+        hall(3.6, 3.3, .12, .85, .62, .90, 2, (.44, .44, .80, .50, .30), 7, True, tile=tile)
+    flags([(-3.1, .7, .15), (3.0, .5, .15)], (RED, BLU), 2.6)
+    big, k = hero(sig, 1.75)
+    signal(zf, big, (0, -.4), ss*k if isinstance(big, str) else 1)
+    woods(zf, [(-4.0, 3.2, 3.0), (4.3, 1.6, 2.4)], trees)
+    lush(zf, [(-3.7, -1.2, .8), (3.4, -1.3, .7)], SEED[0], 1)
     return grow(zf)
 
 
@@ -260,6 +326,16 @@ def stones(what='tower', n=5, r=1.35, h=1.05, trees='pine', sig=None, sat=(2.6, 
         crag(0, 2.8, .1, 2.4, .8, 3.0, 14, 4, moss='#7db556'); buddha(0, 1.0, .2, 1.75, '#d3c4ad')
     elif what == 'relief':
         relief(0, 1.6, .12, 5.0, SEED[0] % 5+2)
+    elif what == 'petro':                                        # 바위그림: 고래와 사람을 새긴 물가 절벽
+        g = C(.06, .02, 4)
+        for x, y, z, a, b, c, q in ((0, 2.1, 1.9, 3.3, .8, 1.95, '#b7a28c'), (-3.0, 2.0, 1.2, 1.1, .8, 1.3, '#a89482'), (3.1, 2.1, 1.1, 1.1, .8, 1.2, '#c6b29c'), (.6, 2.6, 3.5, 1.9, .6, .7, '#a89482')):
+            g.add(B((x, y, z), (a, b, c), .48), q, .18)
+        for u, w, k, f in ((-1.75, 2.75, .95, 1), (1.35, 2.95, .80, -1), (.0, 1.75, 1.10, 1), (2.15, 1.65, .70, -1), (-2.2, 1.45, .62, -1)):
+            g.add(E((u, 1.10, w), (.82*k, .16, .30*k)), '#f0dfc2', .02); g.add(E((u+f*.92*k, 1.10, w+.14*k), (.17*k, .15, .34*k)), '#f0dfc2', .05); g.add(E((u-f*.15*k, .96, w+.05*k), (.34*k, .07, .07*k)), '#b7a28c', .01)
+        for u in (-.45, -.15, .15, .45):
+            g.add(E((u-.55, 1.10, 3.42), (.07, .14, .13)), '#f0dfc2', .01)
+        g.add(R([(-1.35, 1.08, 3.30), (-1.0, 1.08, 3.14), (-.1, 1.08, 3.14), (.25, 1.08, 3.30)], .09), '#f0dfc2', .02)
+        g.bake(.045, STONE()); lush(zf, [(-3.6, 1.0, .9), (3.7, 1.0, .9)], 3, 1)
     elif what == 'pole':
         SIG['pole'](0, 1.2, .15, 1.15)
     elif what == 'stele':
@@ -338,7 +414,7 @@ def mountain(kind='rock', trees='mix', peaks=3, top=None, sig=None, sat=(-2.7, -
                 g.dab(E((x+rx*.6*math.cos(a), y-rx*.4+.3*math.sin(a), hh*(.15+.1*k)), (rx*.3, rx*.3, hh*.13)), ('#8fc25e', '#4a8c44')[k % 2], .2)
         g.bake(.055, glaze('turf', .62, .12, .18, felt=.5, bump=.45, bscale=15))
         if kind == 'ridge':
-            silvergrass([(-3.6+.8*i, .2+.35*(i % 3), zf(-3.6+.8*i, .2)) for i in range(10)], 3)
+            silvergrass([(-3.6+.8*i, .2+.35*(i % 3), zf(-3.6+.8*i, .2), 1.3) for i in range(10)], 3)
     if top == 'pavilion':
         pavilion(0, 2.4, h*(.80 if kind == 'rock' else .82), 1.05)
     elif top == 'altar':
@@ -426,8 +502,9 @@ def cave(sig='torch', gold=False, sat=(-2.8, -1.3), ss=.7, trees='green', train_
     t.bake(.034, WET())
     if light:
         blob([(E((q*.9, 1.4, .8), (.28, .2, .28)), c) for q, c in zip((-1, 1), light)], 0, 0, .1)
-    if train_:
-        SIG['loco'](1.9, -1.4, .15, .55, 2.9, c='#c4583f') if False else sig_('car', 1.6, -1.4, .15, .8)
+    if train_:                                                   # 광차
+        x, y = 2.6, -1.0
+        blob([(K((-1.5, -.42, .08), (1.5, -.42, .08), .06), GRY), (K((-1.5, .42, .08), (1.5, .42, .08), .06), GRY)]+[(B((-1.2+.6*i, 0, .04), (.10, .62, .04), .03), '#8a5a3c', .01) for i in range(5)]+[(B((0, 0, .72), (.82, .52, .36), .12), '#5f7f9c', .01)]+[(K((u, -.56, .30), (u, .56, .30), .22), '#3f3f48', .01) for u in (-.45, .45)]+[(E((-.4+.4*i, -.1+.2*(i % 2), 1.14), (.30, .28, .24)), ('#e8b84a', '#8a8078', '#c9a24a')[i], .02) for i in range(3)], x, y, zf(x, y), 1.0)
     grove(on(zf, [(-4.2, 3.6, 1.6), (4.2, 3.6, 1.6), (-4.1, .0, 1.4), (4.1, -.1, 1.4)]), FOREST.get(trees, GREEN), 3)
     signal(zf, sig if sig != 'torch' else None, sat, ss)
     if sig == 'torch':
@@ -629,7 +706,7 @@ def lake(trees='willow', deck=True, sig=None, sat=(-1.6, -.4), ss=1.0, fount=Fal
     if reeds_:
         reeds([(x, y, .05) for x, y in ((-3.6, -.4), (-3.3, -1.0), (3.9, .4), (3.7, -.4), (-3.9, .2), (4.0, -.1))], 3)
     if flower:
-        flowers([(-2.6+.6*i, 2.6+.2*(i % 2), zf(-2.6+.6*i, 2.6)) for i in range(9)], flower, 3, .24)
+        flowers([(-2.6+.6*i, 2.6+.2*(i % 2), zf(-2.6+.6*i, 2.6)) for i in range(9)], FLOW.get(flower, flower), 3, .24)
     signal(lambda x, y: .05, sig, sat, ss)
     pads([(-2.2, -1.5, .34), (-1.6, -1.9, .28), (3.2, .3, .3)], 3)
     return grow(lambda x, y: .05 if wet(P, x, y) else zf(x, y), 'water')
@@ -776,6 +853,11 @@ def salt(sig=None, sat=(2.4, -.6), ss=.9):
 def museum(style='dome', c='#e8e2dc', roof='#8fc4e0', sig=None, sat=(-2.7, -1.1), ss=1.05, trees='green', pave=True, tall=False, w=2.9):
     """박물관과 전시관. dome 둥근 지붕, box 상자, wave 물결 지붕, hanok 기와지붕, glass 유리, brick 벽돌"""
     zf = ground(pave=ALL) if pave else yard_('spring')
+    if style == 'hanok':                                         # 기와를 얹은 전시관은 한옥 주택처럼 보여 쓰지 않는다
+        style = ('box', 'wave', 'glass', 'box', 'dome')[SEED[0] % 5]
+        roof = ('#ff9f6b', '#7fc4b8', '#f4b65a', '#9fb4e8', '#e88fa8')[SEED[0]//5 % 5]
+        sig, k = hero(sig, 1.6)
+        ss *= k
     if style == 'dome':
         blob([(S((0, 0, 0), [(0, w*.86), (1.5, w*.86), (1.6, w*.90)]), c), (E((0, 0, 1.6), (w*.80, w*.62, 1.9)), roof, .04)]+[(R([(w*.80*math.cos(a)*math.cos(b), w*.62*math.sin(a)*math.cos(b), 1.6+1.93*math.sin(b)) for b in LIN(0, pi/2, 6)], .06), WHT, .01) for a in LIN(0, 2*pi*11/12, 12)], 0, 1.7, .12, 1.0, step=.04)
         block(0, -.3, .12, .95, .45, 1.15, c, WHT, 1, 3, seed=3, band=True)
@@ -796,7 +878,26 @@ def museum(style='dome', c='#e8e2dc', roof='#8fc4e0', sig=None, sat=(-2.7, -1.1)
         block(0, 1.8, .12, w, 1.1, 2.2, c if c != '#e8e2dc' else '#c4583f', WHT, 2, 6, seed=3, arch=True, lit=.9); block(0, .9, .12, .85, .5, 2.9, c if c != '#e8e2dc' else '#c4583f', WHT, 2, 1, seed=5, arch=True)
         gable(0, .9, 2.95, .85, .5, .7, '#4a5a72', axis='y'); gable(0, 1.8, 2.3, w, 1.1, .8, '#4a5a72')
     else:
-        block(-w*.42, 1.9, .12, w*.55, 1.15, 2.6, c, WHT, 2, 3, '#a8dcf0', seed=3, lit=.6, door=False); block(w*.45, 1.6, .12, w*.52, 1.25, 1.7, roof, WHT, 1, 3, '#dff2f8', seed=5, lit=.6)
+        q, v = SEED[0] % 6, SEED[0]//6 % 5                        # 같은 상자라도 도시마다 색과 짜임새가 다르다
+        ac = ('#ff9f6b', '#6fc2c9', '#ffd06a', '#8fb8f0', '#f48fb1', '#9fd08a')[q]
+        a2 = ('#ffd9a8', '#c9ecec', '#fff0c0', '#d6e4fb', '#fbd3e0', '#dcefcf')[q]
+        if v == 0:                                               # 높고 낮은 두 채와 옥상 뜰
+            block(-w*.42, 1.9, .12, w*.55, 1.15, 2.7, c, WHT, 2, 3, '#a8dcf0', roof=ac, seed=3, lit=.6, door=False); block(w*.45, 1.6, .12, w*.52, 1.25, 1.7, ac, WHT, 1, 3, '#dff2f8', roof='#8fc46a', seed=5, lit=.6)
+            bush([(w*.25, 1.9, 1.85, .8, 1), (w*.72, 1.5, 1.85, .7, 1)], 3)
+        elif v == 1:                                             # 색 기둥이 늘어선 긴 집
+            block(0, 1.9, .12, w, 1.15, 1.9, c, WHT, 1, 5, '#a8dcf0', roof=a2, seed=3, lit=.7, door=False)
+            blob([(B((-w+.35+(2*w-.7)*i/8, .62, 1.05), (.12, .14, 1.02), .10), (ac, a2, WHT)[i % 3], .01) for i in range(9)]+[(B((0, .75, 2.35), (w+.12, 1.35, .14), .12), ac, .02), (E((0, 1.9, 2.5), (.95, .8, .62)), '#a8dcf0', .04)], 0, 0, .12)
+        elif v == 2:                                             # 층층이 물러난 테라스
+            block(0, 1.9, .12, w, 1.3, 1.25, c, WHT, 1, 6, '#a8dcf0', roof='#8fc46a', seed=3, lit=.6); block(-.35, 2.2, 1.4, w*.70, .95, 1.1, ac, WHT, 1, 4, '#dff2f8', roof='#8fc46a', seed=5, lit=.6, door=False); block(.3, 2.4, 2.55, w*.42, .70, .95, c, WHT, 1, 2, '#a8dcf0', roof=ac, seed=7, lit=.6, door=False)
+            bush([(-w*.8, 1.2, 1.38, .7, 1), (w*.82, 1.3, 1.38, .7, 1), (-w*.72, 2.0, 2.5, .55, 1)], 3)
+        elif v == 3:                                             # 톱니 지붕
+            block(0, 1.8, .12, w, 1.2, 1.7, c, WHT, 1, 5, '#a8dcf0', seed=3, lit=.7, band=False)
+            for i in range(3):
+                gable(-w*.66+w*.66*i, 1.8, 1.75, w*.33, 1.2, 1.0, (ac, a2, ac)[i], axis='y')
+            blob([(E((0, 0, 0), (.62, .16, .62)), WHT), (E((0, -.1, 0), (.46, .14, .46)), '#a8dcf0', .02)], 0, .50, 1.35)
+        else:                                                    # 둥근 방과 네모난 방
+            blob([(S((0, 0, 0), [(0, 1.45), (2.3, 1.45), (2.5, 1.30), (2.6, .2)]), ac)]+[(E((1.47*math.cos(t), 1.47*math.sin(t), 1.35), (.24, .24, .55)), '#a8dcf0', .01) for t in LIN(-2.6, -.5, 5)], -w*.48, 1.8, .12)
+            block(w*.36, 1.8, .12, w*.60, 1.15, 1.75, c, WHT, 1, 4, '#dff2f8', roof=a2, seed=5, lit=.7)
     if trees:
         grove([(-4.3, 3.2, .1, 1.5), (4.3, 3.2, .1, 1.5), (-4.2, .5, .1, 1.1), (4.2, .5, .1, 1.1)], FOREST.get(trees, GREEN), 3)
     signal(zf, sig, sat, ss)
@@ -953,7 +1054,7 @@ def arena(kind='soccer', c='#e4dccb', seats=('#3f7fc8', '#5b9be0'), sig=None, sa
     ground(pave=ALL)
     zf = lambda x, y: .15
     if kind == 'hall':
-        blob([(S((0, 0, 0), [(0, 2.9), (1.2, 2.9), (1.4, 3.0)]), c), (S((0, 0, 1.4), [(0, 2.7), (.8, 2.3), (1.4, 1.3), (1.6, .2)]), roof if roof != WHT else '#c4583f', .02)]+[(K((2.95*math.cos(a), 2.95*math.sin(a), 0), (2.95*math.cos(a), 2.95*math.sin(a), 1.4), .13), WHT, .01) for a in LIN(0, 2*pi*17/18, 18)], 0, 1.7, .15, 1.05, step=.04)
+        blob([(S((0, 0, 0), [(0, 2.9), (1.2, 2.9), (1.4, 3.0)]), c), (S((0, 0, 1.4), [(0, 2.7), (.8, 2.3), (1.4, 1.3), (1.6, .2)]), roof if roof != WHT else ('#c4583f', '#4f94d0', '#3fae96', '#e8a23c', '#8a6fd0', '#e8809c')[SEED[0] % 6], .02)]+[(R([(2.68*math.cos(t), 2.68*math.sin(t), 1.5), (2.30*math.cos(t), 2.30*math.sin(t), 2.25), (1.30*math.cos(t), 1.30*math.sin(t), 2.86), (.2*math.cos(t), .2*math.sin(t), 3.05)], .10), '#fff3dc', .02) for t in LIN(0, 2*pi*11/12, 12)]+[(E((0, 0, 3.1), (.30, .30, .26)), YEL, .02)]+[(K((2.95*math.cos(a), 2.95*math.sin(a), 0), (2.95*math.cos(a), 2.95*math.sin(a), 1.4), .13), WHT, .01) for a in LIN(0, 2*pi*17/18, 18)], 0, 1.7, .15, 1.05, step=.04)
     elif kind == 'shell':
         blob([(R([(2.4*math.cos(a)*s, 1.0-.55*i, 2.4*math.sin(a)*s) for a in LIN(0, pi, 13)], .30), (WHT, seats[0])[i % 2], .05) for i, s in enumerate((.72, .84, .96, 1.08))]+[(B((0, .2, .14), (2.4, 1.0, .16), .08), '#c98a55')], 0, 1.9, .15, 1.0, step=.04)
         person(-.7, 1.2, .45, 1.3, 0); person(.7, 1.2, .45, 1.3, 2)
@@ -1130,15 +1231,19 @@ def campus(style='hall', sig='book', sat=(-2.7, -1.2), ss=.95, trees='ginkgo', c
 
 
 def memorial(kind='tower', sig=None, sat=(2.7, -1.0), ss=.9, trees='pine', c='#e8e2dc', hall_=True):
-    """기념관과 기념탑."""
+    """기념관과 기념탑. 하늘로 뻗은 탑과 큰 태극기, 둥근 마당이 주인공이다."""
     zf = yard_('spring', tw=.95)
-    if hall_:
-        hall(0, 3.4, .12, 2.6, .95, 1.4, 6, (.72, .72, 1.3, 2.0, .44), 4, True, tile='#5a6f80')
-    blob([(B((0, 0, .18), (1.35, 1.05, .20), .10), '#cdbfa8'), (B((0, 0, .48), (.95, .75, .16), .08), '#ddd0ba', .02)]+[(R([(q*.62, 0, .6), (q*.34, 0, 2.6), (q*.13, 0, 4.4)], [.30, .24, .13]), c, .04) for q in (-1, 1)]+[(E((0, 0, 2.2), (.40, .16, .40)), YEL, .02)], 0, .8, .12, 1.05)
-    flags([(-2.4, .4, .15), (2.3, .4, .15)], (RED, BLU), 2.3) if not sig else None
-    taegeuk(-2.8, -.7, .15, 2.6, 1.1)
-    woods(zf, [(-4.0, 3.0, 3.0), (4.0, 3.2, 3.0)], trees)
-    signal(zf, sig, sat, ss)
+    blob([(S((0, 0, 0), [(0, 3.4), (.16, 3.4), (.24, 3.2)]), '#e4d8c6'), (S((0, 0, .22), [(0, 2.5), (.16, 2.5), (.24, 2.3)]), '#f4ead8', .02)], 0, 1.3, .08)
+    tall = 1.35 if SEED[0] % 2 else 1.18
+    blob([(R([(q*.95, 0, .35), (q*.52, 0, 2.6), (q*.14, 0, 5.2)], [.36, .28, .14]), c, .04) for q in (-1, 1)]+[(R([(0, q*.7, .35), (0, q*.40, 2.4), (0, q*.12, 4.7)], [.30, .24, .13]), '#f7f1e6', .04) for q in (-1, 1)]+[(E((0, 0, 1.05), (.50, .50, .50)), YEL, .03), (O((0, 0, 3.0), .52, .10, 0, 1), '#e8b84a', .01)], 0, 1.3, .42, tall)
+    for i in range(7):                                           # 둘러선 돌기둥
+        a_ = pi*(.08+.84*i/6)
+        blob([(B((0, 0, .62), (.20, .20, .62), .08), '#d9cbb8'), (E((0, 0, 1.36), (.24, .24, .20)), '#ffdf94', .02)], 2.95*math.cos(a_), 1.3+2.0*math.sin(a_), .3)
+    taegeuk(-2.9, -.7, .15, 3.1, 1.35)
+    woods(zf, [(-4.2, 3.8, 2.8), (4.2, 3.9, 2.8)], trees)
+    big, k = hero(sig, 1.5)
+    signal(zf, big, sat, ss*k if isinstance(big, str) else 1)
+    lush(zf, [(3.6, -1.3, .7)], SEED[0], 1)
     return grow(zf)
 
 

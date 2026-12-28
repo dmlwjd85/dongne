@@ -1,0 +1,79 @@
+{
+  "신장1동": {
+    "sales": 20,
+    "median": 778.33,
+    "price": 74
+  },
+  "덕풍1동": {
+    "sales": 71,
+    "median": 870.69,
+    "price": 83
+  },
+  "덕풍2동": {
+    "sales": 65,
+    "median": 905.99,
+    "price": 86
+  },
+  "덕풍3동": {
+    "sales": 64,
+    "median": 1239.85,
+    "price": 118
+  },
+  "신장2동": {
+    "sales": 265,
+    "median": 1292.93,
+    "price": 123
+  },
+  "풍산동": {
+    "sales": 167,
+    "median": 1527.07,
+    "price": 145
+  },
+  "미사동": {
+    "sales": 175,
+    "median": 1547.18,
+    "price": 147
+  },
+  "망월동": {
+    "sales": 175,
+    "median": 1547.18,
+    "price": 147
+  },
+  "선동": {
+    "sales": 83,
+    "median": 1555.75,
+    "price": 148
+  },
+  "감이동": {
+    "sales": 102,
+    "median": 1708.05,
+    "price": 162
+  },
+  "감일동": {
+    "sales": 15,
+    "median": 1892.61,
+    "price": 180
+  },
+  "학암동": {
+    "sales": 62,
+    "median": 1911.49,
+    "price": 181
+  },
+  "창우동": {
+    "sales": 265,
+    "median": 1292.93,
+    "price": 123
+  },
+  "하산곡동": {
+    "sales": 1,
+    "median": 268.75,
+    "landFactor": 6.054,
+    "price": 154
+  },
+  "상산곡동": {
+    "sales": 1,
+    "median": 326.0,
+    "landFactor": 6.054,
+    "price": 187
+  }
+}

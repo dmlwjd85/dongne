@@ -1,0 +1,84 @@
+{
+  "단장면": {
+    "sales": 6,
+    "median": 7.05,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "산내면": {
+    "sales": 7,
+    "median": 10.98,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "산외면": {
+    "sales": 5,
+    "median": 16.47,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "무안면": {
+    "sales": 13,
+    "median": 9.77,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "초동면": {
+    "sales": 4,
+    "median": 16.05,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "청도면": {
+    "sales": 15,
+    "median": 20.99,
+    "landFactor": 6.054,
+    "price": 12
+  },
+  "삼랑진읍": {
+    "sales": 3,
+    "median": 65.39,
+    "price": 6
+  },
+  "상남면": {
+    "sales": 10,
+    "median": 146.4,
+    "price": 14
+  },
+  "하남읍": {
+    "sales": 19,
+    "median": 200.02,
+    "price": 19
+  },
+  "교동": {
+    "sales": 29,
+    "median": 138.36,
+    "price": 13
+  },
+  "부북면": {
+    "sales": 4,
+    "median": 23.1,
+    "landFactor": 6.054,
+    "price": 13
+  },
+  "가곡동": {
+    "sales": 34,
+    "median": 140.71,
+    "price": 13
+  },
+  "내일동": {
+    "sales": 7,
+    "median": 80.32,
+    "price": 8
+  },
+  "삼문동": {
+    "sales": 81,
+    "median": 241.23,
+    "price": 23
+  },
+  "내이동": {
+    "sales": 77,
+    "median": 378.43,
+    "price": 36
+  }
+}

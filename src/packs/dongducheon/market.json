@@ -1,0 +1,81 @@
+{
+  "광암동": {
+    "sales": 2,
+    "median": 13.9,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "탑동동": {
+    "sales": 2,
+    "median": 13.9,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "하봉암동": {
+    "sales": 1,
+    "median": 15.15,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "상패동": {
+    "sales": 20,
+    "median": 158.3,
+    "price": 15
+  },
+  "생연1동": {
+    "sales": 17,
+    "median": 174.53,
+    "price": 17
+  },
+  "불현동": {
+    "sales": 100,
+    "median": 185.31,
+    "price": 18
+  },
+  "안흥동": {
+    "sales": 10,
+    "median": 198.48,
+    "price": 19
+  },
+  "동두천동": {
+    "sales": 10,
+    "median": 198.48,
+    "price": 19
+  },
+  "상봉암동": {
+    "sales": 2,
+    "median": 54.45,
+    "landFactor": 6.054,
+    "price": 31
+  },
+  "생연2동": {
+    "sales": 64,
+    "median": 240.72,
+    "price": 23
+  },
+  "송내동": {
+    "sales": 70,
+    "median": 250.33,
+    "price": 24
+  },
+  "신시가지": {
+    "sales": 70,
+    "median": 250.33,
+    "price": 24
+  },
+  "지행동": {
+    "sales": 149,
+    "median": 270.09,
+    "price": 26
+  },
+  "중앙동": {
+    "sales": 3,
+    "median": 440.99,
+    "price": 42
+  },
+  "보산동": {
+    "sales": 3,
+    "median": 440.99,
+    "price": 42
+  }
+}

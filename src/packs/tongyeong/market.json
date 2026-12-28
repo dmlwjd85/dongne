@@ -1,0 +1,83 @@
+{
+  "욕지면": {
+    "sales": 14,
+    "median": 4.99,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "사량면": {
+    "sales": 2,
+    "median": 6.82,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "한산면": {
+    "sales": 6,
+    "median": 10.23,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "봉평동": {
+    "sales": 25,
+    "median": 95.28,
+    "price": 9
+  },
+  "미수동": {
+    "sales": 49,
+    "median": 118.91,
+    "price": 11
+  },
+  "산양읍": {
+    "sales": 11,
+    "median": 25.2,
+    "landFactor": 6.054,
+    "price": 14
+  },
+  "정량동": {
+    "sales": 18,
+    "median": 102.8,
+    "price": 10
+  },
+  "도천동": {
+    "sales": 11,
+    "median": 119.08,
+    "price": 11
+  },
+  "중앙동": {
+    "sales": 3,
+    "median": 177.44,
+    "price": 17
+  },
+  "명정동": {
+    "sales": 1,
+    "median": 34.68,
+    "landFactor": 6.054,
+    "price": 20
+  },
+  "북신동": {
+    "sales": 28,
+    "median": 215.68,
+    "price": 20
+  },
+  "무전동": {
+    "sales": 37,
+    "median": 263.02,
+    "price": 25
+  },
+  "도산면": {
+    "sales": 4,
+    "median": 18.68,
+    "landFactor": 6.054,
+    "price": 11
+  },
+  "용남면": {
+    "sales": 28,
+    "median": 204.11,
+    "price": 19
+  },
+  "광도면": {
+    "sales": 134,
+    "median": 290.27,
+    "price": 28
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "이동면": {
+    "sales": 11,
+    "median": 8.18,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "내촌면": {
+    "sales": 2,
+    "median": 33.45,
+    "landFactor": 6.054,
+    "price": 19
+  },
+  "일동면": {
+    "sales": 3,
+    "median": 253.5,
+    "price": 24
+  },
+  "관인면": {
+    "sales": 6,
+    "median": 9.17,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "영중면": {
+    "sales": 2,
+    "median": 12.09,
+    "landFactor": 6.054,
+    "price": 7
+  },
+  "영북면": {
+    "sales": 5,
+    "median": 22.01,
+    "landFactor": 6.054,
+    "price": 13
+  },
+  "기지리": {
+    "sales": 33,
+    "median": 134.08,
+    "price": 13
+  },
+  "가채리": {
+    "sales": 8,
+    "median": 139.5,
+    "price": 13
+  },
+  "가산면": {
+    "sales": 2,
+    "median": 34.87,
+    "landFactor": 6.054,
+    "price": 20
+  },
+  "초가팔리": {
+    "sales": 15,
+    "median": 178.54,
+    "price": 17
+  },
+  "이동교리": {
+    "sales": 9,
+    "median": 253.85,
+    "price": 24
+  },
+  "송우리": {
+    "sales": 104,
+    "median": 282.86,
+    "price": 27
+  },
+  "포천동": {
+    "sales": 73,
+    "median": 208.47,
+    "price": 20
+  },
+  "선단동": {
+    "sales": 7,
+    "median": 228.42,
+    "price": 22
+  },
+  "군내면": {
+    "sales": 32,
+    "median": 438.75,
+    "price": 42
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "동서학동": {
+    "sales": 19,
+    "median": 121.21,
+    "price": 12
+  },
+  "평화동": {
+    "sales": 321,
+    "median": 260.19,
+    "price": 25
+  },
+  "삼천동": {
+    "sales": 299,
+    "median": 288.63,
+    "price": 27
+  },
+  "팔복동": {
+    "sales": 18,
+    "median": 141.94,
+    "price": 13
+  },
+  "조촌동": {
+    "sales": 81,
+    "median": 155.05,
+    "price": 15
+  },
+  "송천동": {
+    "sales": 541,
+    "median": 345.07,
+    "price": 33
+  },
+  "인후동": {
+    "sales": 289,
+    "median": 240.42,
+    "price": 23
+  },
+  "우아동": {
+    "sales": 91,
+    "median": 349.43,
+    "price": 33
+  },
+  "덕진동": {
+    "sales": 64,
+    "median": 477.79,
+    "price": 45
+  },
+  "효자동": {
+    "sales": 548,
+    "median": 417.13,
+    "price": 40
+  },
+  "여의동": {
+    "sales": 250,
+    "median": 628.55,
+    "price": 60
+  },
+  "혁신동": {
+    "sales": 26,
+    "median": 675.45,
+    "price": 64
+  },
+  "완산동": {
+    "sales": 19,
+    "median": 468.42,
+    "price": 44
+  },
+  "노송동": {
+    "sales": 33,
+    "median": 480.11,
+    "price": 46
+  },
+  "중앙동": {
+    "sales": 47,
+    "median": 728.86,
+    "price": 69
+  }
+}

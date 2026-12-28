@@ -1,0 +1,42 @@
+@cheongju||
+C isle=lake:pavilion fest=book go=ktx mark=book
+5 mod('cheongju','cheongnamdae')||
+7 mod('cheongju','cjairport')||
+10 mod('cheongju','jeongbuk')||
+12 mod('cheongju','ochang')||
+13 mod('cheongju','yukgeori')||
+14 mod('cheongju','musim')||
+19 mod('cheongju','cjzoo')||
+22 mod('cheongju','sangdang')||
+25 mod('cheongju','cjmuseum')||
+28 mod('cheongju','cheoldang')||
+32 mod('cheongju','sinbong')||
+35 mod('cheongju','jikji')||
+@chungju||
+C isle=lake:pine fest=sword go=ktx mark=apple
+5 forest('pine',sig='doltap')||
+7 stones('buddha',trees='pine',sig='turtle')||
+10 spring_('spa')||
+12 falls(3,sig='doltap')||
+13 office(sig='drum')||
+14 cliffhouse('river','pine',sig='janggu')||
+19 museum('dome',sig='telescope')||
+22 damsite()||
+25 museum('wave',sig='carp')||
+28 harbor(light=None,boats=2,big='ship',shops=2)||
+32 stones('stele',trees='pine',sig='book')||
+35 stones('tower',7,trees='green')||
+@jecheon||
+C isle=lake:pine fest=film go=ktx mark=apple
+5 bridge('sway',water='river',c=RED,people=True,cars=False)||
+7 mountain('rock','maple',sig='deer')||
+10 cablecar('river')||
+12 lakehouse('pine',sig='onggi')||
+13 cave(sig='fire')||
+14 mountain('green','maple',peaks=2,sig='jangseung')||
+19 church('white',trees='maple',sig='onggi')||
+22 lake('green',deck=True,sig='duck')||
+25 track('rail',trees='green')||
+28 market(sig='skewer')||
+32 stones('tower',7,trees='green')||
+35 lake('pine',pav=True,boats='duck')||

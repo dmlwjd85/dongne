@@ -1,0 +1,79 @@
+{
+  "남면": {
+    "sales": 10,
+    "median": 12.52,
+    "landFactor": 6.054,
+    "price": 7
+  },
+  "화양면": {
+    "sales": 11,
+    "median": 15.7,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "돌산읍": {
+    "sales": 21,
+    "median": 125.31,
+    "price": 12
+  },
+  "율촌면": {
+    "sales": 4,
+    "median": 150.28,
+    "price": 14
+  },
+  "주삼동": {
+    "sales": 23,
+    "median": 154.66,
+    "price": 15
+  },
+  "여천동": {
+    "sales": 23,
+    "median": 180.6,
+    "price": 17
+  },
+  "미평동": {
+    "sales": 35,
+    "median": 164.98,
+    "price": 16
+  },
+  "여서동": {
+    "sales": 52,
+    "median": 197.2,
+    "price": 19
+  },
+  "문수동": {
+    "sales": 34,
+    "median": 236.87,
+    "price": 22
+  },
+  "대교동": {
+    "sales": 6,
+    "median": 85.2,
+    "price": 8
+  },
+  "중앙동": {
+    "sales": 3,
+    "median": 194.28,
+    "price": 18
+  },
+  "동문동": {
+    "sales": 6,
+    "median": 382.75,
+    "price": 36
+  },
+  "쌍봉동": {
+    "sales": 117,
+    "median": 299.03,
+    "price": 28
+  },
+  "시전동": {
+    "sales": 86,
+    "median": 419.07,
+    "price": 40
+  },
+  "소라면": {
+    "sales": 89,
+    "median": 420.42,
+    "price": 40
+  }
+}

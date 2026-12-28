@@ -1,0 +1,85 @@
+{
+  "임고면": {
+    "sales": 8,
+    "median": 4.1,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "고경면": {
+    "sales": 8,
+    "median": 9.47,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "북안면": {
+    "sales": 3,
+    "median": 60.38,
+    "price": 6
+  },
+  "자양면": {
+    "sales": 2,
+    "median": 5.7,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "화북면": {
+    "sales": 2,
+    "median": 6.15,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "화남면": {
+    "sales": 3,
+    "median": 10.47,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "화산면": {
+    "sales": 3,
+    "median": 4.72,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "신녕면": {
+    "sales": 1,
+    "median": 12.37,
+    "landFactor": 6.054,
+    "price": 7
+  },
+  "청통면": {
+    "sales": 1,
+    "median": 12.77,
+    "landFactor": 6.054,
+    "price": 7
+  },
+  "서부동": {
+    "sales": 7,
+    "median": 80.99,
+    "price": 8
+  },
+  "금호읍": {
+    "sales": 60,
+    "median": 90.18,
+    "price": 9
+  },
+  "남부동": {
+    "sales": 17,
+    "median": 141.23,
+    "price": 13
+  },
+  "동부동": {
+    "sales": 124,
+    "median": 137.92,
+    "price": 13
+  },
+  "중앙동": {
+    "sales": 15,
+    "median": 209.46,
+    "price": 20
+  },
+  "완산동": {
+    "sales": 53,
+    "median": 350.75,
+    "price": 33
+  }
+}

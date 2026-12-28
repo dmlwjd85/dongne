@@ -1,0 +1,77 @@
+{
+  "연동": {
+    "sales": 6,
+    "median": 58.73,
+    "price": 6
+  },
+  "용당동": {
+    "sales": 23,
+    "median": 93.01,
+    "price": 9
+  },
+  "삼학동": {
+    "sales": 20,
+    "median": 97.83,
+    "price": 9
+  },
+  "북항동": {
+    "sales": 54,
+    "median": 132.9,
+    "price": 13
+  },
+  "유달동": {
+    "sales": 6,
+    "median": 157.11,
+    "price": 15
+  },
+  "목원동": {
+    "sales": 5,
+    "median": 192.44,
+    "price": 18
+  },
+  "산정동": {
+    "sales": 19,
+    "median": 111.86,
+    "price": 11
+  },
+  "원산동": {
+    "sales": 83,
+    "median": 128.98,
+    "price": 12
+  },
+  "연산동": {
+    "sales": 66,
+    "median": 243.45,
+    "price": 23
+  },
+  "신흥동": {
+    "sales": 130,
+    "median": 183.84,
+    "price": 17
+  },
+  "상동": {
+    "sales": 149,
+    "median": 282.45,
+    "price": 27
+  },
+  "하당동": {
+    "sales": 105,
+    "median": 288.57,
+    "price": 27
+  },
+  "옥암동": {
+    "sales": 73,
+    "median": 211.86,
+    "price": 20
+  },
+  "부흥동": {
+    "sales": 21,
+    "median": 228.29,
+    "price": 22
+  },
+  "부주동": {
+    "sales": 114,
+    "median": 329.5,
+    "price": 31
+  }
+}

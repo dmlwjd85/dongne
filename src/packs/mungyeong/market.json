@@ -1,0 +1,86 @@
+{
+  "동로면": {
+    "sales": 3,
+    "median": 3.25,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "산양면": {
+    "sales": 3,
+    "median": 4.47,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "산북면": {
+    "sales": 6,
+    "median": 4.53,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "농암면": {
+    "sales": 3,
+    "median": 5.95,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "가은읍": {
+    "sales": 10,
+    "median": 7.26,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "마성면": {
+    "sales": 9,
+    "median": 14.29,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "호계면": {
+    "sales": 7,
+    "median": 8.93,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "점촌3동": {
+    "sales": 28,
+    "median": 139.53,
+    "price": 13
+  },
+  "점촌4동": {
+    "sales": 3,
+    "median": 141.48,
+    "price": 13
+  },
+  "점촌2동": {
+    "sales": 4,
+    "median": 241.95,
+    "price": 23
+  },
+  "점촌1동": {
+    "sales": 6,
+    "median": 265.28,
+    "price": 25
+  },
+  "점촌5동": {
+    "sales": 39,
+    "median": 302.67,
+    "price": 29
+  },
+  "고요리": {
+    "sales": 2,
+    "median": 16.7,
+    "landFactor": 6.054,
+    "price": 10
+  },
+  "요성리": {
+    "sales": 2,
+    "median": 23.84,
+    "landFactor": 6.054,
+    "price": 14
+  },
+  "문경읍 하리": {
+    "sales": 6,
+    "median": 351.89,
+    "price": 33
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "백암면": {
+    "sales": 4,
+    "median": 245.25,
+    "price": 23
+  },
+  "포곡읍": {
+    "sales": 85,
+    "median": 348.62,
+    "price": 33
+  },
+  "모현읍": {
+    "sales": 53,
+    "median": 443.13,
+    "price": 42
+  },
+  "동부동": {
+    "sales": 30,
+    "median": 346.94,
+    "price": 33
+  },
+  "삼가동": {
+    "sales": 115,
+    "median": 481.99,
+    "price": 46
+  },
+  "중앙동": {
+    "sales": 99,
+    "median": 526.32,
+    "price": 50
+  },
+  "구성동": {
+    "sales": 128,
+    "median": 561.09,
+    "price": 53
+  },
+  "동백동": {
+    "sales": 341,
+    "median": 664.06,
+    "price": 63
+  },
+  "보정동": {
+    "sales": 79,
+    "median": 1017.3,
+    "price": 97
+  },
+  "보라동": {
+    "sales": 147,
+    "median": 471.2,
+    "price": 45
+  },
+  "상갈동": {
+    "sales": 64,
+    "median": 792.96,
+    "price": 75
+  },
+  "구갈동": {
+    "sales": 126,
+    "median": 1200.42,
+    "price": 114
+  },
+  "죽전동": {
+    "sales": 415,
+    "median": 1080.18,
+    "price": 103
+  },
+  "상현동": {
+    "sales": 530,
+    "median": 1099.28,
+    "price": 104
+  },
+  "풍덕천동": {
+    "sales": 514,
+    "median": 1490.29,
+    "price": 141
+  }
+}

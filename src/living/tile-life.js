@@ -1,3 +1,5 @@
+import {NATION} from '../packs/nationList.ts';
+
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
 export const places = {
@@ -123,7 +125,7 @@ function paint(c,key,level,north,time,home) {
     c.restore();return;
   }
 
-  const [kind,x,y] = places[key] || ['motes',55,66];
+  const [kind,x,y] = places[key] || NATION[key.replace(/\d+$/,'')]?.city.life[key] || ['motes',55,66];
   c.translate(x,y+(3-level)); // 대표 건물의 크기는 단계마다 같고 받침만 한 칸씩 높아진다
   switch(kind){
     case 'door': {

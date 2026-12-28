@@ -1,0 +1,79 @@
+{
+  "이반성면": {
+    "sales": 10,
+    "median": 4.22,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "상대동": {
+    "sales": 44,
+    "median": 170.57,
+    "price": 16
+  },
+  "금산면": {
+    "sales": 100,
+    "median": 239.79,
+    "price": 23
+  },
+  "성북동": {
+    "sales": 6,
+    "median": 130.62,
+    "price": 12
+  },
+  "상봉동": {
+    "sales": 26,
+    "median": 143.56,
+    "price": 14
+  },
+  "천전동": {
+    "sales": 138,
+    "median": 289.89,
+    "price": 28
+  },
+  "대평면": {
+    "sales": 1,
+    "median": 4.52,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "내동면": {
+    "sales": 15,
+    "median": 423.83,
+    "price": 40
+  },
+  "판문동": {
+    "sales": 101,
+    "median": 611.3,
+    "price": 58
+  },
+  "신안동": {
+    "sales": 52,
+    "median": 239.97,
+    "price": 23
+  },
+  "평거동": {
+    "sales": 157,
+    "median": 317.35,
+    "price": 30
+  },
+  "가호동": {
+    "sales": 171,
+    "median": 610.88,
+    "price": 58
+  },
+  "문산읍": {
+    "sales": 22,
+    "median": 343.09,
+    "price": 33
+  },
+  "정촌면": {
+    "sales": 54,
+    "median": 440.66,
+    "price": 42
+  },
+  "충무공동": {
+    "sales": 187,
+    "median": 706.88,
+    "price": 67
+  }
+}

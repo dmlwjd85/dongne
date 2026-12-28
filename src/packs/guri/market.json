@@ -1,0 +1,77 @@
+{
+  "양지말": {
+    "sales": 92,
+    "median": 868.7,
+    "price": 82
+  },
+  "인창동": {
+    "sales": 92,
+    "median": 868.7,
+    "price": 82
+  },
+  "동구동": {
+    "sales": 137,
+    "median": 1097.8,
+    "price": 104
+  },
+  "아천동": {
+    "sales": 4,
+    "median": 869.18,
+    "price": 83
+  },
+  "교문1동": {
+    "sales": 4,
+    "median": 869.18,
+    "price": 83
+  },
+  "딸기원": {
+    "sales": 4,
+    "median": 869.18,
+    "price": 83
+  },
+  "수택2동": {
+    "sales": 25,
+    "median": 882.77,
+    "price": 84
+  },
+  "돌다리": {
+    "sales": 29,
+    "median": 923.53,
+    "price": 88
+  },
+  "수택1동": {
+    "sales": 29,
+    "median": 923.53,
+    "price": 88
+  },
+  "갈매역세권": {
+    "sales": 141,
+    "median": 947.62,
+    "price": 90
+  },
+  "갈매동": {
+    "sales": 141,
+    "median": 947.62,
+    "price": 90
+  },
+  "사노동": {
+    "sales": 137,
+    "median": 1097.8,
+    "price": 104
+  },
+  "교문2동": {
+    "sales": 36,
+    "median": 1321.45,
+    "price": 125
+  },
+  "수택3동": {
+    "sales": 56,
+    "median": 1370.05,
+    "price": 130
+  },
+  "토평동": {
+    "sales": 56,
+    "median": 1370.05,
+    "price": 130
+  }
+}

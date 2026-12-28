@@ -3,9 +3,9 @@
 import { PACKS } from '../packs';
 import { packId, packUi } from './packsel';
 
-const w = window as unknown as { ART: unknown; REGIONS: unknown; MAPLAND?: unknown; PACKART?: Record<string, { ART: unknown; REGIONS: unknown; LAND?: unknown }> };
+const w = window as unknown as { ART: unknown; REGIONS: unknown; MAPLAND?: unknown; MAPFINE?: boolean; PACKART?: Record<string, { ART: unknown; REGIONS: unknown; LAND?: unknown }> };
 // The bundle holds loader functions, never the coordinates of unselected cities.
-const maps = import.meta.glob<{ regions: Record<string, object> }>('./*/map.json', {import:'default'});
+const maps = import.meta.glob<{ regions: Record<string, object>; fine?: number }>('./*/map.json', {import:'default'});
 export async function setupArt() {
   const load = maps['./'+packUi.img.split('/')[1]+'/map.json'];
   const cityMap = load ? await load() : undefined;
@@ -15,7 +15,8 @@ export async function setupArt() {
       [key, {...r,name:PACKS[packId].tiles[Number(key)].name}])),
     LAND: undefined,
   } : w.PACKART?.[packId];
-  if (packId !== 'dangjin' && pa) {
+  w.MAPFINE = !!cityMap?.fine;
+  if ((packId !== 'dangjin' || cityMap) && pa) {
     w.ART = pa.ART;
     w.REGIONS = pa.REGIONS;
     w.MAPLAND = pa.LAND;

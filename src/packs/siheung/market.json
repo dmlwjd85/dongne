@@ -1,0 +1,77 @@
+{
+  "군자동": {
+    "sales": 73,
+    "median": 257.65,
+    "price": 24
+  },
+  "정왕동": {
+    "sales": 385,
+    "median": 379.9,
+    "price": 36
+  },
+  "월곶동": {
+    "sales": 129,
+    "median": 400.8,
+    "price": 38
+  },
+  "신현동": {
+    "sales": 32,
+    "median": 308.87,
+    "price": 29
+  },
+  "매화동": {
+    "sales": 29,
+    "median": 361.25,
+    "price": 34
+  },
+  "신천동": {
+    "sales": 81,
+    "median": 374.36,
+    "price": 36
+  },
+  "장곡동": {
+    "sales": 158,
+    "median": 526.98,
+    "price": 50
+  },
+  "연성동": {
+    "sales": 282,
+    "median": 645.6,
+    "price": 61
+  },
+  "능곡동": {
+    "sales": 90,
+    "median": 688.32,
+    "price": 65
+  },
+  "거북섬동": {
+    "sales": 75,
+    "median": 559.37,
+    "price": 53
+  },
+  "배곧2동": {
+    "sales": 132,
+    "median": 647.75,
+    "price": 61
+  },
+  "배곧1동": {
+    "sales": 159,
+    "median": 712.02,
+    "price": 68
+  },
+  "은행동": {
+    "sales": 343,
+    "median": 695.43,
+    "price": 66
+  },
+  "대야동": {
+    "sales": 276,
+    "median": 710.15,
+    "price": 67
+  },
+  "목감동": {
+    "sales": 269,
+    "median": 714.49,
+    "price": 68
+  }
+}

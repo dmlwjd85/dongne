@@ -1,4 +1,6 @@
 import { oldSeat } from '../packs/seats';
+import { nationSay } from '../packs/nation';
+import { NATION } from '../packs/nationList';
 import LINES from './lines.json';
 
 /**
@@ -45,7 +47,10 @@ export function chungnamArrival(tile:number) {
 /** 안내원의 그 밖의 멘트 (막판 대축제·승리 경고) */
 export function guideLine(key: string): { key: string; text: string } | null {
   const l = GUIDE[key];
-  return l ? { key, text: l.text } : null;
+  if (l) return { key, text: l.text };
+  const city = NATION[key.slice(0, key.indexOf('-'))]?.city;
+  const text = city ? nationSay(city, key) : undefined;
+  return text ? { key, text } : null;
 }
 
 /** 내 캐릭터의 구매 대사 */

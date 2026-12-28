@@ -20,11 +20,14 @@ type PopModule = {
   popAim(frame: { W: number; H: number; right?: number; above?: number; aspect: number }): Point;
 };
 type Layout = {
-  layout36(geo: unknown, art: unknown, regions: unknown, id: string): { geo: { tiles: { q: Point[]; c: Point }[] }; regions: Record<string, Region> };
+  layout36(geo: unknown, art: unknown, regions: unknown): { geo: { tiles: { q: Point[]; c: Point }[] }; regions: Record<string, Region> };
   wideButtons(tiles: unknown[]): unknown[];
   hasCityMap(id: string): boolean;
 };
-const modules = import.meta.glob(['./box-map.js', './pop-out.js', './dangjin36.js'], { eager: true });
+type Label = { k: string; label: string; size: number; x: number; y: number; width: number };
+type LabelModule = { labelOf(k: string, region: Region, kind: string, text: string, mf: number): Label; spreadLabels(labels: Label[]): Label[] };
+const modules = import.meta.glob(['./box-map.js', './pop-out.js', './dangjin36.js', './map-labels.js'], { eager: true });
+const words = modules['./map-labels.js'] as LabelModule;
 const box = modules['./box-map.js'] as BoxModule, pop = modules['./pop-out.js'] as PopModule, plan = modules['./dangjin36.js'] as Layout;
 const boards = import.meta.glob(['./geo.js', './art.js', './regions.js', './cn/*.js']);
 const maps = import.meta.glob<{ regions: Record<string, Region> }>('./*/map.json', { eager: true, import: 'default' });
@@ -37,11 +40,10 @@ beforeAll(async () => {
 });
 function board(id: string) {
   const dir = PACK_UI[id].img.split('/')[1];
-  const own = page.PACKART[id];
-  const art = id === 'dangjin' ? page.ART : page.PACKART.chungnam.ART;
-  const regions = id === 'dangjin' ? page.REGIONS : own ? own.REGIONS : maps[`./${dir}/map.json`].regions;
+  const art = page.PACKART.chungnam.ART;
+  const regions = maps[`./${dir}/map.json`].regions;
   const copy = <T,>(value: T) => structuredClone(value);
-  const made = plan.layout36(copy(page.GEO), copy(art), copy(regions), id);
+  const made = plan.layout36(copy(page.GEO), copy(art), copy(regions));
   const tiles = plan.wideButtons(made.geo.tiles.map((t) => {
     const [tl, tr, br, bl] = t.q, half = (a: number, b: number) => (a - b) / 2;
     const u: Point = [half(tr[0] + br[0], tl[0] + bl[0]), half(tr[1] + br[1], tl[1] + bl[1])];
@@ -100,10 +102,31 @@ describe('깊은 상자 판', () => {
   });
 });
 
+describe('가운데 지도의 지명', () => {
+  for (const [id, pack] of Object.entries(PACKS)) it(`${id} 지명 31개가 서로 겹치지 않고 제 그림 가까이에 있다`, () => {
+    const { tiles, regions, illustrated } = board(id), ui = PACK_UI[id];
+    const g = box.boxGeometry(tiles, illustrated), moved = box.sinkRegions(regions, g.sink, g.floor);
+    const corners = ['start', 'island', 'festival', 'travel'];
+    const made = Object.entries(moved).map(([k, r]) => {
+      const tile = pack.tiles[Number(k)], n = corners.indexOf(tile.kind);
+      const text = (n >= 0 && ui.mapNames[n]) || ui.shortNames?.[tile.name] || tile.name;
+      return words.labelOf(k, r, tile.kind, text, 30);
+    });
+    const home = new Map(made.map((l) => [l.k, [l.x, l.y]]));
+    const labels = words.spreadLabels(made);
+    for (const [i, a] of labels.entries()) {
+      for (const b of labels.slice(i + 1))
+        expect(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= (a.size + b.size) * .55, `${a.label} ${b.label}`).toBe(true);
+      const [x, y] = home.get(a.k)!;
+      expect(Math.hypot(a.x - x, a.y - y), a.label).toBeLessThan(75);
+    }
+  });
+});
+
 describe('무인도 구덩이와 튀어나오는 인물 그림', () => {
   // 새 도시는 scripts/island-pit.py 를 돌린 뒤 여기에 넣는다. 그 전에는 예전 귀퉁이 그림이 나온다
   it('도시마다 구덩이 그림이 있다', () => {
-    for (const id of ['dangjin', 'chungnam', 'pyeongtaek', 'suncheon', 'seosan', 'daejeon', 'seoul', 'cheonan', 'gyeongju', 'busan', 'samcheok','gyeryong','nonsan','asan','boryeong','gongju'])
+    for (const id of Object.keys(PACK_UI))
       expect(statSync(`public/${PACK_UI[id].img}t/corner-9-pit.webp`).size, id).toBeGreaterThan(0);
   });
 

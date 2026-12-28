@@ -1,0 +1,83 @@
+{
+  "주암동": {
+    "sales": 1,
+    "median": 286.31,
+    "landFactor": 6.054,
+    "price": 165
+  },
+  "선바위": {
+    "sales": 1,
+    "median": 286.31,
+    "landFactor": 6.054,
+    "price": 165
+  },
+  "과천동": {
+    "sales": 1,
+    "median": 286.31,
+    "landFactor": 6.054,
+    "price": 165
+  },
+  "갈현동": {
+    "sales": 11,
+    "median": 2247.59,
+    "price": 213
+  },
+  "지식정보타운": {
+    "sales": 11,
+    "median": 2247.59,
+    "price": 213
+  },
+  "찬우물": {
+    "sales": 39,
+    "median": 3024.24,
+    "price": 287
+  },
+  "세곡마을": {
+    "sales": 1,
+    "median": 415.79,
+    "landFactor": 6.054,
+    "price": 239
+  },
+  "청계마을": {
+    "sales": 1,
+    "median": 415.79,
+    "landFactor": 6.054,
+    "price": 239
+  },
+  "문원동": {
+    "sales": 1,
+    "median": 415.79,
+    "landFactor": 6.054,
+    "price": 239
+  },
+  "부림동": {
+    "sales": 18,
+    "median": 2906.22,
+    "price": 276
+  },
+  "원문동": {
+    "sales": 39,
+    "median": 3024.24,
+    "price": 287
+  },
+  "별양동": {
+    "sales": 16,
+    "median": 3026.02,
+    "price": 287
+  },
+  "중앙동": {
+    "sales": 11,
+    "median": 3200.38,
+    "price": 304
+  },
+  "관문동": {
+    "sales": 11,
+    "median": 3200.38,
+    "price": 304
+  },
+  "교동": {
+    "sales": 11,
+    "median": 3200.38,
+    "price": 304
+  }
+}

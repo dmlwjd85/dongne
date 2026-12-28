@@ -1,0 +1,79 @@
+{
+  "은계동": {
+    "sales": 18,
+    "median": 312.11,
+    "price": 30
+  },
+  "오산동": {
+    "sales": 56,
+    "median": 405.5,
+    "price": 38
+  },
+  "원동": {
+    "sales": 298,
+    "median": 443.41,
+    "price": 42
+  },
+  "갈곶동": {
+    "sales": 111,
+    "median": 341.34,
+    "price": 32
+  },
+  "청호동": {
+    "sales": 21,
+    "median": 364.07,
+    "price": 35
+  },
+  "고현동": {
+    "sales": 21,
+    "median": 414.26,
+    "price": 39
+  },
+  "금암동": {
+    "sales": 146,
+    "median": 436.12,
+    "price": 41
+  },
+  "지곶동": {
+    "sales": 92,
+    "median": 447.09,
+    "price": 42
+  },
+  "서랑동": {
+    "sales": 1,
+    "median": 81.04,
+    "landFactor": 6.054,
+    "price": 47
+  },
+  "수청동": {
+    "sales": 149,
+    "median": 505.17,
+    "price": 48
+  },
+  "세교동": {
+    "sales": 87,
+    "median": 584.11,
+    "price": 55
+  },
+  "궐동": {
+    "sales": 150,
+    "median": 635.72,
+    "price": 60
+  },
+  "내삼미동": {
+    "sales": 99,
+    "median": 653.02,
+    "price": 62
+  },
+  "외삼미동": {
+    "sales": 90,
+    "median": 853.64,
+    "price": 81
+  },
+  "청학동": {
+    "sales": 5,
+    "median": 192.67,
+    "landFactor": 6.054,
+    "price": 111
+  }
+}

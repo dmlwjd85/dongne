@@ -1,0 +1,84 @@
+{
+  "대덕면": {
+    "sales": 5,
+    "median": 2.99,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "감천면": {
+    "sales": 6,
+    "median": 5.91,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "구성면": {
+    "sales": 5,
+    "median": 9.19,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "봉산면": {
+    "sales": 5,
+    "median": 7.21,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "남면": {
+    "sales": 3,
+    "median": 9.17,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "평화남산동": {
+    "sales": 12,
+    "median": 65.28,
+    "price": 6
+  },
+  "개령면": {
+    "sales": 5,
+    "median": 8.16,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "아포읍": {
+    "sales": 21,
+    "median": 107.78,
+    "price": 10
+  },
+  "감문면": {
+    "sales": 7,
+    "median": 19.25,
+    "landFactor": 6.054,
+    "price": 11
+  },
+  "양금동": {
+    "sales": 6,
+    "median": 102.57,
+    "price": 10
+  },
+  "자산동": {
+    "sales": 11,
+    "median": 117.88,
+    "price": 11
+  },
+  "지좌동": {
+    "sales": 48,
+    "median": 131.31,
+    "price": 12
+  },
+  "대곡동": {
+    "sales": 108,
+    "median": 188.35,
+    "price": 18
+  },
+  "대신동": {
+    "sales": 96,
+    "median": 204.69,
+    "price": 19
+  },
+  "율곡동": {
+    "sales": 177,
+    "median": 405.98,
+    "price": 39
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "수산면": {
+    "sales": 3,
+    "median": 3.1,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "한수면": {
+    "sales": 2,
+    "median": 6.63,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "덕산면": {
+    "sales": 5,
+    "median": 7.0,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "금성면": {
+    "sales": 4,
+    "median": 5.13,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "청풍면": {
+    "sales": 3,
+    "median": 7.94,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "송학면": {
+    "sales": 3,
+    "median": 7.94,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "백운면": {
+    "sales": 7,
+    "median": 7.5,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "봉양읍": {
+    "sales": 18,
+    "median": 138.54,
+    "price": 13
+  },
+  "의림지동": {
+    "sales": 60,
+    "median": 158.95,
+    "price": 15
+  },
+  "청전동": {
+    "sales": 82,
+    "median": 149.01,
+    "price": 14
+  },
+  "신백동": {
+    "sales": 59,
+    "median": 150.15,
+    "price": 14
+  },
+  "중앙동": {
+    "sales": 4,
+    "median": 56.46,
+    "landFactor": 6.054,
+    "price": 32
+  },
+  "영천동": {
+    "sales": 4,
+    "median": 37.8,
+    "landFactor": 6.054,
+    "price": 22
+  },
+  "장락동": {
+    "sales": 82,
+    "median": 304.91,
+    "price": 29
+  },
+  "천남동": {
+    "sales": 17,
+    "median": 422.77,
+    "price": 40
+  }
+}

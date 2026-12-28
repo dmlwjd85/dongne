@@ -1,0 +1,77 @@
+{
+  "군포1동": {
+    "sales": 133,
+    "median": 594.32,
+    "price": 56
+  },
+  "금정동": {
+    "sales": 72,
+    "median": 634.39,
+    "price": 60
+  },
+  "재궁동": {
+    "sales": 236,
+    "median": 795.08,
+    "price": 75
+  },
+  "속달동": {
+    "sales": 60,
+    "median": 624.56,
+    "price": 59
+  },
+  "둔대동": {
+    "sales": 60,
+    "median": 624.56,
+    "price": 59
+  },
+  "대야미동": {
+    "sales": 60,
+    "median": 624.56,
+    "price": 59
+  },
+  "군포2동": {
+    "sales": 313,
+    "median": 697.54,
+    "price": 66
+  },
+  "부곡지구": {
+    "sales": 119,
+    "median": 750.94,
+    "price": 71
+  },
+  "송정지구": {
+    "sales": 119,
+    "median": 750.94,
+    "price": 71
+  },
+  "수리동": {
+    "sales": 195,
+    "median": 661.46,
+    "price": 63
+  },
+  "궁내동": {
+    "sales": 255,
+    "median": 747.91,
+    "price": 71
+  },
+  "오금동": {
+    "sales": 313,
+    "median": 791.08,
+    "price": 75
+  },
+  "광정동": {
+    "sales": 191,
+    "median": 860.63,
+    "price": 82
+  },
+  "산본2동": {
+    "sales": 258,
+    "median": 899.73,
+    "price": 85
+  },
+  "산본1동": {
+    "sales": 44,
+    "median": 905.61,
+    "price": 86
+  }
+}

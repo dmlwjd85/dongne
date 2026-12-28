@@ -1,0 +1,80 @@
+{
+  "동점동": {
+    "sales": 9,
+    "median": 61.68,
+    "price": 6
+  },
+  "구문소동": {
+    "sales": 9,
+    "median": 61.68,
+    "price": 6
+  },
+  "금천동": {
+    "sales": 9,
+    "median": 193.46,
+    "price": 18
+  },
+  "통리": {
+    "sales": 4,
+    "median": 15.05,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "통동": {
+    "sales": 4,
+    "median": 15.05,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "황연동": {
+    "sales": 4,
+    "median": 15.05,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "어평마을": {
+    "sales": 4,
+    "median": 101.19,
+    "price": 10
+  },
+  "소도동": {
+    "sales": 4,
+    "median": 101.19,
+    "price": 10
+  },
+  "문곡동": {
+    "sales": 4,
+    "median": 101.19,
+    "price": 10
+  },
+  "창죽동": {
+    "sales": 12,
+    "median": 159.65,
+    "price": 15
+  },
+  "화전동": {
+    "sales": 12,
+    "median": 159.65,
+    "price": 15
+  },
+  "삼수동": {
+    "sales": 12,
+    "median": 159.65,
+    "price": 15
+  },
+  "상장동": {
+    "sales": 117,
+    "median": 115.98,
+    "price": 11
+  },
+  "장성동": {
+    "sales": 9,
+    "median": 193.46,
+    "price": 18
+  },
+  "황지동": {
+    "sales": 21,
+    "median": 205.03,
+    "price": 19
+  }
+}

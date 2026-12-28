@@ -1,0 +1,77 @@
+{
+  "서생면": {
+    "sales": 5,
+    "median": 164.71,
+    "price": 16
+  },
+  "언양읍": {
+    "sales": 141,
+    "median": 318.95,
+    "price": 30
+  },
+  "범서읍": {
+    "sales": 324,
+    "median": 430.37,
+    "price": 41
+  },
+  "일산동": {
+    "sales": 7,
+    "median": 176.49,
+    "price": 17
+  },
+  "방어동": {
+    "sales": 97,
+    "median": 218.49,
+    "price": 21
+  },
+  "화정동": {
+    "sales": 69,
+    "median": 449.8,
+    "price": 43
+  },
+  "강동동": {
+    "sales": 80,
+    "median": 353.43,
+    "price": 34
+  },
+  "양정동": {
+    "sales": 40,
+    "median": 358.21,
+    "price": 34
+  },
+  "농소동": {
+    "sales": 722,
+    "median": 366.08,
+    "price": 35
+  },
+  "학성동": {
+    "sales": 14,
+    "median": 343.63,
+    "price": 33
+  },
+  "병영동": {
+    "sales": 80,
+    "median": 516.71,
+    "price": 49
+  },
+  "태화동": {
+    "sales": 134,
+    "median": 611.43,
+    "price": 58
+  },
+  "삼산동": {
+    "sales": 155,
+    "median": 429.93,
+    "price": 41
+  },
+  "옥동": {
+    "sales": 146,
+    "median": 543.66,
+    "price": 52
+  },
+  "신정동": {
+    "sales": 306,
+    "median": 631.21,
+    "price": 60
+  }
+}

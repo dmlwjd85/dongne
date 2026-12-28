@@ -1,0 +1,112 @@
+@sangju|곶감과 자전거의 하얀 고장|경천대에서 낙동강을 내려다보고 자전거박물관을 구경해요. 남장사 돌장승을 만난 뒤 달콤한 곶감을 맛봐요.
+C isle=lake:crane fest=persimmon go=old mark=bicycle
+5 falls(1,pav=True,trees='pine',sig='doltap')|속리산에서 내려온 물이 깊은 못으로 떨어져요. 바위 위에 정자가 있어요.|용이 살았다는 이야기가 전하는 못이에요.
+7 stones('tower',7,trees='pine')|솔숲 마을에 선 키 큰 칠층 돌탑이에요.|고려 앞쪽 시대에 세웠어요. 보물이에요.
+10 oldhouse('choga','green',sig='book')|동학을 공부하던 사람들이 모이던 초가집이에요.|책과 도장, 옷 같은 옛 물건이 많이 남아 있어요.
+12 museum('box',sig='bicycle')|아주 옛날 나무 자전거부터 재미있는 자전거까지 모인 박물관이에요.|상주는 집집마다 자전거를 타는 고장이에요. 하나뿐인 자전거 박물관이지요.
+13 harbor(light=None,boats=2,shops=2,big='ship')|낙동강 뱃길을 오가던 사람들이 쉬던 나루예요. 주막도 있어요.|강 건너로 경천대 가는 길이 이어져요.
+14 seowon('pine')|이름난 선비 여러 분을 모신 큰 서원이에요. 강이 내려다보여요.|1606년에 세웠어요. 정몽주와 이황도 모셨어요.
+19 museum('glass',sig='carp')|강과 호수에 사는 생물을 연구하고 보여 주는 곳이에요.|2015년에 문을 열었어요. 표본이 아주 많아요.
+22 lake('green',deck=False,flower='tulip',boats='swan')|낙동강 가운데에 떠 있는 꽃섬이에요. 출렁다리로 건너가요.|비봉산에서 보면 물고기처럼 생겼어요.
+25 temple(1,3,'maple',sig='jangseung')|웃는 돌장승이 들머리를 지키는 절이에요. 곶감 마을이 옆에 있어요.|1200년쯤 된 오래된 절이에요.
+28 memorial('tower',sig='sword')|임진왜란 때 백성과 군인이 함께 싸운 곳이에요.|1592년의 싸움이에요. 기념관에서 그날 이야기를 들어요.
+32 lake('willow',deck=True,sig='lotus')|시내 가까이에 있는 연꽃 연못이에요. 정자에서 쉬어 가요.|물가에 사는 잠자리와 오리를 볼 수 있어요.
+35 cliffhouse('river','pine',big=False,sig='dragon')|바위 절벽에서 낙동강이 굽이치는 모습을 봐요.|채득기라는 선비가 머물던 곳이에요. 처음 이름은 자천대였어요.
+@mungyeong|새들도 쉬어 넘는 고갯길|문경새재 세 관문을 걷고 철로자전거를 타요. 석탄박물관과 오미자터널을 지나 고모산성에 올라요.
+C isle=river:heron fest=bowl go=old mark=bowl
+5 cave(sig='gear',train_=True,light=('#ffd98a','#8fc4e0'))|광부 아저씨들이 석탄을 캐던 굴에 들어가 봐요.|1994년에 문을 닫은 탄광 자리에 만들었어요.
+7 station_('old',band='#c8453c',sig='apple')|기차가 다니지 않는 작은 역이 쉼터가 되었어요.|석탄을 나르던 철길의 끝 역이었어요. 2004년에 문을 닫았어요.
+10 track('bike',trees='maple')|석탄을 나르던 철길 위를 발로 굴러 달리는 자전거예요.|우리나라에서 처음 만든 철로자전거라고 소개해요.
+12 temple(2,0,'pine')|하늘을 찌르는 전나무 숲을 지나면 나오는 절이에요.|588년에 운달 스님이 세웠다고 전해요.
+13 temple(1,3,'green',sig='lotus')|하늘에서 네 부처님이 새겨진 바위가 내려왔다는 이야기가 있어요.|축대에 새긴 연꽃무늬가 곱기로 이름나 있어요.
+14 cablecar('mountain')|산꼭대기까지 천천히 오르는 모노레일이에요. 하늘을 나는 사람도 보여요.|2020년에 문을 열었어요.
+19 museum('hanok',sig='scholar')|과거를 보러 걷던 선비의 짐을 구경하는 박물관이에요.|작은 책과 짚신, 지도가 들어 있어요.
+22 cave(sig='berry',gold=False,light=('#ff8fa8','#ffd0a0'))|다섯 가지 맛이 나는 빨간 오미자의 굴이에요. 여름에도 시원해요.|옛날에는 석탄 기차가 지나던 굴이에요.
+25 cliffhouse('river','pine',big=False,sig='rabbit')|토끼가 지나간 자리를 따라 냈다는 좁은 벼랑길이에요.|사람들이 하도 많이 밟아 바위가 반들반들해요.
+28 bridge('arch',water='river',c='#e8dcc4')|강과 절벽, 다리가 그림처럼 어우러진 곳이에요.|경상북도에서 경치 좋은 여덟 곳 가운데 첫째로 꼽혀요.
+32 fort(double=False,trees='maple',sig='scholar')|한양 가는 선비들이 넘던 고갯길이에요. 문이 세 개나 있어요.|1414년에 연 길이에요. 새도 날아 넘기 힘들다는 뜻이래요.
+35 ruinfort('maple',height=2.0)|강이 굽이치는 모습을 내려다보는 높은 돌 성이에요.|신라가 아주 오래전에 쌓은 것으로 보여요.
+@gyeongsan|갓바위와 대추의 배움 도시|갓바위에 올라 소원을 하나 빌고 반곡지 버드나무를 만나요. 계정숲 단오 놀이와 박물관도 즐겨요.
+C isle=lake:duck fest=flower go=ktx mark=jujube
+5 ruinfort('green',sig='flag')|용산 꼭대기를 두른 삼국 시대 산성이에요.|청도와 경주로 가는 길을 지키던 곳이에요.
+7 lake('willow',deck=False,boats='duck',hills=True)|물에 비친 왕버들이 아름다운 저수지예요. 봄엔 복사꽃도 피어요.|1903년에 농사를 지으려고 만들었어요.
+10 garden_('mum','pav',sig='book')|원효와 설총, 일연 세 분을 기리는 공원이에요.|모두 경산에서 태어났다고 전해요. 2015년에 문을 열었어요.
+12 village('hanok',trees='green',sig='ginseng')|약초 주머니와 비누를 만들며 한방을 배우는 마을이에요.|한약 달이는 냄새가 나요.
+13 forest('green',floor='way',sig='swing')|단오 잔치가 열리는 오래된 숲이에요. 그네를 뛰어요.|한 장군이 꽃 관을 쓰고 춤을 춘 이야기가 전해요.
+14 mod('stars','strom')|아주 작은 생물이 쌓여 둥글게 굳은 돌이에요. 거북 등 같아요.|대학교 안에 있어요. 공룡이 살던 때의 화석이에요.
+19 mountain('rock','maple',peaks=3,cloud=True)|바위 능선이 길게 이어지는 큰 산이에요.|2023년에 국립공원이 되었어요.
+22 campus('hall',trees='cherry',sig='book')|봄이면 벚꽃길이 이어지는 넓은 대학교예요.|1967년에 두 대학이 합쳐 생겼어요. 안에 민속촌도 있어요.
+25 tombs(4,'green',sig='crown')|옛 나라 압독국의 왕들이 묻힌 언덕이에요.|금으로 만든 관과 유물이 만 점 넘게 나왔어요.
+28 plant('steel',sig='coin')|우리가 쓰는 지폐와 동전을 만드는 곳이에요.|가짜 돈을 막는 비밀 무늬를 새겨 넣어요.
+32 museum('brick',sig='onggi')|경산의 옛이야기를 보고 만지는 박물관이에요.|어린이가 직접 해 보는 방도 있어요.
+35 mod('stars','gat')|머리에 넓적한 돌 갓을 쓴 부처님이에요. 한 가지 소원을 빌어요.|신라 때인 9세기에 만든 것으로 보여요. 돌계단이 아주 많아요.
+@changwon|벚꽃과 기계가 있는 항구 도시|진해 군함에 올라 보고 마산어시장에서 전어를 맛봐요. 콰이강다리를 걷고 용지호수에서 음악 분수를 봐요.
+C isle=lake:crane fest=blossom go=ktx mark=blossom
+5 fort(trees='green',water=False,sig='cannon')|바닷가 평평한 땅에 쌓은 네모난 성이에요.|1439년에 쌓았어요. 동쪽 문을 2011년에 다시 세웠어요.
+7 street('art',sig='palette')|오래된 골목에 그림과 공방이 들어왔어요. 만들기 체험도 해요.|옛 마산의 예술가들이 모이던 골목이에요.
+10 museum('box',c='#fffaf2',sig='palette',trees='pine')|바다가 보이는 언덕 위 하얀 미술관이에요.|조각가 문신이 고향에 돌아와 오래 가꾼 곳이에요.
+12 market(sig='fish')|살아 있는 생선이 가득한 큰 어시장이에요. 가을엔 전어가 고소해요.|1760년에 생긴 시장이에요.
+13 bridge('arch',c=RED,cars=False,people=True)|바닥이 유리인 빨간 다리예요. 발밑으로 바다가 보여요.|저도라는 섬으로 걸어서 건너가요.
+14 seowon('ginkgo')|조선 시대 창원 고을 아이들이 글을 배우던 학교예요.|배롱나무꽃이 피는 여름이 예뻐요.
+19 oldhouse('giwa','pine',sig='onggi')|백 년이 넘은 큰 기와집이에요. 전통 혼례도 열려요.|순흥 안씨 집안이 살던 집이에요.
+22 tombs(3,'green',sig='brush')|이천 년 전 무덤에서 붓이 나온 곳이에요.|그때도 글씨를 썼다는 증거예요. 통나무 관도 나왔어요.
+25 village('choga',trees='green',sig='shell')|옛사람들이 버린 조개껍데기와 쇠를 녹이던 자리예요.|철기 시대 사람들이 살던 언덕이에요.
+28 plant('car',sig='gear')|기차와 커다란 기계를 만드는 공장이 모인 곳이에요.|1974년쯤 시작했어요. 우리나라 기계의 고향이에요.
+32 lake('cherry',fount=True,houses=True,boats='duck')|도시 가운데 있는 호수예요. 저녁마다 음악 분수가 춤춰요.|잔디밭에서 연을 날리고 돗자리를 펴요.
+35 mod('stars','warship')|진짜 군함에 올라가 볼 수 있는 바닷가 공원이에요.|높은 솔라타워 전망대도 있어요.
+@jinju|남강에 유등이 흐르는 도시|촉석루에 앉아 남강을 보고 유등공원 불빛을 만나요. 익룡 발자국을 찾고 진주비빔밥도 먹어요.
+C isle=lake:otter fest=lantern go=ktx mark=lantern
+5 garden_('mixed','glass',sig='deer')|나무 2천여 종이 자라는 큰 수목원이에요. 메타세쿼이아 길이 멋져요.|1993년에 문을 열었어요.
+7 forest('pine',hut=True,sig='squirrel')|숲에서 놀고 자는 산이에요. 달님이 엄마라는 뜻의 이름이래요.|임진왜란 때 김덕령 장군이 나무 성을 쌓았다고 전해요.
+10 temple(2,3,'pine',sig='crane')|푸른 학이 내려앉은 자리에 지은 절이에요.|879년에 도선국사가 세웠다고 전해요. 커다란 불화가 국보예요.
+12 seowon('ginkgo')|경상도에서도 손꼽히게 오래된 학교예요.|987년에 문을 연 배움터에서 시작했다고 전해요.
+13 market(sig='bibimbap')|새벽부터 붐비는 진주의 큰 시장이에요. 꿀빵과 비빔밥이 맛있어요.|비단을 파는 가게도 많아요. 진주 비단은 옛날부터 유명해요.
+14 museum('hanok',sig='cannon')|임진왜란을 배우는 박물관이에요. 진주성 안에 있어요.|1984년에 문을 열었어요. 석탑 모양을 닮은 건물이에요.
+19 museum('dome',c='#d8b890',sig='onggi')|청동기 시대 사람들이 농사짓고 살던 모습을 배워요.|호숫가 움집에 들어가 볼 수 있어요. 2009년에 문을 열었어요.
+22 village('hanok',trees='pine',sig='coin')|큰 회사를 세운 사람들이 태어난 기와집 마을이에요.|500년쯤 된 마을이에요. 부자 바위 이야기도 전해요.
+25 museum('box',sig='palette')|진주에서 자란 화가 이성자의 그림을 만나는 미술관이에요.|이성자는 프랑스에서 활동했어요. 우주를 닮은 그림이 많아요.
+28 lake('green',boats='boat',deck=True,sig='lantern')|일 년 내내 유등을 볼 수 있는 강가 공원이에요.|임진왜란 때 강에 등을 띄워 소식을 전했대요.
+32 museum('wave',sig='pterosaur')|하늘을 날던 익룡이 걸어간 발자국을 봐요.|세계에서 손꼽히게 많은 발자국이 나온 곳이에요. 2019년에 문을 열었어요.
+35 cliffhouse('river','pine',sig='flag')|남강 절벽 위에 선 성이에요. 촉석루 마루가 시원해요.|1592년 김시민 장군이 큰 적을 물리쳤어요.
+@tongyeong|이순신 장군의 푸른 바다|세병관 큰 기둥 사이를 걷고 케이블카로 미륵산에 올라요. 동피랑 벽화를 보고 꿀빵을 먹어요.
+C isle=sea:light fest=turtleship go=port mark=oyster
+5 cliffhouse('sea','pine',sig='turtleship')|이순신 장군이 작전을 짜던 집이에요. 배를 타고 한산도로 가요.|1593년에 삼도수군통제영이 처음 놓인 곳이에요.
+7 seacliff('isle',n=3,sig='sweetpotato')|고구마가 맛있는 남쪽 섬이에요. 까만 몽돌이 구르는 소리가 나요.|모노레일을 타고 산꼭대기까지 가요.
+10 shore('beach',sun=True,rock=3,parasols=0,sig='pavilion')|섬 사이로 해가 지는 모습이 멋진 언덕이에요.|2024년에 전망대를 새로 고쳤어요.
+12 oldhouse('giwa','pine',sig='pencil')|소설 토지를 쓴 박경리 작가를 기리는 집이에요.|작가의 무덤이 바로 위 언덕에 있어요. 바다가 보여요.
+13 cablecar('sea',peak=4.4)|미륵산 꼭대기에 오르면 섬이 보석처럼 흩어져 있어요.|유리 바닥 길에 서면 발아래가 까마득해요.
+14 museum('box',c='#5fa8c8',sig='palette')|알록달록한 타일로 벽을 꾸민 작은 미술관이에요.|바다의 화가 전혁림이 살던 자리에 있어요.
+19 cave(sig='carp',gold=False,light=('#6fd0ff','#bfe8ff'))|바다 아래로 걸어서 건너는 길이에요. 머리 위로 배가 지나가요.|1932년에 문을 열었어요.
+22 village('color',slope=True,sig='angel')|언덕 골목마다 그림이 가득한 마을이에요. 천사 날개 앞에서 사진을 찍어요.|없어질 뻔한 마을을 그림이 살렸어요.
+25 market(sig='oyster')|굴과 멍게, 살아 있는 생선이 펄떡이는 시장이에요.|충무김밥과 꿀빵도 여기서 먹어요.
+28 garden_('mixed','pav',sig='palette')|바다가 보이는 언덕에 조각이 서 있어요. 밤이면 빛의 숲이 돼요.|밤에는 디피랑이라는 빛 놀이터가 열려요.
+32 seowon('camellia',sig='sword')|이순신 장군을 모신 사당이에요. 오래된 동백나무가 있어요.|1606년에 임금님 명령으로 세웠어요. 여덟 가지 보물이 있어요.
+35 office(double=False,sig='flag')|나무 기둥 쉰 개가 받치는 아주 큰 집이에요. 바다를 지키는 본부였어요.|1604년에 완성한 국보예요. 은하수로 무기를 씻는다는 뜻이에요.
+@sacheon|하늘과 바다를 나는 도시|바다케이블카를 타고 창선·삼천포대교를 건너요. 항공우주박물관에서 비행기를 보고 실안 노을을 만나요.
+C isle=sea:rabbit fest=dragon go=air mark=plane
+5 temple(1,0,'pine',sig='teapot')|삼나무 숲길 끝에 있는 절이에요. 뒤편에 푸른 차밭이 있어요.|503년에 세웠다고 전해요. 한용운 선생님도 머물렀어요.
+7 forest('bamboo',floor='way',sig='panda')|대나무 숲에서 바람 소리를 듣는 마을이에요.|죽순으로 음식을 만들고 대나무 놀이도 해요.
+10 stones('stele',trees='pine',sig='turtle')|세종대왕의 탯줄을 소중히 묻은 자리예요.|왕실에서는 아기의 태를 좋은 땅에 묻었어요.
+12 ruinfort('cherry',hall_=True,height=1.4)|1442년 세종 임금 때 쌓은 성이에요. 밤에 불빛이 예뻐요.|지금은 나무가 우거진 공원이에요.
+13 shore('beach',sun=True,rock=2,parasols=0,pier=True)|대나무 그물 너머로 해가 지는 바닷가예요.|죽방렴이라는 옛날 그물로 멸치를 잡아요.
+14 cliffhouse('sea','pine',big=False,sig='book')|삼천포 바다가 보이는 언덕 공원이에요. 시인의 시를 읽어요.|시인 박재삼이 삼천포에서 자랐어요.
+19 shore('beach',rock=2,parasols=3,sig='elephant')|코끼리를 닮은 바위가 있는 작은 해수욕장이에요.|바위가 코로 바닷물을 마시는 것 같아요.
+22 harbor(light=None,boats=2,shops=1,sig='turtleship')|둥글게 돌을 쌓아 배를 숨기던 항구예요. 팽나무 그늘이 좋아요.|1820년쯤 둑을 쌓았어요. 이순신 장군 이야기도 전해요.
+25 bridge('arch',c=RED,sig='ferry')|섬과 섬을 이어 바다를 건너는 다섯 다리예요.|2003년에 문을 열었어요. 다리 모양이 저마다 달라요.
+28 museum('box',sig='plane',tall=False)|진짜 비행기 안에 들어가 보는 박물관이에요. 전차도 있어요.|1953년에 만든 우리 비행기 부활호 이야기도 배워요.
+32 museum('dome',sig='rocket')|로켓이 어떻게 날아가는지 실험하는 과학관이에요.|비행기를 조종해 보는 체험도 있어요.
+35 cablecar('sea',peak=4.0,c=(YEL,RED,GRN))|바다를 건너 산까지 가는 긴 케이블카예요.|2018년에 문을 열었어요. 아래에 큰 수족관도 있어요.
+@gimhae|수로왕이 연 철의 나라 가야|구지봉에서 수로왕 이야기를 듣고 대성동 고분군을 걸어요. 가야테마파크에서 놀고 천문대에서 별을 봐요.
+C isle=lake:duck fest=king go=ktx mark=crown
+5 museum('dome',c='#e8a86a',sig='vase')|타일 5천 장으로 벽을 꾸민 도자 미술관이에요.|흙으로 집과 건물을 꾸미는 예술을 만나요.
+7 lake('cherry',fount=True,deck=True,boats='duck')|시내 한가운데 있는 연못 공원이에요. 봄에는 튤립이 피어요.|음악 분수가 물을 높이 뿜어요.
+10 stones('dolmen',trees='pine',sig='turtle')|하늘에서 금빛 알이 내려왔다는 언덕이에요. 거북아, 거북아 노래를 불렀대요.|42년에 수로왕이 태어났다는 이야기예요.
+12 museum('box',c='#3f3f48',sig='helmet')|검은 벽돌로 지은 가야 박물관이에요. 쇠 갑옷과 토기를 봐요.|1998년에 문을 열었어요. 검은 벽은 철을 뜻해요.
+13 tombs(4,'green',sig='horse')|금관가야의 왕들이 묻힌 나지막한 언덕이에요.|1세기부터 5세기까지 만들었어요. 말 갑옷도 나왔어요.
+14 valley('willow',bridge=True,sig='lantern')|김해 시내를 따라 흐르는 냇물이에요. 산책하는 사람이 많아요.|가야문화축제 때 등불을 띄워요.
+19 museum('dome',c='#e8dcc4',sig='telescope',trees='pine')|산꼭대기에 있는 알 모양 천문대예요. 별과 도시 불빛을 함께 봐요.|가야의 왕자가 별을 보던 산이라는 이야기가 있어요.
+22 park('coaster',sig='crown',castle=False)|가야 왕궁을 꾸민 놀이터예요. 하늘을 달리는 자전거도 있어요.|2015년에 문을 열었어요.
+25 tombs(1,'pine',big=1.3,gate=True,sig='tower3')|멀리 인도에서 배를 타고 온 허황옥 왕비의 무덤이에요.|파도를 잠재운 돌탑이 곁에 있어요.
+28 village('choga',trees='green',sig='ship')|가야 사람들이 살던 마을 터예요. 높은 다락집을 봐요.|조개더미에서 옛 동전도 나왔어요.
+32 temple(1,3,'pine')|폭포와 계곡을 지나 높은 산에 있는 절이에요.|48년에 인도에서 온 장유화상이 세웠다고 전해요.
+35 tombs(1,'pine',gate=True,big=1.4,sig='fish')|가야를 세운 수로왕의 커다란 무덤이에요. 대문에 물고기 두 마리가 있어요.|수로왕은 김해 김씨의 첫 할아버지예요.

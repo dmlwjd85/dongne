@@ -1,0 +1,80 @@
+{
+  "문의면": {
+    "sales": 3,
+    "median": 5.33,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "낭성면": {
+    "sales": 3,
+    "median": 14.78,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "남일면": {
+    "sales": 9,
+    "median": 23.33,
+    "landFactor": 6.054,
+    "price": 13
+  },
+  "내수읍": {
+    "sales": 105,
+    "median": 100.54,
+    "price": 10
+  },
+  "율량·사천동": {
+    "sales": 301,
+    "median": 216.05,
+    "price": 21
+  },
+  "오창읍": {
+    "sales": 320,
+    "median": 371.45,
+    "price": 35
+  },
+  "분평동": {
+    "sales": 177,
+    "median": 229.09,
+    "price": 22
+  },
+  "사직동": {
+    "sales": 81,
+    "median": 356.64,
+    "price": 34
+  },
+  "남이면": {
+    "sales": 34,
+    "median": 369.8,
+    "price": 35
+  },
+  "금천동": {
+    "sales": 164,
+    "median": 241.51,
+    "price": 23
+  },
+  "산성동": {
+    "sales": 80,
+    "median": 292.98,
+    "price": 28
+  },
+  "성안동": {
+    "sales": 12,
+    "median": 439.27,
+    "price": 42
+  },
+  "운천·신봉동": {
+    "sales": 47,
+    "median": 181.85,
+    "price": 17
+  },
+  "봉명2·송정동": {
+    "sales": 75,
+    "median": 222.84,
+    "price": 21
+  },
+  "오송읍": {
+    "sales": 169,
+    "median": 569.48,
+    "price": 54
+  }
+}

@@ -49,31 +49,21 @@ try {
     await page.locator('.aim-roll').waitFor();
     await page.evaluate(()=>__dn.stop());
 
-    const tiles='#world>.base>img';
-    const verify=async key=>{
-      await page.waitForFunction(({tiles,key})=>{
-        const images=[...document.querySelectorAll(tiles)];
-        return images.length===16 && images.every(im=>im.naturalWidth && im.src.includes('base-'+key+'-'));
-      },{tiles,key});
-    };
-    await verify('spring');
-    const season=await hold('**/tiles/base-summer-00.webp');
-    await page.evaluate(()=>__dn.season(1));
-    await season.started;
-    await verify('spring');
-    await page.evaluate(()=>__dn.season(2));
-    await verify('autumn');
-    season.resume();
-    await page.route('**/tiles/base-winter-00.webp',r=>r.abort());
-    await page.evaluate(()=>__dn.season(3));
-    await page.waitForLoadState('networkidle');
-    await verify('autumn');
+    // 계절은 그림을 새로 받지 않고 지도에 색만 입힌다
+    const asked=[];
+    page.on('request',r=>{if(r.url().includes('/tiles/'))asked.push(r.url())});
+    for(const [i,key] of [[1,'summer'],[2,'autumn'],[3,'winter'],[0,'spring']]){
+      await page.evaluate(n=>__dn.season(n),i);
+      await page.waitForFunction(k=>document.body.dataset.season===k,key);
+      await page.waitForTimeout(150);
+    }
+    assert.deepEqual(asked,[]);
     await page.locator('#homeBtn').click();
     await page.locator('.depart').click();
     await page.locator('.aim-roll').waitFor();
     assert.ok(await page.locator('#boarding').isHidden());
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log('PASS',renderer,'album, first frame, stale and failed season, restart');
+    console.log('PASS',renderer,'album, first frame, season colours, restart');
   }
 } finally { await browser.close(); }

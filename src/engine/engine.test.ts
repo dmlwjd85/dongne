@@ -59,7 +59,7 @@ describe('출발과 월급', () => {
     const s = go(roll(base, [1,3]), 0, { type: 'noSale' });
     const times = getPack(pack).inflation ?? 1;
     const pay = 2 * roundMan(20 * MAN * wageTimes(times));
-    expect(s.players[0]).toMatchObject({pos:0,cash:roundMan(200 * times * MAN) + pay,laps:1});
+    expect(s.players[0]).toMatchObject({pos:0,cash:base.players[0].cash + pay,laps:1});
     expect(roll(base, [1,3]).events.filter(e=>e.type==='salary')).toEqual([{type:'salary',seat:0,amount:pay,exact:true}]);
     expect(s.pending?.kind).toBe('salaryBuild');
     expect(go(s,0,{type:'salaryBuild',yes:false}).turn).toBe(1);

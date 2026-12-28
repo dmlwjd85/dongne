@@ -61,6 +61,8 @@ export interface RegionPack {
   taxLand?: boolean;
   /** 물가: 땅값이 비싼 도시에서 처음 돈·월급·명소·찬스·필살기처럼 땅값이 아닌 모든 돈에 곱하는 배수 (없으면 1) */
   inflation?: number;
+  /** 첫 사람의 처음 돈(원). 없으면 공통 처음 돈에 물가를 곱한 값 */
+  startCash?: number;
   /** 찬스 카드 16장 문구 (효과 번호는 엔진의 1~16번과 같다) */
   chance: ChanceCard[];
   /** 정해진 칸으로 가는 찬스 카드의 도착 칸 번호 (예: 8번 삽교호 견학 → 22) */

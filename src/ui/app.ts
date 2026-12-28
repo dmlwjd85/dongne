@@ -1,7 +1,7 @@
 import { landOffer } from './land-offer';
 import { Sfx } from '../audio/sfx';
 import { sellerChoices, bindCounter } from './trade';
-import { assets, buyCost, baseToll, buildCost, hasGroup, ownedBy, sellValue, tileValue, toll, totalSell, tradeWorthPopup, won, money } from '../engine/engine';
+import { assets, buyCost, baseToll, buildCost, hasGroup, ownedBy, sellValue, tileValue, toll, totalSell, tradeWorthPopup, won, money, seatBonus, packOf } from '../engine/engine';
 import * as R from '../engine/rules';
 import type { Action, GameEvent, GameState, Level, Owned, Pending } from '../engine/types';
 import { getPack } from '../packs';
@@ -387,7 +387,7 @@ export class App {
     const names = ['둘째', '셋째', '넷째'];
     const bonus =
       s.round === 1 && !s.winner && s.players.length >= 2
-        ? `<span class="bonusnote">🎁 뒤 순서 보너스: ${s.players.slice(1).map((_, k) => `${names[k]} +${man(money(s, R.SEAT_BONUS * (k + 1)))}만`).join(' · ')} 원으로 시작해요</span>`
+        ? `<span class="bonusnote">🎁 뒤 순서 보너스: ${s.players.slice(1).map((_, k) => `${names[k]} +${man(seatBonus(packOf(s), k + 1))}만`).join(' · ')} 원으로 시작해요</span>`
         : '';
     return `<div class="banner"><span class="round">${s.turnLimit ? `${Math.min(s.round, s.turnLimit)} / ${s.turnLimit}턴` : `${s.round}턴 · 끝까지`}</span><span class="what">${text}</span>${dice}${cd}${
       s.taxPool ? `<span class="pool">세금 모은 돈 ${won(s.taxPool)}</span>` : ''
@@ -408,7 +408,7 @@ export class App {
           p.coupon ? '반값 쿠폰' : '',
           away.includes(i) ? '연결 끊김' : '',
         ].filter(Boolean);
-        return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${seatColor(p.char, i)}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}${s.round === 1 && i > 0 ? ` · 뒤 순서 보너스 +${man(R.SEAT_BONUS * i)}만` : ''}</small>${
+        return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${seatColor(p.char, i)}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}${s.round === 1 && i > 0 ? ` · 뒤 순서 보너스 +${man(seatBonus(packOf(s), i))}만` : ''}</small>${
           tags.length ? `<span class="tags">${tags.map((t) => `<i>${t}</i>`).join('')}</span>` : ''
         }</li>`;
       })

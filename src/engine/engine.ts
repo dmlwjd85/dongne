@@ -292,6 +292,11 @@ export interface CreateOptions {
   turnLimit?: number;
 }
 
+/** 첫 사람의 처음 돈 */
+const startCash = (pack: RegionPack): number => pack.startCash ?? roundMan(R.START_CASH * (pack.inflation ?? 1));
+/** 뒤 순서 보너스는 처음 돈에 비례한다 */
+export const seatBonus = (pack: RegionPack, i: number): number => roundMan((startCash(pack) * R.SEAT_BONUS * i) / R.START_CASH);
+
 export function createGame(seats: Seat[], opts: CreateOptions): GameState {
   if (seats.length < R.MIN_PLAYERS || seats.length > R.MAX_PLAYERS) throw new Error('1~4명만 할 수 있어요.');
   const pack = getPack(opts.pack ?? 'dangjin');
@@ -303,7 +308,7 @@ export function createGame(seats: Seat[], opts: CreateOptions): GameState {
     bot: s.bot,
     ...(s.char ? { char: s.char } : {}),
     ...(s.bot && s.botLevel ? { botLevel: s.botLevel } : {}),
-    cash: roundMan((R.START_CASH + R.SEAT_BONUS * i) * (pack.inflation ?? 1)),
+    cash: startCash(pack) + seatBonus(pack, i),
     pos: 0,
     alive: true,
     laps: 0,
@@ -344,7 +349,7 @@ export function createGame(seats: Seat[], opts: CreateOptions): GameState {
   };
   if (players.length >= 2) {
     const names = ['둘째', '셋째', '넷째'];
-    state.log.push(`뒤 순서 보너스: ${players.slice(1).map((_, k) => `${names[k]} +${won(R.SEAT_BONUS * (k + 1) * (pack.inflation ?? 1)).replace(' 원', '')}`).join(' · ')} 원으로 시작해요.`);
+    state.log.push(`뒤 순서 보너스: ${players.slice(1).map((_, k) => `${names[k]} +${won(seatBonus(pack, k + 1)).replace(' 원', '')}`).join(' · ')} 원으로 시작해요.`);
   }
   beginTurn(state);
   return state;

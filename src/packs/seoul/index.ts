@@ -27,6 +27,7 @@ const titles:Record<number,string>={
 export const seoul:RegionPack={
   market,
   inflation,
+  startCash:1000*MAN,
   id:'seoul', name:'서울편', nickname:'서울의 마블', winGroups:2, taxLand:true,
   groups:[
     {name:'동남권',color:'#78c7d8'}, {name:'동북권',color:'#e6b875'},

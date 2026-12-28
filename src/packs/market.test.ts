@@ -35,7 +35,7 @@ describe('모든 도시의 거래 자료와 명소 가치', () => {
       const mean = land.reduce((sum,t)=>sum+t.price!,0)/land.length/MAN;
       expect(pack.inflation ?? 1).toBe(Math.max(1, Math.round(mean/21*5)/5));
       const s = createGame([0,1].map(i=>({id:String(i),name:String(i),bot:false})),{pack:pack.id,seed:1});
-      expect(s.players.map(p=>p.cash)).toEqual([200,215].map(n=>roundMan(n*MAN*(pack.inflation??1))));
+      expect(s.players.map(p=>p.cash)).toEqual(pack.id==='seoul' ? [1000*MAN,1075*MAN] : [200,215].map(n=>roundMan(n*MAN*(pack.inflation??1))));
       for (const c of pack.chance) if (c.id===2) expect(c.effect).toContain(roundMan(CARD_BONUS*(pack.inflation??1))/MAN+'만 원');
     });
     it(pack.name+' 가장 싼 땅은 출발하고 처음 만나는 1번이다', () => {

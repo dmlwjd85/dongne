@@ -26,7 +26,7 @@ export const pyeongtaek:RegionPack = {
   groups:[
     {name:'서부 들녘',color:'#e3be72'}, {name:'서해안',color:'#78c8db'},
     {name:'진위천',color:'#91c778'}, {name:'송탄',color:'#d79179'},
-    {name:'도심',color:'#8ca4e3',tollRate:2},
+    {name:'도심',color:'#8ca4e3'},
   ],
   tiles:[
     {kind:'start',name:'출발(평택시청)'},

@@ -1,6 +1,6 @@
 import { getPack } from '../packs';
 import type { PackTile, RegionPack } from '../packs/types';
-import { roundMan } from './money';
+import { roundMan, wageTimes } from './money';
 import { Rng, randomBelow, throwDice } from './rng';
 import * as R from './rules';
 import * as K from './skills';
@@ -127,26 +127,12 @@ export function topInGroups(state: GameState, seat: number): number {
   return tiles.filter((t, i) => t.kind === 'land' && t.group !== undefined && hasGroup(state, seat, t.group) && state.owners[i]?.level === R.TOP_LEVEL).length;
 }
 
-/** 색 묶음 통행료 배수 (당진1·2동 2배 같은 지역팩 값). 없으면 1 */
-export function groupTollRate(state: GameState, i: number): number {
-  const t = tileOf(state, i);
-  return t.group !== undefined ? (packOf(state).groups[t.group]?.tollRate ?? 1) : 1;
-}
-
-/** 모든 사람에게 같은 요율을 적용한다. 배수를 모두 곱한 뒤 60만 원을 넘는
- * 부분만 완만하게 올린다. 쿠폰과 파산 정산은 이 금액을 기준으로 처리한다. */
-export function payableToll(raw: number, times = 1): number {
-  const limit = R.TOLL_THRESHOLD * times, spread = R.TOLL_SPREAD * times;
-  const extra = raw - limit;
-  return roundMan(extra <= 0 ? raw : limit + spread * extra / (spread + extra));
-}
-
 /** 주인·같은 색·축제 배수를 빼고, 단계만 본 통행료 (소개 카드 '땅만 샀을 때' 같은 곳에 쓴다) */
 export function baseToll(state: GameState, i: number, level: Level = 0): number {
   const t = tileOf(state, i);
   if (!t.price) return 0;
   if (t.kind === 'spot') return money(state, R.SPOT_TOLL * (R.SPOT_TOLL_RATE[level] ?? 1));
-  return payableToll(t.price * R.TOLL_RATE[level] * groupTollRate(state, i), packOf(state).inflation);
+  return roundMan(t.price * R.TOLL_RATE[level]);
 }
 
 /** 통행료 (쿠폰 빼고). 마지막에 한 번만 만 원 단위로 반올림 */
@@ -157,12 +143,12 @@ export function toll(state: GameState, i: number): number {
   let v: number;
   if (t.kind === 'spot') v = spotCount(state, own.owner) * R.SPOT_TOLL * (packOf(state).inflation ?? 1) * (R.SPOT_TOLL_RATE[own.level] ?? 1);
   else {
-    v = (t.price ?? 0) * R.TOLL_RATE[own.level] * groupTollRate(state, i);
+    v = (t.price ?? 0) * R.TOLL_RATE[own.level];
     if (t.group !== undefined && hasGroup(state, own.owner, t.group)) v *= 2;
   }
   if (state.festival === i) v *= 2;
   if (isFinale(state)) v *= R.FINALE_TOLL;
-  return payableToll(v, packOf(state).inflation);
+  return roundMan(v);
 }
 
 /** 막판 대축제 중인가 (정한 턴의 마지막 3턴) */
@@ -497,7 +483,7 @@ function sendToIsland(s: GameState, ctx: Ctx, seat: number) {
 }
 
 export function regularSalary(s: GameState, seat: number): number {
-  return money(s, R.SALARY + (isChar(s, seat, 'saimdang') ? K.SAIMDANG_SALARY : 0));
+  return roundMan((R.SALARY + (isChar(s, seat, 'saimdang') ? K.SAIMDANG_SALARY : 0)) * wageTimes(packOf(s).inflation));
 }
 
 function paySalary(s: GameState, ctx: Ctx, seat: number) {
@@ -543,12 +529,12 @@ function moveForwardTo(s: GameState, ctx: Ctx, seat: number, target: number, sal
 export function salaryOptions(s: GameState, seat: number): { tile: number; cost: number; next: Level }[] {
   const p = s.players[seat];
   const lv = (i: number) => (s.owners[i] as Owned).level;
-  // 도심(통행료 배수가 붙는 땅)은 뺀다 (비싼 땅이 싸게 크면 한 칸이 판을 정해 버린다). 신도시·랜드마크는 첫 바퀴 뒤에만
+  // 신도시·랜드마크는 첫 바퀴 뒤에만
   return ownedBy(s, seat)
     .filter((i) => {
       const t = tileOf(s, i);
       if (t.kind !== 'land' && t.kind !== 'spot') return false;
-      if (groupTollRate(s, i) !== 1 || lv(i) >= topLevel(s, i)) return false;
+      if (lv(i) >= topLevel(s, i)) return false;
       return lv(i) + 1 < topLevel(s, i) || canTop(s, seat);
     })
     .sort((a, b) => lv(a) - lv(b) || (tileOf(s, a).price ?? 0) - (tileOf(s, b).price ?? 0) || a - b)
@@ -574,7 +560,6 @@ export function salaryChoices(s: GameState, seat: number): { tile: number; ok: b
       if (o) return { tile, ok: true, cost: o.cost, next: o.next, why: '' };
       let why = '';
       if (lv >= top) why = '이미 맨 위 단계';
-      else if (groupTollRate(s, tile) !== 1) why = '통행료 2배 묶음은 안 돼요';
       else if (lv + 1 >= top && !canTop(s, seat)) why = '한 바퀴 돈 뒤부터';
       else if (p.cash - cost < money(s, R.SALARY_BUILD_KEEP)) why = `${won(money(s, R.SALARY_BUILD_KEEP))} 남아야 해요`;
       return { tile, ok: false, cost, next, why };

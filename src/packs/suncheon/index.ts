@@ -21,7 +21,7 @@ export const suncheon:RegionPack = {
  groups:[
    {name:'보성강',color:'#82c8d2'},{name:'낙안 들녘',color:'#e3be72'},
    {name:'북부 산골',color:'#91c778'},{name:'동천',color:'#d79179'},
-   {name:'순천만 길',color:'#8ca4e3',tollRate:2}
+   {name:'순천만 길',color:'#8ca4e3'}
  ],
  tiles:[
   {kind:'start',name:'출발(순천시청)'},

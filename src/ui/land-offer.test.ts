@@ -12,9 +12,9 @@ function game(pack = 'dangjin') {
 describe('빈 땅 구매 선택', () => {
   it('강남구가 비싸면 월급과 부족분을 알리고 건너뛰는 선택만 열어 둔다', () => {
     const s = game('seoul');
-    s.players[0].cash = 131 * MAN;
+    s.players[0].cash = 220 * MAN;
     const html = landOffer(s,34,'living');
-    expect(html).toContain('200만 원 부족');
+    expect(html).toContain('111만 원 부족');
     expect(html).toContain('2번');
     expect(html.match(/disabled/g)).toHaveLength(2);
     expect(html).toContain('확인하고 지나가기');

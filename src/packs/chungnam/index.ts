@@ -32,7 +32,7 @@ export const chungnam: RegionPack = {
     { name: '금강 백제', color: '#f3d34a' },
     { name: '남부 내륙', color: '#c79a6b' },
     { name: '서해안', color: '#79c6ea' },
-    { name: '북부', color: '#7f9ff0', tollRate: 2 },
+    { name: '북부', color: '#7f9ff0' },
   ],
   tiles: [
     // 1변

@@ -1,5 +1,5 @@
 /** 캐릭터 선택, 인물 정보, 경기 중 선택창에서 같은 기술 설명을 쓴다. */
-import { inflate } from './money';
+import { inflate, roundMan, wageTimes } from './money';
 import { FINALE_CONTROL, FINALE_TURNS, GAUGE_CONTROL, ISLAND_TURNS, MAN, SALARY } from './rules';
 
 export type UltPick = 'none' | 'tile' | 'tiles' | 'sum' | 'roll' | 'toll';
@@ -30,7 +30,8 @@ export const SEONDEOK_CARDS = 3;
 export const SAIMDANG_SALARY = 5 * MAN;
 
 export const aimPercent = (control: number) => Number((50 + 50 * control).toFixed(1));
-const salary = (SALARY + SAIMDANG_SALARY) / MAN;
+const saimdangText = (usual: number, mine: number) => `출발을 지나면 기본 월급에 ${mine - usual}만 원을 더해 ${mine}만 원을 받아요. 출발에 딱 도착하면 보너스까지 두 배로 총 ${2 * mine}만 원을 받아요.`;
+const jeonghoText = (usual: number) => `출발 칸에 딱 도착하면 월급 두 배인 ${2 * usual}만 원을 받아요.`;
 
 export const SKILLS: Record<string, Skill> = {
   sejong: {
@@ -71,7 +72,7 @@ export const SKILLS: Record<string, Skill> = {
     ult: '대동여지도', pick: 'tile',
     ultText: '주사위를 굴리는 대신 다른 칸을 하나 골라 바로 가요. 앞으로 이동하며 출발을 지나면 월급을 받아요.',
     note: '도착 칸의 구매·통행료·무인도 규칙도 그대로 적용돼요. 칸을 누르면 바로 이동해요.',
-    example: `출발 칸에 딱 도착하면 월급 두 배인 ${2 * SALARY / MAN}만 원을 받아요.`,
+    example: jeonghoText(SALARY / MAN),
   },
   kimgu: {
     passive: '동포의 성금',
@@ -91,7 +92,7 @@ export const SKILLS: Record<string, Skill> = {
   },
   saimdang: {
     passive: '오만원권',
-    passiveText: `출발을 지나면 기본 월급에 ${SAIMDANG_SALARY / MAN}만 원을 더해 ${salary}만 원을 받아요. 출발에 딱 도착하면 보너스까지 두 배로 총 ${2 * salary}만 원을 받아요.`,
+    passiveText: saimdangText(SALARY / MAN, (SALARY + SAIMDANG_SALARY) / MAN),
     ult: '초충도', pick: 'tile',
     ultText: '명소 한 곳을 곧바로 최고 단계인 랜드마크로 만들어요. 내 명소는 무료, 주인 없는 명소는 매입비만 내요.',
     note: '일반 땅, 상대 명소, 이미 완성한 랜드마크는 제외해요. 완성 후 주사위를 굴려요.',
@@ -116,7 +117,10 @@ export function skillAt(char: string | undefined | null, inflation?: number): Sk
   const sk = skillOf(char);
   if (!sk || !inflation) return sk;
   const at = (text: string) => inflate(text, inflation);
-  return { ...sk, passiveText: at(sk.passiveText), ultText: at(sk.ultText), note: at(sk.note), example: at(sk.example) };
+  const wage = (n: number) => roundMan(n * wageTimes(inflation)) / MAN;
+  return { ...sk, ultText: at(sk.ultText), note: at(sk.note),
+    passiveText: char === 'saimdang' ? saimdangText(wage(SALARY), wage(SALARY + SAIMDANG_SALARY)) : at(sk.passiveText),
+    example: char === 'jeongho' ? jeonghoText(wage(SALARY)) : at(sk.example) };
 }
 
 export function skillTiming(sk: Skill): string {

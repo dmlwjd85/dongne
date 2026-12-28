@@ -47,8 +47,8 @@ describe('증축 통행료 알림', () => {
     expect(rows[0].after).toBe(toll(next, T.godae));
   });
 
-  it('단계마다 엔진 통행료 그대로: 땅 3만 → 한옥 8만 → 아파트 20만 → 신도시 52만', () => {
-    const want = [3, 8, 20, 52];
+  it('단계마다 엔진 통행료 그대로: 땅 3만 → 한옥 8만 → 아파트 20만 → 신도시 39만', () => {
+    const want = [3, 8, 20, 39];
     for (const lv of [0, 1, 2] as Level[]) {
       const prev = onMyLot(T.godae, lv);
       const next = go(prev, 0, { type: 'build', yes: true });
@@ -67,12 +67,12 @@ describe('증축 통행료 알림', () => {
     expect(r.after).toBe(toll(next, T.godae));
   });
 
-  it('도심 2배 묶음(당진1동)도 묶음 배수 그대로', () => {
+  it('비싼 땅(당진1동 67만 원)도 땅값에 비례한다', () => {
     const prev = onMyLot(T.dj1, 0);
     const next = go(prev, 0, { type: 'build', yes: true });
     const [r] = tollRises(prev, next, next.events);
-    expect(r.before).toBe(27 * MAN);
-    expect(r.after).toBe(76 * MAN);
+    expect(r.before).toBe(13 * MAN);
+    expect(r.after).toBe(40 * MAN);
   });
 
   it('명소: 가진 명소 수 × 6만 원에 단계 배수 (2곳일 때 12만 → 18만)', () => {

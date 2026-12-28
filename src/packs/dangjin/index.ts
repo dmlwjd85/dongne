@@ -19,7 +19,7 @@ export const dangjin: RegionPack = {
     { name: '송산·석문', color: '#f5a35a' },
     { name: '합덕·신평', color: '#ea6f62' },
     { name: '송악·당진3동', color: '#f3d34a' },
-    { name: '당진1·2동', color: '#7f9ff0', tollRate: 2 },
+    { name: '당진1·2동', color: '#7f9ff0' },
   ],
   tiles: [
     // 1변

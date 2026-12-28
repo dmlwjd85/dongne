@@ -31,7 +31,7 @@ export const daejeon: RegionPack = {
   groups: [
     { name: '중구', color: '#e69183' }, { name: '대덕구', color: '#dbac72' },
     { name: '유성구', color: '#98c17e' }, { name: '동구', color: '#77c5d4' },
-    { name: '서구', color: '#92afe4', tollRate: 2 },
+    { name: '서구', color: '#92afe4' },
   ],
   tiles: [
     { kind: 'start', name: '출발(대전시청)' },

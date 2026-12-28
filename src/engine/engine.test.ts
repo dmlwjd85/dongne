@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, assets, createGame, diceControl, stackDeck, timeoutAction, toll } from './engine';
 import type { Action, GameState } from './types';
 import { getPack } from '../packs';
+import { roundMan, wageTimes } from './money';
 
 // 땅값은 시세를 따라 바뀐다. 규칙은 고정한 값으로 검사한다.
 vi.mock('../packs/dangjin/market.json', () => import('./fixtures/dangjin-market.json'));
@@ -57,8 +58,9 @@ describe('출발과 월급', () => {
     base.owners[1] = {owner:0,level:0};
     const s = roll(base, [1,3]);
     const times = getPack(pack).inflation ?? 1;
-    expect(s.players[0]).toMatchObject({pos:0,cash:240 * times * MAN,laps:1});
-    expect(s.events.filter(e=>e.type==='salary')).toEqual([{type:'salary',seat:0,amount:40*times*MAN,exact:true}]);
+    const pay = 2 * roundMan(20 * MAN * wageTimes(times));
+    expect(s.players[0]).toMatchObject({pos:0,cash:roundMan(200 * times * MAN) + pay,laps:1});
+    expect(s.events.filter(e=>e.type==='salary')).toEqual([{type:'salary',seat:0,amount:pay,exact:true}]);
     expect(s.pending?.kind).toBe('salaryBuild');
     expect(go(s,0,{type:'salaryBuild',yes:false}).turn).toBe(1);
   });
@@ -83,18 +85,18 @@ describe('땅 사기·짓기·통행료', () => {
     expect(s.players[0].cash).toBe(200 * MAN - 24 * MAN);
   });
 
-  it('통행료 표: 땅 0.2 · 한옥 0.6 · 아파트 1.5 · 신도시 4 배', () => {
+  it('통행료 표: 땅 0.2 · 한옥 0.6 · 아파트 1.5 · 신도시 3배', () => {
     const s = game();
-    const want = [15, 46, 92, 120].map((m) => m * MAN);
+    const want = [8, 23, 57, 114].map((m) => m * MAN);
     for (let level = 0; level <= 3; level += 1) {
       const c = edit(s, (x) => (x.owners[T.dj2] = { owner: 1, level: level as 0 }));
       expect(toll(c, T.dj2)).toBe(want[level]);
     }
   });
 
-  it('통행료 표(보통 동네): 우강면 16만 원 땅은 0.2 · 0.6 · 1.5 · 4 배를 만 원 단위로 반올림', () => {
+  it('통행료 표(보통 동네): 우강면 16만 원 땅은 0.2 · 0.6 · 1.5 · 3배를 만 원 단위로 반올림', () => {
     const s = game();
-    const want = [3, 10, 24, 64].map((m) => m * MAN);
+    const want = [3, 10, 24, 48].map((m) => m * MAN);
     for (let level = 0; level <= 3; level += 1) {
       const c = edit(s, (x) => (x.owners[T.ugang] = { owner: 1, level: level as 0 }));
       expect(toll(c, T.ugang)).toBe(want[level]);
@@ -209,18 +211,18 @@ describe('통행료 이체', () => {
     s.owners[T.ugang] = { owner: 1, level: 3 };
     const paid = roll(s, [3, 4]);
     expect(paid.events.find(e => e.type === 'toll')).toMatchObject({
-      before: { payer: 220 * MAN, owner: 200 * MAN }, amount: 32 * MAN, coupon: true,
+      before: { payer: 220 * MAN, owner: 200 * MAN }, amount: 24 * MAN, coupon: true,
     });
-    expect(paid.players.map(p => p.cash)).toEqual([188 * MAN, 232 * MAN]);
+    expect(paid.players.map(p => p.cash)).toEqual([196 * MAN, 224 * MAN]);
   });
   it('전액을 지불해도 잔액이 0원이고 파산으로 처리되지 않는다', () => {
     const s = game();
-    s.players[0].cash = 64 * MAN;
+    s.players[0].cash = 48 * MAN;
     s.owners[T.ugang] = { owner: 1, level: 3 };
     const paid = roll(s, [2, 3]);
     expect(paid.players[0]).toMatchObject({ cash: 0, alive: true });
     expect(paid.events.find(e => e.type === 'toll')).toMatchObject({
-      before: { payer: 64 * MAN, owner: 200 * MAN }, amount: 64 * MAN,
+      before: { payer: 48 * MAN, owner: 200 * MAN }, amount: 48 * MAN,
     });
   });
 });
@@ -233,14 +235,14 @@ describe('파산·반값 매각', () => {
       c.owners[T.dj1] = { owner: 0, level: 2 };
     });
     s = roll(s, [2, 3]);
-    expect(s.pending).toMatchObject({ kind: 'raise', amount: 64 * MAN });
+    expect(s.pending).toMatchObject({ kind: 'raise', amount: 48 * MAN });
     s = go(s, 0, { type: 'sell', tile: T.dj1 });
     expect(s.owners[T.dj1]).toBeNull();
     expect(s.events.find(e => e.type === 'toll')).toMatchObject({
-      before: { payer: 89 * MAN, owner: 200 * MAN }, amount: 64 * MAN,
+      before: { payer: 89 * MAN, owner: 200 * MAN }, amount: 48 * MAN,
     });
-    expect(s.players[0].cash).toBe(5 * MAN + 84 * MAN - 64 * MAN);
-    expect(s.players[1].cash).toBe(264 * MAN);
+    expect(s.players[0].cash).toBe(5 * MAN + 84 * MAN - 48 * MAN);
+    expect(s.players[1].cash).toBe(248 * MAN);
   });
 
   it('팔아도 모자라면 파산, 땅은 빈 땅으로', () => {

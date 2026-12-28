@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { act, buyCost, createGame, marchCost, sejongCost, sellValue, taxDue, groupTollRate, levelName, salaryOptions, toll, topLevel } from '../../engine/engine';
+import { act, buyCost, createGame, marchCost, sejongCost, sellValue, taxDue, levelName, salaryOptions, toll, topLevel } from '../../engine/engine';
 import { botAction } from '../../engine/ai';
 import { guideLine } from '../../voice/audio';
 import { seoul as pack } from '.';
@@ -104,7 +104,6 @@ describe('서울편', () => {
     const s = game();
     const lots = pack.tiles.flatMap((t,i) => t.kind === 'land' ? [i] : []);
     for (const i of lots) {
-      expect(groupTollRate(s,i)).toBe(1);
       expect(cardInfo(pack,s,i).tollNote).not.toContain('2배');
       s.owners[i] = {owner:0,level:0};
     }

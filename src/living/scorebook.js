@@ -4,7 +4,6 @@ import {skillOf, skillAt, skillTiming, aimPercent, KIMGU_FUND, HEOJUN_REFUND_MAX
 import {inflate} from '../engine/money';
 import {charById} from '../characters';
 import {esc} from '../ui/text';
-import {TOLL_THRESHOLD,TOLL_SPREAD} from '../engine/rules';
 
 // Use the same tie-break as finishByAssets. Joint winners keep the same rank.
 export function standings(s,k) {
@@ -138,7 +137,7 @@ function detail(s,k,me,chars,img){
     <div class="sb-way">${route('명소',w.spots,w.spotsNeed)}<span>${Math.max(0,w.spotsNeed-w.spots)}곳 더</span></div>
     <div class="sb-way">${route('색 독점',w.groups,w.groupsNeed)}<span>${remaining||'달성'}</span></div>
     ${finish}${s.players.length>1?'<p>다른 사람이 모두 파산해도 이겨요.</p>':''}</section>
-    <small>모두 같은 통행료 규칙을 써요. 배수를 곱한 뒤 ${won(money(s,TOLL_THRESHOLD))}을 넘는 부분은 적게 올라요. 한 번에 최대 ${won(money(s,TOLL_THRESHOLD+TOLL_SPREAD))}이에요.</small>`;
+    <small>통행료는 땅값에 비례해요. 누구나 같은 규칙을 써요.</small>`;
 }
 export function setupScorebook({state,me,chars,img,paused}){
   const dlg=document.createElement('dialog');

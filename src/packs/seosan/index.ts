@@ -23,7 +23,7 @@ export const seosan: RegionPack = {
   groups: [
     { name: '천수만', color: '#e3be72' }, { name: '가로림만', color: '#82c8d2' },
     { name: '가야산 자락', color: '#91c778' }, { name: '동쪽 길', color: '#d79179' },
-    { name: '서산 도심', color: '#8ca4e3', tollRate: 2 },
+    { name: '서산 도심', color: '#8ca4e3' },
   ],
   tiles: [
     { kind: 'start', name: '출발(서산시청)' },

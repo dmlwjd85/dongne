@@ -2,6 +2,8 @@
 export const MAN = 10_000;
 export const START_CASH = 200 * MAN;
 export const SALARY = 20 * MAN;
+/** 물가가 비싼 도시의 월급은 물가가 오른 폭의 이만큼만 오른다. 큰 도시에서는 땅과 집 사기가 조금 빠듯하다 */
+export const SALARY_CATCHUP = 0.5;
 export const ISLAND_FARE = 10 * MAN;
 export const ISLAND_TURNS = 3;
 export const TRAVEL_FEE = 5 * MAN;
@@ -17,10 +19,8 @@ export const MAX_PLAYERS = 4;
 export const TOP_LEVEL = 3;
 /** 단계별 짓는 값 배수 (땅만·한옥·아파트·신도시) */
 export const BUILD_RATE = [1, 0.5, 1, 2] as const;
-/** 단계별 통행료 배수 */
-export const TOLL_THRESHOLD = 60 * MAN;
-export const TOLL_SPREAD = 80 * MAN;
-export const TOLL_RATE = [0.2, 0.6, 1.5, 4] as const;
+/** 단계별 통행료 배수. 통행료는 어느 땅이든 땅값에 정비례한다 */
+export const TOLL_RATE = [0.2, 0.6, 1.5, 3] as const;
 /** 이 값부터는 돈이 모자란 사람에게도 구매 창을 열어 얼마나 더 모아야 하는지 보여 준다 */
 export const SAVING_PRICE = 40 * MAN;
 export const LEVEL_NAMES = ['땅', '한옥', '아파트', '신도시'] as const;
@@ -43,7 +43,7 @@ export const WIN_SPOTS = 9;
 export const SEAT_BONUS = 15 * MAN;
 /** 월급날 증축: 내 땅·명소 한 곳을 반값에 한 단계. 현금이 이만큼 남을 때만.
  *  처음엔 아파트까지였는데 사용자 요청("랜드마크도 월급 받으면 올릴 수 있게")으로 신도시·랜드마크까지 (2026-12-11).
- *  추천은 낮은 단계 → 싼 곳부터, 사람은 다른 칸을 고를 수 있다. 도심(통행료 배수 땅)은 계속 뺀다. */
+ *  추천은 낮은 단계 → 싼 곳부터, 사람은 다른 칸을 고를 수 있다. */
 export const SALARY_BUILD_KEEP = 30 * MAN;
 export const SALARY_BUILD_DISCOUNT = 0.5;
 /** 막판 대축제: 정한 턴이 있을 때 마지막 이만큼 턴은 모든 통행료 1.5배, 꼴찌는 주사위 조절이 30% → 50% */

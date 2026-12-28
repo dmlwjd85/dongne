@@ -4,22 +4,22 @@ import {NATION_LIFE} from '../packs/nationLife.js';
 // motion in the projected frame, with the same transform and depth as its owner.
 export const places = {
   // dangjin
-  'spot-1':['motes',61,43],'spot-2':['door',51,78],'spot-3':['window',59,76],'spot-4':['door',58,72],
-  'spot-5':['beacon',91,62],'spot-6':['wave',60,88],'spot-7':['window',62,71],'spot-8':['motes',54,68],
-  'spot-9':['wheel',55,41],'spot-10':['wave',66,74],'spot-11':['window',49,73],'spot-12':['leaf',52,59],
+  'spot-1':['motes',61,43],'spot-2':['motes',45,57],'spot-3':['window',37,54],'spot-4':['leaf',85,40],
+  'spot-5':['beacon',91,62],'spot-6':['wave',60,88],'spot-7':['glint',78,27],'spot-8':['motes',54,68],
+  'spot-9':['wheel',55,41],'spot-10':['wave',66,74],'spot-11':['motes',62,78],'spot-12':['leaf',52,59],
   steel:['smoke',77,24],
   // chungnam
-  gwanchok:['motes',60,42],ecorium:['glint',51,60],jeongnim:['motes',59,52],muryeong:['door',57,79],
-  gongsan:['door',54,74],sudeok:['window',58,68],kkotji:['wave',63,72],daecheon:['wave',43,89],
-  triad:['motes',58,54],hyeonchung:['window',59,64],independence:['window',58,66],seohae:['wave',60,86],
+  gwanchok:['motes',60,42],ecorium:['glint',51,60],jeongnim:['motes',59,52],muryeong:['door',57,73],
+  gongsan:['wave',70,104],sudeok:['window',66,60],kkotji:['wave',63,72],daecheon:['wave',43,89],
+  triad:['motes',58,54],hyeonchung:['leaf',24,40],independence:['window',58,66],seohae:['wave',60,86],
   // pyeongtaek
   port:['wave',50,94],marina:['wave',66,88],soriteo:['window',54,66],gallery:['glint',62,50],
   farm:['windmill',76,58],picnic:['leaf',36,46],utdari:['window',68,62],jinwi:['leaf',54,42],
   school:['window',62,74],sinjang:['window',57,74],market:['window',58,59],baedari:['wave',50,86],
   // seosan
-  birdland:['glint',52,38],bowon:['motes',51,50],daffodil:['window',58,80],dongbu:['window',60,62],
-  elephant:['wave',57,96],gaesim:['leaf',36,42],ganwol:['wave',54,95],haemi:['door',58,70],
-  palbong:['leaf',59,62],pasture:['motes',58,72],samgilpo:['beacon',55,31],smile:['motes',58,54],
+  birdland:['glint',52,38],bowon:['motes',51,50],daffodil:['motes',70,82],dongbu:['window',62,58],
+  elephant:['wave',57,96],gaesim:['leaf',33,40],ganwol:['wave',72,102],haemi:['leaf',37,42],
+  palbong:['leaf',45,58],pasture:['motes',58,72],samgilpo:['beacon',55,31],smile:['motes',58,54],
   // suncheon
   songgwang:['leaf',43,36],juam:['wave',60,88],nagan:['smoke',60,46],dolmen:['motes',54,58],
   seonam:['leaf',36,33],wetland:['leaf',28,56],hyanggyo:['window',66,56],drama:['window',37,77],
@@ -33,33 +33,33 @@ export const places = {
   yongdu:['beacon',50,12],imsi:['smoke',77,27],harbor:['beacon',83,34],beomeo:['leaf',56,80],
   dongnae:['leaf',36,72],yonggung:['wave',50,94],gwangan:['beacon',43,24],haeundae:['wave',50,94],
   // asan
-  yeongin:['motes',45,60],gongseri:['leaf',20,48],bonggok:['leaf',28,50],hyeonchungsa:['leaf',87,57],
+  yeongin:['motes',45,60],gongseri:['leaf',20,48],bonggok:['leaf',28,50],hyeonchungsa:['leaf',88,43],
   gokgyo:['leaf',50,40],flowerhouse:['motes',50,62],onyangjang:['smoke',60,74],folkmuseum:['leaf',28,32],
   onyangspa:['smoke',38,84],maengssi:['leaf',24,46],jijunghae:['motes',50,62],oeam:['wave',36,104],
   // gyeryong
-  ipam:['smoke',54,80],hyangjeok:['leaf',40,46],musangsa:['leaf',101,58],amyong:['wave',60,92],
+  ipam:['smoke',54,80],hyangjeok:['leaf',40,46],musangsa:['leaf',97,58],amyong:['wave',60,92],
   juchoseok:['motes',50,62],cheonhwang:['motes',40,56],goemok:['leaf',34,46],byeongyeong:['motes',50,70],
-  dugye:['wave',62,72],cheonma:['leaf',24,40],haneulsori:['motes',40,60],sagye:['leaf',24,38],
+  dugye:['wave',62,72],cheonma:['glint',62,46],haneulsori:['motes',40,60],sagye:['leaf',24,38],
   // gongju
   gapsa:['leaf',28,32],gyeryongsan:['motes',60,40],jeongan:['wave',45,88],suguk:['motes',45,72],
-  magoksa:['leaf',27,48],goma:['wave',45,96],gongsan2:['leaf',30,72],gjmuseum:['glint',60,66],
+  magoksa:['leaf',61,34],goma:['wave',45,96],gongsan2:['leaf',25,58],gjmuseum:['glint',60,66],
   sanseong:['window',31,64],ugeumchi:['motes',58,60],seokjang:['smoke',55,78],muryeong2:['motes',60,66],
   // nonsan
-  myeongjae:['leaf',20,50],ssanggye:['leaf',92,56],daedun:['wave',64,90],gaetae:['smoke',80,84],
-  donam:['leaf',24,48],oknyeo:['wave',45,105],gangjeot:['window',50,58],geundae:['lantern',60,58],
+  myeongjae:['leaf',80,40],ssanggye:['leaf',93,62],daedun:['wave',64,90],gaetae:['smoke',74,80],
+  donam:['leaf',30,38],oknyeo:['wave',45,105],gangjeot:['window',50,58],geundae:['lantern',60,58],
   gunsa:['motes',50,70],sunshine:['lantern',40,56],hwaji:['smoke',92,66],eunjin:['motes',60,68],
   // boryeong
   muchangpo:['wave',70,78],sanghwa:['wave',44,105],coal:['glint',28,72],seongju:['leaf',96,60],
-  boryeongho:['wave',36,95],oseosan:['motes',55,62],suyeong:['lantern',60,56],gulgol:['smoke',38,66],
+  boryeongho:['wave',36,95],oseosan:['motes',55,62],suyeong:['lantern',76,52],gulgol:['smoke',38,66],
   daechonhang:['wave',84,78],tunnel:['wave',50,88],hannae:['wave',30,70],daecheonbeach:['wave',60,55],
   // samcheok
   hwanseon:['mist',62,72],miin:['foam',62,66],gongyang:['leaf',29,28],cablesk:['wave',58,92],
   jangho:['wave',40,104],suro:['leaf',25,42],marketsk:['window',31,64],donghaebi:['wave',58,102],
   skywalk:['wave',58,84],isabu:['wave',40,99],hyanggyosk:['leaf',26,66],jukseoru:['wave',70,92],
   // cheonan
-  gwangdeok:['leaf',68,42],taehak:['window',46,64],kyore:['glint',39,20],sundae:['mist',59,74],
-  yugwan:['motes',57,66],hongdae:['glint',67,46],gakwon:['motes',60,50],seongseong:['wave',55,88],
-  casport:['flood',59,60],oven:['smoke',70,32],samgeori:['leaf',36,38],walnut:['window',58,62],
+  gwangdeok:['leaf',68,42],taehak:['window',46,64],kyore:['glint',39,20],sundae:['mist',47,64],
+  yugwan:['smoke',33,30],hongdae:['glint',67,46],gakwon:['motes',60,50],seongseong:['wave',55,88],
+  casport:['flood',59,60],oven:['smoke',70,32],samgeori:['leaf',58,42],walnut:['window',58,62],
   // seoul
   lotte:['glint',62,24],forest:['leaf',62,62],ddp:['glint',62,50],bukchon:['window',46,82],
   palace:['window',58,71],bukhansan:['leaf',58,68],sangam:['flood',61,53],botanic:['glint',60,48],

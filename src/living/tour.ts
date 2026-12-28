@@ -74,18 +74,18 @@ export function question(s:GameState,v:Visit,a:Action) {
 // all come from the normal engine. The four tours cover every landmark.
 export function routes(pack:string) {
   if(pack==='dangjin')return [275,445,593,187];
-  if(pack==='chungnam')return [110,278,183,327];
-  if(pack==='pyeongtaek')return [641,607,451,141];
   if(pack==='suncheon')return [516,372,76,492];
-  if(pack==='seosan')return [476,530,244,264];
-  if(pack==='daejeon')return [489,504,623,132];
-  if(pack==='busan')return [2911,1105,1157,1209];
   if(pack==='gyeongju')return [126,76,88,450];
-  if(pack==='gongju')return [9626,11375,14838,16367];
-  if(pack==='boryeong')return [1270,5714,8521,9626];
-  if(pack==='asan')return [3785,7608,9626,16367];
-  if(pack==='nonsan')return [6342,9626,20196,3907];
   if(pack==='gyeryong')return [20196,21621,11146,12018];
+  if(pack==='gongju')return [9626,15482,14838,21621];
+  if(pack==='nonsan')return [8521,9626,14838,485];
+  if(pack==='daejeon')return [7375,16367,15482,1016];
+  if(pack==='boryeong')return [9626,15482,14838,21621];
+  if(pack==='busan')return [3785,7608,20196,28946];
+  if(pack==='seosan')return [333,14838,9626,15482];
+  if(pack==='asan')return [7608,9626,14838,16367];
+  if(pack==='chungnam')return [9626,11375,14838,21621];
+  if(pack==='pyeongtaek')return [3785,3518,20196,4618];
   if(pack==='samcheok')return [9626,20196,799,3907];
   if(pack==='cheonan')return [148,115,268,624];
   if(pack==='seoul')return [268,244,76,272];

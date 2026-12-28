@@ -148,20 +148,7 @@ for city, (_, names) in boards.items():
         unit = round(median(values),2)
         rows[name] = dict(sales=len(values), median=unit, **({'landFactor':factor} if fallback else {}),
                           **({'shared':True} if name in shared.get(city, ()) else {}))
-    values = {k:round(v['median'] * v.get('landFactor',1) * 100) for k,v in rows.items()}
-    total = sum(values.values())
-    budget = 338 if city=='chungnam' else 302 if city=="dangjin" else 333
-    prices = {name: value*budget//total for name,value in values.items()}
-    left = budget - sum(prices.values())
-    for name in sorted(prices, key=lambda k: values[k]*budget%total, reverse=True)[:left]:
-        prices[name] += 1
-    # At 2 units a 20% toll rounds to zero. Preserve the map budget.
-    for name in prices:
-        while prices[name] < 3:
-            donor = max(prices, key=lambda n: prices[n]*total - values[n]*budget if prices[n]>3 else -10**15)
-            prices[donor] -= 1
-            prices[name] += 1
-    for name, p in prices.items():
-        rows[name]['price'] = p
-    print(city,' '.join(f'{k}{v}'+('*' if 'landFactor' in rows[k] else '') for k,v in prices.items()))
+    # level-prices.py fills in the board prices.
+    for row in rows.values():
+        row['price'] = 0
     Path('src/packs', city, 'market.json').write_text(json.dumps(rows, ensure_ascii=False, indent=2)+'\n')

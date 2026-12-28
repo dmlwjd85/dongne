@@ -1,6 +1,6 @@
 import './scorebook.css';
 import {packOf, assets, alive, winProgress, won, canUlt, emptyLots, sejongCost, saimdangTiles, yeongsilTiles, heojunRefund, ownedBy, diceControl, toll, topLevel} from '../engine/engine';
-import {skillOf, skillDescription, skillTiming, aimPercent, KIMGU_FUND, HEOJUN_REFUND_MAX, HEOJUN_REFUND_RATE} from '../engine/skills';
+import {skillOf, skillTiming, aimPercent, KIMGU_FUND, HEOJUN_REFUND_MAX, HEOJUN_REFUND_RATE} from '../engine/skills';
 import {charById} from '../characters';
 import {esc} from '../ui/text';
 import {TOLL_THRESHOLD,TOLL_SPREAD} from '../engine/rules';
@@ -25,7 +25,7 @@ export function standings(s,k) {
 }
 export function ultDescription(s,character) {
   const sk=skillOf(character);
-  return sk ? skillDescription(sk,packOf(s)) : '';
+  return sk ? sk.ultText : '';
 }
 export function heojunPreview(s,k){
   const paid=s.players[k].tollPaid ?? 0, amount=heojunRefund(s,k);

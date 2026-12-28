@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, buyCost, createGame, houseCost, taxDue, toll, won } from '../engine/engine';
+import { MAN } from '../engine/rules';
 import { PACKS } from '../packs';
 import { landOffer, landQuotes } from './land-offer';
 
@@ -11,13 +12,14 @@ function game(pack = 'dangjin') {
 describe('빈 땅 구매 선택', () => {
   it('강남구가 비싸면 월급과 부족분을 알리고 건너뛰는 선택만 열어 둔다', () => {
     const s = game('seoul');
+    s.players[0].cash = 160 * MAN;
     const html = landOffer(s,34,'living');
-    expect(html).toContain('120만 원 부족');
-    expect(html).toContain('6번');
+    expect(html).toContain('48만 원 부족');
+    expect(html).toContain('3번');
     expect(html.match(/disabled/g)).toHaveLength(2);
     expect(html).toContain('확인하고 지나가기');
     s.players[0].char='saimdang';
-    expect(landOffer(s,34,'living')).toContain('5번');
+    expect(landOffer(s,34,'living')).toContain('2번');
     s.players[0].char='sejong';
     expect(landOffer(s,34,'living')).toContain('공법 면제');
   });

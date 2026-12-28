@@ -3,79 +3,79 @@
     "sales": 9,
     "median": 9.67,
     "landFactor": 6.054,
-    "price": 7
+    "price": 10
   },
   "송악면": {
     "sales": 6,
     "median": 14.37,
     "landFactor": 6.054,
-    "price": 10
+    "price": 12
   },
   "영인면": {
     "sales": 8,
     "median": 16.73,
     "landFactor": 6.054,
-    "price": 12
+    "price": 13
   },
   "인주면": {
     "sales": 17,
     "median": 134.93,
-    "price": 15
+    "price": 16
   },
   "음봉면": {
     "sales": 154,
     "median": 186.19,
-    "price": 21
+    "price": 20
   },
   "둔포면": {
     "sales": 158,
     "median": 283.33,
-    "price": 32
+    "price": 28
   },
   "염치읍": {
     "sales": 15,
     "median": 132.0,
-    "price": 15
+    "price": 16
   },
   "신창면": {
     "sales": 154,
     "median": 171.3,
-    "price": 20
+    "price": 19
   },
   "도고면": {
     "sales": 5,
     "median": 48.36,
     "landFactor": 6.054,
-    "price": 33
+    "price": 29
   },
   "방축동": {
     "sales": 24,
     "median": 152.98,
-    "price": 17
+    "price": 18
   },
   "온양2동": {
     "sales": 15,
     "median": 176.8,
-    "price": 20
+    "price": 19
   },
   "온양6동": {
     "sales": 185,
     "median": 205.13,
-    "price": 23
+    "price": 22
   },
   "온양1동": {
     "sales": 60,
     "median": 304.79,
-    "price": 35
+    "price": 30
   },
   "배방읍": {
     "sales": 624,
     "median": 364.99,
-    "price": 41
+    "price": 35
   },
   "탕정면": {
     "sales": 478,
     "median": 611.91,
-    "price": 69
+    "price": 54
   }
 }

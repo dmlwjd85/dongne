@@ -19,8 +19,7 @@ import { PACK_LIST, packId, packUi, setPack } from './packsel';
 import { getNet } from '../sync/net';
 import { GuestRoom, HostRoom, isRoomCode, setSlowPace, type Room, type RoomMode } from '../sync/room';
 import { CHARACTERS } from '../characters';
-import { SKILLS, skillTiming, skillDescription } from '../engine/skills';
-import { getPack } from '../packs';
+import { SKILLS, skillTiming } from '../engine/skills';
 
 type SeatKind = 'human' | 'ai' | 'off';
 interface Conf {
@@ -116,7 +115,7 @@ function resolveHere(): (string | null)[] {
 }
 
 /** 말 고르기 카드: 이미 다른 사람이 고른 말은 잠겨서 못 누른다 */
-function cardsHtml(cur: string | null | undefined, taken: Record<string, string>, who: string, region = packId): string {
+function cardsHtml(cur: string | null | undefined, taken: Record<string, string>, who: string): string {
   const cards = COLORS.map((c) => {
     const t = taken[c.id];
     const on = cur === c.id;
@@ -126,7 +125,7 @@ function cardsHtml(cur: string | null | undefined, taken: Record<string, string>
   const sk = cur ? SKILLS[cur] : undefined;
   const info = sk ? `<div class="cskillinfo">
     <p><b>기본 능력 · ${esc(sk.passive)}</b> ${esc(sk.passiveText)}</p>
-    <p><b>필살기 · ${esc(sk.ult)}</b> ${esc(skillDescription(sk, getPack(region)))}</p>
+    <p><b>필살기 · ${esc(sk.ult)}</b> ${esc(sk.ultText)}</p>
     <p class="skill-when">${esc(skillTiming(sk))}</p>
     <p>${esc(sk.note)}</p>
     <p><b>예시</b> ${esc(sk.example)}</p></div>` : '';
@@ -222,7 +221,7 @@ function roomPick(r: Room): string {
     if (cur === localPick) localPick = '';
     else if (!taken[localPick]) cur = localPick;
   }
-  return cardsHtml(cur, taken, '내 말 고르기 <small>이미 고른 말은 잠겨요</small>', r.pack());
+  return cardsHtml(cur, taken, '내 말 고르기 <small>이미 고른 말은 잠겨요</small>');
 }
 
 function lobbyHtml(): string {

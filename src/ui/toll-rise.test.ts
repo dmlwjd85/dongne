@@ -1,11 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, createGame, toll } from '../engine/engine';
 import type { Action, GameState, Level } from '../engine/types';
 import { tollAtLevel, tollPreview, tollRiseHtml, tollRises } from './toll-rise';
 
+// 땅값은 시세를 따라 바뀐다. 규칙은 고정한 값으로 검사한다.
+vi.mock('../packs/dangjin/market.json', () => import('../engine/fixtures/dangjin-market.json'));
+
 const MAN = 10_000;
 // 당진편 칸 번호
-const T = { anguk: 2, solmoe: 6, myeoncheon: 10, godae: 12, dj1: 31 };
+const T = { anguk: 2, solmoe: 6, myeoncheon: 10, godae: 12, dj1: 34 };
 
 function game(turnLimit = 20): GameState {
   const seats = [0, 1].map((i) => ({ id: `p${i}`, name: `사람${i + 1}`, bot: false }));

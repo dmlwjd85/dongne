@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cardInfo } from '../ui/fx';
 import { getPack } from '../packs';
 import { payableToll, act, baseToll, buildCost, levelName, topLevel, createGame, houseCost, isFinale, lastPlace, salaryOffer, salaryOptions, sellValue, tileValue, timeoutAction, toll, tradeWorthPopup, won, winProgress } from './engine';
@@ -8,11 +8,14 @@ import { Rng } from './rng';
 import * as R from './rules';
 import type { Action, GameState, Level } from './types';
 
+// 땅값은 시세를 따라 바뀐다. 규칙은 고정한 값으로 검사한다.
+vi.mock('../packs/dangjin/market.json', () => import('./fixtures/dangjin-market.json'));
+
 const MAN = 10_000;
 const T = {
-  start: 0, daehoji: 1, anguk: 2, jeongmi: 3, ugang: 5, solmoe: 6, sunseong: 7, island: 9, myeoncheon: 10, eupseong: 11, godae: 12,
+  start: 0, jeongmi: 1, anguk: 2, daehoji: 3, ugang: 5, solmoe: 6, sunseong: 7, island: 9, myeoncheon: 10, eupseong: 11, godae: 12,
   songsan: 14, janggo: 15, seokmun: 16, waemok: 17, hapdeok: 19, sinri: 20, hapdeokje: 21, sinpyeong: 23, sapgyo: 24, songak: 25,
-  pilgyeong: 28, dj3: 29, dj1: 31, dj2: 34, ami: 8, hanjin: 26, samseon: 35,
+  pilgyeong: 28, dj3: 29, dj2: 31, dj1: 34, ami: 8, hanjin: 26, samseon: 35,
 };
 
 function game(n: number, human = true): GameState {
@@ -165,8 +168,8 @@ describe('월급날 증축', () => {
     expect(300 * MAN - after.players[0].cash).toBe(19 * MAN);
   });
   it('증축비는 만 원 단위 정수 (반값 반올림)', () => {
-    const s = edit(game(2), (c) => (c.owners[T.daehoji] = { owner: 0, level: 0 }));
-    expect(buildCost(s, T.daehoji, 1)).toBe(5 * MAN);
+    const s = edit(game(2), (c) => (c.owners[T.jeongmi] = { owner: 0, level: 0 }));
+    expect(buildCost(s, T.jeongmi, 1)).toBe(5 * MAN);
     expect(salaryOffer(s, 0)?.cost).toBe(3 * MAN);
   });
 });

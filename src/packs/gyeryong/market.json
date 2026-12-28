@@ -4,69 +4,69 @@
     "median": 9.87,
     "landFactor": 6.054,
     "shared": true,
-    "price": 6
+    "price": 10
   },
   "은동마을": {
     "sales": 2,
     "median": 9.87,
     "landFactor": 6.054,
     "shared": true,
-    "price": 6
+    "price": 10
   },
   "구로실": {
     "sales": 2,
     "median": 29.36,
     "landFactor": 6.054,
-    "price": 17
+    "price": 19
   },
   "엄사리": {
     "sales": 47,
     "median": 176.61,
-    "price": 17
+    "price": 19
   },
   "엄사지구": {
     "sales": 26,
     "median": 189.4,
-    "price": 18
+    "price": 20
   },
   "엄사사거리": {
     "sales": 19,
     "median": 157.91,
-    "price": 15
+    "price": 18
   },
   "유동리": {
     "sales": 9,
     "median": 188.26,
     "shared": true,
-    "price": 18
+    "price": 20
   },
   "소라실": {
     "sales": 9,
     "median": 188.26,
     "shared": true,
-    "price": 18
+    "price": 20
   },
   "광수마을": {
     "sales": 38,
     "median": 237.17,
     "shared": true,
-    "price": 23
+    "price": 24
   },
   "배골": {
     "sales": 38,
     "median": 237.17,
     "shared": true,
-    "price": 23
+    "price": 24
   },
   "동금암": {
     "sales": 12,
     "median": 210.66,
-    "price": 21
+    "price": 22
   },
   "서금암": {
     "sales": 26,
     "median": 241.26,
-    "price": 24
+    "price": 25
   },
   "팥거리": {
     "sales": 9,
@@ -77,11 +77,11 @@
     "sales": 9,
     "median": 60.7,
     "landFactor": 6.054,
-    "price": 36
+    "price": 35
   },
   "대실지구": {
     "sales": 80,
     "median": 454.77,
-    "price": 44
+    "price": 42
   }
 }

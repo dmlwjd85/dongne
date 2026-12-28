@@ -4,15 +4,8 @@ import type { PackTile, RegionPack } from '../types';
 import { dangjin } from '../dangjin';
 
 // 서울 25개 구를 다섯 생활권의 15칸으로 묶어 대표 구 이름을 표시한다.
-// 2025.11~2026.10 실거래가로 정한 기본가와 별도로 게임 안의 저축 목표를 정한다.
-const askingPrices: Partial<Record<keyof typeof market, number>> = {
-  송파구: 250, 서초구: 280, 강남구: 320,
-};
 function land(name:keyof typeof market, group:number, intro:string): PackTile {
-  const base = market[name].price;
-  const asking = askingPrices[name];
-  return { kind:'land', name, group, price:(asking ?? base) * MAN, intro,
-    ...(asking !== undefined && {basePrice:base * MAN}),
+  return { kind:'land', name, group, price:market[name].price * MAN, intro,
     waterfront:['송파구','마포구','영등포구'].includes(name) };
 }
 function spot(name:string, intro:string, historic=false): PackTile {

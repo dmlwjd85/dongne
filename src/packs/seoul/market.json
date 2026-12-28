@@ -3,31 +3,31 @@
     "tile": 1,
     "sales": 3733,
     "median": 1003,
-    "price": 27
+    "price": 10
   },
   "노원구": {
     "tile": 3,
     "sales": 7414,
     "median": 1055,
-    "price": 28
+    "price": 14
   },
   "은평구": {
     "tile": 4,
     "sales": 3102,
     "median": 1141,
-    "price": 31
+    "price": 21
   },
   "성북구": {
     "tile": 6,
     "sales": 3681,
     "median": 1198,
-    "price": 32
+    "price": 26
   },
   "종로구": {
     "tile": 8,
     "sales": 532,
     "median": 1287,
-    "price": 35
+    "price": 33
   },
   "강서구": {
     "tile": 11,
@@ -45,48 +45,48 @@
     "tile": 17,
     "sales": 787,
     "median": 1635,
-    "price": 44
+    "price": 61
   },
   "영등포구": {
     "tile": 20,
     "sales": 2757,
     "median": 1690,
-    "price": 45
+    "price": 65
   },
   "마포구": {
     "tile": 21,
     "sales": 1721,
     "median": 1795,
-    "price": 48
+    "price": 73
   },
   "성동구": {
     "tile": 24,
     "sales": 1376,
     "median": 2288,
-    "price": 61
+    "price": 113
   },
   "용산구": {
     "tile": 26,
     "sales": 966,
     "median": 2381,
-    "price": 64
+    "price": 120
   },
   "송파구": {
     "tile": 29,
     "sales": 3921,
     "median": 2397,
-    "price": 64
+    "price": 122
   },
   "서초구": {
     "tile": 31,
     "sales": 2095,
     "median": 2501,
-    "price": 67
+    "price": 130
   },
   "강남구": {
     "tile": 34,
     "sales": 2496,
     "median": 3483,
-    "price": 94
+    "price": 208
   }
 }

@@ -68,7 +68,7 @@
     },
     "pt-arrive-1": {
       "tag": "[cheerful]",
-      "text": "현덕면이에요. 호수 바람이 시원해요!"
+      "text": "오성면이에요. 자전거 타기 좋은 곳이죠!"
     },
     "pt-arrive-2": {
       "tag": "[cheerful]",
@@ -76,11 +76,11 @@
     },
     "pt-arrive-3": {
       "tag": "[cheerful]",
-      "text": "포승읍이에요. 큰 배가 오가네요!"
+      "text": "청북읍의 넓은 들판을 달려요!"
     },
     "pt-arrive-4": {
       "tag": "[cheerful]",
-      "text": "안중읍 도착! 서해선 열차가 보여요."
+      "text": "팽성읍이에요. 옛 객사가 남아 있어요!"
     },
     "pt-arrive-5": {
       "tag": "[cheerful]",
@@ -88,7 +88,7 @@
     },
     "pt-arrive-6": {
       "tag": "[cheerful]",
-      "text": "청북읍의 넓은 들판을 달려요!"
+      "text": "현덕면이에요. 호수 바람이 시원해요!"
     },
     "pt-arrive-7": {
       "tag": "[cheerful]",
@@ -96,7 +96,7 @@
     },
     "pt-arrive-8": {
       "tag": "[cheerful]",
-      "text": "오성면이에요. 자전거 타기 좋은 곳이죠!"
+      "text": "포승읍이에요. 큰 배가 오가네요!"
     },
     "pt-arrive-9": {
       "tag": "[cheerful]",
@@ -108,7 +108,7 @@
     },
     "pt-arrive-11": {
       "tag": "[cheerful]",
-      "text": "팽성읍이에요. 옛 객사가 남아 있어요!"
+      "text": "안중읍 도착! 서해선 열차가 보여요."
     },
     "pt-arrive-12": {
       "tag": "[cheerful]",
@@ -556,7 +556,7 @@
     },
     "sc-arrive-1": {
       "tag": "[cheerful]",
-      "text": "주암면이에요. 보성강을 따라가요!"
+      "text": "외서면이에요. 딸기 모종이 자라요!"
     },
     "sc-arrive-3": {
       "tag": "[cheerful]",
@@ -564,7 +564,7 @@
     },
     "sc-arrive-4": {
       "tag": "[cheerful]",
-      "text": "외서면이에요. 딸기 모종이 자라요!"
+      "text": "주암면이에요. 보성강을 따라가요!"
     },
     "sc-arrive-5": {
       "tag": "[cheerful]",
@@ -660,7 +660,7 @@
     },
     "sc-arrive-31": {
       "tag": "[cheerful]",
-      "text": "해룡면이에요. 바다와 들이 만나요."
+      "text": "장천동이에요. 순천시청이 있어요."
     },
     "sc-arrive-32": {
       "tag": "[cheerful]",
@@ -668,7 +668,7 @@
     },
     "sc-arrive-34": {
       "tag": "[cheerful]",
-      "text": "장천동이에요. 순천시청이 있어요."
+      "text": "해룡면이에요. 바다와 들이 만나요."
     },
     "sc-arrive-35": {
       "tag": "[cheerful]",
@@ -692,7 +692,7 @@
     },
     "ss-arrive-1": {
       "tag": "[cheerful]",
-      "text": "팔봉면이에요. 햇감자를 캐 볼까요?"
+      "text": "고북면이에요. 국화 향기가 가득해요."
     },
     "ss-arrive-2": {
       "tag": "[cheerful]",
@@ -700,11 +700,11 @@
     },
     "ss-arrive-3": {
       "tag": "[cheerful]",
-      "text": "지곡면이에요. 갯벌에 게가 보여요!"
+      "text": "인지면이에요. 들길을 걸어 봐요."
     },
     "ss-arrive-4": {
       "tag": "[cheerful]",
-      "text": "대산읍이에요. 큰 배들이 오가요."
+      "text": "부석면이에요. 너른 들판이 펼쳐져요."
     },
     "ss-arrive-5": {
       "tag": "[cheerful]",
@@ -712,7 +712,7 @@
     },
     "ss-arrive-6": {
       "tag": "[cheerful]",
-      "text": "부석면이에요. 너른 들판이 펼쳐져요."
+      "text": "팔봉면이에요. 햇감자를 캐 볼까요?"
     },
     "ss-arrive-7": {
       "tag": "[cheerful]",
@@ -720,7 +720,7 @@
     },
     "ss-arrive-8": {
       "tag": "[cheerful]",
-      "text": "인지면이에요. 들길을 걸어 봐요."
+      "text": "지곡면이에요. 갯벌에 게가 보여요!"
     },
     "ss-arrive-9": {
       "tag": "[cheerful]",
@@ -732,7 +732,7 @@
     },
     "ss-arrive-11": {
       "tag": "[cheerful]",
-      "text": "고북면이에요. 국화 향기가 가득해요."
+      "text": "대산읍이에요. 큰 배들이 오가요."
     },
     "ss-arrive-12": {
       "tag": "[cheerful]",
@@ -796,7 +796,7 @@
     },
     "ss-arrive-29": {
       "tag": "[cheerful]",
-      "text": "석남동이에요. 아파트가 늘어섰어요."
+      "text": "동문 이동이에요. 터미널로 가요."
     },
     "ss-arrive-30": {
       "tag": "[cheerful]",
@@ -812,7 +812,7 @@
     },
     "ss-arrive-34": {
       "tag": "[cheerful]",
-      "text": "동문 이동이에요. 터미널로 가요."
+      "text": "석남동이에요. 아파트가 늘어섰어요."
     },
     "ss-arrive-35": {
       "tag": "[cheerful]",
@@ -828,7 +828,7 @@
     },
     "djn-arrive-1": {
       "tag": "[cheerful]",
-      "text": "대청동이에요. 호숫가 벚꽃길을 걸어 봐요!"
+      "text": "산성동이에요. 뿌리공원을 찾아가요."
     },
     "djn-arrive-2": {
       "tag": "[cheerful]",
@@ -836,11 +836,11 @@
     },
     "djn-arrive-3": {
       "tag": "[cheerful]",
-      "text": "용운동 도착! 대학이 있는 언덕이에요."
+      "text": "문화동이에요. 한밭도서관에 들러요."
     },
     "djn-arrive-4": {
       "tag": "[cheerful]",
-      "text": "산내동이에요. 달콤한 포도가 익었어요."
+      "text": "은행동에 왔어요! 빵 냄새가 나네요."
     },
     "djn-arrive-5": {
       "tag": "[cheerful]",
@@ -904,7 +904,7 @@
     },
     "djn-arrive-21": {
       "tag": "[cheerful]",
-      "text": "관저동이에요. 구봉산이 보여요!"
+      "text": "대청동이에요. 호숫가 벚꽃길을 걸어 봐요!"
     },
     "djn-arrive-22": {
       "tag": "[cheerful]",
@@ -912,7 +912,7 @@
     },
     "djn-arrive-24": {
       "tag": "[cheerful]",
-      "text": "도마동 도착! 시장에 들러 볼까요?"
+      "text": "용운동 도착! 대학이 있는 언덕이에요."
     },
     "djn-arrive-25": {
       "tag": "[cheerful]",
@@ -920,7 +920,7 @@
     },
     "djn-arrive-26": {
       "tag": "[cheerful]",
-      "text": "둔산동이에요. 정부 청사가 보여요!"
+      "text": "산내동이에요. 달콤한 포도가 익었어요."
     },
     "djn-arrive-27": {
       "tag": "[cheerful]",
@@ -932,7 +932,7 @@
     },
     "djn-arrive-29": {
       "tag": "[cheerful]",
-      "text": "산성동이에요. 뿌리공원을 찾아가요."
+      "text": "관저동이에요. 구봉산이 보여요!"
     },
     "djn-arrive-30": {
       "tag": "[cheerful]",
@@ -940,7 +940,7 @@
     },
     "djn-arrive-31": {
       "tag": "[cheerful]",
-      "text": "문화동이에요. 한밭도서관에 들러요."
+      "text": "둔산동이에요. 정부 청사가 보여요!"
     },
     "djn-arrive-32": {
       "tag": "[cheerful]",
@@ -948,7 +948,7 @@
     },
     "djn-arrive-34": {
       "tag": "[cheerful]",
-      "text": "은행동에 왔어요! 빵 냄새가 나네요."
+      "text": "도마동 도착! 시장에 들러 볼까요?"
     },
     "djn-arrive-35": {
       "tag": "[cheerful]",
@@ -1176,7 +1176,7 @@
     },
     "ca-arrive-21": {
       "tag": "[cheerful]",
-      "text": "백석동에 도착했어요."
+      "text": "성정동에 도착했어요."
     },
     "ca-arrive-22": {
       "tag": "[cheerful]",
@@ -1184,7 +1184,7 @@
     },
     "ca-arrive-24": {
       "tag": "[cheerful]",
-      "text": "시청이 있는 불당동이에요."
+      "text": "터미널이 있는 신안동이에요."
     },
     "ca-arrive-25": {
       "tag": "[cheerful]",
@@ -1192,7 +1192,7 @@
     },
     "ca-arrive-26": {
       "tag": "[cheerful]",
-      "text": "쌍용동에 도착했어요."
+      "text": "봉명동에 도착했어요."
     },
     "ca-arrive-27": {
       "tag": "[cheerful]",
@@ -1204,7 +1204,7 @@
     },
     "ca-arrive-29": {
       "tag": "[cheerful]",
-      "text": "성정동에 도착했어요."
+      "text": "백석동에 도착했어요."
     },
     "ca-arrive-30": {
       "tag": "[cheerful]",
@@ -1212,7 +1212,7 @@
     },
     "ca-arrive-31": {
       "tag": "[cheerful]",
-      "text": "터미널이 있는 신안동이에요."
+      "text": "쌍용동에 도착했어요."
     },
     "ca-arrive-32": {
       "tag": "[cheerful]",
@@ -1220,7 +1220,7 @@
     },
     "ca-arrive-34": {
       "tag": "[cheerful]",
-      "text": "봉명동에 도착했어요."
+      "text": "시청이 있는 불당동이에요."
     },
     "ca-arrive-35": {
       "tag": "[cheerful]",
@@ -1372,7 +1372,7 @@
     },
     "bs-arrive-1": {
       "tag": "[cheerful]",
-      "text": "사하구 낙동강 끝에 왔어요."
+      "text": "영도구로 다리를 건너요."
     },
     "bs-arrive-2": {
       "tag": "[cheerful]",
@@ -1380,11 +1380,11 @@
     },
     "bs-arrive-3": {
       "tag": "[cheerful]",
-      "text": "북구 낙동강 길을 걸어요."
+      "text": "중구 옛 도심에 왔어요."
     },
     "bs-arrive-4": {
       "tag": "[cheerful]",
-      "text": "강서구 넓은 들판에 왔어요."
+      "text": "서구 송도 바다에 왔어요."
     },
     "bs-arrive-5": {
       "tag": "[cheerful]",
@@ -1392,7 +1392,7 @@
     },
     "bs-arrive-6": {
       "tag": "[cheerful]",
-      "text": "영도구로 다리를 건너요."
+      "text": "사하구 낙동강 끝에 왔어요."
     },
     "bs-arrive-7": {
       "tag": "[cheerful]",
@@ -1400,7 +1400,7 @@
     },
     "bs-arrive-8": {
       "tag": "[cheerful]",
-      "text": "중구 옛 도심에 왔어요."
+      "text": "북구 낙동강 길을 걸어요."
     },
     "bs-arrive-9": {
       "tag": "[cheerful]",
@@ -1412,7 +1412,7 @@
     },
     "bs-arrive-11": {
       "tag": "[cheerful]",
-      "text": "서구 송도 바다에 왔어요."
+      "text": "강서구 넓은 들판에 왔어요."
     },
     "bs-arrive-12": {
       "tag": "[cheerful]",
@@ -1916,7 +1916,7 @@
     },
     "ns-arrive-1": {
       "tag": "[cheerful]",
-      "text": "광석면 딸기밭에 왔어요!"
+      "text": "성동면 강가 들녘이에요."
     },
     "ns-arrive-2": {
       "tag": "[cheerful]",
@@ -1924,11 +1924,11 @@
     },
     "ns-arrive-3": {
       "tag": "[cheerful]",
-      "text": "상월면에서 고구마를 캐요!"
+      "text": "채운면 돌다리를 건너요."
     },
     "ns-arrive-4": {
       "tag": "[cheerful]",
-      "text": "노성면 선비 마을에 도착했어요."
+      "text": "강경읍 포구에 도착했어요."
     },
     "ns-arrive-5": {
       "tag": "[cheerful]",
@@ -1972,11 +1972,11 @@
     },
     "ns-arrive-16": {
       "tag": "[cheerful]",
-      "text": "성동면 강가 들녘이에요."
+      "text": "광석면 딸기밭에 왔어요!"
     },
     "ns-arrive-17": {
       "tag": "[cheerful]",
-      "text": "채운면 돌다리를 건너요."
+      "text": "상월면에서 고구마를 캐요!"
     },
     "ns-arrive-18": {
       "tag": "[cheerful]",
@@ -1988,7 +1988,7 @@
     },
     "ns-arrive-20": {
       "tag": "[cheerful]",
-      "text": "강경읍 포구에 도착했어요."
+      "text": "노성면 선비 마을에 도착했어요."
     },
     "ns-arrive-21": {
       "tag": "[cheerful]",

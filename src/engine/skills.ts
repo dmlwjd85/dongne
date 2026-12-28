@@ -1,6 +1,5 @@
 /** 캐릭터 선택, 인물 정보, 경기 중 선택창에서 같은 기술 설명을 쓴다. */
 import { FINALE_CONTROL, FINALE_TURNS, GAUGE_CONTROL, ISLAND_TURNS, MAN, SALARY } from './rules';
-import type { RegionPack } from '../packs/types';
 
 export type UltPick = 'none' | 'tile' | 'tiles' | 'sum' | 'roll' | 'toll';
 
@@ -13,7 +12,6 @@ export interface Skill {
   note: string;
   example: string;
   pick: UltPick;
-  discountsBasePrice?: boolean;
 }
 
 export const SEJONG_DISCOUNT = 0.8;
@@ -37,7 +35,7 @@ export const SKILLS: Record<string, Skill> = {
   sejong: {
     passive: '공법',
     passiveText: '세금 칸에 멈추면 세금이 0원이에요. 통행료와 찬스 카드의 벌금·수리비는 내요.',
-    ult: '4군 6진 개척', discountsBasePrice: true, pick: 'tiles',
+    ult: '4군 6진 개척', pick: 'tiles',
     ultText: `이동 없이 판 어디서든 주인 없는 땅·명소를 합쳐 1~${SEJONG_TILES}곳 골라 기본가에서 ${Math.round((1 - SEJONG_DISCOUNT) * 100)}% 할인받아요.`,
     note: '한 곳만 사도 사용이 끝나요. 건물은 따로 지어요. 매입 후 주사위를 굴려요.',
     example: '기본가가 10만 원과 20만 원이면 두 곳을 총 24만 원에 사요.',
@@ -85,7 +83,7 @@ export const SKILLS: Record<string, Skill> = {
   gwansun: {
     passive: '옥중 만세',
     passiveText: `무인도에서 내 차례가 시작될 때마다 탈출 시도 전에 상대 한 명당 최대 ${GWANSUN_ISLAND / MAN}만 원씩 받아요. 상대는 가진 현금까지만 내요. 갇힌 순간에는 받지 않아요.`,
-    ult: '만세 행진', discountsBasePrice: true, pick: 'roll',
+    ult: '만세 행진', pick: 'roll',
     ultText: `즉시 주사위를 굴려 지나친 빈 땅·명소를 여러 곳 살 수 있어요. 기본가 ${Math.round((1 - GWANSUN_DISCOUNT) * 100)}% 할인, 도착 칸은 제외해요.`,
     note: '살 곳이 없어도 사용이 끝나요. 구매를 건너뛸 수 있고, 도착 칸은 평소대로 진행해요.',
     example: '5칸 가면 1~4번째 칸만 할인돼요. 기본가 10만 원인 곳은 4만 원에 사요.',
@@ -101,7 +99,7 @@ export const SKILLS: Record<string, Skill> = {
   seondeok: {
     passive: '첨성대',
     passiveText: `찬스 칸에서 카드 최대 ${SEONDEOK_CARDS}장의 효과를 보고 1장만 골라요. 고른 효과만 적용되고 나머지는 버려요.`,
-    ult: '지기삼사', discountsBasePrice: true, pick: 'sum',
+    ult: '지기삼사', pick: 'sum',
     ultText: '2~12칸 중 이동할 거리를 골라요. 도착한 빈 땅·명소의 기본가만 반값이고, 추가 굴림 기회가 생겨요.',
     note: '건축비와 통행료는 그대로예요. 무인도에 갇히거나 여행 칸에서 차례가 끝나면 추가로 굴릴 수 없어요.',
     example: '기본가 10만 원인 땅에 건축비 5만 원을 더하면 총 10만 원을 내요.',
@@ -115,10 +113,4 @@ export function skillOf(char: string | undefined | null): Skill | undefined {
 export function skillTiming(sk: Skill): string {
   const when = sk.pick === 'toll' ? '통행료를 내기 직전' : '자기 차례에 굴리기 전';
   return `첫 바퀴를 마친 뒤 한 판에 한 번 · ${when}에 선택`;
-}
-
-export function skillDescription(sk: Skill, pack: RegionPack): string {
-  if (!sk.discountsBasePrice) return sk.ultText;
-  const names = pack.tiles.filter(t => t.basePrice).map(t => t.name);
-  return sk.ultText + (names.length ? ` ${names.join('·')}의 할증액은 그대로 내요.` : '');
 }

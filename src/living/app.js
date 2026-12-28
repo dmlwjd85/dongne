@@ -2612,8 +2612,8 @@ function humanButtons(s, skill) {
         <div class="btns">${B(`명량! ${won(amt)} 받기`, { type: 'skill' }, 'primary ult')}${B(`${p.coupon?'쿠폰으로 ':''}${won(due)} 내기`, { type: 'noSkill' }, 'ghost')}</div>`;
     }
     case 'march': {
-      const cells = pend.tiles.map((i) => `<button class="tog" data-tog="${i}" aria-pressed="false" data-cost="${E.marchCost(s, i)}"><b>${esc(pack.tiles[i].name)}</b><small>${won(E.marchCost(s, i))} (${pack.tiles[i].basePrice ? '기본가 ' : ''}60% 할인)</small></button>`).join('');
-      return `<p class="ultHead">지나온 빈 땅·명소의 기본가 60% 할인 · 도착 칸 제외${pend.tiles.some(i => pack.tiles[i].basePrice) ? ' 할증액은 그대로예요.' : ''}</p><p class="muted" data-selection role="status">도착 칸에 낼 돈도 남겨 두세요.</p><div class="btns pick" data-multi="march" data-max="99" data-cash="${p.cash}">${cells}</div><div class="btns">${B('고른 땅 사기', { type: 'march', tiles: [] }, 'primary', true).replace('<button ', '<button data-multi-go="1" ')}${B('안 사기', { type: 'march', tiles: [] }, 'ghost')}</div>`;
+      const cells = pend.tiles.map((i) => `<button class="tog" data-tog="${i}" aria-pressed="false" data-cost="${E.marchCost(s, i)}"><b>${esc(pack.tiles[i].name)}</b><small>${won(E.marchCost(s, i))} (60% 할인)</small></button>`).join('');
+      return `<p class="ultHead">지나온 빈 땅·명소 60% 할인 · 도착 칸 제외</p><p class="muted" data-selection role="status">도착 칸에 낼 돈도 남겨 두세요.</p><div class="btns pick" data-multi="march" data-max="99" data-cash="${p.cash}">${cells}</div><div class="btns">${B('고른 땅 사기', { type: 'march', tiles: [] }, 'primary', true).replace('<button ', '<button data-multi-go="1" ')}${B('안 사기', { type: 'march', tiles: [] }, 'ghost')}</div>`;
     }
     case 'chancePick': {
       const cards = pend.cards.map((c) => { const info = pack.chance.find((x) => x.id === c); return B(`<b>${esc(info?.title ?? '')}</b><small>${esc(info?.effect ?? '')}</small>`, { type: 'card', card: c }, info?.good ? 'primary' : ''); }).join('');
@@ -2913,7 +2913,7 @@ function diaryHtml() {
 // ---------------------------------------------------------------- 튜토리얼: 나 + AI 부린이 둘, 10턴 연습 판
 // 첫 세 바퀴 주사위는 정해 둔다(땅 → 명소 → 찬스를 차례로 겪게). 그 뒤로는 처음 겪는 일마다 길잡이가 짧게 알려 준다.
 const TUT_TURNS = 10;
-const TUT_DICE = [[2, 3], [1, 2], [3, 4], [2, 4], [2, 3], [2, 4], [4, 6]]; // 나 우강면 · AI 정미면 · AI 순성면 · 나 면천읍성 · AI 아미미술관 · AI 송산면 · 나 찬스
+const TUT_DICE = [[2, 3], [1, 2], [3, 4], [2, 4], [2, 3], [2, 4], [4, 6]]; // 나 우강면 · AI 대호지면 · AI 순성면 · 나 면천읍성 · AI 아미미술관 · AI 송산면 · 나 찬스
 const TUT_CARD = 2; // 첫 찬스는 좋은 일(실치축제)
 const TIPS = {
   intro: () => ['동네방네에 온 걸 환영해요!', `주사위를 굴려 ${PUI.region}을 한 바퀴씩 돌며 땅과 명소를 모으는 게임이에요. 이기는 길은 셋이에요.<ul><li>명소 ${pack.tiles.filter((t) => t.kind === 'spot').length}곳 중 <b>${R.WIN_SPOTS}곳</b> 모으기</li><li><b>같은 색 땅 ${pack.winGroups ?? R.WIN_GROUPS}묶음</b> + 신도시 하나</li><li>정해진 턴이 끝났을 때 <b>재산 1등</b></li></ul>이 연습 판은 ${TUT_TURNS}턴이고, 상대는 AI 부린이 둘이에요.`],

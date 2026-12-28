@@ -42,15 +42,8 @@ export function buildingValue(state: GameState, i: number): number {
   return tileValue(state, i) - t.price;
 }
 
-// 건물과 통행료의 기준은 매입 할증 전 가격이다.
-function basePrice(t: PackTile): number {
-  return t.basePrice ?? t.price ?? 0;
-}
-
-/** 할인은 기본가에만 적용한다. 고정 할증을 할인한 뒤 즉시 되팔아 차익을 얻지 못한다. */
 function discountedPrice(t: PackTile, rate: number): number {
-  const base = basePrice(t);
-  return (t.price ?? 0) - base + roundMan(base * rate);
+  return roundMan((t.price ?? 0) * rate);
 }
 
 /** 세금 칸에 멈추면 낼 금액. 보유분을 합친 뒤 한 번만 반올림한다. */
@@ -67,7 +60,7 @@ export function buildCost(state: GameState, i: number, level: Level): number {
   const t = tileOf(state, i);
   if (level === 0) return t.price ?? 0;
   const rate = t.kind === 'spot' ? (R.SPOT_BUILD_RATE[level] ?? 0) : R.BUILD_RATE[level];
-  return roundMan(basePrice(t) * rate);
+  return roundMan((t.price ?? 0) * rate);
 }
 
 /** 땅과 명소의 최고 단계 */
@@ -148,7 +141,7 @@ export function baseToll(state: GameState, i: number, level: Level = 0): number 
   const t = tileOf(state, i);
   if (!t.price) return 0;
   if (t.kind === 'spot') return roundMan(R.SPOT_TOLL * (R.SPOT_TOLL_RATE[level] ?? 1));
-  return payableToll(basePrice(t) * R.TOLL_RATE[level] * groupTollRate(state, i));
+  return payableToll(t.price * R.TOLL_RATE[level] * groupTollRate(state, i));
 }
 
 /** 통행료 (쿠폰 빼고). 마지막에 한 번만 만 원 단위로 반올림 */
@@ -159,7 +152,7 @@ export function toll(state: GameState, i: number): number {
   let v: number;
   if (t.kind === 'spot') v = spotCount(state, own.owner) * R.SPOT_TOLL * (R.SPOT_TOLL_RATE[own.level] ?? 1);
   else {
-    v = basePrice(t) * R.TOLL_RATE[own.level] * groupTollRate(state, i);
+    v = (t.price ?? 0) * R.TOLL_RATE[own.level] * groupTollRate(state, i);
     if (t.group !== undefined && hasGroup(state, own.owner, t.group)) v *= 2;
   }
   if (state.festival === i) v *= 2;
@@ -639,8 +632,8 @@ function land(s: GameState, ctx: Ctx, seat: number) {
     case 'land':
     case 'spot': {
       if (!own) {
-        // 고가 칸은 사람에게 부족액과 예상 세금을 보여 주되, AI는 그대로 지나간다.
-        if (p.cash >= buyCost(s, i) || (t.basePrice !== undefined && !p.bot))
+        // 아주 비싼 땅은 사람에게 부족액과 예상 세금을 보여 주되, AI는 그대로 지나간다.
+        if (p.cash >= buyCost(s, i) || ((t.price ?? 0) >= R.SAVING_PRICE && !p.bot))
           return setPending(s, { kind: 'buy', actor: seat, tile: i });
         ctx.log(`${p.name}님은 돈이 모자라 ${t.name}을(를) 못 사요.`);
         return endMove(s, ctx);

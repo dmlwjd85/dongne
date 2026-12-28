@@ -3,57 +3,57 @@
     "sales": 10,
     "median": 7.55,
     "landFactor": 6.054,
-    "price": 5
+    "price": 10
   },
   "풍세면": {
     "sales": 45,
     "median": 300.4,
-    "price": 32
+    "price": 30
   },
   "신방동": {
     "sales": 224,
     "median": 203.44,
-    "price": 22
+    "price": 23
   },
   "목천읍": {
     "sales": 166,
     "median": 143.53,
-    "price": 15
+    "price": 18
   },
   "병천면": {
     "sales": 17,
     "median": 89.32,
-    "price": 9
+    "price": 13
   },
   "북면": {
     "sales": 21,
     "median": 100.13,
-    "price": 11
+    "price": 14
   },
   "직산읍": {
     "sales": 150,
     "median": 117.91,
-    "price": 12
+    "price": 16
   },
   "성거읍": {
     "sales": 128,
     "median": 196.64,
-    "price": 21
+    "price": 22
   },
   "성환읍": {
     "sales": 72,
     "median": 157.24,
-    "price": 17
+    "price": 19
   },
   "백석동": {
     "sales": 227,
     "median": 416.7,
-    "price": 44
+    "price": 40
   },
   "불당동": {
     "sales": 389,
     "median": 647.67,
-    "price": 69
+    "price": 58
   },
   "쌍용동": {
     "sales": 328,
@@ -68,7 +68,7 @@
   "신안동": {
     "sales": 201,
     "median": 305.15,
-    "price": 32
+    "price": 31
   },
   "봉명동": {
     "sales": 72,

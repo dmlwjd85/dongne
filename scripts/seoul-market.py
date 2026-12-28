@@ -16,7 +16,6 @@ districts = {
     '11650': '서초구', '11680': '강남구', '11710': '송파구',
 }
 slots = [1, 3, 4, 6, 8, 11, 16, 17, 20, 21, 24, 26, 29, 31, 34]
-budget = 333  # original total, in units of 10,000 won
 
 db = sqlite3.connect(Path(sys.argv[1]).resolve().as_uri() + '?mode=ro&immutable=1', uri=True)
 db.execute('PRAGMA trusted_schema=OFF')
@@ -32,11 +31,7 @@ db.close()
 
 median = {k: round(statistics.median(values)) for k, values in samples.items()}
 ordered = sorted(median, key=median.get)
-total = sum(median.values())
-# Largest remainders keep the sum exact after rounding to playable units.
-prices = {k: budget * median[k] // total for k in ordered}
-for k in sorted(ordered, key=lambda k: budget * median[k] % total, reverse=True)[:budget - sum(prices.values())]:
-    prices[k] += 1
-result = {k: dict(tile=i, sales=len(samples[k]), median=median[k], price=prices[k])
+# level-prices.py fills in the board prices.
+result = {k: dict(tile=i, sales=len(samples[k]), median=median[k], price=0)
           for i, k in zip(slots, ordered, strict=True)}
 print(json.dumps(result, ensure_ascii=False, indent=2))

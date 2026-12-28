@@ -88,10 +88,8 @@
 /* Keep native scroll/cancel on lists, while removing the double-tap delay. */
 #choiceDialog button:not(.aim-roll),#choiceBack{touch-action:manipulation}
 #choiceDialog button:enabled:active,#choiceDialog .aim-roll.pressed{
-  transition:none;border-color:var(--gold-hi);box-shadow:inset 0 2px 4px #12140d52;
-}
-@media(prefers-reduced-motion:no-preference){
-  #choiceDialog button:enabled:not(.aim-roll):active{transform:translateY(1px) scale(.98)}
+  /* Keep small targets stationary, including single-die and island rolls. */
+  transition:none;transform:none;border-color:var(--gold-hi);box-shadow:inset 0 2px 4px #12140d52;
 }
 #rollStops.odd .even,#rollStops.even .odd{display:none}
 

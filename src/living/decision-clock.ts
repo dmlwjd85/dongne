@@ -35,6 +35,7 @@ export function decisionClock(render: (seconds: number | null) => void) {
       expire = onTimeout;
       tick();
     },
+    left: () => remaining ?? (expire ? Math.max(0, deadline - Date.now()) : null),
     expired: () => !!deadline && remaining === null && Date.now() >= deadline,
     pause(on: boolean) {
       if (!expire) return;

@@ -98,7 +98,9 @@ export function plaqueCache(host,models) {
       pending=false;
       const cache=models();
       if(!cache)return;
-      const items=[...host.querySelectorAll('.bp')];
+      // Keep the personal gold tabs live above the zoom texture so the
+      // protruding labels never get cropped by a cached plaque rectangle.
+      const items=[...host.querySelectorAll('.bp:not(.mine)')];
       // Keep live lettering if the browser can't rasterize a plaque.
       try {
         const rendered=items.map(paint);

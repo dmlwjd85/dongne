@@ -23,15 +23,19 @@
   window.bichumReady = new Promise(resolve => { start = resolve; });
   const send = (type, extra) => parent.postMessage({ type, game, play, channel, ...extra }, site);
   const slots = new Map();
-  // The device wallet also stores a home town and multiplayer room references.
-  // Only earned progress crosses the frame boundary, even on a round finish.
+  // A new game selection has an explicit startRegion. Never export legacy
+  // residence fields, room numbers, player names or the reconnect key.
   const walletKey = 'dongne-wallet';
   const city = id => typeof id === 'string' && /^[a-z]{1,20}$/.test(id);
   function progress(raw) {
-    const { points, open, free, games } = JSON.parse(raw);
+    const { points, open, free, games, startRegion, moved } = JSON.parse(raw);
+    const selected = city(startRegion) || (typeof startRegion === 'string' && /^(?:[가-힣]{2,5}군|고성군\((?:강원|경남)\))$/.test(startRegion));
+    const unlocked = Array.isArray(open) ? open.filter(id => city(id) && (selected || id !== free)) : [];
     return {
       points: Number.isSafeInteger(points) && points >= 0 ? points : 0,
-      open: Array.isArray(open) ? open.filter(id => city(id) && id !== free) : [],
+      open: unlocked,
+      ...(selected ? { startRegion, free: unlocked.includes(free) ? free : null,
+        moved: Number.isSafeInteger(moved) && moved > 0 ? moved : null } : {}),
       games: Array.isArray(games) ? games.filter(id => typeof id === 'string' && /^[a-z0-9]+-[a-z0-9]+$/.test(id)).slice(-60) : [],
     };
   }
@@ -40,7 +44,10 @@
     if (walletKey in saved) {
       try {
         const wallet = progress(saved[walletKey]);
-        if (!wallet.open.includes(saved['dongne-pack'])) delete saved['dongne-pack'];
+        if (!wallet.open.includes(saved['dongne-pack'])) {
+          delete saved['dongne-pack'];
+          if (wallet.free) saved['dongne-pack'] = wallet.free;
+        }
         saved[walletKey] = JSON.stringify(wallet);
       } catch {
         delete saved[walletKey];
@@ -64,7 +71,32 @@
   }
   // The frame receives game fields only. Other settings, lobby identities,
   // network session keys and backups never leave this document.
+  let pending;
+  function checkpoint(value) {
+    let queue = Promise.resolve();
+    const vault = {
+      value,
+      write(next) {
+        const task = queue.then(() => new Promise((resolve,reject) => {
+          const request = crypto.randomUUID();
+          const timeout = setTimeout(() => pending?.ack(false), 15000);
+          pending = { request, ack(ok) {
+            clearTimeout(timeout);
+            pending = null;
+            if (!ok) return reject(Error('저장 확인 실패'));
+            vault.value = next;
+            resolve();
+          }};
+          send('bichum:checkpoint',{ request, value:next });
+        }));
+        queue = task.catch(() => {});
+        return task;
+      },
+    };
+    return vault;
+  }
   function mount(data) {
+    if (data.guest === false && 'checkpoint' in data) window.dongneCheckpoint = checkpoint(data.checkpoint);
     const allowed = new Set(data.keys);
     const transient = new Map();
     const values = key => allowed.has(key) ? slots : transient;
@@ -72,33 +104,28 @@
       if (allowed.has(key) && typeof value === 'string') slots.set(key, value);
     }
     if (slots.has(walletKey)) {
-      try { slots.set(walletKey, JSON.stringify(progress(slots.get(walletKey)))); }
+      try {
+        const w = progress(slots.get(walletKey));
+        slots.set(walletKey, JSON.stringify(w));
+        if (!w.open.includes(slots.get('dongne-pack'))) slots.delete('dongne-pack');
+      }
       catch { slots.delete(walletKey); }
     }
-    // A board change reloads the frame. Keep the local choice for that one
-    // navigation only, scoped to this tab and separate from the account.
-    // Cross-site frames can have all Web Storage disabled. The frame's own
-    // history entry survives reload without placing the choice in its URL.
-    const transfer = 'dongne:change-board';
-    try {
-      const handoff = history.state?.[transfer];
-      if (handoff) history.replaceState(null, '');
-      if (handoff && Date.now() - handoff.time < 60000 && handoff.guest === data.guest && handoff.pack === pack) {
-        const wallet = progress(slots.get(walletKey) || '{}');
-        const { home, free, moved } = handoff;
-        if (free && !wallet.open.includes(free)) wallet.open.push(free);
-        slots.set(walletKey, JSON.stringify({ ...wallet, home, free, moved }));
-      }
-    } catch { /* A missing handoff must never prevent entry. */ }
-    addEventListener('dongne:change-board', event => {
-      try {
-        const { home, free, moved } = JSON.parse(slots.get(walletKey));
-        event.detail[transfer] = {
-          home, free, moved, guest: data.guest, time: Date.now(), pack: slots.get('dongne-pack'),
+    if (!slots.has(walletKey)) slots.delete('dongne-pack');
+    addEventListener('dongne:change-board', () => publish());
+    // This random per-browser profile namespace contains no account identifiers.
+    // Room hints are kept on this device, never in a Bichum account save.
+    if (typeof data.roomScope === 'string' && /^[a-f0-9-]{36}$/.test(data.roomScope)) {
+      window.dongneRoomScope = data.roomScope;
+      try { window.dongneRoomStorage = window.localStorage; } catch { /* Third-party storage blocked. */ }
+      if (!window.dongneRoomStorage) {
+        window.dongneResume = {
+          data: data.resume,
+          save: value => send('bichum:resume', { value }),
         };
-      } catch { /* The new board can still open by URL. */ }
-      publish();
-    });
+      }
+    }
+    addEventListener('dongne:region-selected', () => publish());
     const storage = {
       get length() { return slots.size + transient.size; },
       key(n) { return [...slots.keys(), ...transient.keys()][n] ?? null; },
@@ -121,6 +148,8 @@
     const data = event.data;
     if (event.source !== parent || parent !== top || event.origin !== site) return;
     if (data?.game !== game || data.play !== play) return;
+    if (data.type === 'bichum:checkpoint-ack' && active && data.channel === channel &&
+        pending && pending.request === data.request) return pending.ack(data.ok === true);
     if (data.type === 'bichum:screen' && active && data.channel === channel && typeof data.fullscreen === 'boolean') {
       const port = window.DongnePlaygroundScreen;
       if (port) {

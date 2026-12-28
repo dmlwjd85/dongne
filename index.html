@@ -35,7 +35,7 @@ html { background:#081b2d }
       <button data-mode="auto" class="on">시티투어</button>
       <button data-mode="direct">직접 하기</button>
     </div>
-    <button id="pauseBtn" aria-pressed="false" title="잠시 멈춤 (스페이스바)">잠시 멈춤</button>
+    <button id="pauseBtn" aria-pressed="false" title="잠시 멈춤 · 최대 1시간 (스페이스바)">잠시 멈춤</button>
     <div class="seg" role="group" aria-label="소리">
       <button id="voiceBtn" aria-label="더빙 음성 켜고 끄기">음성 켬</button>
       <button id="bgmBtn" aria-label="배경음악 켜고 끄기">음악 켬</button>
@@ -79,7 +79,8 @@ html { background:#081b2d }
       <div id="fxl"></div>
     </div>
     <div id="cap" hidden></div>
-    <button id="pauseVeil" hidden><b>잠시 멈춤</b><small>누르면 이어서 해요</small></button>
+    <button id="pauseVeil" hidden><b>잠시 멈춤</b><span id="pauseTime" role="timer"></span><small>누르면 이어서 해요</small><span id="pauseSave" role="status"></span></button>
+    <button id="retrySave" hidden>계정 저장 다시 시도</button>
     <div id="seasonCard" hidden></div>
     <div id="dock"></div>
     <div id="coach" role="dialog" aria-live="polite" aria-label="길잡이" hidden></div>

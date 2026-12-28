@@ -39,7 +39,7 @@ try{
   await page.goto(root);
   const ask=page.locator('.hometown');
   await ask.waitFor();
-  assert.equal(await ask.locator('h2').textContent(),'당신이 살고 있는 도시를 고르세요');
+  assert.equal(await ask.locator('h2').textContent(),'시작 지역을 고르세요');
   assert.equal(await ask.locator('[data-v]').count(),161);
   await snap(page,'home-ask');
   await ask.locator('.shut').click();

@@ -161,3 +161,16 @@ html.lite #home .ccard img{filter:none}
 .play-shop .primary{display:block;width:100%;margin-bottom:12px}
 .play-shop button{padding:7px 10px;margin:2px 0}
 .play-shop div{margin:0 0 10px;font-size:14px;line-height:1.55}
+
+dialog.reconnecting {
+  max-width:min(88vw,440px); padding:22px 28px; border:1px solid #b18b50;
+  border-radius:18px; background:#221e21; color:#ffdf9e; font:inherit;
+  text-align:center; word-break:keep-all
+}
+dialog.reconnecting::backdrop { background:#120d0d99 }
+dialog.reconnecting button {
+  display:block; margin:14px auto 0; padding:9px 16px; border-radius:10px;
+  color:#281c0f; background:#ffdf9e; font:inherit; cursor:pointer
+}
+#home #hContinue{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;min-height:54px;height:auto;padding:10px 15px;border:1px solid #e5be6c;background:linear-gradient(120deg,#105048,#102f3a);color:#ffe39b;font-size:18px}
+#home #hContinue small{color:#fff5da;font:600 13px/1.4 system-ui,sans-serif}

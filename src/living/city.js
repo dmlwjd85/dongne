@@ -53,7 +53,7 @@ export function cityArt(pack, tiles) {
   const actions=new Map();
   tiles.forEach((t,i)=>{
     const {kind}=pack.tiles[i];
-    if(t.wide && ['tax','chance'].includes(kind))actions.set(i,{m:placement(t),src:assets+(skin?.action ?? '')+kind+'.webp'});
+    if(t.wide && ['tax','chance'].includes(kind))actions.set(i,{tile:t,m:placement(t),src:assets+(skin?.action ?? '')+kind+'.webp'});
   });
   function node(i, level, x, y) {
     const {m,path} = slots[i];
@@ -85,17 +85,20 @@ export function cityArt(pack, tiles) {
     slot.cap=cap;
     await cap.decode().catch(()=>{slot.missing=true});
   }));
-  // 앞칸이 뒤칸 받침을 가리도록 먼 칸부터 쌓는다. 태블릿은 찬스 칸을 바닥 그림에 함께 굽고, 다가갔을 때만 원래 그림을 보인다
-  const faces=new Map();
-  tiles.map((t,i)=>[t.c[1],i]).sort((a,b)=>a[0]-b[0]).forEach(([,i])=>{
-    if(slots[i])layer.append(slots[i].cap);
-    else if(actions.has(i)){
-      const face=actionFace(i);
-      if(tablet){face.style.visibility='hidden';faces.set(i,face)}
-      layer.append(face);
-    }
+  // Static and raised faces share the same depth order. Keep this group with
+  // the pieces on DOM boards. The tablet cache reads the same faces once.
+  const faces=document.createElement('div');
+  faces.className='city-caps';
+  tiles.forEach((t,i)=>{
+    const img=slots[i]?.cap ?? (actions.has(i) ? actionFace(i) : null);
+    if(!img)return;
+    img.style.zIndex=String(Math.round(Math.min(...t.q.map(p=>p[1])))-2);
+    if(actions.has(i))actions.get(i).face=img;
+    faces.append(img);
   });
+  layer.append(faces);
   function reset(){
+    document.getElementById('ents')?.prepend(faces);
     for(const slot of slots)if(slot)slot.cap.hidden=false;
     this.models?.reset();
   }
@@ -154,14 +157,6 @@ export function cityBoard(world, stage, art, root, boxes) {
       if(t.wide)ctx.roundRect(-.55,-.55,1.1,1.15,.09);
       else ctx.roundRect(-.65,-.62,1.3,1.46,.14);
       ctx.fill();
-      ctx.restore();
-    }
-    ctx.imageSmoothingQuality='high';
-    for(const {m,img} of art.actions.values()){
-      if(!img)continue;
-      ctx.save();
-      ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);
-      ctx.drawImage(img,0,0,13,16);
       ctx.restore();
     }
     ctx.resetTransform();

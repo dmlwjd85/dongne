@@ -78,20 +78,36 @@ export function layout36(geo,art,regions,packId){
 // Use the local spacing along the rim and grow the other axis inward.
 // Three sides keep the original outer edge. The north labels use the widened buttons’ front edge.
 export function wideButtons(rail){
-  return rail.map((t,i)=>{
+  const buttons=rail.map((t,i)=>{
     if(i%9===0)return {...t,depth:t.depth*1.105};
     const row=Math.floor(i/9),vertical=row%2===0;
     const steps=[-1,1].filter(j=>(i+j)%9).map(j=>
       Math.hypot(...rail[i+j].c.map((x,k)=>x-t.c[k])));
     const pitch=steps.reduce((a,b)=>a+b)/steps.length;
-    const w=vertical?164*t.depth:pitch-3;
-    const d=vertical?pitch-5:(row===1?149:170)*t.depth;
+    // The printed faces have transparent bevels on both edges. Bleed the
+    // rim along its tangent so a scaled tablet texture never reveals the bed.
+    const w=vertical?164*t.depth:pitch*1.041;
+    const d=vertical?pitch*1.048:(row===1?149:170)*t.depth;
     const u=t.u.map(x=>x*w/t.w),v=t.v.map(y=>y*d/t.d);
     const inset=[-1,1,1,-1][row]*((vertical?w:d)/2-[69,52,63,72][row]);
     const c=t.c.map((x,k)=>x+inset*(vertical?u[k]/w:v[k]/d));
     const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>c.map((x,k)=>x+(u[k]*a+v[k]*b)/2));
     return {...t,c,u,v,w,d,q,wide:true};
   });
+  // The left wall runs diagonally between the two corners. Using a perpendicular
+  // to each old photo produces a different lean and opens triangular gaps.
+  const first=buttons[19].c,last=buttons[26].c;
+  const step=last.map((x,k)=>(x-first[k])/7);
+  for(let i=19;i<=26;i++){
+    const t=buttons[i], f=(i-19)/7;
+    const c=first.map((x,k)=>x+step[k]*(i-19));
+    const slope=.19+.023*f;
+    const x=t.w/Math.hypot(1,slope),u=[x,x*slope];
+    const v=step.map(n=>n*1.048);
+    const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>c.map((x,k)=>x+(u[k]*a+v[k]*b)/2));
+    Object.assign(t,{c,u,v,q,d:Math.hypot(...v),ang:Math.atan2(u[1],u[0])});
+  }
+  return buttons;
 }
 
 // Replace the old seven sockets inside the existing trim, keeping the corner artwork intact.

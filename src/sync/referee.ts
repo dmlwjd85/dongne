@@ -17,11 +17,13 @@ export interface RefereeOptions {
   gate?: (seq: number) => boolean;
   /** 턴 맞추기를 쓸 때 AI가 두기 전 기다리는 시간 (연출은 이미 다 끝났으니 짧게) */
   gatedBotDelay?: number;
+  /** 일시적으로 접속이 끊긴 사람. 일반 AI의 전략은 쓰지 않는다. */
+  away?: (seat: number) => boolean;
 }
 
 /**
  * 판을 쥐고 있는 심판 (혼자 하기·방장 기기에서만 돈다).
- * - AI 자리에만 AI가 둔다. 연결이 끊겨도 사람의 결정권은 만료까지 유지한다.
+ * - 연결이 끊긴 사람은 기본 이동만 한다. 매매 제안에 대한 답변은 마감까지 기다린다.
  * - 사람이 시간 안에 안 고르면 자동으로 굴리거나 "안 사기"를 한다.
  * - 출발선 땅 팔기는 여러 사람이 동시에 답한다. 답을 모았다가 모두 답하거나 시간이 다 되면 한 번에 처리한다.
  */
@@ -29,6 +31,8 @@ export class Referee {
   deadline = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
+  private frozen = false;
+  private substitute: ReturnType<typeof setTimeout> | null = null;
   /** 땅 팔기에서 지금 판에 모인 답 (먼저 누른 차례)과 마감 시각 */
   private sale: { seq: number; end: number; replies: Map<number, number> } = { seq: -1, end: 0, replies: new Map() };
 
@@ -43,7 +47,7 @@ export class Referee {
 
   apply(seat: number, action: Action): ActionResult {
     if (action.type === 'saleAnswers' || action.type === 'saleBids') return { ok: false, error: '한 사람씩 답해 주세요.' };
-    if (this.stopped || (this.opts.gate && !this.opts.gate(this.state.seq)))
+    if (this.frozen || this.stopped || (this.opts.gate && !this.opts.gate(this.state.seq)))
       return { ok: false, error: '아직 선택할 수 없어요.' };
     const pend = this.state.pending;
     if (pend?.kind === 'saleAsk' || pend?.kind === 'saleBid') return this.reply(seat, action);
@@ -103,20 +107,67 @@ export class Referee {
 
   /** 같은 선택에서 접속 신호가 와도 진행 중인 30초 시계를 재시작하지 않는다. */
   refresh() {
-    if (this.timer === null) this.schedule();
+    if (this.frozen) return;
+    if (this.timer === null && this.substitute === null) this.schedule();
+    else this.updateSubstitute();
+  }
+
+  private cancelSubstitute() {
+    if (this.substitute !== null) clearTimeout(this.substitute);
+    this.substitute = null;
+  }
+
+  private updateSubstitute() {
+    const p = this.state.pending;
+    if (this.stopped || !p || this.state.winner || this.state.players[p.actor].bot
+        || !this.opts.away?.(p.actor) || p.kind === 'tradeOwner' || p.kind === 'tradeBuyer'
+        || p.kind === 'saleAsk' || p.kind === 'saleBid'
+        || (this.opts.gate && !this.opts.gate(this.state.seq))) {
+      this.cancelSubstitute();
+      return;
+    }
+    if (this.substitute !== null) return;
+    const seq = this.state.seq;
+    // A short grace period absorbs tab reloads. A returning player keeps the original clock.
+    this.substitute = setTimeout(() => {
+      this.substitute = null;
+      if (this.stopped || this.state.seq !== seq || !this.opts.away?.(p.actor)) return;
+      const a = timeoutAction(this.state);
+      if (a) this.apply(p.actor, a);
+    }, 2500);
+  }
+
+  /** Pause the current decision without discarding bids or changing its seq. */
+  freeze() {
+    const left = this.deadline ? Math.max(1, this.deadline - Date.now()) : 0;
+    this.frozen = true;
+    this.cancelSubstitute();
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    this.deadline = 0;
+    return left;
+  }
+
+  thaw(left: number) {
+    if (!this.frozen || this.stopped) return;
+    this.frozen = false;
+    this.sale.end = 0;
+    this.schedule(left ? Date.now() + left : 0);
   }
 
   stop() {
+    this.cancelSubstitute();
     this.stopped = true;
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
   }
 
   private schedule(resumeDeadline = 0) {
+    this.cancelSubstitute();
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.deadline = 0;
-    if (this.stopped) return;
+    if (this.stopped || this.frozen) return;
     const pend = this.state.pending;
     if (!pend || this.state.winner) return;
     const seat = pend.actor;
@@ -146,6 +197,7 @@ export class Referee {
       }, botDelay * extra);
       return;
     }
+    this.updateSubstitute();
     if (!this.opts.timers) return;
     // 방장이 새로고침해도 이미 공개한 마감 시각을 유지한다.
     const now = Date.now();

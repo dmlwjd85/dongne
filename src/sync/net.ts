@@ -5,11 +5,16 @@ import { freshImport } from '../stale';
  */
 export interface Net {
   readonly uid: string;
+  /** Firebase server time minus this device's wall clock, in ms. */
+  serverOffset?(): number;
   set(path: string, value: unknown): Promise<void>;
   remove(path: string): Promise<void>;
   /** 경로의 값이 바뀔 때마다(처음 한 번 포함) 부른다 */
   on(path: string, cb: (value: unknown) => void): () => void;
   get(path: string): Promise<unknown>;
+  connection?(cb: (online: boolean) => void): () => void;
+  whenOffline?(path: string, value: unknown): Promise<void>;
+  cancelOffline?(path: string): Promise<void>;
 }
 
 export function wantsLocal(): boolean {
@@ -115,11 +120,18 @@ export class LocalNet implements Net {
   }
 }
 
+declare global {
+  interface Window {
+    dongneRoomScope?: string;
+    dongneRoomStorage?: Storage;
+  }
+}
+
 export async function connectFirebase(): Promise<Net> {
   const { firebaseConfig } = await freshImport(() => import('../firebase-config'));
   const { initializeApp } = await freshImport(() => import('firebase/app'));
-  const { getAuth, initializeAuth, inMemoryPersistence, signInAnonymously } = await freshImport(() => import('firebase/auth'));
-  const { getDatabase, ref, set, remove, onValue, get } = await freshImport(() => import('firebase/database'));
+  const { getAuth, initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, inMemoryPersistence, signInAnonymously } = await freshImport(() => import('firebase/auth'));
+  const { getDatabase, ref, set, remove, onValue, onDisconnect, get } = await freshImport(() => import('firebase/database'));
 
   const timeout = <T>(work: Promise<T>, ms: number) =>
     new Promise<T>((resolve, reject) => {
@@ -136,18 +148,30 @@ export async function connectFirebase(): Promise<Net> {
       );
     });
 
-  let app = initializeApp(firebaseConfig, 'dongne');
+  const scope = window.dongneRoomScope;
+  let app = initializeApp(firebaseConfig, scope ? 'dongne-' + scope : 'dongne');
   let uid: string;
   try {
-    uid = (await timeout(signInAnonymously(getAuth(app)), 7000)).user.uid;
+    const auth = scope ? initializeAuth(app, { persistence: window.dongneResume ? browserLocalPersistence : indexedDBLocalPersistence }) : getAuth(app);
+    await timeout(auth.authStateReady(), 7000);
+    uid = auth.currentUser?.isAnonymous ? auth.currentUser.uid : (await timeout(signInAnonymously(auth), 7000)).user.uid;
   } catch {
     app = initializeApp(firebaseConfig, `dongne-mem-${Date.now().toString(36)}`);
     const auth = initializeAuth(app, { persistence: inMemoryPersistence });
     uid = (await timeout(signInAnonymously(auth), 10000)).user.uid;
   }
   const db = getDatabase(app);
+  let offset = 0;
+  onValue(ref(db, '.info/serverTimeOffset'), snap => {
+    const value = snap.val();
+    if (Number.isFinite(value)) offset = value;
+  });
   return {
+    serverOffset: () => offset,
     uid,
+    connection: cb => onValue(ref(db, '.info/connected'), snap => cb(snap.val() === true)),
+    whenOffline: (path, value) => onDisconnect(ref(db, path)).set(value),
+    cancelOffline: path => onDisconnect(ref(db, path)).cancel(),
     set: (path, value) => set(ref(db, path), value ?? null),
     remove: (path) => remove(ref(db, path)),
     get: async (path) => (await get(ref(db, path))).val(),

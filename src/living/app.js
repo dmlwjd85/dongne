@@ -1,3 +1,4 @@
+import { monitorRoom, forgetRoom } from '../sync/reconnect';
 import {sceneCues} from './sound-cues';
 import {playMs, livePace, stepMs, cameraMs, purchaseRest, DICE_MS, ROLL_RATE} from './turn-pace';
 import {tileLife} from './tile-life.js';
@@ -161,12 +162,17 @@ const colorOf = (seat) => seatColor(CHARS[seat], seat);
 const cfg = { seats: ['human', 'ai', 'ai', 'ai'], names: ['하준', '서윤', '도윤', '지아'], chars: [null, null, null, null], turnLimit: 20, aiLevel: 2 };
 const humans = new Set(); // 이 기기에서 버튼을 누를 자리
 const roomArrived = new Map(); // 판 번호(seq) → 이 기기가 그 판을 받은 때
+let stopMonitor = null;
 let room = null; // 온라인 방(src/sync/room.ts). 있으면 판은 방에서 받는다
 let roomQueue = [];
 let roomWake = null;
 let roomUnwatch = null;
 const NP = () => (S ? S.players.length : 4);
 const isMine = (k) => humans.has(k);
+// A shared device follows the person taking the turn. A connected device
+// always marks its own seat, including during an opponent's turn.
+const highlightedSeat = s => humans.size === 1 ? humans.values().next().value :
+  isMine(s?.turn) ? s.turn : -1;
 
 // ---------------------------------------------------------------- 상태
 const qs = new URLSearchParams(location.search);
@@ -753,7 +759,8 @@ function drawMarks(s, pulse = null) {
   const pl = $('pulse');
   if (pl._h !== ph) { pl.innerHTML = ph; pl._h = ph; pl.classList.toggle('on', !!ph); }
 
-  const key = `${gen}/${stage.dataset.renderer}/${s.owners.map(o=>o ? o.owner*4+o.level : '').join(',')}`;
+  const mine = highlightedSeat(s);
+  const key = `${gen}/${mine}/${stage.dataset.renderer}/${s.owners.map(o=>o ? o.owner*4+o.level : '').join(',')}`;
   if(key===markKey)return;
   // 아직 아무도 안 산 칸은 튀어나온 모양 그대로 두고 색만 회색 톤으로 (산 칸은 원래 색)
   let g = '';
@@ -772,7 +779,7 @@ function drawMarks(s, pulse = null) {
     const o = s.owners[Number(k)];
     if (!o) { mask.push(pts); open.push(pts); openKeys.add(k); g += `<path d="${pts}" clip-rule="evenodd"/>`; continue; }
     lit.add(k);
-    zh += `<path class="zone" d="${pts}" fill-rule="evenodd" stroke="${colorOf(o.owner)}"/>`;
+    zh += `<path class="zone${o.owner === mine ? ' mine' : ''}" d="${pts}" fill-rule="evenodd" stroke="${colorOf(o.owner)}"/>`;
   }
   if (zh && landClip()) zh = `<g clip-path="url(#mapland)">${zh}</g>`; // 구역 점선은 땅 안에만 (바다·다른 지역으로 번지지 않게)
   // 한 판 도중에 새로 산 구역 하나만 천천히 물들인다 (새 판·방 이어 받기처럼 한꺼번에 바뀌면 그냥 바꿈)
@@ -785,7 +792,9 @@ function drawMarks(s, pulse = null) {
   let h = zh;
   for (let i = 0; i < N; i += 1) {
     const o = s.owners[i];
-    if (!o || city?.slots[i]) continue;
+    if (!o) continue;
+    if (o.owner === mine) h += `<polygon class="my-base" data-i="${i}" points="${quadPts(i, 5)}"/>`;
+    if (city?.slots[i]) continue;
     const c = colorOf(o.owner);
     h += `<polygon class="ownfill" points="${quadPts(i, 8)}" fill="${c}"/><polygon class="own" points="${quadPts(i, 8)}" stroke="${c}"/>`;
   }
@@ -1017,12 +1026,14 @@ function paintNames(s) {
     const el = nmEls[i];
     if (!el) continue;
     const o = s.owners[i];
+    const mine = !!o && o.owner === highlightedSeat(s);
     if(refreshRim){
-      const state=o ? colorOf(o.owner)+'/'+o.level : '';
+      const state=o ? colorOf(o.owner)+'/'+o.level+'/'+mine : '';
       if(el._owner===state)continue;
       el._owner=state;
       refreshRim();
     }
+    el.classList.toggle('mine', mine);
     el.classList.toggle('own', !!o);
     if (o) el.style.setProperty('--o', colorOf(o.owner)); else el.style.removeProperty('--o');
     if (el.classList.contains('bp')) continue; // 테두리 이름 칸은 제자리에서 주인 색 줄만 붙는다
@@ -1497,11 +1508,12 @@ async function tilePop(i, reduce) {
   if (t.wide && city?.actions.has(i)) {
     // The illustrated action is already on the ground. Bounce only its matching face.
     const face=document.createElement('div');
-    face.style.cssText=`position:absolute;inset:0;pointer-events:none;transform-origin:${t.c[0]}px ${t.c[1]}px`;
+    face.style.cssText=`position:absolute;inset:0;pointer-events:none;z-index:${Math.round(backY(i))-2};transform-origin:${t.c[0]}px ${t.c[1]}px`;
     face.append(city.actionFace(i));
     ents.appendChild(face);
-    await face.animate(bounce(10),{duration:dur,easing:'ease-in-out'}).finished;
-    face.remove();
+    const undo = city.models?.protectFront(i);
+    try { await face.animate(bounce(10),{duration:dur,easing:'ease-in-out'}).finished; }
+    finally { face.remove(); undo?.(); }
     return;
   }
   const xs = t.q.map((p) => p[0]), ys = t.q.map((p) => p[1]);
@@ -2834,15 +2846,20 @@ function saleWindow(seat, ms, form, turn) {
     if (!document.body.classList.contains('sidefull')) showPage('pgTurn');
     const p = S.players[seat];
     choices.open({ action: S.pending.kind, hero: CHARS[seat], color: colorOf(seat), label: p.name, cash: won(p.cash), html: form.html(), paused });
-    const stop = SALE.startClock($('act'), ms, () => paused, () => { if (turn === gen) end(form.late()); });
+    const left = !room && savedClock?.seq === S.seq ? savedClock.left : null;
+    savedClock = null;
+    const stop = SALE.startClock($('act'), ms, () => paused, () => { if (turn === gen) end(form.late()); }, () => room?.deadline(), left);
+    mine.draft = form.draft;
     mine.stop = stop;
   });
 }
 /** 이 기기에 앉은 seats의 답을 모은다: 매입을 누른 차례대로 */
 async function askSale(seats, turn) {
-  const answers = new Map(), yes = [];
+  const prior = !room && savedClock?.seq === S.seq ? savedClock.draft?.answers : null;
+  const answers = new Map(prior ?? []), yes = [...answers].filter(([,v]) => v).map(([k]) => k);
   const art = saleArt(S);
   return saleWindow(seats[0], R.SALE_ASK_MS, {
+    draft: () => ({answers:[...answers]}),
     html: () => SALE.askHtml(S, seats, answers, art), late: () => yes,
     tap(d, end) {
       const k = Number(d.saleYes ?? d.saleNo);
@@ -2853,10 +2870,11 @@ async function askSale(seats, turn) {
     },
   }, turn);
 }
-async function askBid(seat, crowd, turn) {
+async function askBid(seat, crowd, turn, bids=[]) {
   const least = S.pending.price, most = Math.max(least, Math.floor(S.players[seat].cash / R.MAN) * R.MAN), art = saleArt(S);
-  let price = least;
+  let price = (!room && savedClock?.seq === S.seq ? savedClock.draft?.price : null) ?? least;
   return saleWindow(seat, R.DECISION_MS, {
+    draft: () => ({bids,price}),
     html: () => SALE.bidHtml(S, seat, price, crowd, art), late: () => price,
     tap(d, end) {
       if (d.saleAdd !== undefined) { price = SALE.clampPrice(S, price + Number(d.saleAdd) * R.MAN, least, most); redrawSale(); }
@@ -2876,9 +2894,9 @@ async function saleRound(turn) {
     const yes = await askSale(seats, turn);
     return { type: 'saleAnswers', yes: [...yes, ...rest.filter((k) => saleWant(S, k))] };
   }
-  const bids = [];
-  for (const seat of seats) {
-    bids.push({ seat, price: await askBid(seat, seats.length > 1, turn) });
+  const bids = (savedClock?.seq === S.seq ? savedClock.draft?.bids : null) ?? [];
+  for (const seat of seats.slice(bids.length)) {
+    bids.push({ seat, price: await askBid(seat, seats.length > 1, turn, bids) });
     if (turn !== gen) return null;
   }
   return { type: 'saleBids', bids: [...bids, ...rest.map((seat) => ({ seat, price: saleBidOf(S, seat) }))] };
@@ -2908,7 +2926,11 @@ function askHuman() {
     if (!document.body.classList.contains('sidefull')) showPage('pgTurn');
     showChoices();
     if (room) clock.start(room.deadline());
-    else if (mode === 'direct') clock.start(Date.now() + E.timeLimit(S.pending), () => finishChoice(E.timeoutAction(S)));
+    else if (mode === 'direct') {
+      const left = savedClock?.seq === S.seq ? savedClock.left : null;
+      savedClock = null;
+      clock.start(Date.now() + (left ?? E.timeLimit(S.pending)), () => finishChoice(E.timeoutAction(S)));
+    }
     if (paused) clock.pause(true);
     myTurnStart(S.pending.actor);
   });
@@ -3360,7 +3382,7 @@ function gather(seat, tile) {
  * 교실 방의 큰 화면은 앉는 자리가 없으므로, 학생 누구든 이기면 반이 함께 모으는 포인트를 받는다(그래야 선생님 기기도 새 도시를 연다). */
 let gameId = '';
 function winGain(s) {
-  const classScreen = room?.kind === 'host' && room.mode === 'tv';
+  const classScreen = room?.mode === 'tv' && room.mySeat() === null;
   if (!counts() || !(humans.size || classScreen)) return '';
   const people = s.players.filter((p) => !p.bot).length;
   if (!s.winner.seats.some((k) => (classScreen ? !s.players[k].bot : humans.has(k)))) return `<p class="gain lost">이번 판은 포인트가 없어요. ${classScreen ? '학생이' : ''} 이기면 ${winPoints(people, wallet().home)}포인트를 받아요.</p>`;
@@ -3388,7 +3410,8 @@ function showWin(s) {
   actSet('<p class="muted">판이 끝났어요.</p>');
   window.__dn.finished = true;
 }
-function reset(seed,watch=false) {
+function reset(seed,watch=false,restored=null) {
+  savedClock = null;
   seededGame = seed != null || mode === 'tutorial';
   gameId = `${Date.now().toString(36)}-${newSeed().toString(36)}`;
   book.close();
@@ -3438,11 +3461,21 @@ function reset(seed,watch=false) {
     return { id: `p${k}`, name: kind === 'human' ? (cfg.names[i] || NAMES[k]) : (charById(CHARS[k])?.name ?? NAMES[k]), bot: kind !== 'human', char: CHARS[k], ...(kind !== 'human' ? { botLevel: visit ? 4 : tutMode ? 1 : cfg.aiLevel } : {}) };
   });
   S = E.createGame(seats, { pack: pack.id, seed: seed ?? newSeed(), turnLimit: mode === 'direct' ? cfg.turnLimit : tutMode ? TUT_TURNS : 20 });
+  if (restored) {
+    S = restored.state;
+    gameId = restored.id;
+    found.push(...restored.found);
+    savedClock = {seq:S.seq, left:restored.left, draft:restored.draft};
+    CHARS = S.players.map(p => p.char);
+    humans.clear();
+    S.players.forEach((p,i) => { if (!p.bot) humans.add(i); });
+  }
   visit?.feature(S);
   if (tutMode) { S = E.stackDeck(S, TUT_CARD); S.forced = TUT_DICE.map((d) => [...d]); S.turnLimit = TUT_TURNS; } // 엔진은 15·20·30턴만 받아서 연습 판 턴 수는 따로 넣는다
   view.pos = S.players.map((p) => p.pos); view.moving.clear(); view.pawnXY = S.players.map(() => null);
-  applySeason(seasonOf(S.round)); seasonIntro = true;
+  applySeason(seasonOf(S.round)); seasonIntro = !restored;
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S); refreshTileLife();
+  if (restored) void syncPieces(S);
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.actions = 0;
 }
 function newGame(seed) { leaveRoom(); reset(seed,true); loop(); }
@@ -3455,11 +3488,16 @@ function leaveRoom() {
   book.close();
   if (roomUnwatch) roomUnwatch();
   roomUnwatch = null;
+  stopMonitor?.(); stopMonitor = null;
+  if (room) forgetRoom(room.code);
   if (room) { try { room.leave(); } catch (e) { errors.push(String(e)); } }
   room = null; roomQueue = []; roomWake = null;
 }
 function wakeRoom() { if (roomWake) { const w = roomWake; roomWake = null; w(); } }
 function startRoom(r) {
+  stopMonitor?.();
+  wakeRoom();
+  if (humanResolve) finishChoice(null);
   clock.stop();
   choices.close();
   bannerTurn = '';
@@ -3470,7 +3508,7 @@ function startRoom(r) {
   dropSale();
   gen += 1; running = false; humanResolve = null;
   const my = gen;
-  room = r; roomQueue = [];
+  room = r; roomQueue = []; savedClock = null;
   $('win').hidden = true;
   $('dicefx').replaceChildren(); clearPop();
   ents.innerHTML = ''; $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
@@ -3488,7 +3526,9 @@ function startRoom(r) {
   applySeason(seasonOf(S.round));
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S); void syncPieces(S);
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.room = r;
+  syncPause();
   roomUnwatch = r.watch(() => {
+    syncPause();
     const st = r.state();
     if (!st) return;
     const last = roomQueue.length ? roomQueue[roomQueue.length - 1] : S;
@@ -3499,6 +3539,10 @@ function startRoom(r) {
     }
     wakeRoom(); // 새 판이 없어도: 모두의 연출이 끝났다는 소식(턴 맞추기)일 수 있다
   });
+  stopMonitor = monitorRoom(r, next => {
+    if (my === gen) startRoom(next);
+    else next.detach?.();
+  }, () => { if (my === gen) $('homeBtn').click(); });
   void roomLoop(my);
 }
 let saleReplied = -1; // 이미 답한 땅 팔기 판 번호
@@ -3506,6 +3550,7 @@ async function roomLoop(my) {
   // Watch the room immediately, but signal readiness only once the board is visible.
   if (!world.classList.contains('ready')) await firstPaint;
   while (my === gen && room) {
+    if (paused) { await untilResumed(); continue; }
     if (roomQueue.length) {
       const next = roomQueue.shift();
       const prev = S; S = next;
@@ -3556,7 +3601,8 @@ async function roomLoop(my) {
       continue;
     }
     const who = S.pending ? S.players[S.pending.actor] : null;
-    actSet(who ? `<p class="muted">${esc(who.name)}님 차례예요…</p>` : '');
+    const away = who && room.away().includes(S.pending.actor);
+    actSet(who ? `<p class="muted">${esc(who.name)}님 ${away ? '연결 끊김 · AI가 이동만 해요' : '차례예요…'}</p>` : '');
     await new Promise((res) => { roomWake = res; });
   }
 }
@@ -3818,32 +3864,101 @@ $('scene').addEventListener('change', (e) => {
 });
 
 // ---------------------------------------------------------------- 잠시 멈춤 (스페이스바·P로도)
-function setPaused(on) {
+let pauseTimer, pauseUntil = 0, savedClock = null, saving = 0;
+const vault = window.dongneCheckpoint;
+async function savePause() {
+  const token = ++saving, until = pauseUntil, current = room;
+  const state = current?.state() ?? S;
+  $('retrySave').hidden = true;
+  if (!vault || !paused || !counts() || state?.winner || !state?.pending) return;
+  const status = $('pauseSave');
+  status.textContent = '계정에 저장 중이에요. 잠시만 기다려 주세요.';
+  try {
+    const data = current ? await current.checkpoint?.()
+      : {state, id:gameId, found, left:saleForm?.stop?.left?.() ?? clock.left(), draft:saleForm?.draft?.()};
+    if (token !== saving || !paused) return;
+    if (!data) throw Error('no seat');
+    const value = {mode:current ? 'room' : 'solo', pack:pack.id, turn:state.round, until, body:JSON.stringify(data)};
+    if (vault.value?.body !== value.body) await vault.write(value);
+    if (token === saving) status.textContent = '내 계정에 저장 완료 · 남은 시간 안에 다른 기기에서도 이어서 할 수 있어요';
+  } catch {
+    if (token !== saving) return;
+    status.textContent = '계정 저장을 확인하지 못했어요. 창을 닫지 말고 다시 시도해 주세요.';
+    $('retrySave').hidden = false;
+  }
+}
+$('retrySave').onclick = () => void savePause();
+function discardPause() {
+  if (vault) void vault.write(null).catch(() => {});
+}
+function restoreSolo(data) {
+  if (data?.state?.pack !== pack.id || !data.state.pending || data.state.winner ||
+      !Array.isArray(data.state.players) || !Array.isArray(data.found) || !/^[a-z0-9]+-[a-z0-9]+$/.test(data.id))
+    throw Error('저장된 판을 불러올 수 없어요.');
+  leaveRoom();
+  mode = 'direct';
+  segOn($('modeSeg'), 'mode', mode);
+  reset(undefined,false,data);
+  discardPause();
+  loop();
+  gameMusic();
+}
+function requestPause(on) {
+  if (room?.setPause) room.setPause(on);
+  else { if (paused && !on && counts()) discardPause(); setPaused(on); }
+}
+function syncPause() {
+  const info = room?.pauseInfo?.();
+  if (!info && paused) discardPause();
+  setPaused(!!info, info);
+}
+function pauseCountdown() {
+  clearTimeout(pauseTimer);
+  if (!paused) return;
+  const ms = pauseUntil - Date.now();
+  if (ms <= 0 && !room?.setPause) return requestPause(false);
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  $('pauseTime').textContent = seconds ? time + ' 후 자동 재개' : '다시 시작하는 중…';
+  if (seconds) pauseTimer = setTimeout(pauseCountdown, ms - (seconds - 1) * 1000);
+}
+function setPaused(on, info) {
   if(on){ book.close(); prices.close(); }
-  if (on === paused) return;
+  if (on === paused && (!info || info.until === pauseUntil)) return;
   choices.pause(on);
-  clock.pause(on);
+  // Online time belongs to the referee, including the precise remainder after a pause.
+  if (room?.setPause) {
+    if (on) clock.stop();
+    else if (humanResolve && !saleForm) clock.start(room.deadline());
+  } else clock.pause(on);
   paused = on;
+  pauseUntil = on ? (info?.until ?? Date.now() + R.PAUSE_MS) : 0;
+  pauseCountdown();
   document.getAnimations().forEach((a) => { try { if (on && a.playState === 'running') a.pause(); else if (!on && a.playState === 'paused') a.play(); } catch (e) { /* 끝난 연출 */ } });
   audio.hold(on); weather.hold(on);
-  $('pauseBtn').textContent = on ? '이어서 하기' : '잠시 멈춤';
+  const wait = !!info && room.kind !== 'host' && room.myUid !== info.uid;
+  $('pauseBtn').disabled = $('pauseVeil').disabled = wait;
+  $('pauseVeil').querySelector('small').textContent = wait ? '멈춘 사람이나 방장이 먼저 재개할 수 있어요' : '누르면 바로 이어서 해요';
+  $('pauseBtn').textContent = wait ? '재개 대기 중' : on ? '이어서 하기' : '잠시 멈춤';
   $('pauseBtn').setAttribute('aria-pressed', String(on));
   $('pauseVeil').hidden = !on;
+  if (on) void savePause();
+  else { saving++; $('pauseSave').textContent = ''; $('retrySave').hidden = true; }
   if (!on) { const w = resumeWaiters; resumeWaiters = []; w.forEach((r) => r()); }
 }
-$('pauseBtn').addEventListener('click', () => setPaused(!paused));
-$('pauseVeil').addEventListener('click', () => setPaused(false));
+$('pauseBtn').addEventListener('click', () => requestPause(!paused));
+$('pauseVeil').addEventListener('click', () => requestPause(false));
 window.addEventListener('keydown', (e) => {
-  if (e.target.closest && e.target.closest('input,textarea,select,dialog,#pricesBtn')) return;
+  if (e.repeat || $('pauseBtn').disabled || e.target.closest?.('input,textarea,select,dialog,#pricesBtn')) return;
   if(e.code==='Space' && e.target.closest?.('.tour-question button,.tour-result button,#choiceLayer button,#choiceLayer summary'))return;
   if (!boarding.hidden) return;
-  if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (!$('home') || $('home').hidden) { e.preventDefault(); setPaused(!paused); } }
+  if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (!$('home') || $('home').hidden) { e.preventDefault(); requestPause(!paused); } }
 });
 function gameMusic() {
   const turn=gen;
   void firstPaint.then(()=>{ if(turn===gen && home.hidden)audio.setTrack('main'); });
 }
-window.__dn = { deedPaper, pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
+window.__dn = { restoreSolo, deedPaper, pause: requestPause, season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
   // 홈 화면에서 고른 방식으로 새 판 시작 / 홈으로 돌아갈 때 지금 판 멈추기
   // conf: { seats, names, turnLimit, aiLevel } (홈 화면 설정)
   start: (m, conf) => {

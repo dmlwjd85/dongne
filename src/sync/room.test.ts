@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Net } from './net';
+import { resumeRoom } from './reconnect';
 import { GuestRoom, HostRoom, SoloRoom, SYNC_GRACE_MS, SYNC_MAX_MS } from './room';
 
 /** 테스트용 메모리 데이터베이스 (여러 기기가 같이 쓴다) */
@@ -251,7 +252,7 @@ describe('온라인 사람 자리의 선택 보호', () => {
     expect(host.state()!.seq).toBe(s.seq+1);
   });
 
-  it('기기를 나간 사람은 필살기를 쓸 수 있는 상태여도 AI에게 위임되지 않는다', async () => {
+  it('접속이 끊겨도 필살기를 쓰지 않고 주사위만 굴린다', async () => {
     vi.useFakeTimers();
     try {
       const db = new MemDb();
@@ -263,7 +264,7 @@ describe('온라인 사람 자리의 선택 보호', () => {
       Object.assign(s.players[0], {laps:2,cash:10000});
       guest.leave();
       host.ready(s.seq);
-      vi.advanceTimersByTime(29999);
+      vi.advanceTimersByTime(2499);
       expect(host.state()!.seq).toBe(s.seq);
       vi.advanceTimersByTime(1);
       expect(host.state()!.seq).toBe(s.seq+1);
@@ -272,3 +273,73 @@ describe('온라인 사람 자리의 선택 보호', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('온라인 자리 복귀', () => {
+  it('재접속하면 대리 이동을 취소하고 원래 마감과 선택권을 유지한다', async () => {
+    vi.useFakeTimers()
+    try {
+      const db = new MemDb()
+      const host = await HostRoom.create(db.net('H'),'tv','선생님',20)
+      const guest = await GuestRoom.join(db.net('G'),host.code,'시하','kimgu')
+      rooms.push(host,guest)
+      host.start()
+      const seq = host.state()!.seq
+      guest.ready(seq)
+      host.ready(seq)
+      const deadline = host.deadline()
+      db.write('dongneRooms/'+host.code+'/joinRequests/G',{name:'시하',at:Date.now()-90000})
+      expect(host.away()).toEqual([])
+      vi.advanceTimersByTime(8000)
+      guest.leave()
+      vi.advanceTimersByTime(1900)
+      expect(await resumeRoom(db.net('X'),host.code)).toBeNull()
+      const back = (await resumeRoom(db.net('G'),host.code))!
+      rooms.push(back)
+      vi.advanceTimersByTime(6000)
+      expect(back.mySeat()).toBe(0)
+      expect(back.state()?.players[0].char).toBe('kimgu')
+      expect(host.away()).toEqual([])
+      expect(back.deadline()).toBe(deadline)
+      expect(host.state()?.seq).toBe(seq)
+      expect(back.send({type:'roll'})).toBeNull()
+      expect(host.state()?.seq).toBe(seq+1)
+    } finally { vi.useRealTimers() }
+  })
+
+  it('방장이 끊기면 서버가 지목한 참가자만 진행하고 원 방장은 원래 자리로 돌아온다', async () => {
+    vi.useFakeTimers()
+    try {
+      const db = new MemDb()
+      const hostNet = db.net('H')
+      const whenOffline = vi.fn(async (_key: string, _uid: unknown) => {})
+      hostNet.whenOffline = whenOffline
+      const host = await HostRoom.create(hostNet,'home','처음',20)
+      const guest = await GuestRoom.join(db.net('G'),host.code,'둘째')
+      rooms.push(host,guest)
+      host.start()
+      const path='dongneRooms/'+host.code+'/hostUid'
+      expect(whenOffline).toHaveBeenCalledWith(path,'G')
+      const seq=host.state()!.seq
+      host.ready(seq)
+      guest.ready(seq)
+      const deadline=host.deadline()
+      host.detach()
+      guest.detach()
+      db.write(path,'G')
+      const relay=(await resumeRoom(db.net('G'),host.code))!
+      rooms.push(relay)
+      expect(relay.kind).toBe('host')
+      expect(relay.deadline()).toBe(deadline)
+      expect(relay.away()).toEqual([0])
+      vi.advanceTimersByTime(2501)
+      expect(relay.state()?.seq).toBe(seq+1)
+      expect(relay.state()?.players[0].ult).toBe(false)
+      const back=(await resumeRoom(db.net('H'),host.code))!
+      rooms.push(back)
+      expect(back.kind).toBe('guest')
+      expect(back.mySeat()).toBe(0)
+      expect(back.state()).toEqual(relay.state())
+      expect(relay.away()).toEqual([])
+    } finally { vi.useRealTimers() }
+  })
+})

@@ -142,9 +142,9 @@ export const packUi = PACK_UI[packId];
 export const PACK_LIST = Object.keys(PACK_UI).map((id) => ({ id, name: PACKS[id].name }));
 
 /** 판 바꾸기: 적어 두고 다시 불러온다 */
-export function setPack(id: string): void {
+export function setPack(id: string, remember = true): void {
   if (id === packId || !PACK_UI[id]) return;
-  try { localStorage.setItem(KEY, id); } catch { /* 저장이 안 되면 주소로 넘긴다 */ }
+  try { if (remember) localStorage.setItem(KEY, id); } catch { /* 저장이 안 되면 주소로 넘긴다 */ }
   const u = new URL(location.href);
   const local = u.searchParams.get('local'); // 시험용 같은 브라우저 방은 그대로 둔다
   const flags = ['render','fps','quality','res','construction'].map(key => [key,u.searchParams.get(key)] as const);
@@ -152,7 +152,7 @@ export function setPack(id: string): void {
   for(const [key,value] of flags) if(value) u.searchParams.set(key,value);
   if (local) u.searchParams.set('local', local);
   let saved = false;
-  try { saved = localStorage.getItem(KEY) === id; } catch { /* */ }
+  try { saved = remember && localStorage.getItem(KEY) === id; } catch { /* */ }
   if (!saved || 'bichumReady' in window) u.searchParams.set('pack', id);
   if ('bichumReady' in window) {
     const change = new CustomEvent('dongne:change-board', { detail: {} });

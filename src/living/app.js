@@ -1,3 +1,4 @@
+import { monitorRoom, forgetRoom } from '../sync/reconnect';
 import {sceneCues} from './sound-cues';
 import {playMs, livePace, stepMs, cameraMs, purchaseRest, DICE_MS, ROLL_RATE} from './turn-pace';
 import {tileLife} from './tile-life.js';
@@ -158,6 +159,7 @@ const colorOf = (seat) => seatColor(CHARS[seat], seat);
 const cfg = { seats: ['human', 'ai', 'ai', 'ai'], names: ['하준', '서윤', '도윤', '지아'], chars: [null, null, null, null], turnLimit: 20, aiLevel: 2 };
 const humans = new Set(); // 이 기기에서 버튼을 누를 자리
 const roomArrived = new Map(); // 판 번호(seq) → 이 기기가 그 판을 받은 때
+let stopMonitor = null;
 let room = null; // 온라인 방(src/sync/room.ts). 있으면 판은 방에서 받는다
 let roomQueue = [];
 let roomWake = null;
@@ -3250,7 +3252,7 @@ function gather(seat, tile) {
  * 교실 방의 큰 화면은 앉는 자리가 없으므로, 학생 누구든 이기면 반이 함께 모으는 포인트를 받는다(그래야 선생님 기기도 새 도시를 연다). */
 let gameId = '';
 function winGain(s) {
-  const classScreen = room?.kind === 'host' && room.mode === 'tv';
+  const classScreen = room?.mode === 'tv' && room.mySeat() === null;
   if (!counts() || !(humans.size || classScreen)) return '';
   const people = s.players.filter((p) => !p.bot).length;
   if (!s.winner.seats.some((k) => (classScreen ? !s.players[k].bot : humans.has(k)))) return `<p class="gain lost">이번 판은 포인트가 없어요. ${classScreen ? '학생이' : ''} 이기면 ${winPoints(people, wallet().home)}포인트를 받아요.</p>`;
@@ -3343,11 +3345,16 @@ function leaveRoom() {
   book.close();
   if (roomUnwatch) roomUnwatch();
   roomUnwatch = null;
+  stopMonitor?.(); stopMonitor = null;
+  if (room) forgetRoom(room.code);
   if (room) { try { room.leave(); } catch (e) { errors.push(String(e)); } }
   room = null; roomQueue = []; roomWake = null;
 }
 function wakeRoom() { if (roomWake) { const w = roomWake; roomWake = null; w(); } }
 function startRoom(r) {
+  stopMonitor?.();
+  wakeRoom();
+  if (humanResolve) finishChoice(null);
   clock.stop();
   choices.close();
   bannerTurn = '';
@@ -3386,6 +3393,10 @@ function startRoom(r) {
     }
     wakeRoom(); // 새 판이 없어도: 모두의 연출이 끝났다는 소식(턴 맞추기)일 수 있다
   });
+  stopMonitor = monitorRoom(r, next => {
+    if (my === gen) startRoom(next);
+    else next.detach?.();
+  }, () => { if (my === gen) $('homeBtn').click(); });
   void roomLoop(my);
 }
 async function roomLoop(my) {
@@ -3429,7 +3440,8 @@ async function roomLoop(my) {
       continue;
     }
     const who = S.pending ? S.players[S.pending.actor] : null;
-    actSet(who ? `<p class="muted">${esc(who.name)}님 차례예요…</p>` : '');
+    const away = who && room.away().includes(S.pending.actor);
+    actSet(who ? `<p class="muted">${esc(who.name)}님 ${away ? '연결 끊김 · AI가 이동만 해요' : '차례예요…'}</p>` : '');
     await new Promise((res) => { roomWake = res; });
   }
 }

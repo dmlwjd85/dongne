@@ -1,0 +1,39 @@
+#top .ctrl #pricesBtn{color:#ffdda4;border-color:#b58c52;white-space:nowrap}
+#priceBook{box-sizing:border-box;width:min(560px,96vw);height:min(680px,94svh);max-height:96svh;max-width:96vw;
+  background:linear-gradient(125deg,#20343d,#0b1926 78%);color:var(--text);border:1px solid #c69e5f;
+  box-shadow:0 14px 52px #050a10aa;padding:0;border-radius:12px;font-size:15px;word-break:keep-all}
+#priceBook[open]{display:flex;flex-direction:column}
+#priceBook::backdrop{background:#060d18a8}
+#priceBook header,#priceBook .price-tools{display:flex;align-items:center;gap:10px;padding:12px 16px 0}
+#priceBook h2{margin:0 auto 0 0;font:800 23px/1.3 var(--serif);color:var(--gold-hi)}
+#priceBook :is(button,input,select){background:#0c1923;border:1px solid #b39868;border-radius:6px;color:#ffe7bb;font:inherit;min-height:40px;padding:6px 12px}
+#priceBook input{flex:1;min-width:0;color:#fff}
+#priceBook input::placeholder{color:#c7c5b9}
+#priceBook .price-list{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable}
+#priceBook .price-list>p{text-align:center}
+#priceBook summary,#priceBook .price-head,#priceBook .price-steps>div{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 24% 24%;text-align:right;padding:10px 16px;line-height:1.4;font-variant-numeric:tabular-nums}
+#priceBook :is(summary,.price-head,.price-steps>div)>:first-child{text-align:left}
+#priceBook .price-head,#priceBook footer{font-size:13px;color:#e2dac6;padding:10px 16px;border-bottom:1px solid var(--hair)}
+#priceBook footer{border-top:1px solid var(--hair);border-bottom:0}
+#priceBook summary{cursor:pointer;border-bottom:1px solid #c2ab782d;list-style:none}
+#priceBook summary::-webkit-details-marker{display:none}
+#priceBook summary b{color:var(--gold-hi)}
+#priceBook summary:hover,#priceBook details[open] summary{background:#ffd78712}
+#priceBook .price-place{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+#priceBook .price-place i{width:25px;flex:none;border-radius:5px;line-height:25px;text-align:center;font:700 13px/25px system-ui,sans-serif;background:var(--lot);color:#101c22}
+#priceBook summary small{display:block;color:#c3c6c2;font-size:12px}
+#priceBook section{padding:8px 16px;background:#0a151c;font-size:14px}
+#priceBook section p{margin:6px 0;color:#dbd7c9;font-size:13px}
+#priceBook .price-steps>div{padding:5px 0;grid-template-columns:minmax(0,1fr) 28% 28%}
+#priceBook .price-steps>div:first-child{font-size:13px;color:#d7c6a5;border-bottom:1px solid var(--hair)}
+#priceBook .price-steps .current{color:var(--gold-hi);font-weight:700}
+@media(max-width:460px),(max-height:500px){
+  #priceBook{font-size:14px}
+  #priceBook h2{font-size:18px}
+  #priceBook header,#priceBook .price-tools,#priceBook .price-head,#priceBook summary,#priceBook footer{padding:6px 10px}
+  #priceBook :is(button,input,select){min-height:36px;padding:5px 7px}
+  #priceBook .price-place{gap:6px}
+  #priceBook .price-place i{width:21px;font-size:12px}
+  #priceBook .price-tools{padding-top:0}
+  #priceBook .price-steps>div:first-child,#priceBook footer{font-size:12px}
+}

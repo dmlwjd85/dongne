@@ -195,3 +195,80 @@ describe('온라인 방: 방장이 고른 판', () => {
     expect(old.pack()).toBe('dangjin');
   });
 });
+
+describe('온라인 사람 자리의 선택 보호', () => {
+  it('연출 후 30초를 한 번만 세고, 접속 신호와 연결 끊김에도 거래를 대신 수락하지 않는다', async () => {
+    vi.useFakeTimers();
+    try {
+      const db = new MemDb();
+      const host = await HostRoom.create(db.net('H'), 'tv', '선생님', 20);
+      const guest = await GuestRoom.join(db.net('G'), host.code, '시하', 'kimgu');
+      rooms.push(host,guest);
+      host.start();
+      const s = host.state()!;
+      expect(s.players[0].bot).toBe(false);
+      s.owners[1] = {owner:0,level:0};
+      s.pending = {kind:'tradeOwner',actor:0,tile:1,buyer:1,price:1500000};
+      s.turn = 1;
+      vi.advanceTimersByTime(6000);
+      expect(host.deadline()).toBe(0);
+      guest.ready(s.seq);
+      host.ready(s.seq);
+      const end = Date.now()+30000;
+      expect(host.deadline()).toBe(end);
+      expect(guest.deadline()).toBe(end);
+      vi.advanceTimersByTime(16500);
+      guest.leave();
+      expect(host.away()).toContain(0);
+      vi.advanceTimersByTime(13499);
+      expect(host.deadline()).toBe(end);
+      expect(host.state()?.seq).toBe(s.seq);
+      vi.advanceTimersByTime(1);
+      expect(host.state()?.seq).toBe(s.seq+1);
+      expect(host.state()?.owners[1]?.owner).toBe(0);
+      expect(host.state()?.events).toContainEqual({type:'tradeNo',seat:0,tile:1});
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('이미 지난 차례의 필살기 입력은 버리고 현재 차례의 명시적 입력만 받는다', async () => {
+    const db = new MemDb();
+    const host = await HostRoom.create(db.net('H'),'tv','선생님',20);
+    const guest = await GuestRoom.join(db.net('G'),host.code,'시하','kimgu');
+    rooms.push(host,guest);
+    host.start();
+    const s = host.state()!;
+    s.players[0].laps=2;
+    guest.ready(s.seq);
+    host.ready(s.seq);
+    db.write('dongneRooms/'+host.code+'/actions/G',{n:1,seq:s.seq-1,a:JSON.stringify({type:'skill'})});
+    expect(host.state()!.players[0].ult).toBe(false);
+    // 재접속 후 새 입력 번호를 이어서 제출한다.
+    guest.leave();
+    const again=await GuestRoom.join(db.net('G'),host.code,'시하');
+    rooms.push(again);
+    expect(again.send({type:'skill'})).toBeNull();
+    expect(host.state()!.players[0].ult).toBe(true);
+    expect(host.state()!.seq).toBe(s.seq+1);
+  });
+
+  it('기기를 나간 사람은 필살기를 쓸 수 있는 상태여도 AI에게 위임되지 않는다', async () => {
+    vi.useFakeTimers();
+    try {
+      const db = new MemDb();
+      const host = await HostRoom.create(db.net('H'), 'tv', '선생님', 20);
+      const guest = await GuestRoom.join(db.net('G'), host.code, '시하', 'kimgu');
+      rooms.push(host,guest);
+      host.start();
+      const s = host.state()!;
+      Object.assign(s.players[0], {laps:2,cash:10000});
+      guest.leave();
+      host.ready(s.seq);
+      vi.advanceTimersByTime(29999);
+      expect(host.state()!.seq).toBe(s.seq);
+      vi.advanceTimersByTime(1);
+      expect(host.state()!.seq).toBe(s.seq+1);
+      expect(host.state()!.players[0].ult).toBe(false);
+      expect(host.state()!.events.some(e=>e.type==='dice')).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+});

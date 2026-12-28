@@ -185,7 +185,7 @@ export interface BoardOptions {
   highlight?: number | null;
   /** 방금 칸을 옮긴 자리 (통통 튀는 움직임) */
   hop?: number[];
-  /** 끊겨서 AI가 대신 두는 자리 */
+  /** 연결이 끊긴 자리 */
   away?: number[];
   /** 판 위(칸·말 위)에 얹는 연출 조각. 판과 같이 확대된다 */
   extra?: string;

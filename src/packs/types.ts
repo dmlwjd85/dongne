@@ -10,7 +10,7 @@ export interface PackTile {
   name: string;
   /** 땅값(원). 땅과 명소만 */
   price?: number;
-  /** 매입가에 고정 할증이 붙는 경우, 건축비·통행료·할인액을 정하는 할증 전 가격 */
+  /** 매입가에 고정 할증이 붙는 경우, 건축비·할인액을 정하는 할증 전 가격 */
   basePrice?: number;
   /** 색 묶음 번호 (땅만, 0부터) */
   group?: number;

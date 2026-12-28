@@ -1,3 +1,4 @@
+import { playMs } from './turn-pace';
 import { aimPercent } from '../engine/skills';
 
 // One opportunity or risk per parity. These are possible stops, never a promise.
@@ -54,7 +55,7 @@ export function aimControl(host,active,cues,showStops){
     showStops(held.odd);
     const token=held, odd=held.odd;
     cues.fx(held.panel,'tick',odd?1:1.23,.31,{current:()=>held===token && held.odd===odd && active()});
-    timer=setTimeout(tick,340);
+    timer=setTimeout(tick,playMs(340));
   }
   function down(button,id){
     if(!button || !active() || held || button.disabled)return;

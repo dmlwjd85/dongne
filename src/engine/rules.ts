@@ -17,6 +17,8 @@ export const MAX_PLAYERS = 4;
 export const TOP_LEVEL = 3;
 /** 단계별 짓는 값 배수 (땅만·한옥·아파트·신도시) */
 export const BUILD_RATE = [1, 0.5, 1, 2] as const;
+/** 고가 땅의 매입 할증액 중 통행료 기준에 반영할 비율 */
+export const SEOUL_TOLL_PREMIUM = 0.25;
 /** 단계별 통행료 배수 */
 export const TOLL_THRESHOLD = 60 * MAN;
 export const TOLL_SPREAD = 80 * MAN;
@@ -51,10 +53,10 @@ export const FINALE_CONTROL = 0.5;
 /** 흥정 창을 저절로 띄우는 기준: 이 흥정으로 명소가 이만큼 이상 되면 */
 export const TRADE_POPUP_SPOTS = 4;
 
+/** 직접 플레이의 연출 속도. 선택 시간과 더빙 재생 속도는 별개다. */
+export const PLAY_RATE = 0.6;
 /** 시간 제한 (밀리초) */
-export const DICE_MS = 15_000;
-export const CHOICE_MS = 10_000;
-export const TRADE_MS = 15_000;
+export const DECISION_MS = 30_000;
 
 /** 힘 게이지: 운 70%, 조절 30% */
 export const GAUGE_CONTROL = 0.3;

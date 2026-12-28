@@ -29,6 +29,7 @@ html { background:#081b2d }
   <h1><span class="t">동네방네</span><span class="sub">당진편 · 살아 있는 판</span></h1>
   <div class="ctrl">
     <button data-fullscreen hidden></button>
+    <button id="pricesBtn" type="button" aria-haspopup="dialog">땅값 조회</button>
     <button id="homeBtn" class="ghost" aria-label="처음 화면으로">처음 화면</button>
     <div class="seg" id="modeSeg" role="group" aria-label="진행 방식">
       <button data-mode="auto" class="on">시티투어</button>
@@ -114,10 +115,11 @@ html { background:#081b2d }
       <div class="choice-head">
         <img id="choiceHero" alt="">
         <div class="choice-label"><small id="choiceWho"></small><h2 id="choiceTitle"></h2></div>
+        <span data-choice-time role="timer" hidden></span>
         <button id="choiceHide" aria-controls="choiceDialog" type="button">판 보기</button>
       </div>
     </section>
-    <button id="choiceBack" type="button" aria-controls="choiceDialog" hidden></button>
+    <button id="choiceBack" type="button" aria-controls="choiceDialog" hidden><span id="choiceResume"></span> <span data-choice-time role="timer" hidden></span></button>
   </div>
 </main>
 <div id="win" hidden></div>

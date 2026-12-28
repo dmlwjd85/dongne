@@ -5,19 +5,29 @@ from cities.more import person, statue
 
 
 def redgate(x, y, z, w=1.1, h=2.5):
-    """붉은 홍살문."""
+    """붉은 홍살문. 지붕 없는 두 기둥 사이에 가는 가로대를 끼우고 화살 같은 살을 나란히 꽂는다.
+    가로대를 기둥 밖으로 빼거나 살을 짧게 하면 일본 신사의 문처럼 보이니 하지 않는다."""
     g = C(.02, .006, 3)
+    top, red, light = z+h*.80, '#d8452f', '#f0664e'
     for q in (-1, 1):
-        g.add(C.cap((x+q*w, y, z), (x+q*w, y, z+h), .12, .10), '#d8452f')
-        g.add(C.cap((x+q*w, y, z), (x+q*w, y, z+.24), .20, .17), '#d6c8b4', .02)
-    for zz in (h*.74, h*.90):
-        g.add(C.cap((x-w-.15, y, z+zz), (x+w+.15, y, z+zz), .075), '#d8452f', .02)
-    for i in range(9):
-        u = -w+.12+(2*w-.24)*i/8
-        g.add(C.cap((x+u, y, z+h*.70), (x+u, y, z+h*(1.03+(.10 if i == 4 else 0))), .045, .02), '#e8604c', .01)
-    g.add(C.hoop((x, y-.08, z+h*.82), .17, .06, (pi/2, 0, 0)), '#3f7fc8', .01)
-    g.add(C.ell((x, y-.09, z+h*.82), (.10, .06, .10)), '#ffd04a', .01)
-    g.bake(.028, WOOD())
+        g.add(C.cap((x+q*w, y, z), (x+q*w, y, top+.12), .125, .105), red)
+        g.add(C.cap((x+q*w, y, z), (x+q*w, y, z+.24), .22, .18), '#d6c8b4', .02)
+    for zz in (top-.34, top-.02):
+        g.add(C.cap((x-w, y, zz), (x+w, y, zz), .055), red, .01)
+    n = max(5, 2*int(w/.30)+1)                                   # 가운데 살을 두고 양옆으로 고르게
+    for i in range(n):
+        u = -w+2*w*(i+1)/(n+1)
+        tip = top+(.62 if i != n//2 else .86)
+        g.add(C.cap((x+u, y-.02, top-.46), (x+u, y-.02, tip-.14), .046, .044), light, .004)
+        g.add(C.cap((x+u, y-.02, tip-.18), (x+u, y-.02, tip+.02), .078, .018), light, .004)
+    for q in (-1, 1):                                            # 가운데 삼지창
+        g.add(C.rope([(x, y-.03, top+.34), (x+q*.13, y-.03, top+.46), (x+q*.13, y-.03, top+.76)], [.036, .036, .02]), light, .004)
+    g.add(C.disc((x, y-.08, top-.12), .32, .07, .03), '#fff3dc', .004)
+    g.dab(C.ell((x, y-.17, top-.12), (.235, .12, .235)), '#d8383a', .005)
+    g.dab(C.ell((x, y-.17, top-.25), (.225, .12, .115)), '#2a5cae', .005)
+    g.dab(C.ell((x-.11, y-.17, top-.115), (.115, .12, .115)), '#d8383a', .005)
+    g.dab(C.ell((x+.11, y-.17, top-.125), (.115, .12, .115)), '#2a5cae', .005)
+    g.bake(.024, WOOD())
 
 
 def ginkgo(pts, seed=1, cols=('#ffc22e', '#ffd75c', '#f0a81f')):
@@ -789,9 +799,6 @@ def oeam():
     with at(3):
         lanterns([(-2.9, -1.1, 2.4), (-1.2, -.8, 2.1), (.5, -.7, 2.0), (2.0, -.8, 2.1), (3.6, -1.1, 2.4)], ('#e8504a', '#3f7fc8', '#ffc247'), r=.16)
         cherry(-4.1, -1.9, zf(-4.1, -1.9), 2.2, 5)
-        k = C(.02, .003, 3)                                      # 방패연
-        for x, y, z, c in ((-1.6, .4, 5.0, '#e8504a'), (1.9, .6, 5.3, '#3f7fc8')):
-            k.add(C.brick((x, y, z), (.36, .035, .44), .06, (.25, 0, .15)), '#fffaf2')
-            k.dab(C.ell((x, y, z), (.17, .2, .17)), c, .01)
-            k.add(C.rope([(x, y, z-.44), (x+.2, y, z-.9), (x-.05, y, z-1.3)], .03), c, .005)
-        k.bake(.024, TOY())
+        from sigs import SIG                                     # 네 빛깔 가오리연 둘
+        SIG['kite'](-1.6, .4, 3.35, .72)
+        SIG['kite'](1.9, .6, 3.6, .72)

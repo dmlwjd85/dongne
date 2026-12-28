@@ -24,6 +24,9 @@ import {sinkRegions,sinkPoint} from './box-map.js';
 import {preloadPop,popImages,popPlace,popAim,popOut,clearPop} from './pop-out.js';
 import {preview,cityArt,cityBoard,pawnImage} from './city.js';
 import {walkPlan} from './pawn-walk';
+import * as SALE from './sale.js';
+import {eul} from '../ui/text';
+import {saleBidOf,saleWant} from '../engine/ai';
 import {turnSeat,holdSeat,TURN_RING_HTML,TURN_ARROW_HTML} from './turn-mark';
 /* 동네방네 당진편 · 살아 있는 판
  * 규칙은 규칙 엔진(src/engine, dn.ts가 window.DN으로 넘겨 줌)이 정하고,
@@ -2343,7 +2346,12 @@ async function playEventsRun(prev, next, myGen) {
       }
       case 'festival': caption(`축제가 <em>${esc(pack.tiles[e.tile].name)}</em>에서 열려요 (기본 통행료 2배)`, D(1500)); break;
       case 'sell': renderSide(next); delta(e.seat, e.amount); break;
-      case 'tradeDone': how[e.tile] = 'swap'; break;
+      case 'tradeDone': how[e.tile] = 'swap';
+        if (e.sale) { renderSide(next); caption(SALE.doneText(next, e), D(e.bids ? 3400 : 2200)); await sleep(D(speed >= 4 ? 300 : e.bids ? 1700 : 700)); }
+        break;
+      case 'saleOpen': caption(`<em>${esc(next.players[e.seat].name)}</em>님이 <b>${esc(eul(pack.tiles[e.tile].name))}</b> ${won(e.price)}에 내놓았어요`, D(2600)); await sleep(D(speed >= 4 ? 300 : 1000)); break;
+      case 'saleRace': caption(`${e.buyers.map((k) => esc(next.players[k].name)).join(' · ')}님이 모두 사고 싶어 해요. <em>값을 써내요!</em>`, D(2600)); await sleep(D(speed >= 4 ? 300 : 1000)); break;
+      case 'saleNo': caption(`<b>${esc(eul(pack.tiles[e.tile].name))}</b> 사겠다는 사람이 없어요`, D(1800)); await sleep(D(speed >= 4 ? 200 : 700)); break;
       case 'bankrupt': caption(`${esc(next.players[e.seat].name)}님 파산!`, D(1600)); break;
       case 'finale': {
         document.body.classList.add('finale');
@@ -2670,6 +2678,7 @@ function humanButtons(s, skill) {
       return `<p>${esc(s.players[pend.owner].name)}님이 <b>${esc(t.name)}</b> 가격으로 ${won(pend.price)}을 불렀어요.</p>
         <div class="btns">${B(short ? won(pend.price-p.cash)+' 부족' : '그 값에 사기', {type:'answer',reply:'accept'}, 'primary',short)}${B('안 사기', {type:'answer',reply:'reject'}, 'ghost')}</div>`;
     }
+    case 'saleOffer': return SALE.offerHtml(s, saleDraft?.seq === s.seq ? saleDraft : null);
     case 'pickSpot': case 'travel': case 'festival': case 'raise': return pickButtons(s, pend, p, B);
     default: return `<div class="btns">${B('추천대로 하기', botAction(s, pend.actor), 'primary')}</div>`;
   }
@@ -2781,6 +2790,94 @@ function showChoices() {
   choices.open({ action, hero: CHARS[actor], color: colorOf(actor), label, cash: won(p.cash),
     html: humanButtons(S,skill), paused });
 }
+// ---------------------------------------------------------------- 출발선 땅 팔기: 값 정하기 → 5초 고민 → 둘 이상이면 값 써내기
+let saleDraft = null; // 내놓을 땅과 값 (판 번호가 바뀌면 버린다)
+let saleForm = null;  // 지금 답을 받는 창 { html, tap, stop }
+function dropSale() { saleForm?.stop?.(); saleForm = saleDraft = null; saleReplied = -1; }
+const saleOpen = (s) => s.pending?.kind === 'saleAsk' || s.pending?.kind === 'saleBid';
+const saleArt = (s) => { const i = s.pending.tile; return city?.slots[i]?.path(s.owners[i].level); };
+function redrawSale() {
+  const top = $('act').scrollTop, focus = document.activeElement?.dataset, was = focus && Object.entries(focus).find(([k]) => k.startsWith('sale'));
+  const time = $('act').querySelector('.sale-clock');
+  $('act').innerHTML = saleForm ? saleForm.html() : humanButtons(S, false);
+  if (time) $('act').querySelector('.sale-clock')?.replaceWith(time); // 남은 시간 막대는 그대로 이어 간다
+  $('act').scrollTop = top;
+  if (was) $('act').querySelector(`[data-${was[0].replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${was[1]}"]`)?.focus({ preventScroll: true });
+}
+/** 시간이 다 되거나 다 고르면 done(값). 방에서 새 판이 먼저 오면 null */
+function saleWindow(seat, ms, form, turn) {
+  return new Promise((res) => {
+    const end = (v) => { stop(); if (saleForm === mine) saleForm = null; if (humanResolve === end) { humanResolve = null; choices.close(); } res(v); };
+    const mine = { html: form.html, tap: (d) => form.tap(d, end) };
+    saleForm = mine; humanResolve = end;
+    if (!document.body.classList.contains('sidefull')) showPage('pgTurn');
+    const p = S.players[seat];
+    choices.open({ action: S.pending.kind, hero: CHARS[seat], color: colorOf(seat), label: p.name, cash: won(p.cash), html: form.html(), paused });
+    const stop = SALE.startClock($('act'), ms, () => paused, () => { if (turn === gen) end(form.late()); });
+    mine.stop = stop;
+  });
+}
+/** 이 기기에 앉은 seats의 답을 모은다: 매입을 누른 차례대로 */
+async function askSale(seats, turn) {
+  const answers = new Map(), yes = [];
+  const art = saleArt(S);
+  return saleWindow(seats[0], R.SALE_ASK_MS, {
+    html: () => SALE.askHtml(S, seats, answers, art), late: () => yes,
+    tap(d, end) {
+      const k = Number(d.saleYes ?? d.saleNo);
+      if (!seats.includes(k) || answers.has(k)) return;
+      answers.set(k, d.saleYes !== undefined);
+      if (d.saleYes !== undefined) yes.push(k);
+      if (answers.size === seats.length) end(yes); else redrawSale();
+    },
+  }, turn);
+}
+async function askBid(seat, crowd, turn) {
+  const least = S.pending.price, most = Math.max(least, Math.floor(S.players[seat].cash / R.MAN) * R.MAN), art = saleArt(S);
+  let price = least;
+  return saleWindow(seat, R.SALE_BID_MS, {
+    html: () => SALE.bidHtml(S, seat, price, crowd, art), late: () => price,
+    tap(d, end) {
+      if (d.saleAdd !== undefined) { price = SALE.clampPrice(S, price + Number(d.saleAdd) * R.MAN, least, most); redrawSale(); }
+      else if (d.saleBid !== undefined) end(price);
+    },
+  }, turn);
+}
+/** 한 기기에서 하는 판: 사람 답과 AI 답을 모아 엔진에 한 번에 넣을 행동 */
+async function saleRound(turn) {
+  const pend = S.pending, seats = pend.buyers.filter(isMine), rest = pend.buyers.filter((k) => !isMine(k));
+  if (!seats.length) {
+    actSet('<p class="muted">살 사람을 찾고 있어요…</p>');
+    await sleep(playing() ? 1100 : D(900));
+    return botAction(S, pend.actor);
+  }
+  if (pend.kind === 'saleAsk') {
+    const yes = await askSale(seats, turn);
+    return { type: 'saleAnswers', yes: [...yes, ...rest.filter((k) => saleWant(S, k))] };
+  }
+  const bids = [];
+  for (const seat of seats) {
+    bids.push({ seat, price: await askBid(seat, seats.length > 1, turn) });
+    if (turn !== gen) return null;
+  }
+  return { type: 'saleBids', bids: [...bids, ...rest.map((seat) => ({ seat, price: saleBidOf(S, seat) }))] };
+}
+$('act').addEventListener('click', (e) => {
+  if (!humanResolve || paused || !choices.visible()) return;
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (saleForm) { saleForm.tap(d); return; }
+  if (S.pending?.kind !== 'saleOffer') return;
+  if (d.saleTile !== undefined) {
+    const tile = Number(d.saleTile);
+    saleDraft = { seq: S.seq, tile, price: E.tileValue(S, tile) };
+  } else if (d.saleAdd !== undefined || d.saleSet !== undefined) {
+    const price = d.saleSet !== undefined ? Number(d.saleSet) : saleDraft.price + Number(d.saleAdd) * R.MAN;
+    saleDraft = { ...saleDraft, price: SALE.clampPrice(S, price, E.saleFloor(S, saleDraft.tile), R.SALE_MAX) };
+  } else return;
+  redrawSale();
+});
 function askHuman() {
   return new Promise((res) => {
     humanResolve = res;
@@ -2927,6 +3024,7 @@ const TIPS = {
     : ['내 땅에 다시 왔어요', `내 땅에 다시 서면 건물을 한 단계 올릴 수 있어요. ${R.LEVEL_NAMES[1]} → ${R.LEVEL_NAMES[2]} → ${R.LEVEL_NAMES[3]} 순서로 통행료가 훌쩍 커져요. ${R.LEVEL_NAMES[3]}은 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`],
   chance: () => ['찬스 카드', CHARS[0] === 'seondeok' ? SK.SKILLS.seondeok.passiveText : `찬스칸에 서면 카드를 한 장 뽑아요. 16장 가운데 좋은 일과 나쁜 일이 반반이에요. ${PUI.region} 이야기가 들어 있는 카드예요.`],
   salary: () => ['월급날!', `출발을 지나면 월급 ${won(E.regularSalary(S,0))}, 딱 멈추면 두 배인 ${won(2*E.regularSalary(S,0))}을 받아요. 월급날에는 내 땅 하나를 반값에 키울 기회도 와요.`],
+  saleOffer: () => ['땅 팔기', '출발을 지날 때 내 땅이나 명소 하나를 다른 사람에게 팔 수 있어요. 값을 정해 내놓으면 다른 사람들이 5초 동안 고민해요. 한 명이 매입을 누르면 그 값에, 둘 이상이 누르면 가장 높은 값을 써낸 사람에게 팔려요.'],
   salaryBuild: () => ['월급날 증축', '월급날에는 내 땅이나 명소 하나를 짓는 값의 반값으로 한 단계 키울 수 있어요. 키운 뒤 ' + won(E.money(S, R.SALARY_BUILD_KEEP)) + '은 남아야 해요. 신도시·랜드마크는 첫 바퀴 뒤부터예요. 노란 단추가 추천이고, 내 땅 어디든 골라도 돼요.'],
   tollPay: () => ['통행료를 냈어요', '남의 땅에 서면 통행료를 내요. 건물이 클수록, 같은 색을 모은 땅일수록 비싸요. 통행료를 낸 뒤 조건이 맞으면 <b>흥정</b>할 수 있어요. 이순신의 거북선이 보호하는 칸은 제외돼요.'],
   tollGet: () => ['통행료를 받았어요!', '남이 내 땅에 서서 통행료를 냈어요. 땅을 많이, 크게 가질수록 가만히 있어도 돈이 들어와요.'],
@@ -2963,7 +3061,7 @@ $('coach').addEventListener('click', (e) => {
   if (b.dataset.coach === 'quiet' && tut) tut.quiet = true;
   coachDone();
 });
-const PEND_TIP = { roll: 'roll', island: 'island', travel: 'travel', build: 'build', salaryBuild: 'salaryBuild', tradeOffer: 'trade', tradeOwner: 'tradeOwner', tradeBuyer: 'tradeBuyer', festival: 'festival', pickSpot: 'pickSpot', raise: 'raise' };
+const PEND_TIP = { roll: 'roll', island: 'island', travel: 'travel', build: 'build', saleOffer: 'saleOffer', salaryBuild: 'salaryBuild', tradeOffer: 'trade', tradeOwner: 'tradeOwner', tradeBuyer: 'tradeBuyer', festival: 'festival', pickSpot: 'pickSpot', raise: 'raise' };
 function tipForPending(s) {
   const p = s.pending;
   if (p.kind === 'buy') return pack.tiles[p.tile].kind === 'spot' ? 'buySpot' : 'buyLand';
@@ -3155,7 +3253,10 @@ async function loop() {
       if(visit && complete(S))break;
       const actor = S.pending.actor;
       let action;
-      if (isMine(actor)) {
+      if (saleOpen(S)) {
+        action = await saleRound(my);
+        if (my !== gen) break;
+      } else if (isMine(actor)) {
         if (tut) { await coach(tipForPending(S), S); if (my !== gen) break; }
         action = await askHuman();
         if (my !== gen) break;
@@ -3244,6 +3345,7 @@ function reset(seed,watch=false) {
   stage.querySelector('.workshop-play')?.oncancel?.();
   mineSeatPick = null;
   gen += 1; running = false;
+  dropSale();
   if (humanResolve) { humanResolve = null; choices.close(); }
   $('win').hidden = true;
   $('dicefx').replaceChildren(); clearPop();
@@ -3294,6 +3396,7 @@ function startRoom(r) {
   book.close();
   stopTour();
   if (roomUnwatch) roomUnwatch();
+  dropSale();
   gen += 1; running = false; humanResolve = null;
   const my = gen;
   room = r; roomQueue = [];
@@ -3327,6 +3430,7 @@ function startRoom(r) {
   });
   void roomLoop(my);
 }
+let saleReplied = -1; // 이미 답한 땅 팔기 판 번호
 async function roomLoop(my) {
   // Watch the room immediately, but signal readiness only once the board is visible.
   if (!world.classList.contains('ready')) await firstPaint;
@@ -3351,6 +3455,19 @@ async function roomLoop(my) {
     if (S.winner) { showWin(S); return; }
     // 턴 맞추기: 이 화면의 연출이 끝났다고 알리고, 가장 늦은 화면까지 끝나야 다음 차례로 간다
     room.ready(S.seq);
+    if (S.pending && saleOpen(S)) {
+      const me = room.mySeat(), mine = me !== null && S.pending.buyers.includes(me) && saleReplied !== S.seq;
+      if (mine && room.isGo(S.seq)) {
+        const seq = S.seq, bid = S.pending.kind === 'saleBid';
+        const v = bid ? await askBid(me, false, my) : await askSale([me], my);
+        if (my !== gen) return;
+        saleReplied = seq;
+        if (v !== null) room.send(bid ? { type: 'saleBid', price: v } : { type: 'saleWant', yes: v.length > 0 });
+      }
+      actSet(`<p class="muted">${esc(pack.tiles[S.pending.tile].name)} 매입을 기다리고 있어요…</p>`);
+      if (!roomQueue.length) await new Promise((res) => { roomWake = res; });
+      continue;
+    }
     if (S.pending && isMine(S.pending.actor) && !room.isGo(S.seq)) {
       actSet('<p class="muted">다른 사람 화면이 끝나길 기다려요…</p>');
       await new Promise((res) => { roomWake = res; });

@@ -110,7 +110,10 @@ describe('막판 대축제 (마지막 3턴)', () => {
 });
 
 describe('월급날 증축', () => {
-  const lap = (s: GameState) => roll(edit(s, (c) => (c.players[0].pos = T.samseon)), [1, 2]); // 34 → 2, 출발칸 통과
+  const lap = (s: GameState) => { // 34 → 2, 출발칸 통과. 땅 팔기는 건너뛴다
+    const r = roll(edit(s, (c) => (c.players[0].pos = T.samseon)), [1, 2]);
+    return r.pending?.kind === 'saleOffer' ? go(r, 0, { type: 'noSale' }) : r;
+  };
   it('사람: 낮은 단계 땅 한 곳을 반값에 올릴지 묻는다', () => {
     const base = edit(game(2), (c) => {
       c.owners[T.ugang] = { owner: 0, level: 0 };

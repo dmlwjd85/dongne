@@ -588,17 +588,88 @@ function applySalaryBuild(s: GameState, ctx: Ctx, seat: number, tile: number, co
   ctx.log(`${p.name}님이 월급날 ${tileOf(s, tile).name}을(를) ${levelName(s, tile, own.level)}(으)로 키웠어요. (${won(cost)})`);
 }
 
-/** 이동이 끝난 뒤: 월급을 받았으면 증축을 먼저 하고(AI는 자동, 사람은 고르기), 그다음 칸 일(land) 또는 차례 끝(end) */
+/** 이동이 끝난 뒤: 출발을 지났으면 땅 팔기 → 월급날 증축을 먼저 하고, 그다음 칸 일(land) 또는 차례 끝(end) */
 function settle(s: GameState, ctx: Ctx, seat: number, next: 'land' | 'end') {
   if (ctx.salaryDue === seat) {
     ctx.salaryDue = null;
-    const offer = s.players[seat].alive ? salaryOffer(s, seat) : null;
-    if (offer) {
-      if (s.players[seat].bot) applySalaryBuild(s, ctx, seat, offer.tile, offer.cost);
-      else return setPending(s, { kind: 'salaryBuild', actor: seat, tile: offer.tile, cost: offer.cost, next });
+    if (s.players[seat].alive) {
+      if (s.players[seat].bot) {
+        const lot = botSale(s, seat);
+        if (lot) return openSale(s, ctx, seat, lot.tile, lot.price, next);
+      } else if (saleTiles(s, seat).length && alive(s).length > 1) return setPending(s, { kind: 'saleOffer', actor: seat, next });
+      return salaryStep(s, ctx, seat, next);
     }
   }
+  return resume(s, ctx, seat, next);
+}
+
+function resume(s: GameState, ctx: Ctx, seat: number, next: 'land' | 'end') {
   return next === 'land' ? land(s, ctx, seat) : endMove(s, ctx);
+}
+
+/** 월급날 증축: AI는 자동, 사람은 고르기 */
+function salaryStep(s: GameState, ctx: Ctx, seat: number, next: 'land' | 'end') {
+  const offer = salaryOffer(s, seat);
+  if (offer) {
+    if (!s.players[seat].bot) return setPending(s, { kind: 'salaryBuild', actor: seat, tile: offer.tile, cost: offer.cost, next });
+    applySalaryBuild(s, ctx, seat, offer.tile, offer.cost);
+  }
+  return resume(s, ctx, seat, next);
+}
+
+// ======================= 출발선 땅 팔기 =======================
+
+/** 내놓을 수 있는 내 땅·명소 */
+export function saleTiles(s: GameState, seat: number): number[] {
+  return ownedBy(s, seat).filter((i) => ['land', 'spot'].includes(tileOf(s, i).kind));
+}
+
+/** 은행에 파는 반값보다 싸게는 내놓지 못한다 */
+export const saleFloor = (s: GameState, tile: number): number => sellValue(s, tile);
+
+/** 그 값을 낼 수 있는 다른 사람들 */
+export function saleBuyers(s: GameState, seat: number, price: number): number[] {
+  return alive(s).filter((i) => i !== seat && s.players[i].cash >= price);
+}
+
+/** AI는 사람이 있는 판에서 돈이 모자랄 때만 내놓는다: 색을 채운 땅은 아끼고 비싼 것부터 */
+function botSale(s: GameState, seat: number): { tile: number; price: number } | null {
+  if (s.players[seat].cash >= money(s, R.SALE_BOT_CASH) || !alive(s).some((i) => !s.players[i].bot)) return null;
+  const mine = saleTiles(s, seat).filter((i) => {
+    const t = tileOf(s, i);
+    return t.kind === 'spot' || t.group === undefined || !hasGroup(s, seat, t.group);
+  });
+  if (saleTiles(s, seat).length < 2) return null;
+  for (const tile of mine.sort((a, b) => tileValue(s, b) - tileValue(s, a)))
+    for (const rate of [1.2, 1]) {
+      const price = roundMan(tileValue(s, tile) * rate);
+      if (saleBuyers(s, seat, price).length) return { tile, price };
+    }
+  return null;
+}
+
+function openSale(s: GameState, ctx: Ctx, seat: number, tile: number, price: number, next: 'land' | 'end') {
+  ctx.ev({ type: 'saleOpen', seat, tile, price });
+  ctx.log(`${name(s, seat)}님이 ${tileOf(s, tile).name}을(를) ${won(price)}에 내놓았어요.`);
+  return setPending(s, { kind: 'saleAsk', actor: seat, tile, price, buyers: saleBuyers(s, seat, price), next });
+}
+
+function closeSale(s: GameState, ctx: Ctx, pend: { actor: number; tile: number; next: 'land' | 'end' }, bids: { seat: number; price: number }[]): null {
+  const best = bids[0];
+  const lot = tileOf(s, pend.tile).name;
+  if (best) {
+    s.players[best.seat].cash -= best.price;
+    s.players[pend.actor].cash += best.price;
+    (s.owners[pend.tile] as Owned).owner = best.seat;
+    ctx.ev({ type: 'tradeDone', seat: best.seat, owner: pend.actor, tile: pend.tile, price: best.price, sale: true, ...(bids.length > 1 && { bids }) });
+    ctx.log(`${name(s, best.seat)}님이 ${lot}을(를) ${won(best.price)}에 샀어요.`);
+  } else {
+    ctx.ev({ type: 'saleNo', seat: pend.actor, tile: pend.tile });
+    ctx.log(`${lot}을(를) 사겠다는 사람이 없어요.`);
+  }
+  if (checkWin(s, ctx)) return null;
+  salaryStep(s, ctx, pend.actor, pend.next);
+  return null;
 }
 
 /** 통행료를 낸 뒤 흥정 창을 저절로 띄울 만큼 중요한가: 사면 같은 색을 완성하거나, 명소가 4곳 이상이 될 때 */
@@ -1087,6 +1158,38 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       else endMove(s, ctx);
       return null;
     }
+    case 'saleOffer': {
+      if (a.type === 'noSale') {
+        salaryStep(s, ctx, seat, pend.next);
+        return null;
+      }
+      if (a.type !== 'sale') return '팔 땅과 값을 정하거나 팔지 않기를 골라 주세요.';
+      if (!saleTiles(s, seat).includes(a.tile)) return '내 땅·명소만 팔 수 있어요.';
+      const price = roundMan(a.price);
+      if (!(price >= saleFloor(s, a.tile))) return `${won(saleFloor(s, a.tile))}보다 싸게는 못 팔아요.`;
+      if (price > R.SALE_MAX) return '값이 너무 높아요.';
+      if (!saleBuyers(s, seat, price).length) return '지금 이 값을 낼 수 있는 사람이 없어요.';
+      openSale(s, ctx, seat, a.tile, price, pend.next);
+      return null;
+    }
+    case 'saleAsk': {
+      if (a.type !== 'saleAnswers') return '다른 사람들이 고민하고 있어요.';
+      const yes = [...new Set(a.yes)].filter((i) => pend.buyers.includes(i));
+      if (yes.length < 2) return closeSale(s, ctx, pend, yes.map((i) => ({ seat: i, price: pend.price })));
+      ctx.ev({ type: 'saleRace', seat, tile: pend.tile, price: pend.price, buyers: yes });
+      ctx.log(`${yes.map((i) => name(s, i)).join('·')}님이 ${tileOf(s, pend.tile).name}을(를) 사려고 값을 써내요.`);
+      setPending(s, { ...pend, kind: 'saleBid', buyers: yes });
+      return null;
+    }
+    case 'saleBid': {
+      if (a.type !== 'saleBids') return '값을 써내는 중이에요.';
+      // 써내지 않았거나 잘못 쓴 사람은 처음 값으로 본다. 같은 값이면 매입을 먼저 누른 사람
+      const bids = pend.buyers.map((i) => {
+        const price = roundMan(a.bids.find((b) => b.seat === i)?.price ?? pend.price);
+        return { seat: i, price: price >= pend.price ? Math.min(price, s.players[i].cash) : pend.price };
+      });
+      return closeSale(s, ctx, pend, bids.map((b, i) => ({ b, i })).sort((x, y) => y.b.price - x.b.price || x.i - y.i).map((x) => x.b));
+    }
     case 'travel': {
       if (a.type === 'roll' && pend.now) {
         ctx.log(`${p.name}님은 여행을 떠나지 않았어요.`);
@@ -1418,6 +1521,9 @@ export function timeLimit(p: Pending | null): number {
   if (!p) return 0;
   if (p.kind === 'roll' || p.kind === 'island' || p.kind === 'travel') return R.DICE_MS;
   if (p.kind === 'tradeOwner' || p.kind === 'tradeBuyer' || p.kind === 'tradeOffer') return R.TRADE_MS;
+  if (p.kind === 'saleOffer') return R.SALE_OFFER_MS;
+  if (p.kind === 'saleAsk') return R.SALE_ASK_MS;
+  if (p.kind === 'saleBid') return R.SALE_BID_MS;
   return R.CHOICE_MS;
 }
 
@@ -1436,6 +1542,12 @@ export function timeoutAction(state: GameState): Action | null {
       return { type: 'build', yes: false };
     case 'salaryBuild':
       return { type: 'salaryBuild', yes: false };
+    case 'saleOffer':
+      return { type: 'noSale' };
+    case 'saleAsk':
+      return { type: 'saleAnswers', yes: [] };
+    case 'saleBid':
+      return { type: 'saleBids', bids: [] };
     case 'tradeOffer':
       return { type: 'noTrade' };
     case 'tradeOwner':

@@ -160,6 +160,30 @@ const KEEP4 = 0.3, T_LAND = 1.5, T_SPOT = 2, OFFER4 = 1.4, BUY4 = 0.4, MONO4 = 0
 /** 비상금 비율 */
 const KEEP: Record<BotLevel, number> = { 1: 1, 2: 1, 3: 0.7, 4: KEEP4 };
 
+/** 내놓은 땅·명소를 사는 데 쓸 수 있는 가장 큰 돈. 색을 채우거나 명소를 모으는 칸이면 웃돈까지 */
+function saleWorth(s: GameState, seat: number, tile: number, level: BotLevel): number {
+  const score = wantScore(s, seat, tile);
+  const worth = tileValue(s, tile) * (score >= 4 ? 2 : score >= 2 ? 1.5 : 1.1);
+  return Math.min(worth, s.players[seat].cash - reserve(s, seat) * KEEP[level] * (score >= 2 ? 0.4 : 0.8));
+}
+
+/** AI가 그 값에 매입을 누를지 */
+export function saleWant(s: GameState, seat: number): boolean {
+  const pend = s.pending;
+  if (pend?.kind !== 'saleAsk') return false;
+  const level = s.players[seat].botLevel ?? 2;
+  if (level === 1 && Math.random() < 0.4) return false;
+  return saleWorth(s, seat, pend.tile, level) >= pend.price;
+}
+
+/** AI가 써내는 값: 처음 값과 낼 수 있는 가장 큰 값 사이 */
+export function saleBidOf(s: GameState, seat: number): number {
+  const pend = s.pending;
+  if (pend?.kind !== 'saleBid') return 0;
+  const most = Math.max(pend.price, saleWorth(s, seat, pend.tile, s.players[seat].botLevel ?? 2));
+  return Math.max(pend.price, Math.floor((pend.price + (most - pend.price) * (0.3 + Math.random() * 0.6)) / R.MAN) * R.MAN);
+}
+
 export function botAction(s: GameState, seat: number, level: BotLevel = 2): Action {
   const a = baseAction(s, seat, level);
   if (level !== 1) return a;
@@ -246,6 +270,12 @@ function baseAction(s: GameState, seat: number, level: BotLevel): Action {
     }
     case 'salaryBuild':
       return { type: 'salaryBuild', yes: true };
+    case 'saleOffer':
+      return { type: 'noSale' };
+    case 'saleAsk':
+      return { type: 'saleAnswers', yes: pend.buyers.filter((i) => saleWant(s, i)) };
+    case 'saleBid':
+      return { type: 'saleBids', bids: pend.buyers.map((i) => ({ seat: i, price: saleBidOf(s, i) })) };
     case 'tradeOffer': {
       const value = tileValue(s, pend.tile);
       const t = tileOf(s, pend.tile);

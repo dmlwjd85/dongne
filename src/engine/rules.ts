@@ -53,7 +53,14 @@ export const FINALE_CONTROL = 0.5;
 /** 흥정 창을 저절로 띄우는 기준: 이 흥정으로 명소가 이만큼 이상 되면 */
 export const TRADE_POPUP_SPOTS = 4;
 
+/** 출발선 땅 팔기: 가장 높게 부를 수 있는 값, AI가 돈이 이보다 적을 때 땅을 내놓는다 */
+export const SALE_MAX = 99_999 * MAN;
+export const SALE_BOT_CASH = 40 * MAN;
+
 /** 시간 제한 (밀리초) */
+export const SALE_OFFER_MS = 25_000;
+export const SALE_ASK_MS = 5_000;
+export const SALE_BID_MS = 12_000;
 export const DICE_MS = 15_000;
 export const CHOICE_MS = 10_000;
 export const TRADE_MS = 15_000;

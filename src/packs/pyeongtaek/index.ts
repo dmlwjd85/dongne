@@ -1,13 +1,17 @@
 import market from './market.json';
+import { inflate, roundMan } from '../../engine/money';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
 import { dangjin } from '../dangjin';
+
+/** 땅값이 비싼 만큼 처음 돈과 월급, 명소 값도 커진다 (docs/regional-market.md) */
+const inflation = 1.4;
 
 function land(name: keyof typeof market, group: number, intro:string, sea=false):PackTile {
   return {kind:'land', name, group, price: market[name].price * MAN, intro, sea};
 }
 function spot(name:string, intro:string, options:{historic?:boolean;sea?:boolean}={}):PackTile {
-  return {kind:'spot', name, price: SPOT_PRICE, intro, ...options};
+  return {kind:'spot', name, price:roundMan(SPOT_PRICE * inflation), intro, ...options};
 }
 const titles:Record<number,string> = {
   1:'평택역에서 첫차를 탔어요!', 2:'평택농악 공연 대성공!', 3:'슈퍼오닝 쌀 풍년!',
@@ -17,6 +21,7 @@ const titles:Record<number,string> = {
 };
 export const pyeongtaek:RegionPack = {
   market,
+  inflation,
   id:'pyeongtaek',name:'평택편',nickname:'평택의 마블',winGroups:2,
   groups:[
     {name:'서부 들녘',color:'#e3be72'}, {name:'서해안',color:'#78c8db'},
@@ -62,5 +67,5 @@ export const pyeongtaek:RegionPack = {
     spot('배다리생태공원','저수지 둘레를 걸으며 물새를 관찰하고 배다리도서관에서 책을 읽어요.'),
   ],
   chanceMoveTo:{8:13},
-  chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'농업생태원으로 가요.':c.effect})),
+  chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'농업생태원으로 가요.':inflate(c.effect,inflation)})),
 };

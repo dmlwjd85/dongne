@@ -3,76 +3,76 @@
     "sales": 2,
     "median": 60.78,
     "landFactor": 6.054,
-    "price": 21
+    "price": 35
   },
   "용운동": {
     "sales": 113,
     "median": 487.5,
-    "price": 30
+    "price": 46
   },
   "산내동": {
     "sales": 60,
     "median": 371.85,
-    "price": 21
+    "price": 35
   },
   "신탄진동": {
     "sales": 69,
     "median": 506.83,
-    "price": 32
+    "price": 48
   },
   "회덕동": {
     "sales": 53,
     "median": 241.29,
-    "price": 11
+    "price": 23
   },
   "송촌동": {
     "sales": 84,
     "median": 383.12,
-    "price": 22
+    "price": 36
   },
   "구즉동": {
     "sales": 218,
     "median": 337.69,
-    "price": 18
+    "price": 32
   },
   "노은동": {
     "sales": 393,
     "median": 525.18,
-    "price": 33
+    "price": 50
   },
   "온천동": {
     "sales": 334,
     "median": 424.76,
-    "price": 25
+    "price": 40
   },
   "관저동": {
     "sales": 355,
     "median": 375.11,
-    "price": 21
+    "price": 36
   },
   "도마동": {
     "sales": 130,
     "median": 669.44,
-    "price": 45
+    "price": 64
   },
   "둔산동": {
     "sales": 534,
     "median": 626.48,
-    "price": 41
+    "price": 59
   },
   "산성동": {
     "sales": 48,
     "median": 234.45,
-    "price": 10
+    "price": 22
   },
   "문화동": {
     "sales": 93,
     "median": 364.34,
-    "price": 20
+    "price": 35
   },
   "은행동": {
     "sales": 93,
     "median": 573.51,
-    "price": 37
+    "price": 54
   }
 }

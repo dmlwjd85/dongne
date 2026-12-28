@@ -1,5 +1,5 @@
 import { botAction } from '../engine/ai';
-import { assets, buyCost, houseCost, tileOf } from '../engine/engine';
+import { money, assets, buyCost, houseCost, tileOf } from '../engine/engine';
 import type { GameState, Action } from '../engine/types';
 import { MAN } from '../engine/rules';
 
@@ -41,17 +41,17 @@ export function choose(s:GameState,v:Visit):Action {
   const house=t.kind==='land' && houseCost(s,q.tile)<=p.cash;
   switch(p.char){
     case 'sejong':
-      if(!v.offers || p.cash-price<65*MAN)return {type:'buy',option:'skip'};
+      if(!v.offers || p.cash-price<money(s,65*MAN))return {type:'buy',option:'skip'};
       return {type:'buy',option:'land'};
     case 'sunsin':
       return {type:'buy',option:house?'house':'land'};
     case 'yeongsil':
       if(house)return {type:'buy',option:'house'};
-      if(t.kind==='spot' && p.cash-price<60*MAN)return {type:'buy',option:'skip'};
+      if(t.kind==='spot' && p.cash-price<money(s,60*MAN))return {type:'buy',option:'skip'};
       break;
     case 'heojun':
-      if(price>=38*MAN || p.cash-price<75*MAN)return {type:'buy',option:'skip'};
-      return {type:'buy',option:house && p.cash-houseCost(s,q.tile)>=120*MAN?'house':'land'};
+      if(price>=money(s,38*MAN) || p.cash-price<money(s,75*MAN))return {type:'buy',option:'skip'};
+      return {type:'buy',option:house && p.cash-houseCost(s,q.tile)>=money(s,120*MAN)?'house':'land'};
   }
   return a;
 }

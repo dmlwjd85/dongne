@@ -8,6 +8,11 @@ export function roundMan(n: number): number {
   return Math.floor(n / MAN + 0.5 + 1e-9) * MAN;
 }
 
+/** 글 속의 'N만 원'을 그 도시의 물가로 바꾼다. 계산도 같은 배수로 커지므로 예시의 앞뒤가 그대로 맞는다. */
+export function inflate(text: string, times = 1): string {
+  return times === 1 ? text : text.replace(/(\d+)만 원/g, (_, n) => `${roundMan(Number(n) * MAN * times) / MAN}만 원`);
+}
+
 /** 만 원 단위 정수인가 (시험용) */
 export function isWholeMan(n: number): boolean {
   return Number.isInteger(n) && n % MAN === 0;

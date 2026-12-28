@@ -1,6 +1,7 @@
 import './scorebook.css';
-import {packOf, assets, alive, winProgress, won, canUlt, emptyLots, sejongCost, saimdangTiles, yeongsilTiles, heojunRefund, ownedBy, diceControl, toll, topLevel} from '../engine/engine';
-import {skillOf, skillTiming, aimPercent, KIMGU_FUND, HEOJUN_REFUND_MAX, HEOJUN_REFUND_RATE} from '../engine/skills';
+import {packOf, assets, alive, winProgress, won, canUlt, emptyLots, sejongCost, saimdangTiles, yeongsilTiles, heojunRefund, ownedBy, diceControl, toll, topLevel, money} from '../engine/engine';
+import {skillOf, skillAt, skillTiming, aimPercent, KIMGU_FUND, HEOJUN_REFUND_MAX, HEOJUN_REFUND_RATE} from '../engine/skills';
+import {inflate} from '../engine/money';
 import {charById} from '../characters';
 import {esc} from '../ui/text';
 import {TOLL_THRESHOLD,TOLL_SPREAD} from '../engine/rules';
@@ -24,15 +25,14 @@ export function standings(s,k) {
   return {rank,gap,total};
 }
 export function ultDescription(s,character) {
-  const sk=skillOf(character);
-  return sk ? sk.ultText : '';
+  return skillAt(character,packOf(s).inflation)?.ultText ?? '';
 }
 export function heojunPreview(s,k){
   const paid=s.players[k].tollPaid ?? 0, amount=heojunRefund(s,k);
   if(!amount)return '<p>아직 낸 통행료가 없어 쓸 수 없어요.</p>';
-  const raw=paid*HEOJUN_REFUND_RATE;
-  const limit=raw>HEOJUN_REFUND_MAX?' (한도 적용)':amount===HEOJUN_REFUND_MAX?' (한도 도달)':'';
-  return `<p class="pay">낸 통행료 합계 ${won(paid)} × ${HEOJUN_REFUND_RATE}${raw>HEOJUN_REFUND_MAX?' = '+won(raw):''}<br><b>예상 지급액 +${won(amount)}</b>${limit}</p>`;
+  const raw=paid*HEOJUN_REFUND_RATE, most=money(s,HEOJUN_REFUND_MAX);
+  const limit=raw>most?' (한도 적용)':amount===most?' (한도 도달)':'';
+  return `<p class="pay">낸 통행료 합계 ${won(paid)} × ${HEOJUN_REFUND_RATE}${raw>most?' = '+won(raw):''}<br><b>예상 지급액 +${won(amount)}</b>${limit}</p>`;
 }
 // Only roll choices are opened manually. 명량 gets a separate decision at the toll booth.
 export function ultBlock(s,k){
@@ -61,7 +61,7 @@ export function ultStatus(s,k){
   return {ready:now || !blocked, text:now?'지금 가능':blocked ?? '굴리기 전'};
 }
 export function fundPreview(s,k){
-  const rows=alive(s).filter(i=>i!==k).map(i=>({name:s.players[i].name,amount:Math.min(s.players[i].cash,KIMGU_FUND)}));
+  const rows=alive(s).filter(i=>i!==k).map(i=>({name:s.players[i].name,amount:Math.min(s.players[i].cash,money(s,KIMGU_FUND))}));
   const total=rows.reduce((sum,row)=>sum+row.amount,0);
   const shares=rows.map(row=>esc(row.name)+' '+(row.amount?won(row.amount):'0원')).join(' · ');
   return {total,html:`<p class="pay">상대별 부담액<br>${shares||'상대 없음'}<br><b>받을 돈 총 ${total?'+'+won(total):'0원'}</b></p>`};
@@ -110,10 +110,10 @@ export function summary(s,k,mine){
     '<span class="sb-more">'+(s.turnLimit?s.turnLimit+'턴 끝 재산 1위도 승리':'끝까지 살아남아도 승리')+'<b>승리 조건과 능력  ›</b></span>';
 }
 function detail(s,k,me,chars,img){
-  const p=s.players[k],sk=skillOf(p.char),w=winProgress(s,k);
+  const p=s.players[k],sk=skillAt(p.char,packOf(s).inflation),w=winProgress(s,k);
   const {rank,total,gap}=standings(s,k);
   const status=ultStatus(s,k);
-  const tips=sk && k!==me && p.alive && !p.ult ? advice[p.char] : '';
+  const tips=sk && k!==me && p.alive && !p.ult ? inflate(advice[p.char],packOf(s).inflation) : '';
   const finish=s.turnLimit?'<p><b>'+s.turnLimit+'턴 종료</b> 총재산 1위가 이겨요. 동점이면 현금이 많은 쪽이, 현금도 같으면 함께 이겨요.</p>':'<p>턴 제한이 없어 재산 순위로 끝나지 않아요.</p>';
   const left=Math.max(0,w.groupsNeed-w.groups);
   const remaining=[left?left+'묶음 더':'',!w.top?'독점한 땅에 신도시 1곳':''].filter(Boolean).join(' + ');
@@ -138,7 +138,7 @@ function detail(s,k,me,chars,img){
     <div class="sb-way">${route('명소',w.spots,w.spotsNeed)}<span>${Math.max(0,w.spotsNeed-w.spots)}곳 더</span></div>
     <div class="sb-way">${route('색 독점',w.groups,w.groupsNeed)}<span>${remaining||'달성'}</span></div>
     ${finish}${s.players.length>1?'<p>다른 사람이 모두 파산해도 이겨요.</p>':''}</section>
-    <small>모두 같은 통행료 규칙을 써요. 배수를 곱한 뒤 ${won(TOLL_THRESHOLD)}을 넘는 부분은 적게 올라요. 한 번에 최대 ${won(TOLL_THRESHOLD+TOLL_SPREAD)}이에요.</small>`;
+    <small>모두 같은 통행료 규칙을 써요. 배수를 곱한 뒤 ${won(money(s,TOLL_THRESHOLD))}을 넘는 부분은 적게 올라요. 한 번에 최대 ${won(money(s,TOLL_THRESHOLD+TOLL_SPREAD))}이에요.</small>`;
 }
 export function setupScorebook({state,me,chars,img,paused}){
   const dlg=document.createElement('dialog');

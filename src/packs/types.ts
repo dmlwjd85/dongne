@@ -61,6 +61,8 @@ export interface RegionPack {
   winGroups?: number;
   /** 세금 칸에서 일반 땅의 매입 정가도 건물값과 함께 과세한다. */
   taxLand?: boolean;
+  /** 물가: 땅값이 비싼 도시에서 처음 돈·월급·명소·찬스·필살기처럼 땅값이 아닌 모든 돈에 곱하는 배수 (없으면 1) */
+  inflation?: number;
   /** 찬스 카드 16장 문구 (효과 번호는 엔진의 1~16번과 같다) */
   chance: ChanceCard[];
   /** 정해진 칸으로 가는 찬스 카드의 도착 칸 번호 (예: 8번 삽교호 견학 → 22) */

@@ -1,4 +1,5 @@
 /** 캐릭터 선택, 인물 정보, 경기 중 선택창에서 같은 기술 설명을 쓴다. */
+import { inflate } from './money';
 import { FINALE_CONTROL, FINALE_TURNS, GAUGE_CONTROL, ISLAND_TURNS, MAN, SALARY } from './rules';
 
 export type UltPick = 'none' | 'tile' | 'tiles' | 'sum' | 'roll' | 'toll';
@@ -108,6 +109,14 @@ export const SKILLS: Record<string, Skill> = {
 
 export function skillOf(char: string | undefined | null): Skill | undefined {
   return char ? SKILLS[char] : undefined;
+}
+
+/** 물가가 비싼 도시에서는 설명 속 금액도 그 도시의 값으로 바꾼다 */
+export function skillAt(char: string | undefined | null, inflation?: number): Skill | undefined {
+  const sk = skillOf(char);
+  if (!sk || !inflation) return sk;
+  const at = (text: string) => inflate(text, inflation);
+  return { ...sk, passiveText: at(sk.passiveText), ultText: at(sk.ultText), note: at(sk.note), example: at(sk.example) };
 }
 
 export function skillTiming(sk: Skill): string {

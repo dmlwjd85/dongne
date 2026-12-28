@@ -22,7 +22,7 @@ export const TOLL_THRESHOLD = 60 * MAN;
 export const TOLL_SPREAD = 80 * MAN;
 export const TOLL_RATE = [0.2, 0.6, 1.5, 4] as const;
 /** 이 값부터는 돈이 모자란 사람에게도 구매 창을 열어 얼마나 더 모아야 하는지 보여 준다 */
-export const SAVING_PRICE = 100 * MAN;
+export const SAVING_PRICE = 40 * MAN;
 export const LEVEL_NAMES = ['땅', '한옥', '아파트', '신도시'] as const;
 export const ERA_NAMES = ['', '조선시대', '근대', '현대'] as const;
 

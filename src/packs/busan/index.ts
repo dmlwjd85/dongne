@@ -1,14 +1,18 @@
 import market from './market.json';
+import { inflate, roundMan } from '../../engine/money';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
 import { dangjin } from '../dangjin';
+
+/** 땅값이 비싼 만큼 처음 돈과 월급, 명소 값도 커진다 (docs/regional-market.md) */
+const inflation = 2.2;
 
 function land(name: keyof typeof market, group: number, intro: string): PackTile {
   return {kind:'land', name, group, price:market[name].price * MAN, intro};
 }
 
 function spot(name:string, intro:string, stageNames:NonNullable<PackTile['stageNames']>, historic = false): PackTile {
-  return {kind:'spot', name, intro, historic, stageNames, price:SPOT_PRICE,
+  return {kind:'spot', name, intro, historic, stageNames, price:roundMan(SPOT_PRICE * inflation),
     sea:['태종대','자갈치시장','부산항','해동용궁사','광안대교','해운대해수욕장'].includes(name)};
 }
 
@@ -21,7 +25,7 @@ const titles: Record<number,string> = {
 };
 
 export const busan: RegionPack = {
-  market, id:'busan', name:'부산편', nickname:'부산의 마블', winGroups:2,
+  market, id:'busan', inflation, name:'부산편', nickname:'부산의 마블', winGroups:2,
   groups:[
     {name:'원도심',color:'#f29c80'}, {name:'서부산',color:'#dcc268'},
     {name:'서면·북항',color:'#86abe4'}, {name:'동래',color:'#a9c97e'}, {name:'해운대·기장',color:'#71cdd2'},
@@ -77,5 +81,5 @@ export const busan: RegionPack = {
       ['모래사장과 파라솔','파도와 갈매기','모래축제','한여름 해운대']),
   ],
   chanceMoveTo:{8:12},
-  chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'자갈치시장으로 가요.':c.effect})),
+  chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'자갈치시장으로 가요.':inflate(c.effect,inflation)})),
 };

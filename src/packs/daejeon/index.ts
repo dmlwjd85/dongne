@@ -1,7 +1,11 @@
 import market from './market.json';
+import { inflate, roundMan } from '../../engine/money';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
 import { dangjin } from '../dangjin';
+
+/** 땅값이 비싼 만큼 처음 돈과 월급, 명소 값도 커진다 (docs/regional-market.md) */
+const inflation = 2;
 
 function land(name: keyof typeof market, group: number, intro: string): PackTile {
   // 내륙의 거북선 보호 구역은 대청호와 금강·갑천 연안에 둔다.
@@ -9,7 +13,7 @@ function land(name: keyof typeof market, group: number, intro: string): PackTile
     waterfront: ['대청동','신탄진동','구즉동'].includes(name) };
 }
 function spot(name: string, intro: string, historic = false): PackTile {
-  return { kind: 'spot', name, price: SPOT_PRICE, intro, historic, waterfront: ['대청댐','엑스포다리'].includes(name) };
+  return { kind: 'spot', name, price:roundMan(SPOT_PRICE * inflation), intro, historic, waterfront: ['대청댐','엑스포다리'].includes(name) };
 }
 
 const titles: Record<number, string> = {
@@ -22,6 +26,7 @@ const titles: Record<number, string> = {
 
 export const daejeon: RegionPack = {
   market,
+  inflation,
   id: 'daejeon', name: '대전편', nickname: '대전의 마블', winGroups: 2,
   groups: [
     { name: '중구', color: '#e69183' }, { name: '대덕구', color: '#dbac72' },
@@ -69,5 +74,5 @@ export const daejeon: RegionPack = {
   ],
   chanceMoveTo: { 8: 13 },
   chance: dangjin.chance.map(c => ({ ...c, title: titles[c.id] ?? c.title,
-    effect: c.id === 8 ? '엑스포다리로 가요.' : c.effect })),
+    effect: c.id === 8 ? '엑스포다리로 가요.' : inflate(c.effect,inflation) })),
 };

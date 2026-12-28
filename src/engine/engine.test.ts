@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, assets, createGame, diceControl, stackDeck, timeoutAction, toll } from './engine';
 import type { Action, GameState } from './types';
+import { getPack } from '../packs';
 
 // 땅값은 시세를 따라 바뀐다. 규칙은 고정한 값으로 검사한다.
 vi.mock('../packs/dangjin/market.json', () => import('./fixtures/dangjin-market.json'));
@@ -55,8 +56,9 @@ describe('출발과 월급', () => {
     base.players[0].pos = 32;
     base.owners[1] = {owner:0,level:0};
     const s = roll(base, [1,3]);
-    expect(s.players[0]).toMatchObject({pos:0,cash:240 * MAN,laps:1});
-    expect(s.events.filter(e=>e.type==='salary')).toEqual([{type:'salary',seat:0,amount:40*MAN,exact:true}]);
+    const times = getPack(pack).inflation ?? 1;
+    expect(s.players[0]).toMatchObject({pos:0,cash:240 * times * MAN,laps:1});
+    expect(s.events.filter(e=>e.type==='salary')).toEqual([{type:'salary',seat:0,amount:40*times*MAN,exact:true}]);
     expect(s.pending?.kind).toBe('salaryBuild');
     expect(go(s,0,{type:'salaryBuild',yes:false}).turn).toBe(1);
   });

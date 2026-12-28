@@ -1,22 +1,26 @@
-"""python scripts/level-prices.py   모든 판의 땅값을 실거래 단가에 정비례로 매긴다.
+"""python scripts/level-prices.py   모든 판의 땅값을 전국 실거래 단가에 정비례로 매긴다.
 
-땅값(만 원) = 10 + 0.08 × (그 동네의 ㎡당 단가 - 그 도시에서 가장 싼 동네의 단가)
-가장 싼 동네는 1번 칸에 있고 어느 도시나 10만 원이다. 오르는 폭도 전국이 같아 다른 도시의 동네와 견줄 수 있다.
+땅값(만 원) = ㎡당 단가(만 원) ÷ 10.534, 최소 3만 원
+10.534는 2026년 하반기에 전국에서 가장 쌌던 삼척 하장면의 단가다. 자료를 새로 받아도 눈금이 흔들리지 않게 고정한다.
 regional-market.py나 seoul-market.py를 돌린 다음에 돌린다. 아직 판이 없는 도시까지 전국 두 표의 값도 함께 고친다.
 """
 import csv, io, json
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-FIRST = 10                                                        # 1번 칸 값(만 원)
-RISE = .08                                                        # ㎡당 1만 원 비쌀 때 오르는 값(만 원)
+UNIT = 10.534                                                     # 1만 원이 되는 ㎡당 단가(만 원)
+LEAST = 3                                                         # 통행료가 0원이 되지 않는 가장 싼 땅
+SPOT = 25                                                         # 물가 1배인 도시의 명소 값
 LAND_FACTOR = 6.054                                               # 대지 단가를 아파트 단가로 바꾸는 계수
 
 
 def prices(rows):
-    unit = {k: v['median']*v.get('landFactor', 1) for k, v in rows.items()}
-    least = min(unit.values())
-    return {k: int(FIRST+RISE*(u-least)+.5) for k, u in unit.items()}
+    return {k: max(LEAST, int(v['median']*v.get('landFactor', 1)/UNIT+.5)) for k, v in rows.items()}
+
+
+def inflation(prices):
+    """땅값 평균이 21만 원인 도시를 1배로 놓은 물가. 지역팩의 inflation과 같아야 한다."""
+    return max(1, int(sum(prices.values())/len(prices)/21*5+.5)/5)
 
 
 def rewrite(name, change):
@@ -42,7 +46,9 @@ def tables():
     def cell(r):
         if r[4] == '땅':
             r[7] = str(plan[r[2]][r[5]])
-        return r[4] == '땅'
+        elif r[4] == '명소':
+            r[7] = str(int(SPOT*inflation(plan[r[2]])+.5))
+        return r[4] in ('땅', '명소')
 
     def city(r):
         for i in range(6, 42):
@@ -62,5 +68,5 @@ if __name__ == '__main__':
         for k, p in table.items():
             rows[k]['price'] = p
         path.write_text(json.dumps(rows, ensure_ascii=False, indent=2)+'\n', encoding='utf8')
-        print(f'{path.parent.name:10} 합계 {sum(table.values()):4}', ' '.join(f'{k}{p}' for k, p in sorted(table.items(), key=lambda x: x[1])))
+        print(f'{path.parent.name:10} 합계 {sum(table.values()):4} 물가 {inflation(table):.1f}배', ' '.join(f'{k}{p}' for k, p in sorted(table.items(), key=lambda x: x[1])))
     tables()

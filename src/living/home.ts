@@ -19,7 +19,8 @@ import { PACK_LIST, packId, packUi, setPack } from './packsel';
 import { getNet } from '../sync/net';
 import { GuestRoom, HostRoom, isRoomCode, setSlowPace, type Room, type RoomMode } from '../sync/room';
 import { CHARACTERS } from '../characters';
-import { SKILLS, skillTiming } from '../engine/skills';
+import { SKILLS, skillAt, skillTiming } from '../engine/skills';
+import { getPack } from '../packs';
 
 type SeatKind = 'human' | 'ai' | 'off';
 interface Conf {
@@ -115,14 +116,14 @@ function resolveHere(): (string | null)[] {
 }
 
 /** 말 고르기 카드: 이미 다른 사람이 고른 말은 잠겨서 못 누른다 */
-function cardsHtml(cur: string | null | undefined, taken: Record<string, string>, who: string): string {
+function cardsHtml(cur: string | null | undefined, taken: Record<string, string>, who: string, region = packId): string {
   const cards = COLORS.map((c) => {
     const t = taken[c.id];
     const on = cur === c.id;
     return `<button type="button" class="ccard${on ? ' on' : ''}${t ? ' lock' : ''}" data-pick="${c.id}" style="--cc:${c.color}" ${t ? 'disabled' : ''} aria-pressed="${on}" aria-label="${c.name}${t ? `, ${esc(t)}님이 골랐어요` : on ? ', 선택됨' : ''}">
       <span class="cimg"><img src="img/${c.id}-front.webp" alt=""></span><b>${c.name}</b><small>${BLURB[c.id] ?? ''}</small>${SKILLS[c.id] ? `<i class="cskill">필살기 ${SKILLS[c.id].ult}</i>` : ''}${t ? `<em class="ctag lk">${esc(t)} 선택</em>` : on ? '<em class="ctag">내 말</em>' : ''}</button>`;
   }).join('');
-  const sk = cur ? SKILLS[cur] : undefined;
+  const sk = skillAt(cur, getPack(region).inflation);
   const info = sk ? `<div class="cskillinfo">
     <p><b>기본 능력 · ${esc(sk.passive)}</b> ${esc(sk.passiveText)}</p>
     <p><b>필살기 · ${esc(sk.ult)}</b> ${esc(sk.ultText)}</p>
@@ -221,7 +222,7 @@ function roomPick(r: Room): string {
     if (cur === localPick) localPick = '';
     else if (!taken[localPick]) cur = localPick;
   }
-  return cardsHtml(cur, taken, '내 말 고르기 <small>이미 고른 말은 잠겨요</small>');
+  return cardsHtml(cur, taken, '내 말 고르기 <small>이미 고른 말은 잠겨요</small>', r.pack());
 }
 
 function lobbyHtml(): string {

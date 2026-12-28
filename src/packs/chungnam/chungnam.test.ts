@@ -40,7 +40,7 @@ describe('충남 지역팩', () => {
       ['당진시', '천안시', '아산시'],
     ]);
     const prices = chungnam.tiles.filter((t) => t.kind === 'land').map((t) => t.price ?? 0);
-    expect(prices.map(p=>p/MAN)).toEqual([10,12,14,12,13,16,15,12,14,14,13,16,16,20,20]);
+    expect(prices.map(p=>p/MAN)).toEqual([16,19,21,18,19,23,22,19,21,21,20,23,23,28,28]);
   });
 
   it('명소 12곳은 모두 25만 원', () => {

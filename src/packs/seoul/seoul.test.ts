@@ -51,7 +51,7 @@ describe('서울편', () => {
     }
   });
 
-  it.each([[26,120],[31,130],[34,208]])('%i번 땅은 돈이 모자라도 값을 보여 주고 세금 칸에서 정가의 10%를 낸다', (tile,man) => {
+  it.each([[34,331]])('%i번 땅은 돈이 모자라도 값을 보여 주고 세금 칸에서 정가의 10%를 낸다', (tile,man) => {
     const price = man * 10000;
     const s = game();
     expect(buyCost(s, tile)).toBe(price);
@@ -88,14 +88,14 @@ describe('서울편', () => {
   it('강남구의 할인가는 땅값에 비례하고, 서울 땅과 건물 평가액을 합산한 뒤 한 번만 세금을 반올림한다', () => {
     const s = game();
     s.players[0].foreseen = 34;
-    expect([sejongCost(s,34), buyCost(s,34), marchCost(s,34)]).toEqual([1660000,1040000,830000]);
+    expect([sejongCost(s,34), buyCost(s,34), marchCost(s,34)]).toEqual([2650000,1660000,1320000]);
     s.owners[34] = {owner:0,level:0};
-    expect(sellValue(s,34)).toBe(1040000);
+    expect(sellValue(s,34)).toBe(1660000);
     s.owners[34].level = 1;
-    expect(taxDue(s,0)).toBe(310000);
+    expect(taxDue(s,0)).toBe(500000);
     s.owners[1] = {owner:0,level:0};
     s.owners[35] = {owner:0,level:0};
-    expect(taxDue(s,0)).toBe(320000);
+    expect(taxDue(s,0)).toBe(590000);
     s.players[0].char = 'sejong';
     expect(taxDue(s,0)).toBe(0);
   });
@@ -117,28 +117,28 @@ describe('서울편', () => {
     expect(tiles.map(i => pack.tiles[i].name)).toEqual(['송파구','서초구','강남구']);
     const rents = () => tiles.map(i => toll(s,i) / 10000);
     s.owners[34] = {owner:0,level:0};
-    expect(rents()).toEqual([0,0,42]);
+    expect(rents()).toEqual([0,0,66]);
     s.owners[29] = {owner:0,level:0};
-    expect(rents()).toEqual([24,0,42]);
+    expect(rents()).toEqual([46,0,66]);
     s.owners[31] = {owner:1,level:0};
-    expect(rents()).toEqual([24,26,42]);
+    expect(rents()).toEqual([46,47,66]);
     expect(cardInfo(pack,s,34).tollNote).toBe('');
     s.owners[31] = {owner:0,level:0};
-    expect(rents()).toEqual([49,52,78]);
+    expect(rents()).toEqual([91,95,132]);
     for (const i of tiles) expect(cardInfo(pack,s,i).tollNote).toBe('같은 색 독점 2배');
     s.owners[29] = null;
-    expect(rents()).toEqual([0,26,42]);
+    expect(rents()).toEqual([0,47,66]);
     expect(cardInfo(pack,s,34).tollNote).toBe('');
   });
 
   it('강남구를 사서 독점할 때만 땅과 한옥 견적에 2배를 반영한다', () => {
     const s = game();
     const quote = () => landQuotes(s,34).map(q => q.rent / 10000);
-    expect(quote()).toEqual([42,96]);
+    expect(quote()).toEqual([66,199]);
     s.owners[29] = {owner:0,level:2};
-    expect(quote()).toEqual([42,96]);
+    expect(quote()).toEqual([66,199]);
     s.owners[31] = {owner:0,level:1};
-    expect(quote()).toEqual([78,116]);
+    expect(quote()).toEqual([132,397]);
     expect(s.owners[34]).toBeNull();
   });
 

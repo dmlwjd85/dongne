@@ -1743,7 +1743,7 @@ function playersHtml(s) {
     const st = !p.alive ? '파산' : p.island ? `무인도 ${p.island}` : `${pack.tiles[p.pos].name}`;
     const w = E.winProgress(s, k), near = p.alive && threatOf(s, k);
     const low = p.alive && E.isFinale(s) && E.lastPlace(s).includes(k);
-    const sk = SK.skillOf(p.char), status = ultStatus(s,k);
+    const sk = SK.skillAt(p.char, pack.inflation), status = ultStatus(s,k);
     const ultTag = sk && p.alive ? `<em class="ultTag${p.ult ? ' used' : status.ready ? ' ready' : ''}" title="${esc(sk.passive)}: ${esc(sk.passiveText)} / 필살기 ${esc(sk.ult)}: ${esc(ultDescription(s,p.char))}">${esc(sk.ult)} · ${status.text}</em>` : '';
     const rail=(n,total)=>`<i style="--count:${total};--fill:${Math.min(100,100*n/total)}%"></i>`;
     const roads=`<span class="roads" aria-hidden="true">${rail(w.spots,w.spotsNeed)}${rail(w.groups,w.groupsNeed)}</span>`;
@@ -2592,7 +2592,7 @@ function humanButtons(s, skill) {
   const B = (label, act, cls = '', dis = false) => `<button class="${cls}" data-a='${JSON.stringify(act)}' ${dis ? 'disabled' : ''}>${label}</button>`;
   switch (pend.kind) {
     case 'roll': {
-      const sk = SK.skillOf(p.char);
+      const sk = SK.skillAt(p.char, pack.inflation);
       if (skill) return ultPanel(s, pend, p, sk, B);
       const blocked = ultBlock(s,pend.actor);
       const ultBtn = sk && !blocked ? `<button class="ult" data-open-ult="1">필살기 <b>${esc(sk.ult)}</b></button>` : '';
@@ -2619,7 +2619,7 @@ function humanButtons(s, skill) {
       const cards = pend.cards.map((c) => { const info = pack.chance.find((x) => x.id === c); return B(`<b>${esc(info?.title ?? '')}</b><small>${esc(info?.effect ?? '')}</small>`, { type: 'card', card: c }, info?.good ? 'primary' : ''); }).join('');
       return `<p class="ultHead">첨성대! 찬스 카드 ${pend.cards.length}장 중 하나를 골라요. 고른 카드만 적용돼요.</p><div class="btns pick">${cards}</div>`;
     }
-    case 'island': return `<p>무인도 탈출 기회 ${p.island}번 · 더블이면 바로 나가요.</p><div class="btns">${p.ticket ? B('탈출권 쓰기', { type: 'ticket' }) : ''}${B(`뱃삯 ${won(R.ISLAND_FARE)} 내기`, { type: 'payIsland' }, '', p.cash < R.ISLAND_FARE)}${B('굴리기', { type: 'roll' }, 'primary')}</div>`;
+    case 'island': return `<p>무인도 탈출 기회 ${p.island}번 · 더블이면 바로 나가요.</p><div class="btns">${p.ticket ? B('탈출권 쓰기', { type: 'ticket' }) : ''}${B(`뱃삯 ${won(E.money(S, R.ISLAND_FARE))} 내기`, { type: 'payIsland' }, '', p.cash < E.money(S, R.ISLAND_FARE))}${B('굴리기', { type: 'roll' }, 'primary')}</div>`;
     case 'buy': {
       if (t.kind === 'land') return landOffer(s, pend.tile, 'living', citySkin(pack.id)?.land?.(t));
       const price = E.buyCost(s, pend.tile);
@@ -2645,7 +2645,7 @@ function humanButtons(s, skill) {
         const up = TR.tollPreview(s, x.tile, x.next).diff;
         return B(`<b>${nm}</b><small>${cur} → ${esc(E.levelName(s, x.tile, x.next))} · ${won(x.cost)}${x.tile === recT ? ' · 추천' : ''}</small>${up > 0 ? `<small class="tollhint">통행료 +${won(up)}</small>` : ''}`, { type: 'salaryBuild', yes: true, tile: x.tile }, x.tile === recT ? 'primary' : '');
       };
-      const rules = `<ul class="rules"><li>짓는 값의 <b>반값</b>으로 한 단계</li><li>키운 뒤 <b>${won(R.SALARY_BUILD_KEEP)}</b>은 남아야 해요</li><li>통행료 2배 묶음은 안 돼요</li><li>신도시·랜드마크는 <b>한 바퀴 돈 뒤</b>부터</li></ul>`;
+      const rules = `<ul class="rules"><li>짓는 값의 <b>반값</b>으로 한 단계</li><li>키운 뒤 <b>${won(E.money(S, R.SALARY_BUILD_KEEP))}</b>은 남아야 해요</li><li>통행료 2배 묶음은 안 돼요</li><li>신도시·랜드마크는 <b>한 바퀴 돈 뒤</b>부터</li></ul>`;
       return `<p class="pay">월급날 증축! 키울 곳을 골라요.</p>${rules}<div class="btns pick">${all.map(cell).join('')}</div><div class="btns">${B('안 키우기', { type: 'salaryBuild', yes: false }, 'ghost')}</div>`;
     }
     case 'tradeOffer': {
@@ -2703,7 +2703,7 @@ function pickButtons(s, pend, p, B) {
   }
   if (pend.kind === 'festival') {
     const mine = order(E.ownedBy(s, pend.actor));
-    return `<p>축제! <b>내 땅 하나</b>를 골라 축제를 열어요. 기본 요금 2배 적용 후 60만 원 초과분은 줄어들어요.</p><div class="btns pick">${mine.map((i) => cell(i, { type: 'festival', tile: i }, `통행료 ${won(E.toll(s, i))} → ${won(E.toll({...s,festival:i}, i))}`)).join('')}</div><div class="btns">${B('안 열기', { type: 'festival', tile: null }, 'ghost')}</div>`;
+    return `<p>축제! <b>내 땅 하나</b>를 골라 축제를 열어요. 기본 요금 2배 적용 후 ${won(E.money(S, R.TOLL_THRESHOLD))} 초과분은 줄어들어요.</p><div class="btns pick">${mine.map((i) => cell(i, { type: 'festival', tile: i }, `통행료 ${won(E.toll(s, i))} → ${won(E.toll({...s,festival:i}, i))}`)).join('')}</div><div class="btns">${B('안 열기', { type: 'festival', tile: null }, 'ghost')}</div>`;
   }
   // raise: 돈이 모자라 팔 땅 고르기
   const mine = order(E.ownedBy(s, pend.actor));
@@ -2919,7 +2919,7 @@ const TIPS = {
   intro: () => ['동네방네에 온 걸 환영해요!', `주사위를 굴려 ${PUI.region}을 한 바퀴씩 돌며 땅과 명소를 모으는 게임이에요. 이기는 길은 셋이에요.<ul><li>명소 ${pack.tiles.filter((t) => t.kind === 'spot').length}곳 중 <b>${R.WIN_SPOTS}곳</b> 모으기</li><li><b>같은 색 땅 ${pack.winGroups ?? R.WIN_GROUPS}묶음</b> + 신도시 하나</li><li>정해진 턴이 끝났을 때 <b>재산 1등</b></li></ul>이 연습 판은 ${TUT_TURNS}턴이고, 상대는 AI 부린이 둘이에요.`],
   roll: () => ['주사위 굴리기', '<b>주사위 굴리기</b>를 누르면 두 주사위 합만큼 앞으로 가요. 같은 눈(더블)이 나오면 한 번 더! 단, 세 번 연속 더블이면 무인도로 가요.'],
   buyLand: () => ['빈 땅에 왔어요', `다른 사람이 내 땅에 오면 <b>통행료</b>를 받아요. <b>땅만 사기</b>는 돈을 아낄 수 있고, <b>땅+한옥 사기</b>는 지금 바로 한옥을 지어 통행료를 더 받아요. 두 그림에서 통행료와 사고 난 뒤의 잔액을 비교해 보세요.`],
-  buySpot: (s) => ['명소에 왔어요', `명소는 ${PUI.region}의 이름난 곳이에요. 값은 ${won(E.buyCost(s,s.pending.tile))}이고, 많이 모을수록 통행료가 올라요(한 곳당 ${won(R.SPOT_TOLL)}). <b>${R.WIN_SPOTS}곳</b>을 모으면 바로 이겨요. 아래 소개 카드도 읽어 보세요.`],
+  buySpot: (s) => ['명소에 왔어요', `명소는 ${PUI.region}의 이름난 곳이에요. 값은 ${won(E.buyCost(s,s.pending.tile))}이고, 많이 모을수록 통행료가 올라요(한 곳당 ${won(E.money(S, R.SPOT_TOLL))}). <b>${R.WIN_SPOTS}곳</b>을 모으면 바로 이겨요. 아래 소개 카드도 읽어 보세요.`],
   deed: () => ['땅문서가 생겼어요', '산 땅과 명소는 <b>땅문서 보기</b>에 모여요. 색 묶음·명소 도감을 채워 가고, 세 가지 승리 길 가운데 지금 나에게 유리한 길에 ★이 붙어요.'],
   // 내 명소에 다시 섰을 때는 명소 단계 이름으로 알려 준다(한옥·아파트·신도시는 땅 이야기)
   build: (s) => s?.pending && pack.tiles[s.pending.tile]?.kind === 'spot'
@@ -2927,15 +2927,15 @@ const TIPS = {
     : ['내 땅에 다시 왔어요', `내 땅에 다시 서면 건물을 한 단계 올릴 수 있어요. ${R.LEVEL_NAMES[1]} → ${R.LEVEL_NAMES[2]} → ${R.LEVEL_NAMES[3]} 순서로 통행료가 훌쩍 커져요. ${R.LEVEL_NAMES[3]}은 출발칸을 한 번 지난 뒤부터 지을 수 있어요.`],
   chance: () => ['찬스 카드', CHARS[0] === 'seondeok' ? SK.SKILLS.seondeok.passiveText : `찬스칸에 서면 카드를 한 장 뽑아요. 16장 가운데 좋은 일과 나쁜 일이 반반이에요. ${PUI.region} 이야기가 들어 있는 카드예요.`],
   salary: () => ['월급날!', `출발을 지나면 월급 ${won(E.regularSalary(S,0))}, 딱 멈추면 두 배인 ${won(2*E.regularSalary(S,0))}을 받아요. 월급날에는 내 땅 하나를 반값에 키울 기회도 와요.`],
-  salaryBuild: () => ['월급날 증축', '월급날에는 내 땅이나 명소 하나를 짓는 값의 반값으로 한 단계 키울 수 있어요. 키운 뒤 30만 원은 남아야 하고, 통행료 2배 묶음 칸은 안 돼요. 신도시·랜드마크는 첫 바퀴 뒤부터예요. 노란 단추가 추천이고, 내 땅 어디든 골라도 돼요.'],
+  salaryBuild: () => ['월급날 증축', '월급날에는 내 땅이나 명소 하나를 짓는 값의 반값으로 한 단계 키울 수 있어요. 키운 뒤 ' + won(E.money(S, R.SALARY_BUILD_KEEP)) + '은 남아야 하고, 통행료 2배 묶음 칸은 안 돼요. 신도시·랜드마크는 첫 바퀴 뒤부터예요. 노란 단추가 추천이고, 내 땅 어디든 골라도 돼요.'],
   tollPay: () => ['통행료를 냈어요', '남의 땅에 서면 통행료를 내요. 건물이 클수록, 같은 색을 모은 땅일수록 비싸요. 통행료를 낸 뒤 조건이 맞으면 <b>흥정</b>할 수 있어요. 이순신의 거북선이 보호하는 칸은 제외돼요.'],
   tollGet: () => ['통행료를 받았어요!', '남이 내 땅에 서서 통행료를 냈어요. 땅을 많이, 크게 가질수록 가만히 있어도 돈이 들어와요.'],
   trade: () => ['흥정하기', '통행료를 낸 그 땅을 주인에게 사겠다고 값을 불러 볼 수 있어요. 가장 낮은 값은 땅값+건물값이에요. 주인은 팔기·거절·한 번 되부르기를 해요. 같은 색을 채울 때 쓰면 좋아요.'],
   tradeOwner: () => ['누가 내 땅을 사고 싶대요', '값이 마음에 들면 팔고, 아니면 거절해요. 같은 색을 채워 주는 땅이면 비싸게 받아야 해요.'],
   tradeBuyer: () => ['주인이 값을 다시 불렀어요', '그 값에 살지, 그만둘지 골라요.'],
-  island: () => [PUI.islandLabel, `무인도에서는 최대 ${CHARS[0]==='heojun'?R.ISLAND_TURNS-1:R.ISLAND_TURNS}차례 쉬어요. 더블이 나오거나 뱃삯 ${won(R.ISLAND_FARE)}을 내면 바로 나가요. 갇혀 있어도 내 땅 통행료는 받아요.`],
-  travel: () => ['여행', CHARS[0]==='jeongho' ? SK.SKILLS.jeongho.passiveText : `여행칸에 서면 다음 차례에 원하는 칸으로 갈 수 있어요(${won(R.TRAVEL_FEE)}). 사고 싶은 빈 땅으로 가 보세요.`],
-  festival: () => [`축제(${PUI.festName})`, '내 땅 한 곳을 골라 축제를 열면 기본 통행료가 2배예요. 60만 원을 넘는 부분은 적게 올라요. 세금칸에서 모인 돈도 여기서 받아요.'],
+  island: () => [PUI.islandLabel, `무인도에서는 최대 ${CHARS[0]==='heojun'?R.ISLAND_TURNS-1:R.ISLAND_TURNS}차례 쉬어요. 더블이 나오거나 뱃삯 ${won(E.money(S, R.ISLAND_FARE))}을 내면 바로 나가요. 갇혀 있어도 내 땅 통행료는 받아요.`],
+  travel: () => ['여행', CHARS[0]==='jeongho' ? SK.SKILLS.jeongho.passiveText : `여행칸에 서면 다음 차례에 원하는 칸으로 갈 수 있어요(${won(E.money(S, R.TRAVEL_FEE))}). 사고 싶은 빈 땅으로 가 보세요.`],
+  festival: () => [`축제(${PUI.festName})`, '내 땅 한 곳을 골라 축제를 열면 기본 통행료가 2배예요. ' + won(E.money(S, R.TOLL_THRESHOLD)) + '을 넘는 부분은 적게 올라요. 세금칸에서 모인 돈도 여기서 받아요.'],
   tax: () => ['세금', CHARS[0]==='sejong' ? SK.SKILLS.sejong.passiveText : pack.taxLand
     ? '세금 칸에서는 가진 땅의 정가와 건물값을 합쳐 10%를 내요. 명소는 증축한 값만 더해요. 모인 세금은 축제 칸에서 받아요.'
     : '세금칸에서는 건물값의 10%를 내요. 모인 세금은 축제칸에 서는 사람이 가져가요.'],

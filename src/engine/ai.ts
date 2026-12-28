@@ -1,4 +1,4 @@
-import { buyCost, houseCost, seondeokCost, yeongsilCost, travelFee, buildCost, canUlt, marchCost, emptyLots, heojunRefund, saimdangTiles, sejongCost, topLevel, groupCount, hasGroup, ownedBy, packOf, sellValue, spotCount, tileOf, tileValue, timeoutAction, toll, yeongsilTiles } from './engine';
+import { money, regularSalary, buyCost, houseCost, seondeokCost, yeongsilCost, travelFee, buildCost, canUlt, marchCost, emptyLots, heojunRefund, saimdangTiles, sejongCost, topLevel, groupCount, hasGroup, ownedBy, packOf, sellValue, spotCount, tileOf, tileValue, timeoutAction, toll, yeongsilTiles } from './engine';
 import * as R from './rules';
 import type { Action, GameState, Level, Owned } from './types';
 
@@ -15,7 +15,7 @@ function reserve(s: GameState, seat: number): number {
   s.owners.forEach((o, i) => {
     if (o && o.owner !== seat) worst = Math.max(worst, toll(s, i));
   });
-  return Math.max(30 * R.MAN, Math.min(worst, 80 * R.MAN));
+  return Math.max(money(s, 30 * R.MAN), Math.min(worst, money(s, 80 * R.MAN)));
 }
 
 /** 이 칸을 가지면 좋은 정도 (색 채우기·명소 모으기) */
@@ -42,7 +42,7 @@ function aimGauge(s: GameState, seat: number, keep: number): number {
       const o = s.owners[i];
       let v = 0;
       if (o && o.owner !== seat) v = -toll(s, i);
-      else if (o) v = o.level < topLevel(s, i) ? 5 * R.MAN : 0;
+      else if (o) v = o.level < topLevel(s, i) ? money(s, 5 * R.MAN) : 0;
       else if ((t.kind === 'land' || t.kind === 'spot') && me.cash - (t.price ?? 0) >= keep * 0.5) v = wantScore(s, seat, i) * (t.price ?? 0) * 0.6;
       side[(a + b) % 2] += v;
     }
@@ -112,13 +112,13 @@ function ultChoice(s: GameState, seat: number, keep: number, gauge: number): Act
       return cash < keep * 2 || end ? { type: 'skill' } : null;
     case 'heojun': {
       const back = heojunRefund(s, seat);
-      return back >= 60 * R.MAN || (end && back > 0) ? { type: 'skill' } : null;
+      return back >= money(s, 60 * R.MAN) || (end && back > 0) ? { type: 'skill' } : null;
     }
     case 'gwansun': {
       const n = packOf(s).tiles.length;
       let ahead = 0;
       for (let k = 1; k <= 11; k += 1) if (lots.includes((me.pos + k) % n)) ahead += 1;
-      return (ahead >= 3 && cash >= keep + 20 * R.MAN) || (end && ahead >= 1) ? { type: 'skill', gauge } : null;
+      return (ahead >= 3 && cash >= keep + money(s, 20 * R.MAN)) || (end && ahead >= 1) ? { type: 'skill', gauge } : null;
     }
     case 'seondeok': {
       const n = packOf(s).tiles.length;
@@ -186,7 +186,7 @@ function baseAction(s: GameState, seat: number, level: BotLevel): Action {
     }
     case 'skillToll': {
       const amount = toll(s, pend.tile);
-      return amount >= ULT_TOLL || late(s) ? { type: 'skill' } : { type: 'noSkill' };
+      return amount >= money(s, ULT_TOLL) || late(s) ? { type: 'skill' } : { type: 'noSkill' };
     }
     case 'march': {
       const pick: number[] = [];
@@ -206,7 +206,7 @@ function baseAction(s: GameState, seat: number, level: BotLevel): Action {
     }
     case 'island':
       if (me.ticket) return { type: 'ticket' };
-      if (cash - R.ISLAND_FARE >= keep * 1.5 && (s.turnLimit === 0 || s.round <= s.turnLimit - 2)) return { type: 'payIsland' };
+      if (cash - money(s, R.ISLAND_FARE) >= keep * 1.5 && (s.turnLimit === 0 || s.round <= s.turnLimit - 2)) return { type: 'payIsland' };
       return { type: 'roll', gauge: 0.9 };
     case 'travel': {
       const fee = travelFee(s, seat);
@@ -215,9 +215,9 @@ function baseAction(s: GameState, seat: number, level: BotLevel): Action {
       let bestScore = 0;
       packOf(s).tiles.forEach((t, i) => {
         if ((t.kind !== 'land' && t.kind !== 'spot') || s.owners[i]) return;
-        const salary = pend.now && i < me.pos ? R.SALARY : 0;
+        const salary = pend.now && i < me.pos ? regularSalary(s, seat) : 0;
         if ((t.price ?? 0) + fee + keep > cash + salary) return;
-        const sc = wantScore(s, seat, i) + (t.price ?? 0) / (100 * R.MAN);
+        const sc = wantScore(s, seat, i) + (t.price ?? 0) / money(s, 100 * R.MAN);
         if (sc > bestScore) {
           bestScore = sc;
           best = i;
@@ -233,7 +233,7 @@ function baseAction(s: GameState, seat: number, level: BotLevel): Action {
       const price = buyCost(s, pend.tile);
       const score = wantScore(s, seat, pend.tile);
       const room = cash - keep * (score >= 2 ? (big ? BUY4 * 0.6 : 0.5) : big ? BUY4 * 1.4 : 1);
-      if (t.kind === 'land' && room >= houseCost(s, pend.tile) + 20 * R.MAN) return { type: 'buy', option: 'house' };
+      if (t.kind === 'land' && room >= houseCost(s, pend.tile) + money(s, 20 * R.MAN)) return { type: 'buy', option: 'house' };
       if (room >= price) return { type: 'buy', option: 'land' };
       return { type: 'buy', option: 'skip' };
     }
@@ -282,7 +282,7 @@ function baseAction(s: GameState, seat: number, level: BotLevel): Action {
       const spots = packOf(s)
         .tiles.map((t, i) => (t.kind === 'spot' ? i : -1))
         .filter((i) => i >= 0);
-      const free = spots.find((i) => !s.owners[i] && cash >= 20 * R.MAN + keep);
+      const free = spots.find((i) => !s.owners[i] && cash >= money(s, R.SPOT_PRICE) + keep);
       const mine = spots.find((i) => s.owners[i]?.owner === seat);
       const pick = free ?? mine;
       return pick !== undefined ? { type: 'pick', tile: pick } : (timeoutAction(s) as Action);

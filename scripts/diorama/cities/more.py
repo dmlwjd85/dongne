@@ -96,13 +96,17 @@ def sunball(x, y, z, r=1.0, c=('#ff9a3c', '#ffc45c')):
     s.bake(.034, TOY())
 
 
-def urns(pts, seed=1, c=('#8a4f34', '#a2633f', '#764028')):
-    """장독대의 옹기. (x, y, z, 크기)"""
-    g = C(.02, .006, seed)
+def urns(pts, seed=1, c=('#a8603c', '#bb7548', '#935036')):
+    """장독대의 옹기. 배가 부르고 납작한 뚜껑에 손잡이가 달렸다. (x, y, z, 크기)"""
+    g = C(.02, .008, seed)
     for i, (x, y, z, s) in enumerate(pts):
-        g.add(C.spun((x, y, z), [(0, .20*s), (.10*s, .27*s), (.30*s, .34*s), (.48*s, .29*s), (.56*s, .22*s)]), c[i % 3])
-        g.add(C.spun((x, y, z+.54*s), [(0, .27*s), (.06*s, .27*s), (.12*s, .10*s), (.18*s, .06*s)]), c[(i+1) % 3], .01)
-    g.bake(.026, glaze('onggi', .18, .9, .05, bump=.08, bscale=6))
+        k = c[(i*2+i//3) % 3]
+        lid = tuple(np.minimum(1, lin(k)*1.45))
+        g.add(C.spun((x, y, z), [(0, .17*s), (.10*s, .25*s), (.32*s, .335*s), (.52*s, .30*s), (.62*s, .23*s)]), k)
+        g.dab(C.hoop((x, y, z+.40*s), .325*s, .030*s), tuple(lin(k)*.70), .01)
+        g.add(C.spun((x, y, z+.60*s), [(0, .285*s), (.045*s, .30*s), (.10*s, .20*s), (.15*s, .06*s)]), lid, .01)
+        g.add(C.ell((x, y, z+.765*s), (.062*s, .062*s, .045*s)), tuple(lin(k)*.80), .01)
+    g.bake(.030, glaze('onggi', .20, .95, .08, bump=.06))
 
 
 def boatman(x, y, z, s=1.0, rz=0.0, k=0):

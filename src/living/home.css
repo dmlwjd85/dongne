@@ -172,3 +172,5 @@ dialog.reconnecting button {
   display:block; margin:14px auto 0; padding:9px 16px; border-radius:10px;
   color:#281c0f; background:#ffdf9e; font:inherit; cursor:pointer
 }
+#home #hContinue{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;min-height:54px;height:auto;padding:10px 15px;border:1px solid #e5be6c;background:linear-gradient(120deg,#105048,#102f3a);color:#ffe39b;font-size:18px}
+#home #hContinue small{color:#fff5da;font:600 13px/1.4 system-ui,sans-serif}

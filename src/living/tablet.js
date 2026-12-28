@@ -32,6 +32,7 @@ export function modelCache(art,backdrop,ground) {
     flat=pen;
   }
   const order = art.slots.map((slot,i) => {
+    slot ??= art.actions.get(i);
     if (!slot) return null;
     const {m,tile} = slot;
     const corners = [[0,0],[13,0],[13,16],[0,16]].map(([x,y])=>m.transformPoint({x,y}));
@@ -57,7 +58,7 @@ export function modelCache(art,backdrop,ground) {
     layer.style.cssText='left:'+x+'px;top:'+y+'px';
     layer.setAttribute('aria-hidden','true');
     art.layer.after(layer);
-    const strip = {pen,x,y};
+    const strip = {pen,x,y,edge};
     strips.set(edge,strip);
     return strip;
   }
@@ -76,7 +77,12 @@ export function modelCache(art,backdrop,ground) {
     for (const box of sorted) {
       if (box.l>=r || box.r<=l || box.t>=b || box.b<=t) continue;
       const item = cached.get(box.i);
-      if (!item || item.strip!==strip) continue;
+      if (!item) continue;
+      // A flat face in front cuts the rear plinth out of its strip. Its
+      // printed face stays on the floor, under the player's highlight.
+      const cut=strip && !item.strip && Math.floor(box.i/9)===strip.edge;
+      if (!cut && item.strip!==strip) continue;
+      pen.globalCompositeOperation=cut?'destination-out':'source-over';
       const {a,b:skew,c,d,e,f} = box.m;
       pen.setTransform(a,skew,c,d,e-x,f-y-item.lift);
       pen.drawImage(item.img,0,0,13,16);
@@ -146,7 +152,36 @@ export function modelCache(art,backdrop,ground) {
       world.style.setProperty('--roof-cut','path(evenodd,"'+path+'")');
     });
   }
+  // A bouncing or building tile moves temporarily from the cheap texture
+  // to the DOM. Copy only the overlapping foreground once for that motion.
+  const guards=new Map();
+  function protectFront(i) {
+    const box=order[i];
+    if(!box)return;
+    const {l,r,t,b,depth}=box;
+    const guard=document.createElement('canvas');
+    guard.width=r-l;guard.height=b-t;
+    const pen=guard.getContext('2d');
+    if(!pen)return;
+    let used=false;
+    for(const front of sorted){
+      if(front.depth<=depth || front.l>=r || front.r<=l || front.t>=b || front.b<=t)continue;
+      const item=cached.get(front.i);
+      if(!item)continue;
+      const m=front.m;
+      pen.setTransform(m.a,m.b,m.c,m.d,m.e-l,m.f-t-item.lift);
+      pen.drawImage(item.img,0,0,13,16);
+      used=true;
+    }
+    if(!used)return;
+    guard.style.cssText='position:absolute;pointer-events:none;left:'+l+'px;top:'+t+'px;z-index:'+(Math.round(depth)-1);
+    guard.setAttribute('aria-hidden','true');
+    document.getElementById('ents')?.append(guard);
+    return ()=>guard.remove();
+  }
   function bind(i,img,lift=0) {
+    guards.get(i)?.();
+    guards.delete(i);
     if (!img?.naturalWidth || !img.isConnected) return;
     const strip = lift ? stripFor(i) : null;
     if (lift && !strip) return;
@@ -155,16 +190,20 @@ export function modelCache(art,backdrop,ground) {
     if(clip)queueClip();
     img.style.visibility='hidden';
     paint(order[i],strip);
+    if(!strip && strips.has(Math.floor(i/9)))paint(order[i],strips.get(Math.floor(i/9)));
     if(strip && !flat)makeFlat();
     updateFlat(order[i]);
   }
   function release(i) {
     const item=cached.get(i);
     if (!item) return;
+    guards.get(i)?.();
+    guards.set(i,protectFront(i));
     item.img.style.visibility='';
     cached.delete(i);
     if(item.clip)queueClip();
     paint(order[i],item.strip);
+    if(!item.strip && strips.has(Math.floor(i/9)))paint(order[i],strips.get(Math.floor(i/9)));
     updateFlat(order[i]);
   }
   const refresh=()=>{
@@ -191,6 +230,8 @@ export function modelCache(art,backdrop,ground) {
   function reset() {
     for(const item of cached.values())item.img.style.visibility='';
     cached.clear();
+    for(const remove of guards.values())remove?.();
+    guards.clear();
     for(const {pen} of strips.values())pen.canvas.remove();
     strips.clear();
     flat?.canvas.remove();
@@ -200,6 +241,12 @@ export function modelCache(art,backdrop,ground) {
     world.classList.remove('zooming');
     world.style.removeProperty('--roof-cut');
     art.slots.forEach((slot,i)=>{
+      const action=art.actions.get(i);
+      if(action?.img){
+        cached.set(i,{img:action.img,lift:0,strip:null});
+        action.face.style.visibility='hidden';
+        return;
+      }
       if (!slot || slot.missing || slot.cap.hidden) return;
       cached.set(i,{img:slot.cap,lift:0,strip:null});
       slot.cap.style.visibility='hidden';
@@ -208,7 +255,7 @@ export function modelCache(art,backdrop,ground) {
   }
   reset();
   art.layer.before(canvas);
-  return {bind,release,reset,refresh,setRim,get canZoom(){return !!flat}};
+  return {bind,release,reset,refresh,setRim,protectFront,get canZoom(){return !!flat}};
 }
 
 // Local map only. Boats, smoke and highlights share one texture; hold the

@@ -890,7 +890,7 @@ html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 #world.zooming>.raised-row{visibility:hidden}
 #world.zooming>:is(#signs,#marks,#pulse,#nms,#tfxl){clip-path:var(--roof-cut,none)}
 
-#world.zooming.cached-rim #signs .bp{visibility:hidden}
+#world.zooming.cached-rim #signs .bp:not(.mine){visibility:hidden}
 
 .arrival-zone .mlabel{color:#fff4d3;border-color:#e6b957;background:#201709f5;letter-spacing:.055em}
 
@@ -934,3 +934,13 @@ html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 .popbody{inset:0;width:100%;height:100%}
 .popshade{transform:translate(5%,2.6%)}
 .popfoot{position:absolute;left:4%;right:4%;bottom:-1.5%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgb(8 8 20 / .62),rgb(8 8 20 / 0))}
+#pauseSave:not(:empty){margin:12px 18px 0;padding:10px 16px;border:1px solid #d7bf7877;border-radius:10px;background:#072334da;color:#fee9a8;font:600 clamp(13px,1.6vw,17px)/1.5 system-ui,sans-serif;word-break:keep-all}
+#retrySave{position:absolute;z-index:151;bottom:8%;left:50%;transform:translateX(-50%);padding:9px 18px;color:#352813;background:#ffdf8b}
+
+/* Keep the ownership highlight below roofs and pawns. The bright tab reads
+   on the unused side of the nameplate, even when the owner colour is gold. */
+#marks .my-base{fill:none;stroke:#ffda57;stroke-width:9;stroke-linejoin:round}
+#marks .zone.mine{stroke:#ffcf43;stroke-width:7;stroke-dasharray:none;fill:#ffd855;fill-opacity:.17;opacity:.95}
+:is(#nms,#signs) .bp.own.mine{color:#331f08;background:linear-gradient(#fff9b9,#ffce49);border-color:#86591f;border-top-color:var(--o);outline:3px solid #ffe483;box-shadow:0 0 0 6px #58350d,0 0 11px 6px #ffbc36aa;text-shadow:0 1px 0 #fff5c3}
+#signs .bp.own.mine .st{color:#714112}
+#signs .bp.own.mine::after{content:'내 땅';position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);padding:2px 10px 4px;border:3px solid #ffdf72;border-top:none;border-radius:0 0 12px 12px;background:#392506;color:#ffe89b;white-space:nowrap;font:800 22px/1.1 system-ui,sans-serif;letter-spacing:0;text-shadow:none}

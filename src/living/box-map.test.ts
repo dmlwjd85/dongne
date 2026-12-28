@@ -56,6 +56,17 @@ const inside = ([x, y]: Point, shape: Point[]) => shape.reduce((hit, [ax, ay], i
 }, false);
 
 describe('깊은 상자 판', () => {
+  for (const id of Object.keys(PACKS)) it(`${id} 왼쪽 줄은 같은 경사를 유지하고 칸 사이 바닥이 드러나지 않는다`, () => {
+    const {tiles} = board(id) as {tiles:{c:Point;v:Point;q:Point[]}[]};
+    for (let i=19; i<26; i++) {
+      const a=tiles[i], b=tiles[i+1];
+      const dx=b.c[0]-a.c[0], dy=b.c[1]-a.c[1];
+      expect(dx*a.v[1]-dy*a.v[0]).toBeCloseTo(0,6);
+      expect(a.q[3][1]-b.q[0][1]).toBeGreaterThan(2);
+      expect(a.q[2][1]-b.q[1][1]).toBeGreaterThan(2);
+    }
+  });
+
   it('시안의 절반 깊이로 들어간다', () => {
     expect(box.BOX_DEPTH).toBe(.5);
     const { tiles, illustrated } = board('dangjin');

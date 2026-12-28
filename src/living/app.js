@@ -3341,6 +3341,7 @@ function reset(seed,watch=false) {
       },
     });
     seed=visit.seed;
+    seededGame=true; // 정해 둔 네 코스는 주사위와 찬스도 씨앗에서 뽑아야 명소를 빠짐없이 돈다
   }
   stage.querySelector('.workshop-play')?.oncancel?.();
   mineSeatPick = null;
@@ -3599,6 +3600,8 @@ async function runScene(name) {
     await syncPieces(S);
     if (my !== gen) return;
     await rollTo(0, N - 2, [1, 1]);
+    if (my !== gen) return;
+    if (S.pending?.kind === 'saleOffer') await go(0, S.pending, { type: 'noSale' });
     if (my !== gen) return;
     if (S.pending?.kind === 'salaryBuild') await go(0, S.pending, { type: 'salaryBuild', yes: true, tile });
   } else if (name === 'gallery' || (['steel','ami'].includes(name) && pack.id==='dangjin')) {

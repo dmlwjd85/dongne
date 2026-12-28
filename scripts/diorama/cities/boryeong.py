@@ -278,7 +278,7 @@ def oseosan():
     zf = ground(tone='autumn', top=.2, hills=H, way=trail([(-1.6, -5.2), (-1.1, -3.6), (.6, -2.0), (-.5, -.3), (.9, 1.4), (.2, 2.6)], .42))
     rr = random.Random(5)
     tr = trail([(-1.6, -5.2), (-1.1, -3.6), (.6, -2.0), (-.5, -.3), (.9, 1.4), (.2, 2.6)], .62)
-    P = [(x, y, zf(x, y), rr.uniform(.80, 1.08)) for x, y in spread(66, lambda x, y: float(tr(np.array(x), np.array(y))) < -.30 and not (abs(x-.4) < 2.0 and y > 2.0), 5)]
+    P = [(x, y, zf(x, y), rr.uniform(.80, 1.08)) for x, y in spread(66, lambda x, y: float(tr(np.array(x), np.array(y))) > .42 and not (abs(x-.4) < 2.0 and y > 2.0), 5)]
     silvergrass(P, 4)
     z = zf(.4, 3.1)
     g = C(.04, .008, 5)                                          # 꼭대기 전망 마루
@@ -430,7 +430,7 @@ def gulgol():
     crests([(-3.4, 3.7, .4), (1.8, 3.8, .4)], 3)
     with at(1):
         doll(-1.75, -3.55, zf(-1.75, -3.5), 1.30, '#7fc4a8', '#fff3dc', '#e8604c', '#3a2a24', 0, 2, 2)
-        doll(.35, -3.35, zf(.35, -3.3), 1.30, '#ffb53d', '#e8604c', '#fff3dc', '#3a2a24', 0, 1, 3)
+        doll(.35, -3.35, zf(.35, -3.3), 1.30, '#ffb53d', '#e8604c', '#e8504a', '#3a2a24', 0, 1, 3)
         g = C(.03, .006, 3)                                      # 굴 바구니
         for x, y in ((1.0, .05), (1.75, -.02), (3.9, -.10), (-3.9, -3.3)):
             g.add(C.spun((x, y, .15), [(0, .26), (.32, .36), (.38, .37)]), '#4f94d0', .01)

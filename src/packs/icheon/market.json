@@ -1,0 +1,80 @@
+{
+  "율면": {
+    "sales": 6,
+    "median": 10.08,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "설성면": {
+    "sales": 14,
+    "median": 14.63,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "장호원읍": {
+    "sales": 36,
+    "median": 181.97,
+    "price": 17
+  },
+  "모가면": {
+    "sales": 5,
+    "median": 21.15,
+    "landFactor": 6.054,
+    "price": 12
+  },
+  "대월면": {
+    "sales": 49,
+    "median": 190.24,
+    "price": 18
+  },
+  "호법면": {
+    "sales": 5,
+    "median": 203.44,
+    "price": 19
+  },
+  "창전동": {
+    "sales": 20,
+    "median": 194.78,
+    "price": 18
+  },
+  "관고동": {
+    "sales": 25,
+    "median": 216.78,
+    "price": 21
+  },
+  "증포동": {
+    "sales": 346,
+    "median": 313.78,
+    "price": 30
+  },
+  "백사면": {
+    "sales": 17,
+    "median": 167.34,
+    "price": 16
+  },
+  "신둔면": {
+    "sales": 17,
+    "median": 237.56,
+    "price": 23
+  },
+  "마장면": {
+    "sales": 46,
+    "median": 425.66,
+    "price": 40
+  },
+  "부발읍": {
+    "sales": 133,
+    "median": 229.84,
+    "price": 22
+  },
+  "증일동": {
+    "sales": 108,
+    "median": 612.7,
+    "price": 58
+  },
+  "중리동": {
+    "sales": 32,
+    "median": 623.64,
+    "price": 59
+  }
+}

@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {act,createGame} from '../engine/engine';
 import {PACKS} from '../packs';
+import {NATION} from '../packs/nationList';
 import * as T from './tour';
 
 const seats=T.cast.map((char,i)=>({id:'p'+i,name:char,bot:true,char,botLevel:4 as const}));
@@ -44,7 +45,7 @@ describe('관전 시티투어',()=>{
       expect(rows[0].total).toBe(Math.max(...rows.map(r=>r.total)));
     }
     pack.tiles.forEach((t,i)=>{
-      if(t.kind==='spot'||(['seoul','cheonan','gyeongju','busan','samcheok','gyeryong','nonsan','asan','boryeong','gongju'].includes(pack.id) && t.kind==='land'))expect(places.has(i),t.name).toBe(true);
+      if(t.kind==='spot'||((pack.id in NATION || ['seoul','cheonan','gyeongju','busan','samcheok','gyeryong','nonsan','asan','boryeong','gongju'].includes(pack.id)) && t.kind==='land'))expect(places.has(i),t.name).toBe(true);
     });
   });
  }

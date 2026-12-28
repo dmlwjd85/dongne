@@ -1,19 +1,15 @@
-import {oldSeat} from '../packs/seats.ts';
+import {NATION_IDS} from '../packs/nationLife.js';
 
-// These maps have their own 36 regions and use the full-width illustrated tiles.
-export const hasCityMap = id => ['pyeongtaek','suncheon','seosan','daejeon','seoul','cheonan','gyeongju','busan','samcheok','gyeryong','nonsan','asan','boryeong','gongju'].includes(id);
-
-// Regions were drawn before some lands traded places.
-const seated=(id,r)=>Object.fromEntries(Object.keys(r).map(i=>[i,r[oldSeat(id,+i)]]));
+// Every board has its own 36 regions (map.json) and uses the full-width illustrated tiles.
+export const hasCityMap = id => NATION_IDS.includes(id) || ['dangjin','chungnam','pyeongtaek','suncheon','seosan','daejeon','seoul','cheonan','gyeongju','busan','samcheok','gyeryong','nonsan','asan','boryeong','gongju'].includes(id);
 
 // Keep the original illustration and recorded file numbers independent of board order.
-export function layout36(geo,art,regions,packId){
+export function layout36(geo,art,regions){
   const old=geo.tiles;
   const tiles=old.slice();
   tiles.splice(13,0,old[13]);
   const keys=obj=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[+k>=13?+k+1:+k,v]));
   const a=keys(art.tiles);
-  const r=keys(regions);
   const stages=Object.fromEntries(Object.entries(art.stages).map(([k,v])=>[k,keys(v)]));
   a[13]={...a[14]};
   const angle=Math.atan2(old[10].c[1]-old[16].c[1],old[10].c[0]-old[16].c[0]);
@@ -38,41 +34,7 @@ export function layout36(geo,art,regions,packId){
     }
   }
   const layout={geo:{tiles},art:{tiles:a,stages,corners:keys(art.corners)}};
-  if(hasCityMap(packId))return {...layout, regions};
-  if(packId==='chungnam'){
-    // The span crosses the inlet above the existing Dangjin district.
-    const span='L1097,623L1077,613L1057,597L1057,578L1049,579L1042,595L1031,598L1013,591L987,575L987,546L977,546';
-    const coast='L1097,623L1084,631L1061,620L1038,606L1009,599L974,578L977,546';
-    r[29]={...r[29],zone:r[29].zone.replace(span,coast)};
-    r[13]={name:'서해대교',c:[1014,589],r:82,
-      zone:'M970,533L1004,537L1014,570L1039,580L1046,566L1063,570L1068,602'+coast+'Z'};
-    r[9]={...r[9],zone:'M527,763L558,750L587,767L594,798L555,809L528,792Z'};
-    return {...layout,regions:seated(packId,r)};
-  }
-  // Split the industrial waterfront from the old combined illustration.
-  const zone=r[25].zone;
-  const start=zone.indexOf('L1278,690'),end=zone.indexOf('L1150,745');
-  const edge='L1174,735L1250,730';
-  // The existing cutout is the steelworks. Songak now points inland,
-  // so a visit there must not lift that same factory a second time.
-  const factory=r[25];
-  r[13]={name:'당진제철소',img:factory.img,box:factory.box,r:85,
-    zone:'M'+zone.slice(start+1,end)+edge+'Z',amb:{t:'smoke',pts:[[1231,648],[1243,655]]}};
-  r[25]={name:factory.name,c:[1193,781],r:40,
-    zone:zone.slice(0,start)+'L1278,690L1250,730L1174,735L1172,693'+zone.slice(end),
-    amb:{...factory.amb,base:undefined}};
-  // Anchor the camera, stamp, map label and postcard to the same artwork.
-  for(const [i,reg] of Object.entries(r)){
-    if(!reg.img || !reg.box)continue;
-    const [x,y,w,h]=reg.box;
-    r[i]={...reg,c:[x+w/2,y+h/2]};
-  }
-  // 상자 바닥에서 솟을 명소(box-map.js). 네모나게 오려진 들판·다리·시가지 조각은 바닥에 그대로 둔다.
-  const lifts={6:20,9:8,11:16,12:16,13:15,15:14,20:16,21:6,23:10,24:12,28:16};
-  for(const i of Object.keys(r))r[i]={...r[i],lift:lifts[i] ?? 0};
-  r[8]={...r[8],c:[1246,1050],r:82}; // museum and garden
-  r[35]={...r[35],c:[764,1131],r:75}; // circular flower beds
-  return {...layout,regions:seated(packId,r)};
+  return {...layout,regions};
 }
 
 // Use the local spacing along the rim and grow the other axis inward.

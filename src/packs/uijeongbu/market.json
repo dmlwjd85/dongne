@@ -1,0 +1,77 @@
+{
+  "녹양동": {
+    "sales": 61,
+    "median": 350.7,
+    "price": 33
+  },
+  "흥선동": {
+    "sales": 29,
+    "median": 500.08,
+    "price": 47
+  },
+  "가능동": {
+    "sales": 40,
+    "median": 581.54,
+    "price": 55
+  },
+  "신곡2동": {
+    "sales": 273,
+    "median": 390.07,
+    "price": 37
+  },
+  "신곡1동": {
+    "sales": 271,
+    "median": 438.1,
+    "price": 42
+  },
+  "금오동": {
+    "sales": 95,
+    "median": 440.05,
+    "price": 42
+  },
+  "용현동": {
+    "sales": 186,
+    "median": 388.37,
+    "price": 37
+  },
+  "민락동": {
+    "sales": 311,
+    "median": 456.63,
+    "price": 43
+  },
+  "낙양동": {
+    "sales": 92,
+    "median": 522.66,
+    "price": 50
+  },
+  "호원2동": {
+    "sales": 240,
+    "median": 469.67,
+    "price": 45
+  },
+  "장암동": {
+    "sales": 161,
+    "median": 470.75,
+    "price": 45
+  },
+  "호원1동": {
+    "sales": 175,
+    "median": 492.41,
+    "price": 47
+  },
+  "의정부1동": {
+    "sales": 202,
+    "median": 543.78,
+    "price": 52
+  },
+  "고산동": {
+    "sales": 205,
+    "median": 676.69,
+    "price": 64
+  },
+  "의정부2동": {
+    "sales": 78,
+    "median": 694.44,
+    "price": 66
+  }
+}

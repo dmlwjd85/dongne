@@ -1,0 +1,79 @@
+{
+  "수동면": {
+    "sales": 8,
+    "median": 43.91,
+    "landFactor": 6.054,
+    "price": 25
+  },
+  "조안면": {
+    "sales": 6,
+    "median": 45.68,
+    "landFactor": 6.054,
+    "price": 26
+  },
+  "화도읍": {
+    "sales": 384,
+    "median": 396.12,
+    "price": 38
+  },
+  "진건읍": {
+    "sales": 78,
+    "median": 337.0,
+    "price": 32
+  },
+  "오남읍": {
+    "sales": 317,
+    "median": 344.83,
+    "price": 33
+  },
+  "진접읍": {
+    "sales": 494,
+    "median": 482.41,
+    "price": 46
+  },
+  "금곡동": {
+    "sales": 64,
+    "median": 400.28,
+    "price": 38
+  },
+  "평내동": {
+    "sales": 337,
+    "median": 509.83,
+    "price": 48
+  },
+  "호평동": {
+    "sales": 350,
+    "median": 585.49,
+    "price": 56
+  },
+  "별내면": {
+    "sales": 118,
+    "median": 399.45,
+    "price": 38
+  },
+  "퇴계원읍": {
+    "sales": 129,
+    "median": 591.12,
+    "price": 56
+  },
+  "별내동": {
+    "sales": 466,
+    "median": 794.28,
+    "price": 75
+  },
+  "와부읍": {
+    "sales": 463,
+    "median": 676.63,
+    "price": 64
+  },
+  "다산2동": {
+    "sales": 141,
+    "median": 1106.27,
+    "price": 105
+  },
+  "다산1동": {
+    "sales": 633,
+    "median": 1189.91,
+    "price": 113
+  }
+}

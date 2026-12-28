@@ -1,0 +1,77 @@
+{
+  "고봉동": {
+    "sales": 9,
+    "median": 301.35,
+    "price": 29
+  },
+  "고양동": {
+    "sales": 86,
+    "median": 356.01,
+    "price": 34
+  },
+  "관산동": {
+    "sales": 23,
+    "median": 404.48,
+    "price": 38
+  },
+  "가좌동": {
+    "sales": 46,
+    "median": 370.41,
+    "price": 35
+  },
+  "탄현동": {
+    "sales": 312,
+    "median": 406.55,
+    "price": 39
+  },
+  "송포동": {
+    "sales": 112,
+    "median": 492.94,
+    "price": 47
+  },
+  "일산동": {
+    "sales": 393,
+    "median": 501.67,
+    "price": 48
+  },
+  "주엽동": {
+    "sales": 372,
+    "median": 594.4,
+    "price": 56
+  },
+  "마두동": {
+    "sales": 173,
+    "median": 654.17,
+    "price": 62
+  },
+  "행신동": {
+    "sales": 466,
+    "median": 590.47,
+    "price": 56
+  },
+  "화정동": {
+    "sales": 509,
+    "median": 647.36,
+    "price": 61
+  },
+  "행주동": {
+    "sales": 31,
+    "median": 667.89,
+    "price": 63
+  },
+  "원신동": {
+    "sales": 128,
+    "median": 796.27,
+    "price": 76
+  },
+  "삼송동": {
+    "sales": 132,
+    "median": 957.69,
+    "price": 91
+  },
+  "효자동": {
+    "sales": 134,
+    "median": 1103.65,
+    "price": 105
+  }
+}

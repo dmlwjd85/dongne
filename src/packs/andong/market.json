@@ -1,0 +1,82 @@
+{
+  "도산면": {
+    "sales": 5,
+    "median": 3.11,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "임하면": {
+    "sales": 8,
+    "median": 6.16,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "북후면": {
+    "sales": 5,
+    "median": 6.25,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "일직면": {
+    "sales": 12,
+    "median": 8.15,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "남선면": {
+    "sales": 11,
+    "median": 103.35,
+    "price": 10
+  },
+  "강남동": {
+    "sales": 42,
+    "median": 284.34,
+    "price": 27
+  },
+  "안기동": {
+    "sales": 26,
+    "median": 121.44,
+    "price": 12
+  },
+  "명륜동": {
+    "sales": 29,
+    "median": 132.2,
+    "price": 13
+  },
+  "용상동": {
+    "sales": 128,
+    "median": 221.69,
+    "price": 21
+  },
+  "서후면": {
+    "sales": 7,
+    "median": 133.57,
+    "price": 13
+  },
+  "풍천면": {
+    "sales": 9,
+    "median": 270.84,
+    "price": 26
+  },
+  "풍산읍": {
+    "sales": 11,
+    "median": 388.74,
+    "price": 37
+  },
+  "옥동": {
+    "sales": 91,
+    "median": 292.21,
+    "price": 28
+  },
+  "중구동": {
+    "sales": 4,
+    "median": 80.62,
+    "landFactor": 6.054,
+    "price": 46
+  },
+  "서구동": {
+    "sales": 24,
+    "median": 517.75,
+    "price": 49
+  }
+}

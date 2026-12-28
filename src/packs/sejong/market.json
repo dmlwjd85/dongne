@@ -1,0 +1,77 @@
+{
+  "장군면": {
+    "sales": 4,
+    "median": 99.08,
+    "price": 9
+  },
+  "부강면": {
+    "sales": 5,
+    "median": 137.08,
+    "price": 13
+  },
+  "금남면": {
+    "sales": 25,
+    "median": 360.38,
+    "price": 34
+  },
+  "전의면": {
+    "sales": 6,
+    "median": 115.68,
+    "price": 11
+  },
+  "연서면": {
+    "sales": 4,
+    "median": 240.56,
+    "price": 23
+  },
+  "조치원읍": {
+    "sales": 155,
+    "median": 275.3,
+    "price": 26
+  },
+  "고운동": {
+    "sales": 233,
+    "median": 557.05,
+    "price": 53
+  },
+  "도담동": {
+    "sales": 190,
+    "median": 700.16,
+    "price": 66
+  },
+  "어진동": {
+    "sales": 75,
+    "median": 837.96,
+    "price": 80
+  },
+  "반곡동": {
+    "sales": 196,
+    "median": 691.12,
+    "price": 66
+  },
+  "대평동": {
+    "sales": 82,
+    "median": 700.99,
+    "price": 67
+  },
+  "보람동": {
+    "sales": 105,
+    "median": 833.89,
+    "price": 79
+  },
+  "한솔동": {
+    "sales": 105,
+    "median": 594.46,
+    "price": 56
+  },
+  "새롬동": {
+    "sales": 239,
+    "median": 900.75,
+    "price": 86
+  },
+  "나성동": {
+    "sales": 154,
+    "median": 943.72,
+    "price": 90
+  }
+}

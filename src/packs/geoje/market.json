@@ -1,0 +1,82 @@
+{
+  "둔덕면": {
+    "sales": 4,
+    "median": 10.4,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "거제면": {
+    "sales": 21,
+    "median": 147.16,
+    "price": 14
+  },
+  "사등면": {
+    "sales": 33,
+    "median": 162.35,
+    "price": 15
+  },
+  "장승포동": {
+    "sales": 18,
+    "median": 73.83,
+    "price": 7
+  },
+  "옥포동": {
+    "sales": 111,
+    "median": 108.32,
+    "price": 10
+  },
+  "능포동": {
+    "sales": 22,
+    "median": 111.58,
+    "price": 11
+  },
+  "동부면": {
+    "sales": 5,
+    "median": 14.5,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "남부면": {
+    "sales": 4,
+    "median": 15.59,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "일운면": {
+    "sales": 24,
+    "median": 190.75,
+    "price": 18
+  },
+  "연초면": {
+    "sales": 21,
+    "median": 148.66,
+    "price": 14
+  },
+  "하청면": {
+    "sales": 10,
+    "median": 27.74,
+    "landFactor": 6.054,
+    "price": 16
+  },
+  "장목면": {
+    "sales": 5,
+    "median": 37.64,
+    "landFactor": 6.054,
+    "price": 22
+  },
+  "고현동": {
+    "sales": 144,
+    "median": 137.36,
+    "price": 13
+  },
+  "상문동": {
+    "sales": 175,
+    "median": 185.99,
+    "price": 18
+  },
+  "수양동": {
+    "sales": 62,
+    "median": 238.26,
+    "price": 23
+  }
+}

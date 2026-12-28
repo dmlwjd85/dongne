@@ -1,0 +1,83 @@
+{
+  "다압면": {
+    "sales": 1,
+    "median": 3.02,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "진상면": {
+    "sales": 10,
+    "median": 7.0,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "진월면": {
+    "sales": 2,
+    "median": 9.25,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "봉강면": {
+    "sales": 4,
+    "median": 6.98,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "옥곡면": {
+    "sales": 1,
+    "median": 7.25,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "옥룡면": {
+    "sales": 4,
+    "median": 9.61,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "태인동": {
+    "sales": 3,
+    "median": 50.09,
+    "price": 5
+  },
+  "광영동": {
+    "sales": 45,
+    "median": 58.64,
+    "price": 6
+  },
+  "금호동": {
+    "sales": 41,
+    "median": 82.99,
+    "price": 8
+  },
+  "칠성리": {
+    "sales": 21,
+    "median": 98.19,
+    "price": 9
+  },
+  "덕례리": {
+    "sales": 64,
+    "median": 175.56,
+    "price": 17
+  },
+  "용강리": {
+    "sales": 46,
+    "median": 175.93,
+    "price": 17
+  },
+  "중동": {
+    "sales": 297,
+    "median": 108.71,
+    "price": 10
+  },
+  "마동": {
+    "sales": 126,
+    "median": 241.3,
+    "price": 23
+  },
+  "황금동": {
+    "sales": 15,
+    "median": 355.67,
+    "price": 34
+  }
+}

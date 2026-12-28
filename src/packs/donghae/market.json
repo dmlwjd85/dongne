@@ -1,0 +1,80 @@
+{
+  "삼화동": {
+    "sales": 2,
+    "median": 10.62,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "이로동": {
+    "sales": 4,
+    "median": 78.1,
+    "price": 7
+  },
+  "쇄운동": {
+    "sales": 27,
+    "median": 151.67,
+    "price": 14
+  },
+  "초구동": {
+    "sales": 2,
+    "median": 14.87,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "어달동": {
+    "sales": 1,
+    "median": 15.33,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "묵호진동": {
+    "sales": 5,
+    "median": 134.24,
+    "price": 13
+  },
+  "부곡동": {
+    "sales": 15,
+    "median": 122.68,
+    "price": 12
+  },
+  "발한동": {
+    "sales": 43,
+    "median": 168.26,
+    "price": 16
+  },
+  "천곡동": {
+    "sales": 103,
+    "median": 188.77,
+    "price": 18
+  },
+  "용정동": {
+    "sales": 7,
+    "median": 124.01,
+    "price": 12
+  },
+  "동회동": {
+    "sales": 42,
+    "median": 173.43,
+    "price": 16
+  },
+  "효가동": {
+    "sales": 26,
+    "median": 323.15,
+    "price": 31
+  },
+  "이도동": {
+    "sales": 54,
+    "median": 215.52,
+    "price": 20
+  },
+  "평릉동": {
+    "sales": 24,
+    "median": 349.04,
+    "price": 33
+  },
+  "북평동": {
+    "sales": 18,
+    "median": 461.3,
+    "price": 44
+  }
+}

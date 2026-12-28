@@ -1,0 +1,78 @@
+{
+  "팔탄면": {
+    "sales": 8,
+    "median": 247.22,
+    "price": 23
+  },
+  "우정읍": {
+    "sales": 10,
+    "median": 280.29,
+    "price": 27
+  },
+  "향남읍": {
+    "sales": 141,
+    "median": 402.47,
+    "price": 38
+  },
+  "송산면": {
+    "sales": 9,
+    "median": 292.06,
+    "price": 28
+  },
+  "서신면": {
+    "sales": 4,
+    "median": 60.62,
+    "landFactor": 6.054,
+    "price": 35
+  },
+  "남양읍": {
+    "sales": 217,
+    "median": 481.27,
+    "price": 46
+  },
+  "화산동": {
+    "sales": 210,
+    "median": 377.09,
+    "price": 36
+  },
+  "병점동": {
+    "sales": 681,
+    "median": 500.77,
+    "price": 48
+  },
+  "진안동": {
+    "sales": 339,
+    "median": 581.88,
+    "price": 55
+  },
+  "기배동": {
+    "sales": 134,
+    "median": 341.3,
+    "price": 32
+  },
+  "비봉면": {
+    "sales": 44,
+    "median": 547.12,
+    "price": 52
+  },
+  "봉담읍": {
+    "sales": 729,
+    "median": 626.03,
+    "price": 59
+  },
+  "동탄7동": {
+    "sales": 260,
+    "median": 1112.16,
+    "price": 106
+  },
+  "동탄1동": {
+    "sales": 207,
+    "median": 1179.25,
+    "price": 112
+  },
+  "동탄4동": {
+    "sales": 135,
+    "median": 1694.32,
+    "price": 161
+  }
+}

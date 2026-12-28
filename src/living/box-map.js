@@ -66,6 +66,7 @@ export function sinkRegions(regions,sink,floor) {
     if(reg.r)r.r=near(reg.r*sink.k);
     if(reg.box){const [x,y,w,h]=reg.box;r.box=[...at([x,y],lift),near(w*sink.k),near(h*sink.k)]}
     if(reg.img && reg.box){const [x,y,w,h]=r.box;r.c=[x+w/2,y+h/2]} // 확대 중심은 늘 명소 그림의 한가운데
+    if(reg.zone && floor)r.wild=reg.zone.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,a,b)=>sinkPoint(sink,[+a,+b]).map(near).join(','));
     if(reg.zone)r.zone=reg.zone.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,a,b)=>within(sinkPoint(sink,[+a,+b]),floor).map(near).join(','));
     if(reg.amb){
       const amb={...reg.amb};
@@ -75,6 +76,45 @@ export function sinkRegions(regions,sink,floor) {
     }
     return [key,r];
   }));
+}
+
+// ---------------------------------------------------------------- 색
+/** 두 배 지도와 뒷벽 산은 원래 색 한 벌만 두고, 계절과 빈 땅의 색은 쓸 때 입힌다. 빈 땅은 높낮이와 집이 보이게 바랜 색으로만 둔다 */
+export const TONES={gray:[['gray',.46],['contrast',.97],['bright',1.02]],spring:[['sat',1.08],['bright',1.04]],summer:[['sat',1.16],['contrast',1.05]],
+  autumn:[['sepia',.26],['sat',1.22],['hue',-12]],winter:[['sat',.55],['bright',1.12],['contrast',.93],['hue',6]]};
+const FILTER={gray:'grayscale',sepia:'sepia',sat:'saturate',hue:'hue-rotate',bright:'brightness',contrast:'contrast'};
+function toneMatrix(steps) {
+  let M=[[1,0,0,0],[0,1,0,0],[0,0,1,0]];
+  const then=(A,k=0)=>{M=A.map(r=>[0,1,2,3].map(j=>r[0]*M[0][j]+r[1]*M[1][j]+r[2]*M[2][j]+(j===3?k:0)))};
+  for(const [kind,v] of steps){
+    if(kind==='bright')then([[v,0,0],[0,v,0],[0,0,v]]);
+    else if(kind==='contrast')then([[v,0,0],[0,v,0],[0,0,v]],(1-v)*127.5);
+    else if(kind==='sat')then([[.213+.787*v,.715-.715*v,.072-.072*v],[.213-.213*v,.715+.285*v,.072-.072*v],[.213-.213*v,.715-.715*v,.072+.928*v]]);
+    else if(kind==='gray'){const g=1-v;then([[.2126+.7874*g,.7152-.7152*g,.0722-.0722*g],[.2126-.2126*g,.7152+.2848*g,.0722-.0722*g],[.2126-.2126*g,.7152-.7152*g,.0722+.9278*g]])}
+    else if(kind==='sepia'){const g=1-v;then([[.393+.607*g,.769-.769*g,.189-.189*g],[.349-.349*g,.686+.314*g,.168-.168*g],[.272-.272*g,.534-.534*g,.131+.869*g]])}
+    else if(kind==='hue'){const a=v*Math.PI/180,c=Math.cos(a),n=Math.sin(a);then([[.213+c*.787-n*.213,.715-c*.715-n*.715,.072-c*.072+n*.928],[.213-c*.213+n*.143,.715+c*.285+n*.140,.072-c*.072-n*.283],[.213-c*.213-n*.787,.715-c*.715+n*.715,.072+c*.928+n*.072]])}
+  }
+  return M;
+}
+/** 그림에 색을 입힌 새 캔버스. tone이 없으면 그림을 그대로 돌려준다 */
+export function toned(image,tone,make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})) {
+  const steps=TONES[tone];
+  if(!steps)return image;
+  const w=image.naturalWidth || image.width,h=image.naturalHeight || image.height,canvas=make(w,h);
+  // 크롬은 그림을 그리며 바로 입힌다. 이 기능이 없는 사파리에서만 화소를 직접 셈한다
+  const fast='filter' in (window.CanvasRenderingContext2D?.prototype ?? {});
+  const c=canvas.getContext('2d',{willReadFrequently:!fast});
+  if(fast)c.filter=steps.map(([kind,v])=>FILTER[kind]+'('+v+(kind==='hue'?'deg':'')+')').join(' ');
+  c.drawImage(image,0,0);
+  if(fast){c.filter='none';return canvas}
+  const data=c.getImageData(0,0,w,h),d=data.data,[[a,b,e,f],[g,i,j,k],[l,m,n,o]]=toneMatrix(steps);
+  for(let p=0;p<d.length;p+=4){
+    if(!d[p+3])continue;
+    const x=d[p],y=d[p+1],z=d[p+2];
+    d[p]=a*x+b*y+e*z+f;d[p+1]=g*x+i*y+j*z+k;d[p+2]=l*x+m*y+n*z+o;
+  }
+  c.putImageData(data,0,0);
+  return canvas;
 }
 
 // ---------------------------------------------------------------- 그리기
@@ -87,49 +127,67 @@ const WOOD = {
   motif:[[238,190,96],[196,66,52]],seam:'rgb(18 7 2 / .55)',rim:['#5a2f14','#f3cf80','#fff3c8'],
 };
 
-/** 벽 한 면. a·b는 입구 쪽, d·e는 바닥 쪽 모서리. 결·단청 띠·널 이음새를 벽을 따라 그린다 */
+/**
+ * 벽 한 면. a·b는 입구 쪽, d·e는 바닥 쪽 모서리. 액자 안쪽처럼 두 번 꺾이며 내려간다.
+ * 선 면(riser)은 위가 밝고 아래로 어두워지고, 누운 턱(ledge)은 빛을 받아 밝고 안쪽에 윗단의 그늘이 진다.
+ * light는 그 벽이 빛을 받는 정도다. 왼쪽 위에서 빛이 드니 위·왼쪽 벽은 그늘, 오른쪽 벽은 볕이다.
+ */
+const STEPS=[ // [시작, 끝, 누운 턱인가, 위 밝기, 아래 밝기]
+  [0,.30,0,1.06,.84],[.30,.41,1,1.62,1.34],
+  [.41,.66,0,1.02,.70],[.66,.77,1,1.46,1.16],
+  [.77,.97,0,.82,.44],[.97,1.02,0,.30,.22],
+];
 function wall(c,a,b,d,e,light,seed,skin) {
   const at=(u,v)=>mix(mix(a,b,u),mix(e,d,u),v);
   const strip=(v0,v1,u0=0,u1=1)=>[at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)];
-  const tone=(r,g,bl,m=1)=>`rgb(${[r,g,bl].map(n=>Math.round(Math.min(255,n*light*m))).join(' ')})`;
-  // 벽 면에 수직으로 어두워지게: 입구 변에서 바닥 변까지의 거리만큼
-  const m0=mix(a,b,.5),m1=mix(e,d,.5),len=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  const nx=(a[1]-b[1])/len,ny=(b[0]-a[0])/len,far=(m1[0]-m0[0])*nx+(m1[1]-m0[1])*ny;
-  const wood=c.createLinearGradient(...m0,m0[0]+nx*far,m0[1]+ny*far);
-  [0,.55,1].forEach((at,i)=>wood.addColorStop(at,tone(...skin.wall[i])));
+  const tone=(r,g,bl,m=1)=>`rgb(${[r,g,bl].map(n=>Math.round(Math.max(0,Math.min(255,n*light*m)))).join(' ')})`;
+  const shade=(rgb,v0,v1,m0,m1)=>{ // 벽 면에 수직으로 흐르는 빛
+    const p=at(.5,v0),q=at(.5,v1),len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const nx=(a[1]-b[1])/len,ny=(b[0]-a[0])/len,far=(q[0]-p[0])*nx+(q[1]-p[1])*ny;
+    const g=c.createLinearGradient(p[0],p[1],p[0]+nx*far,p[1]+ny*far);
+    g.addColorStop(0,tone(...rgb,m0));g.addColorStop(1,tone(...rgb,m1));
+    return g;
+  };
   c.save();
-  c.beginPath();line(c,[a,b,d,e]);c.closePath();c.clip();
-  fill(c,[a,b,d,e],wood);
+  c.beginPath();line(c,[a,b,at(1,1.03),at(0,1.03)]);c.closePath();c.clip();
+  const wood=skin.wall[0],rich=mix3(skin.wall[0],skin.trim,.42);
+  for(const [v0,v1,flat,m0,m1] of STEPS)fill(c,strip(v0,v1+.004),shade(v0===0?skin.band:flat?rich:wood,v0,v1,m0,m1));
+  // 나뭇결: 선 면에는 어두운 결, 턱에는 밝은 결
   let n=seed;
   const rand=()=>(n=(n*16807)%2147483647)/2147483647;
-  c.lineWidth=1.1;
-  for(let i=0;i<46;i++){
-    const u=rand(),v=.3+rand()*.7,w=.06+rand()*.16;
-    c.strokeStyle=rand()<.5?'rgb(20 8 2 / .22)':'rgb(255 190 130 / .09)';
-    c.beginPath();c.moveTo(...at(u,v));c.lineTo(...at(Math.min(1,u+w),v+.012));c.stroke();
+  c.lineWidth=.9;
+  for(let i=0;i<90;i++){
+    const flat=rand()<.4,[v0,v1]=flat?(rand()<.5?[.31,.40]:[.67,.76]):(rand()<.55?[.43,.65]:[.79,.96]);
+    const u=rand(),v=v0+rand()*(v1-v0),w=.03+rand()*.13;
+    c.strokeStyle=rand()<.55?'rgb(24 9 2 / .30)':'rgb(255 214 150 / .20)';
+    c.beginPath();c.moveTo(...at(u,v));c.lineTo(...at(Math.min(1,u+w),v+.006));c.stroke();
   }
-  c.strokeStyle=skin.seam;c.lineWidth=2;
-  for(let i=1;i<9;i++){c.beginPath();c.moveTo(...at(i/9,.3));c.lineTo(...at(i/9,1));c.stroke()}
-  fill(c,strip(0,.3),tone(...skin.band));
-  fill(c,strip(.3,.35),tone(...skin.trim));
+  // 턱마다 앞모서리의 반짝임과 바로 아래 그늘
+  const rule=(v,ink,w)=>{c.strokeStyle=ink;c.lineWidth=w;c.beginPath();c.moveTo(...at(0,v));c.lineTo(...at(1,v));c.stroke()};
+  for(const v of [.30,.66]){rule(v+.012,'rgb(20 7 2 / .55)',1.6)}
+  for(const v of [.41,.77]){rule(v-.012,'rgb(255 240 200 / .62)',1.3);rule(v+.014,'rgb(16 5 1 / .62)',1.8)}
+  rule(.975,'rgb(8 3 1 / .8)',2.2);
+  // 단청 띠: 맨 윗단에 마름모
   const step=1/18;
   for(let i=0;i<18;i++){
     const u=(i+.5)*step;
-    fill(c,[at(u,.06),at(u+step*.3,.16),at(u,.26),at(u-step*.3,.16)],tone(...skin.motif[0]));
-    fill(c,[at(u,.11),at(u+step*.15,.16),at(u,.21),at(u-step*.15,.16)],tone(...skin.motif[1]));
+    fill(c,[at(u,.05),at(u+step*.3,.15),at(u,.25),at(u-step*.3,.15)],tone(...skin.motif[0]));
+    fill(c,[at(u,.10),at(u+step*.15,.15),at(u,.20),at(u-step*.15,.15)],tone(...skin.motif[1]));
   }
   c.restore();
 }
+const mix3=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 
 /** 명소 그림 조각: 지금 판(계절·흑백)에서 그 모양대로 오려 내므로 색이 늘 바닥과 같다 */
-function cutout(make,reg,image,draw,sink) {
-  const [x,y,w,h]=reg.box,S=1.5;
+function cutout(make,reg,image,draw,sink,S=1.5) {
+  const [x,y,w,h]=reg.box;
   const canvas=make(Math.ceil(w*S)+2,Math.ceil(h*S)+2),c=canvas.getContext('2d');
   c.scale(S,S);
   c.drawImage(image,0,0,w,h);
   c.globalCompositeOperation='source-in';
   c.translate(-x,-y-reg.lift);
   c.transform(sink.k,0,0,sink.k,sink.x,sink.y);
+  c.imageSmoothingEnabled=S<2;
   draw(c);
   const side=make(canvas.width,canvas.height),s=side.getContext('2d');
   s.drawImage(canvas,0,0);
@@ -143,24 +201,27 @@ function cutout(make,reg,image,draw,sink) {
  * 상자를 그린다. colour(c)·gray(c)는 지도 원본(2048 좌표)을 그리는 함수.
  * cutouts: 오려 둔 조각을 다시 쓰는 곳(부른 쪽이 계절마다 비운다)
  * zones: 아직 주인 없는 구역의 길(흑백으로 덮을 곳), grayKeys: 그 구역 번호, images: 구역 번호 → 명소 그림
+ * ridge: 뒷벽 앞으로 솟은 산과 집을 그리는 함수 (c, 흑백인가). 솟은 땅이 벽에 잘리지 않는다
+ * fine: 다가가 멈춘 화면에서 한 눈금에 찍을 화소 수. 주면 지도의 도트를 뭉개지 않고 그대로 키운다
  */
-export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map(),colour,gray,zones='',grayKeys=new Set(),skin=WOOD,
+export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map(),colour,gray,zones='',grayKeys=new Set(),skin=WOOD,fine=0,ridge,
   make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),path=d=>new Path2D(d)}) {
   const {rim,floor,sink,map}=geometry;
   const shape=list=>{c.beginPath();line(c,list);c.closePath()};
   c.save();
   // 넓은 칸 아래로 비어져 나오는 옛 지도 가장자리를 상자 테두리로 덮는다
   const mid=mix(map[0],map[2],.5);
-  fill(c,map.map(p=>mix(mid,p,1.008)),skin.apron);fill(c,rim,skin.apron);
+  if(!fine)fill(c,map.map(p=>mix(mid,p,1.008)),skin.apron); // 덧그리는 자세한 지도는 둘레의 칸을 덮지 않는다
+  fill(c,rim,skin.apron);
   shape(rim);c.clip();
   c.fillStyle=skin.floor;c.fillRect(0,0,2048,2048);
   // ① 바닥 지도
   c.save();
   shape(floor);c.clip();
-  c.save();c.transform(sink.k,0,0,sink.k,sink.x,sink.y);colour(c);c.restore();
+  c.save();c.imageSmoothingEnabled=!fine;c.transform(sink.k,0,0,sink.k,sink.x,sink.y);colour(c);c.restore();
   if(gray && zones){
     c.save();c.clip(path(zones),'evenodd');
-    c.transform(sink.k,0,0,sink.k,sink.x,sink.y);gray(c);c.restore();
+    c.imageSmoothingEnabled=!fine;c.transform(sink.k,0,0,sink.k,sink.x,sink.y);gray(c);c.restore();
   }
   // 벽이 바닥에 드리우는 그늘: 왼쪽 위에서 빛이 들어 위·왼쪽 벽 그늘이 길다
   for(const [i,size,dark] of [[0,74,.62],[3,62,.55],[1,30,.42],[2,20,.3]]){
@@ -172,14 +233,32 @@ export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map
     g.addColorStop(0,`rgb(10 12 30 / ${dark})`);g.addColorStop(.35,`rgb(10 12 30 / ${dark*.55})`);g.addColorStop(1,'rgb(10 12 30 / 0)');
     fill(c,[a,b,[b[0]+nx*size,b[1]+ny*size],[a[0]+nx*size,a[1]+ny*size]],g);
   }
-  // ② 바닥에서 솟은 명소: 그림자 → 옆면 → 윗면
+  c.restore();
+  // ② 네 벽
+  const light=[1.02,.96,1.1,.80];
+  [0,1,2,3].forEach(i=>{
+    const j=(i+1)%4,a=rim[i],b=rim[j],d=floor[j],e=floor[i];
+    // 바닥이 테두리 밑으로 들어가 보이지 않는 벽(앞쪽)은 건너뛴다
+    if((b[0]-a[0])*(e[1]-a[1])-(b[1]-a[1])*(e[0]-a[0])<=0)return;
+    wall(c,a,b,d,e,light[i],i*7919+11,skin);
+  });
+  // ③ 뒷벽 앞으로 솟은 산과 집
+  if(ridge){
+    const wild=[...grayKeys].map(k=>regions[k]?.wild || '').join('');
+    c.save();c.transform(sink.k,0,0,sink.k,sink.x,sink.y);ridge(c,false);c.restore();
+    if(gray && wild){
+      c.save();c.clip(path(wild),'evenodd');
+      c.transform(sink.k,0,0,sink.k,sink.x,sink.y);ridge(c,true);c.restore();
+    }
+  }
+  // ④ 바닥에서 솟은 명소: 그림자 → 옆면 → 윗면
   const pieces=Object.entries(regions).filter(([key,r])=>r.lift>0 && images.get(key))
     .sort(([,a],[,b])=>a.box[1]+a.box[3]-b.box[1]-b.box[3])
     .map(([key,reg])=>{
       const dull=!!gray && grayKeys.has(key),id=key+(dull?'-gray':'');
       if(!cutouts.has(id)){
         cutouts.delete(dull?key:key+'-gray');
-        cutouts.set(id,cutout(make,reg,images.get(key),dull?gray:colour,sink));
+        cutouts.set(id,cutout(make,reg,images.get(key),dull?gray:colour,sink,fine || undefined));
       }
       return {reg,...cutouts.get(id)};
     });
@@ -196,15 +275,6 @@ export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map
     for(let up=0;up<p.reg.lift;up+=1.5)c.drawImage(p.side,p.x,p.y+p.reg.lift-up,p.w,p.h);
     c.drawImage(p.canvas,p.x,p.y,p.w,p.h);
   }
-  c.restore();
-  // ③ 네 벽과 입구의 금테
-  const light=[.92,.7,1.08,1.16];
-  [0,1,2,3].forEach(i=>{
-    const j=(i+1)%4,a=rim[i],b=rim[j],d=floor[j],e=floor[i];
-    // 바닥이 테두리 밑으로 들어가 보이지 않는 벽(앞쪽)은 건너뛴다
-    if((b[0]-a[0])*(e[1]-a[1])-(b[1]-a[1])*(e[0]-a[0])<=0)return;
-    wall(c,a,b,d,e,light[i],i*7919+11,skin);
-  });
   c.restore();
   c.save();
   c.lineJoin='round';

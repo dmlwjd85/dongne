@@ -1,0 +1,80 @@
+{
+  "서면": {
+    "sales": 6,
+    "median": 18.26,
+    "landFactor": 6.054,
+    "price": 10
+  },
+  "남산면": {
+    "sales": 4,
+    "median": 32.97,
+    "landFactor": 6.054,
+    "price": 19
+  },
+  "신동면": {
+    "sales": 6,
+    "median": 33.48,
+    "landFactor": 6.054,
+    "price": 19
+  },
+  "후평동": {
+    "sales": 203,
+    "median": 222.61,
+    "price": 21
+  },
+  "효자동": {
+    "sales": 52,
+    "median": 256.88,
+    "price": 24
+  },
+  "석사동": {
+    "sales": 172,
+    "median": 270.36,
+    "price": 26
+  },
+  "신북읍": {
+    "sales": 20,
+    "median": 191.43,
+    "price": 18
+  },
+  "신사우동": {
+    "sales": 94,
+    "median": 325.2,
+    "price": 31
+  },
+  "동면": {
+    "sales": 39,
+    "median": 341.22,
+    "price": 32
+  },
+  "퇴계동": {
+    "sales": 246,
+    "median": 336.53,
+    "price": 32
+  },
+  "동내면": {
+    "sales": 35,
+    "median": 374.33,
+    "price": 36
+  },
+  "강남동": {
+    "sales": 140,
+    "median": 600.4,
+    "price": 57
+  },
+  "소양동": {
+    "sales": 42,
+    "median": 422.68,
+    "price": 40
+  },
+  "근화동": {
+    "sales": 34,
+    "median": 426.36,
+    "price": 40
+  },
+  "약사명동": {
+    "sales": 45,
+    "median": 672.17,
+    "price": 64
+  }
+}

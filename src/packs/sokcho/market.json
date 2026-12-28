@@ -1,0 +1,80 @@
+{
+  "설악동": {
+    "sales": 3,
+    "median": 11.34,
+    "landFactor": 6.054,
+    "price": 7
+  },
+  "대포동": {
+    "sales": 3,
+    "median": 14.04,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "도문동": {
+    "sales": 1,
+    "median": 49.29,
+    "landFactor": 6.054,
+    "price": 28
+  },
+  "교동": {
+    "sales": 28,
+    "median": 189.43,
+    "price": 18
+  },
+  "노학동": {
+    "sales": 76,
+    "median": 229.7,
+    "price": 22
+  },
+  "척산": {
+    "sales": 76,
+    "median": 229.7,
+    "price": 22
+  },
+  "영랑동": {
+    "sales": 7,
+    "median": 233.41,
+    "price": 22
+  },
+  "장사동": {
+    "sales": 7,
+    "median": 233.41,
+    "price": 22
+  },
+  "동명동": {
+    "sales": 24,
+    "median": 472.77,
+    "price": 45
+  },
+  "조양동": {
+    "sales": 163,
+    "median": 260.0,
+    "price": 25
+  },
+  "청호동": {
+    "sales": 14,
+    "median": 471.86,
+    "price": 45
+  },
+  "아바이마을": {
+    "sales": 14,
+    "median": 471.86,
+    "price": 45
+  },
+  "청학동": {
+    "sales": 28,
+    "median": 189.43,
+    "price": 18
+  },
+  "금호동": {
+    "sales": 22,
+    "median": 252.26,
+    "price": 24
+  },
+  "중앙동": {
+    "sales": 5,
+    "median": 506.84,
+    "price": 48
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "소초면": {
+    "sales": 12,
+    "median": 95.89,
+    "price": 9
+  },
+  "문막읍": {
+    "sales": 50,
+    "median": 144.29,
+    "price": 14
+  },
+  "흥업면": {
+    "sales": 35,
+    "median": 165.9,
+    "price": 16
+  },
+  "학성동": {
+    "sales": 13,
+    "median": 132.03,
+    "price": 13
+  },
+  "원인동": {
+    "sales": 20,
+    "median": 146.82,
+    "price": 14
+  },
+  "일산동": {
+    "sales": 24,
+    "median": 180.26,
+    "price": 17
+  },
+  "태장동": {
+    "sales": 239,
+    "median": 165.96,
+    "price": 16
+  },
+  "단계동": {
+    "sales": 158,
+    "median": 240.95,
+    "price": 23
+  },
+  "우산동": {
+    "sales": 49,
+    "median": 268.9,
+    "price": 26
+  },
+  "단구동": {
+    "sales": 283,
+    "median": 216.64,
+    "price": 21
+  },
+  "명륜동": {
+    "sales": 196,
+    "median": 226.53,
+    "price": 22
+  },
+  "개운동": {
+    "sales": 38,
+    "median": 255.49,
+    "price": 24
+  },
+  "반곡관설동": {
+    "sales": 252,
+    "median": 351.89,
+    "price": 33
+  },
+  "지정면": {
+    "sales": 221,
+    "median": 362.48,
+    "price": 34
+  },
+  "무실동": {
+    "sales": 191,
+    "median": 430.43,
+    "price": 41
+  }
+}

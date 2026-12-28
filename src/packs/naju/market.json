@@ -1,0 +1,84 @@
+{
+  "다시면": {
+    "sales": 7,
+    "median": 2.82,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "문평면": {
+    "sales": 5,
+    "median": 3.98,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "노안면": {
+    "sales": 5,
+    "median": 11.25,
+    "landFactor": 6.054,
+    "price": 6
+  },
+  "반남면": {
+    "sales": 4,
+    "median": 3.72,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "세지면": {
+    "sales": 4,
+    "median": 4.61,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "다도면": {
+    "sales": 9,
+    "median": 6.32,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "영강동": {
+    "sales": 1,
+    "median": 15.27,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "영산동": {
+    "sales": 10,
+    "median": 100.65,
+    "price": 10
+  },
+  "이창동": {
+    "sales": 4,
+    "median": 132.31,
+    "price": 13
+  },
+  "금남동": {
+    "sales": 9,
+    "median": 122.6,
+    "price": 12
+  },
+  "성북동": {
+    "sales": 43,
+    "median": 138.05,
+    "price": 13
+  },
+  "송월동": {
+    "sales": 93,
+    "median": 283.55,
+    "price": 27
+  },
+  "남평읍": {
+    "sales": 73,
+    "median": 235.32,
+    "price": 22
+  },
+  "빛가람동": {
+    "sales": 212,
+    "median": 363.72,
+    "price": 35
+  },
+  "금천면": {
+    "sales": 65,
+    "median": 367.75,
+    "price": 35
+  }
+}

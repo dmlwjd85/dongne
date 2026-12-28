@@ -1,0 +1,78 @@
+{
+  "소주동": {
+    "sales": 140,
+    "median": 113.54,
+    "price": 11
+  },
+  "서창동": {
+    "sales": 78,
+    "median": 209.38,
+    "price": 20
+  },
+  "덕계동": {
+    "sales": 115,
+    "median": 321.33,
+    "price": 31
+  },
+  "상북면": {
+    "sales": 39,
+    "median": 115.91,
+    "price": 11
+  },
+  "하북면": {
+    "sales": 13,
+    "median": 160.11,
+    "price": 15
+  },
+  "원동면": {
+    "sales": 4,
+    "median": 46.72,
+    "landFactor": 6.054,
+    "price": 27
+  },
+  "삼성동": {
+    "sales": 73,
+    "median": 175.39,
+    "price": 17
+  },
+  "강서동": {
+    "sales": 28,
+    "median": 226.01,
+    "price": 21
+  },
+  "중앙동": {
+    "sales": 29,
+    "median": 312.92,
+    "price": 30
+  },
+  "양주동": {
+    "sales": 126,
+    "median": 296.74,
+    "price": 28
+  },
+  "석산리": {
+    "sales": 217,
+    "median": 414.92,
+    "price": 39
+  },
+  "사송리": {
+    "sales": 29,
+    "median": 465.03,
+    "price": 44
+  },
+  "범어리": {
+    "sales": 288,
+    "median": 425.6,
+    "price": 40
+  },
+  "물금리": {
+    "sales": 21,
+    "median": 453.36,
+    "price": 43
+  },
+  "가촌리": {
+    "sales": 403,
+    "median": 480.53,
+    "price": 46
+  }
+}

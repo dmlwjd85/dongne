@@ -1,0 +1,77 @@
+{
+  "고강본동": {
+    "sales": 21,
+    "median": 326.11,
+    "price": 31
+  },
+  "고강1동": {
+    "sales": 19,
+    "median": 362.73,
+    "price": 34
+  },
+  "오정동": {
+    "sales": 48,
+    "median": 657.75,
+    "price": 62
+  },
+  "심곡본동": {
+    "sales": 46,
+    "median": 476.27,
+    "price": 45
+  },
+  "심곡동": {
+    "sales": 52,
+    "median": 494.62,
+    "price": 47
+  },
+  "춘의동": {
+    "sales": 24,
+    "median": 666.15,
+    "price": 63
+  },
+  "소사본동": {
+    "sales": 242,
+    "median": 582.75,
+    "price": 55
+  },
+  "역곡동": {
+    "sales": 129,
+    "median": 676.03,
+    "price": 64
+  },
+  "송내동": {
+    "sales": 176,
+    "median": 684.36,
+    "price": 65
+  },
+  "상동": {
+    "sales": 661,
+    "median": 740.74,
+    "price": 70
+  },
+  "중동": {
+    "sales": 1046,
+    "median": 816.77,
+    "price": 78
+  },
+  "약대동": {
+    "sales": 96,
+    "median": 836.06,
+    "price": 79
+  },
+  "괴안동": {
+    "sales": 102,
+    "median": 478.34,
+    "price": 45
+  },
+  "범박동": {
+    "sales": 224,
+    "median": 756.01,
+    "price": 72
+  },
+  "옥길동": {
+    "sales": 211,
+    "median": 852.72,
+    "price": 81
+  }
+}

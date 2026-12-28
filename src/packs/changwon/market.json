@@ -1,0 +1,77 @@
+{
+  "동읍": {
+    "sales": 53,
+    "median": 130.94,
+    "price": 12
+  },
+  "북면": {
+    "sales": 260,
+    "median": 334.36,
+    "price": 32
+  },
+  "팔룡동": {
+    "sales": 286,
+    "median": 475.24,
+    "price": 45
+  },
+  "충무동": {
+    "sales": 25,
+    "median": 202.74,
+    "price": 19
+  },
+  "웅천동": {
+    "sales": 67,
+    "median": 278.33,
+    "price": 26
+  },
+  "풍호동": {
+    "sales": 106,
+    "median": 363.89,
+    "price": 35
+  },
+  "진동면": {
+    "sales": 38,
+    "median": 230.55,
+    "price": 22
+  },
+  "월영동": {
+    "sales": 242,
+    "median": 347.88,
+    "price": 33
+  },
+  "오동동": {
+    "sales": 88,
+    "median": 370.73,
+    "price": 35
+  },
+  "내서읍": {
+    "sales": 224,
+    "median": 202.15,
+    "price": 19
+  },
+  "회원동": {
+    "sales": 26,
+    "median": 233.17,
+    "price": 22
+  },
+  "양덕동": {
+    "sales": 249,
+    "median": 520.69,
+    "price": 49
+  },
+  "사파동": {
+    "sales": 326,
+    "median": 344.34,
+    "price": 33
+  },
+  "상남동": {
+    "sales": 147,
+    "median": 454.45,
+    "price": 43
+  },
+  "반송동": {
+    "sales": 260,
+    "median": 662.18,
+    "price": 63
+  }
+}

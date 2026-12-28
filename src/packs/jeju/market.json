@@ -1,0 +1,78 @@
+{
+  "한경면": {
+    "sales": 4,
+    "median": 38.85,
+    "landFactor": 6.054,
+    "price": 22
+  },
+  "한림읍": {
+    "sales": 11,
+    "median": 333.38,
+    "price": 32
+  },
+  "애월읍": {
+    "sales": 23,
+    "median": 471.48,
+    "price": 45
+  },
+  "건입동": {
+    "sales": 11,
+    "median": 270.75,
+    "price": 26
+  },
+  "용담동": {
+    "sales": 7,
+    "median": 341.5,
+    "price": 32
+  },
+  "삼도동": {
+    "sales": 19,
+    "median": 341.62,
+    "price": 32
+  },
+  "구좌읍": {
+    "sales": 3,
+    "median": 296.74,
+    "price": 28
+  },
+  "조천읍": {
+    "sales": 18,
+    "median": 327.17,
+    "price": 31
+  },
+  "삼양동": {
+    "sales": 41,
+    "median": 460.19,
+    "price": 44
+  },
+  "오라동": {
+    "sales": 10,
+    "median": 475.88,
+    "price": 45
+  },
+  "아라동": {
+    "sales": 21,
+    "median": 573.53,
+    "price": 54
+  },
+  "이도2동": {
+    "sales": 50,
+    "median": 679.27,
+    "price": 64
+  },
+  "외도동": {
+    "sales": 58,
+    "median": 408.16,
+    "price": 39
+  },
+  "연동": {
+    "sales": 91,
+    "median": 419.9,
+    "price": 40
+  },
+  "노형동": {
+    "sales": 105,
+    "median": 706.9,
+    "price": 67
+  }
+}

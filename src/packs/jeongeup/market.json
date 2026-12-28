@@ -1,0 +1,81 @@
+{
+  "고부면": {
+    "sales": 10,
+    "median": 2.68,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "이평면": {
+    "sales": 9,
+    "median": 3.01,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "덕천면": {
+    "sales": 8,
+    "median": 4.64,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "칠보면": {
+    "sales": 5,
+    "median": 4.55,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "신태인읍": {
+    "sales": 7,
+    "median": 56.91,
+    "price": 5
+  },
+  "태인면": {
+    "sales": 6,
+    "median": 71.13,
+    "price": 7
+  },
+  "북면": {
+    "sales": 19,
+    "median": 82.23,
+    "price": 8
+  },
+  "농소동": {
+    "sales": 7,
+    "median": 158.49,
+    "price": 15
+  },
+  "상교동": {
+    "sales": 5,
+    "median": 267.02,
+    "price": 25
+  },
+  "장명동": {
+    "sales": 11,
+    "median": 108.6,
+    "price": 10
+  },
+  "내장상동": {
+    "sales": 77,
+    "median": 246.56,
+    "price": 23
+  },
+  "시기동": {
+    "sales": 7,
+    "median": 258.15,
+    "price": 25
+  },
+  "수성동": {
+    "sales": 73,
+    "median": 158.32,
+    "price": 15
+  },
+  "초산동": {
+    "sales": 40,
+    "median": 258.91,
+    "price": 25
+  },
+  "연지동": {
+    "sales": 19,
+    "median": 457.67,
+    "price": 43
+  }
+}

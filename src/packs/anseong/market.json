@@ -1,0 +1,82 @@
+{
+  "서운면": {
+    "sales": 3,
+    "median": 15.0,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "양성면": {
+    "sales": 3,
+    "median": 22.69,
+    "landFactor": 6.054,
+    "price": 13
+  },
+  "미양면": {
+    "sales": 13,
+    "median": 161.15,
+    "price": 15
+  },
+  "일죽면": {
+    "sales": 10,
+    "median": 159.67,
+    "price": 15
+  },
+  "죽산면": {
+    "sales": 12,
+    "median": 184.5,
+    "price": 18
+  },
+  "삼죽면": {
+    "sales": 8,
+    "median": 36.71,
+    "landFactor": 6.054,
+    "price": 21
+  },
+  "고삼면": {
+    "sales": 1,
+    "median": 25.77,
+    "landFactor": 6.054,
+    "price": 15
+  },
+  "금광면": {
+    "sales": 29,
+    "median": 201.94,
+    "price": 19
+  },
+  "보개면": {
+    "sales": 3,
+    "median": 46.67,
+    "landFactor": 6.054,
+    "price": 27
+  },
+  "안성1동": {
+    "sales": 21,
+    "median": 174.45,
+    "price": 17
+  },
+  "안성3동": {
+    "sales": 122,
+    "median": 265.37,
+    "price": 25
+  },
+  "안성2동": {
+    "sales": 129,
+    "median": 277.39,
+    "price": 26
+  },
+  "원곡면": {
+    "sales": 28,
+    "median": 206.66,
+    "price": 20
+  },
+  "공도읍": {
+    "sales": 460,
+    "median": 264.23,
+    "price": 25
+  },
+  "대덕면": {
+    "sales": 68,
+    "median": 311.89,
+    "price": 30
+  }
+}

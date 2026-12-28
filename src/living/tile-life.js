@@ -1,3 +1,5 @@
+import {NATION_LIFE} from '../packs/nationLife.js';
+
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
 export const places = {
@@ -66,6 +68,7 @@ export const places = {
   dam:['foam',57,78],trail:['leaf',48,40],dongchun:['window',68,72],stadium:['flood',61,58],
   bridge:['wave',62,94],spa:['mist',62,80],science:['beacon',37,36],hanbit:['beacon',62,24],
   arboretum:['glint',62,40],safari:['motes',59,70],office:['window',60,60],bakery:['window',61,60],
+  ...NATION_LIFE,
 };
 
 const tau = Math.PI*2;

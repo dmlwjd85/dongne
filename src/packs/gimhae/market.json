@@ -1,0 +1,80 @@
+{
+  "진례면": {
+    "sales": 8,
+    "median": 108.18,
+    "price": 10
+  },
+  "한림면": {
+    "sales": 3,
+    "median": 31.4,
+    "landFactor": 6.054,
+    "price": 18
+  },
+  "진영읍": {
+    "sales": 199,
+    "median": 252.47,
+    "price": 24
+  },
+  "생림면": {
+    "sales": 2,
+    "median": 19.13,
+    "landFactor": 6.054,
+    "price": 11
+  },
+  "상동면": {
+    "sales": 3,
+    "median": 19.19,
+    "landFactor": 6.054,
+    "price": 11
+  },
+  "불암동": {
+    "sales": 19,
+    "median": 194.11,
+    "price": 18
+  },
+  "칠산서부동": {
+    "sales": 8,
+    "median": 156.65,
+    "price": 15
+  },
+  "내외동": {
+    "sales": 337,
+    "median": 237.46,
+    "price": 23
+  },
+  "북부동": {
+    "sales": 453,
+    "median": 257.8,
+    "price": 24
+  },
+  "장유2동": {
+    "sales": 219,
+    "median": 216.81,
+    "price": 21
+  },
+  "장유1동": {
+    "sales": 420,
+    "median": 217.21,
+    "price": 21
+  },
+  "장유3동": {
+    "sales": 455,
+    "median": 408.47,
+    "price": 39
+  },
+  "활천동": {
+    "sales": 96,
+    "median": 135.37,
+    "price": 13
+  },
+  "동상동": {
+    "sales": 24,
+    "median": 228.96,
+    "price": 22
+  },
+  "회현동": {
+    "sales": 35,
+    "median": 486.99,
+    "price": 46
+  }
+}

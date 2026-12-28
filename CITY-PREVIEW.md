@@ -47,6 +47,18 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 | 계룡 | [12곳](docs/gyeryong-landmarks.webp) | [60장](docs/gyeryong-levels.webp) |
 | 서울 | [12곳](docs/seoul-landmarks.webp) | [60장](docs/seoul-levels.webp) |
 
+**전국편 70개 도시** — 도시마다 한 줄, 명소 열두 곳의 최고 단계다. 가운데 지도는 [도시 제작 기준](docs/city-creation.md)의 '등고선 지도'를 따른다.
+
+| 도시 | 최고 단계 그림 |
+| --- | --- |
+| 포항, 대구, 인천, 광주, 울산, 세종, 수원, 성남, 의정부, 안양 | [120곳](docs/nation-1.webp) |
+| 부천, 광명, 동두천, 안산, 고양, 과천, 구리, 남양주, 오산, 시흥 | [120곳](docs/nation-2.webp) |
+| 군포, 의왕, 하남, 용인, 파주, 이천, 안성, 김포, 화성, 광주 | [120곳](docs/nation-3.webp) |
+| 양주, 포천, 여주, 춘천, 원주, 강릉, 동해, 태백, 속초, 청주 | [120곳](docs/nation-4.webp) |
+| 충주, 제천, 전주, 군산, 익산, 정읍, 남원, 김제, 목포, 여수 | [120곳](docs/nation-5.webp) |
+| 나주, 광양, 김천, 안동, 구미, 영주, 영천, 상주, 문경, 경산 | [120곳](docs/nation-6.webp) |
+| 창원, 진주, 통영, 사천, 김해, 밀양, 거제, 양산, 제주, 서귀포 | [120곳](docs/nation-7.webp) |
+
 - 공통 주거와 명소의 원화는 `scripts/places/`와 `scripts/daejeon-art/`에 있다. 실제 지형과 건축물의 특징을 작은 칸에 맞게 그렸으며 조경과 부속 시설은 게임용으로 각색했다. 충남과 서산에 함께 나오는 마애여래삼존상은 같은 원화에 다른 길과 조경을 입힌다.
 - `scripts/printed-face.js`에서 구매 전 사진을 칸에 맞춰 인쇄하고, 구매 후에는 `scripts/inlay.js`에서 그린 옆면과 바닥을 쓴다. 두 그림의 가로·세로축과 중심점을 맞춘다. `scripts/places.js`에서 지형과 장식, `scripts/daejeon.js`에서 경기장 조명과 성심당 성장 단계를 지정한다. 경기장 지붕과 잔디의 방향을 함께 맞추고 깃발, 투광등, 우승컵이 추가되는 순서를 확인한다.
 - 윗줄 주거 1~3단계는 `land-north`를 쓴다. 같은 바닥에 건물의 높이만 따로 맞춘다. 구매 전과 구매 직후에는 일반 칸과 같은 그림을 쓴다. 지명을 움직이거나 폭을 줄이지 않는다.

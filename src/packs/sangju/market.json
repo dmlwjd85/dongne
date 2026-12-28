@@ -1,0 +1,85 @@
+{
+  "낙동면": {
+    "sales": 8,
+    "median": 3.39,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "사벌국면": {
+    "sales": 2,
+    "median": 6.23,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "중동면": {
+    "sales": 3,
+    "median": 9.06,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "화서면": {
+    "sales": 3,
+    "median": 3.53,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "화북면": {
+    "sales": 1,
+    "median": 3.63,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "화남면": {
+    "sales": 5,
+    "median": 3.87,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "이안면": {
+    "sales": 11,
+    "median": 4.24,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "청리면": {
+    "sales": 4,
+    "median": 7.12,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "함창읍": {
+    "sales": 4,
+    "median": 363.62,
+    "price": 35
+  },
+  "동성동": {
+    "sales": 5,
+    "median": 180.36,
+    "price": 17
+  },
+  "남원동": {
+    "sales": 36,
+    "median": 205.82,
+    "price": 20
+  },
+  "신흥동": {
+    "sales": 32,
+    "median": 207.44,
+    "price": 20
+  },
+  "계림동": {
+    "sales": 35,
+    "median": 268.04,
+    "price": 25
+  },
+  "동문동": {
+    "sales": 29,
+    "median": 277.5,
+    "price": 26
+  },
+  "북문동": {
+    "sales": 10,
+    "median": 419.02,
+    "price": 40
+  }
+}

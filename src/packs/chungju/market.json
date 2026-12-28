@@ -1,0 +1,81 @@
+{
+  "엄정면": {
+    "sales": 4,
+    "median": 6.88,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "주덕읍": {
+    "sales": 21,
+    "median": 99.83,
+    "price": 9
+  },
+  "앙성면": {
+    "sales": 6,
+    "median": 122.15,
+    "price": 12
+  },
+  "동량면": {
+    "sales": 7,
+    "median": 11.46,
+    "landFactor": 6.054,
+    "price": 7
+  },
+  "수안보면": {
+    "sales": 5,
+    "median": 14.07,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "산척면": {
+    "sales": 1,
+    "median": 15.12,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "달천동": {
+    "sales": 13,
+    "median": 91.11,
+    "price": 9
+  },
+  "성내동": {
+    "sales": 4,
+    "median": 97.98,
+    "price": 9
+  },
+  "교현동": {
+    "sales": 88,
+    "median": 287.76,
+    "price": 27
+  },
+  "목행동": {
+    "sales": 30,
+    "median": 253.89,
+    "price": 24
+  },
+  "대소원면": {
+    "sales": 76,
+    "median": 260.8,
+    "price": 25
+  },
+  "중앙탑면": {
+    "sales": 185,
+    "median": 318.33,
+    "price": 30
+  },
+  "연수동": {
+    "sales": 208,
+    "median": 203.66,
+    "price": 19
+  },
+  "칠금동": {
+    "sales": 101,
+    "median": 233.33,
+    "price": 22
+  },
+  "호암동": {
+    "sales": 128,
+    "median": 470.75,
+    "price": 45
+  }
+}

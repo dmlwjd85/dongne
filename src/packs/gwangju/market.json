@@ -1,0 +1,78 @@
+{
+  "석곡동": {
+    "sales": 1,
+    "median": 24.44,
+    "landFactor": 6.054,
+    "price": 14
+  },
+  "지산동": {
+    "sales": 10,
+    "median": 269.36,
+    "price": 26
+  },
+  "용봉동": {
+    "sales": 100,
+    "median": 285.03,
+    "price": 27
+  },
+  "송정동": {
+    "sales": 72,
+    "median": 244.54,
+    "price": 23
+  },
+  "신창동": {
+    "sales": 177,
+    "median": 339.75,
+    "price": 32
+  },
+  "수완동": {
+    "sales": 326,
+    "median": 571.06,
+    "price": 54
+  },
+  "풍암동": {
+    "sales": 177,
+    "median": 284.76,
+    "price": 27
+  },
+  "치평동": {
+    "sales": 186,
+    "median": 417.57,
+    "price": 40
+  },
+  "광천동": {
+    "sales": 16,
+    "median": 606.67,
+    "price": 58
+  },
+  "대촌동": {
+    "sales": 42,
+    "median": 370.72,
+    "price": 35
+  },
+  "양림동": {
+    "sales": 3,
+    "median": 377.8,
+    "price": 36
+  },
+  "봉선동": {
+    "sales": 214,
+    "median": 615.65,
+    "price": 58
+  },
+  "충장동": {
+    "sales": 22,
+    "median": 339.15,
+    "price": 32
+  },
+  "학동": {
+    "sales": 40,
+    "median": 689.57,
+    "price": 65
+  },
+  "임동": {
+    "sales": 103,
+    "median": 760.83,
+    "price": 72
+  }
+}

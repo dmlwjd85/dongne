@@ -3,6 +3,9 @@
  * 어디서 확인했는지는 docs/소개글-출처-고장.md 에 적었다. 사실을 더할 때는 그 문서도 함께 고친다.
  * 모양은 home.css 의 .hpitch, 붙이는 곳은 home.ts. */
 
+import type { City } from '../packs/nation';
+import { NATION } from '../packs/nationList';
+
 export interface Pitch {
   /** 손님을 부르는 한 줄 */
   hook: string;
@@ -176,6 +179,7 @@ export const PITCH: Record<string, Pitch> = {
     ],
     call: '정원 걷고 갯벌 보고, 순천으로 오세요!',
   },
+  ...Object.fromEntries(Object.entries(NATION).map(([id, { city }]) => [id, (city as City).pitch])),
 };
 
 /** 팻말 안쪽 글 (고장 이름은 packsel.ts 의 region). 모두 이 파일에 적힌 글이라 따로 바꿔 쓰지 않는다 */

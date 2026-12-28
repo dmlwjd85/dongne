@@ -1,0 +1,83 @@
+{
+  "성산읍": {
+    "sales": 8,
+    "median": 15.7,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "남원읍": {
+    "sales": 4,
+    "median": 277.84,
+    "price": 26
+  },
+  "표선면": {
+    "sales": 4,
+    "median": 373.44,
+    "price": 35
+  },
+  "영천동": {
+    "sales": 2,
+    "median": 22.17,
+    "landFactor": 6.054,
+    "price": 13
+  },
+  "효돈동": {
+    "sales": 1,
+    "median": 33.22,
+    "landFactor": 6.054,
+    "price": 19
+  },
+  "서귀동": {
+    "sales": 7,
+    "median": 248.43,
+    "price": 24
+  },
+  "안덕면": {
+    "sales": 4,
+    "median": 49.53,
+    "landFactor": 6.054,
+    "price": 28
+  },
+  "대정읍": {
+    "sales": 3,
+    "median": 315.07,
+    "price": 30
+  },
+  "중문동": {
+    "sales": 28,
+    "median": 353.4,
+    "price": 34
+  },
+  "법환동": {
+    "sales": 1,
+    "median": 52.51,
+    "landFactor": 6.054,
+    "price": 30
+  },
+  "동홍동": {
+    "sales": 56,
+    "median": 337.28,
+    "price": 32
+  },
+  "서홍동": {
+    "sales": 22,
+    "median": 370.84,
+    "price": 35
+  },
+  "대포동": {
+    "sales": 3,
+    "median": 67.93,
+    "landFactor": 6.054,
+    "price": 39
+  },
+  "서호동": {
+    "sales": 23,
+    "median": 491.83,
+    "price": 47
+  },
+  "강정동": {
+    "sales": 30,
+    "median": 584.39,
+    "price": 55
+  }
+}

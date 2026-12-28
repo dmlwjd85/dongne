@@ -349,6 +349,34 @@ def quick(*a, **k):
     redot(*a, quick=True, **k)
 
 
+def turned(path, build, yaw=0.0, tier=0, fill=.96):
+    """지도에 세울 모형. 바닥은 빼고 물체만 yaw(도)만큼 돌려, 판에 꽉 차는 크기로 담는다."""
+    STAGE[0] = 0
+    reset(7)
+    build()
+    STAGE[0] = 0
+    settle()
+    obs = [o for o in bpy.context.scene.objects if o.type == 'MESH' and not o['ground'] and o['st'] <= tier]
+    P = np.concatenate([verts(o) for o in obs])
+    c = (P.min(0)+P.max(0))/2
+    M = Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Translation((-float(c[0]), -float(c[1]), 0))
+    for o in obs:
+        o.data.transform(M)
+    h, cy = 576+PAD, 343.0
+    q = np.concatenate([flat(verts(o), cy) for o in obs])[:, :2]/S
+    lo, hi = q.min(0), q.max(0)
+    k = min(468*fill/(hi[0]-lo[0]), h*fill/(hi[1]-lo[1]))
+    for o in obs:
+        o.data.transform(Matrix.Scale(k, 4))
+    q = np.concatenate([flat(verts(o), cy) for o in obs])[:, :2]/S
+    cy += h/2-(q[:, 1].min()+q[:, 1].max())/2
+    b, put_ = panel(cy, h)
+    for o in obs:
+        put_(o)
+    L = b.layers()
+    keep(path, shade(L), L)
+
+
 def redot(out, name, build, style='land', tiers=(0, 1, 2, 3), lift=None, samples=16, log=print, hole=False, quick=False):
     """이미 찍어 둔 그림을 다시 찍지 않고 도트로만 옮긴다. 물체를 다시 빚어 판만 새로 만든다. quick이면 빛도 판에서 셈한다.
 

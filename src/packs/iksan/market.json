@@ -1,0 +1,78 @@
+{
+  "망성면": {
+    "sales": 8,
+    "median": 3.28,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "황등면": {
+    "sales": 15,
+    "median": 91.82,
+    "price": 9
+  },
+  "함열읍": {
+    "sales": 13,
+    "median": 149.45,
+    "price": 14
+  },
+  "인화동": {
+    "sales": 15,
+    "median": 95.15,
+    "price": 9
+  },
+  "평화동": {
+    "sales": 26,
+    "median": 126.74,
+    "price": 12
+  },
+  "모현동": {
+    "sales": 190,
+    "median": 237.65,
+    "price": 23
+  },
+  "금마면": {
+    "sales": 5,
+    "median": 101.87,
+    "price": 10
+  },
+  "춘포면": {
+    "sales": 24,
+    "median": 117.49,
+    "price": 11
+  },
+  "왕궁면": {
+    "sales": 4,
+    "median": 317.76,
+    "price": 30
+  },
+  "어양동": {
+    "sales": 144,
+    "median": 172.6,
+    "price": 16
+  },
+  "영등동": {
+    "sales": 175,
+    "median": 175.67,
+    "price": 17
+  },
+  "신동": {
+    "sales": 26,
+    "median": 341.23,
+    "price": 32
+  },
+  "남중동": {
+    "sales": 16,
+    "median": 250.12,
+    "price": 24
+  },
+  "중앙동": {
+    "sales": 4,
+    "median": 304.09,
+    "price": 29
+  },
+  "마동": {
+    "sales": 62,
+    "median": 462.55,
+    "price": 44
+  }
+}

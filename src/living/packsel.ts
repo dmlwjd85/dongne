@@ -2,6 +2,8 @@
  * 판 그림·좌표는 처음 불러올 때 정해지므로, 판을 바꾸면 이 기기에 적어 두고 화면을 다시 불러온다.
  * 주소에 ?pack=chungnam 을 붙이면 그 판으로 바로 연다(검수용). */
 import { PACKS } from '../packs';
+import { nationUi } from '../packs/nation';
+import { NATION } from '../packs/nationList';
 
 const KEY = 'dongne-pack';
 
@@ -30,10 +32,10 @@ export interface PackUi {
 
 export const PACK_UI: Record<string, PackUi> = {
   dangjin: {
-    img: 'img/', region: '당진', kick: '당 진 편',
+    img: 'img/dangjin/', region: '당진', kick: '당 진 편',
     corners: [['출발', '월급 받는 곳'], ['무인도', '난지도'], ['축제', '기지시줄다리기'], ['여행', '서해대교']],
     islandLabel: '무인도(난지도)', festName: '기지시줄다리기',
-    mapNames: ['당진시청', '난지도', '기지시', null],
+    mapNames: ['당진시청', '난지도', '기지시', '서해대교'],
     splitAt: { '당진제철소': 2, '대호지면': 3, '아미미술관': 2, '삼선산수목원': 3, '기지시줄다리기': 3, '무인도(난지도)': 3 },
     voice: '',
   },
@@ -170,6 +172,7 @@ export const PACK_UI: Record<string, PackUi> = {
     splitAt:{'계족산 황톳길':3,'대전월드컵경기장':5,'엑스포다리':3,'국립중앙과학관':4,'한밭수목원':2,'대전오월드':2,'옛 충남도청':4,'대전 0시 축제':5},
     voice:'djn-',
   },
+  ...Object.fromEntries(Object.entries(NATION).map(([id, { city }]) => [id, nationUi(city)])),
 };
 
 function pick(): string {

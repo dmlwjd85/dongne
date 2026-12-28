@@ -1,0 +1,79 @@
+{
+  "남면": {
+    "sales": 15,
+    "median": 16.55,
+    "landFactor": 6.054,
+    "price": 10
+  },
+  "은현면": {
+    "sales": 2,
+    "median": 23.35,
+    "landFactor": 6.054,
+    "price": 13
+  },
+  "광적면": {
+    "sales": 18,
+    "median": 295.91,
+    "price": 28
+  },
+  "가업리": {
+    "sales": 24,
+    "median": 200.68,
+    "price": 19
+  },
+  "복지리": {
+    "sales": 28,
+    "median": 206.02,
+    "price": 20
+  },
+  "홍죽리": {
+    "sales": 4,
+    "median": 386.69,
+    "price": 37
+  },
+  "회천3동": {
+    "sales": 123,
+    "median": 301.04,
+    "price": 29
+  },
+  "회천2동": {
+    "sales": 269,
+    "median": 345.07,
+    "price": 33
+  },
+  "회천1동": {
+    "sales": 34,
+    "median": 394.13,
+    "price": 37
+  },
+  "양주1동": {
+    "sales": 6,
+    "median": 206.86,
+    "price": 20
+  },
+  "일영리": {
+    "sales": 4,
+    "median": 458.88,
+    "price": 44
+  },
+  "부곡리": {
+    "sales": 30,
+    "median": 460.88,
+    "price": 44
+  },
+  "양주2동": {
+    "sales": 222,
+    "median": 300.8,
+    "price": 29
+  },
+  "옥정1동": {
+    "sales": 222,
+    "median": 501.79,
+    "price": 48
+  },
+  "옥정2동": {
+    "sales": 281,
+    "median": 549.32,
+    "price": 52
+  }
+}

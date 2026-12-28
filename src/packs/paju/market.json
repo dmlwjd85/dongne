@@ -1,0 +1,81 @@
+{
+  "파평면": {
+    "sales": 3,
+    "median": 20.35,
+    "landFactor": 6.054,
+    "price": 12
+  },
+  "법원읍": {
+    "sales": 5,
+    "median": 141.97,
+    "price": 13
+  },
+  "광탄면": {
+    "sales": 18,
+    "median": 29.38,
+    "landFactor": 6.054,
+    "price": 17
+  },
+  "월롱면": {
+    "sales": 3,
+    "median": 28.22,
+    "landFactor": 6.054,
+    "price": 16
+  },
+  "파주읍": {
+    "sales": 12,
+    "median": 254.23,
+    "price": 24
+  },
+  "문산읍": {
+    "sales": 124,
+    "median": 271.03,
+    "price": 26
+  },
+  "조리읍": {
+    "sales": 78,
+    "median": 216.54,
+    "price": 21
+  },
+  "탄현면": {
+    "sales": 18,
+    "median": 43.34,
+    "landFactor": 6.054,
+    "price": 25
+  },
+  "문발동": {
+    "sales": 3,
+    "median": 353.44,
+    "price": 34
+  },
+  "금촌3동": {
+    "sales": 119,
+    "median": 235.46,
+    "price": 22
+  },
+  "금촌2동": {
+    "sales": 207,
+    "median": 350.49,
+    "price": 33
+  },
+  "금촌1동": {
+    "sales": 90,
+    "median": 408.4,
+    "price": 39
+  },
+  "운정1동": {
+    "sales": 220,
+    "median": 477.42,
+    "price": 45
+  },
+  "운정3동": {
+    "sales": 306,
+    "median": 596.94,
+    "price": 57
+  },
+  "운정6동": {
+    "sales": 181,
+    "median": 768.68,
+    "price": 73
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "부량면": {
+    "sales": 2,
+    "median": 2.74,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "죽산면": {
+    "sales": 8,
+    "median": 4.82,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "광활면": {
+    "sales": 5,
+    "median": 6.06,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "공덕면": {
+    "sales": 7,
+    "median": 7.78,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "백구면": {
+    "sales": 6,
+    "median": 8.16,
+    "landFactor": 6.054,
+    "price": 5
+  },
+  "검산동": {
+    "sales": 36,
+    "median": 230.86,
+    "price": 22
+  },
+  "교월동": {
+    "sales": 13,
+    "median": 78.08,
+    "price": 7
+  },
+  "신풍동": {
+    "sales": 65,
+    "median": 140.16,
+    "price": 13
+  },
+  "요촌동": {
+    "sales": 33,
+    "median": 210.94,
+    "price": 20
+  },
+  "황산면": {
+    "sales": 6,
+    "median": 4.49,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "금산면": {
+    "sales": 5,
+    "median": 7.03,
+    "landFactor": 6.054,
+    "price": 4
+  },
+  "금구면": {
+    "sales": 9,
+    "median": 379.34,
+    "price": 36
+  },
+  "청하면": {
+    "sales": 9,
+    "median": 4.12,
+    "landFactor": 6.054,
+    "price": 3
+  },
+  "만경읍": {
+    "sales": 10,
+    "median": 64.26,
+    "price": 6
+  },
+  "진봉면": {
+    "sales": 50,
+    "median": 65.2,
+    "landFactor": 6.054,
+    "price": 37
+  }
+}

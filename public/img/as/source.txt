@@ -1,20 +1,9 @@
 동네방네 아산편 지도
 
-원자료   통계청 통계지리정보서비스(SGIS) 행정구역 경계
-https://sgis.kostat.go.kr/  공공누리 제1유형
-
-경계 가공   vuski/admdongkor, 2025년 1월 1일 자료
-https://github.com/vuski/admdongkor/tree/master/ver20250101
-Creative Commons Attribution 4.0
-https://creativecommons.org/licenses/by/4.0/
-
-산줄기와 골짜기의 높이   AWS Terrain Tiles (Mapzen terrarium)
-https://registry.opendata.aws/terrain-tiles/
-https://github.com/tilezen/joerd/blob/master/docs/attribution.md
-원자료 가운데 SRTM과 GMTED2010은 미국 지질조사국, ETOPO1은 미국 해양대기청이 제공합니다.
-
-게임용으로 아산시의 행정구역을 15개 권역으로 묶어 경계선을 단순화했습니다.
-온양3동과 온양5동은 온양2동 권역에, 온양4동은 방축동 권역에 넣었습니다. 좁은 온양 시내를 넓히고 북쪽 들을 줄인 그림 지도입니다.
-집, 나무, 밭, 배의 수와 자리는 각색했습니다.
-가격은 국토교통부 공개 실거래 자료의 2026년 7~12월 수집분을 사용했습니다.
-https://github.com/IEBKK/budongsan
+땅 모양 · 통계청 SGIS 행정동 경계, vuski/admdongkor 가공(CC BY 4.0)
+높낮이와 물길 · AWS Terrain Tiles(Mapzen) 공개 표고에서 셈함
+집의 종류와 수 · 행정안전부 주민등록 인구통계 2026년 7월 읍면동 인구를 권역마다 모음
+등고선 · 50m 간격을 기본으로, 낮은 곳은 사이 선을 더 넣음(10, 25, 50, 75, 100, 150, 200, 250, 300, 350, 400m)
+게임용으로 아산의 행정구역을 권역으로 묶어 경계선을 단순화했습니다.
+칸이 몰린 곳을 넓히고 빈 곳을 줄인 그림 지도라 실제 거리와 다릅니다. 명소의 자리는 읍면동이나 마을을 기준으로 놓았습니다.
+높이는 층이 보이도록 키웠습니다. 집, 나무, 길, 배의 수와 자리는 각색했습니다.

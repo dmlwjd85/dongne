@@ -1,0 +1,88 @@
+{
+  "북내면": {
+    "sales": 10,
+    "median": 14.64,
+    "landFactor": 6.054,
+    "price": 8
+  },
+  "송현리": {
+    "sales": 1,
+    "median": 15.15,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "금사면": {
+    "sales": 4,
+    "median": 22.99,
+    "landFactor": 6.054,
+    "price": 13
+  },
+  "강천면": {
+    "sales": 3,
+    "median": 15.12,
+    "landFactor": 6.054,
+    "price": 9
+  },
+  "도리": {
+    "sales": 1,
+    "median": 30.24,
+    "landFactor": 6.054,
+    "price": 17
+  },
+  "삼합리": {
+    "sales": 1,
+    "median": 31.25,
+    "landFactor": 6.054,
+    "price": 18
+  },
+  "보통리": {
+    "sales": 5,
+    "median": 16.63,
+    "landFactor": 6.054,
+    "price": 10
+  },
+  "흥천면": {
+    "sales": 7,
+    "median": 21.11,
+    "landFactor": 6.054,
+    "price": 12
+  },
+  "도롱리": {
+    "sales": 1,
+    "median": 45.45,
+    "landFactor": 6.054,
+    "price": 26
+  },
+  "가남읍": {
+    "sales": 35,
+    "median": 170.43,
+    "price": 16
+  },
+  "청안리": {
+    "sales": 2,
+    "median": 42.53,
+    "landFactor": 6.054,
+    "price": 24
+  },
+  "세종대왕면": {
+    "sales": 6,
+    "median": 45.47,
+    "landFactor": 6.054,
+    "price": 26
+  },
+  "여흥동": {
+    "sales": 78,
+    "median": 235.31,
+    "price": 22
+  },
+  "오학동": {
+    "sales": 89,
+    "median": 307.12,
+    "price": 29
+  },
+  "중앙동": {
+    "sales": 99,
+    "median": 347.18,
+    "price": 33
+  }
+}

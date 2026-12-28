@@ -2828,7 +2828,7 @@ function saleWindow(seat, ms, form, turn) {
     if (!document.body.classList.contains('sidefull')) showPage('pgTurn');
     const p = S.players[seat];
     choices.open({ action: S.pending.kind, hero: CHARS[seat], color: colorOf(seat), label: p.name, cash: won(p.cash), html: form.html(), paused });
-    const stop = SALE.startClock($('act'), ms, () => paused, () => { if (turn === gen) end(form.late()); });
+    const stop = SALE.startClock($('act'), ms, () => paused, () => { if (turn === gen) end(form.late()); }, () => room?.deadline());
     mine.stop = stop;
   });
 }
@@ -3487,7 +3487,9 @@ function startRoom(r) {
   applySeason(seasonOf(S.round));
   makePawns(); layoutPawns(S, false); drawMarks(S); renderSide(S); syncAmbient(S); void syncPieces(S);
   window.__dn.state = () => S; window.__dn.finished = false; window.__dn.room = r;
+  syncPause();
   roomUnwatch = r.watch(() => {
+    syncPause();
     const st = r.state();
     if (!st) return;
     const last = roomQueue.length ? roomQueue[roomQueue.length - 1] : S;
@@ -3509,6 +3511,7 @@ async function roomLoop(my) {
   // Watch the room immediately, but signal readiness only once the board is visible.
   if (!world.classList.contains('ready')) await firstPaint;
   while (my === gen && room) {
+    if (paused) { await untilResumed(); continue; }
     if (roomQueue.length) {
       const next = roomQueue.shift();
       const prev = S; S = next;
@@ -3822,32 +3825,60 @@ $('scene').addEventListener('change', (e) => {
 });
 
 // ---------------------------------------------------------------- 잠시 멈춤 (스페이스바·P로도)
-function setPaused(on) {
+let pauseTimer, pauseUntil = 0;
+function requestPause(on) {
+  if (room?.setPause) room.setPause(on);
+  else setPaused(on);
+}
+function syncPause() {
+  const info = room?.pauseInfo?.();
+  setPaused(!!info, info);
+}
+function pauseCountdown() {
+  clearTimeout(pauseTimer);
+  if (!paused) return;
+  const ms = pauseUntil - Date.now();
+  if (ms <= 0 && !room?.setPause) return setPaused(false);
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  $('pauseTime').textContent = seconds ? time + ' 후 자동 재개' : '다시 시작하는 중…';
+  if (seconds) pauseTimer = setTimeout(pauseCountdown, ms - (seconds - 1) * 1000);
+}
+function setPaused(on, info) {
   if(on){ book.close(); prices.close(); }
-  if (on === paused) return;
+  if (on === paused && (!info || info.until === pauseUntil)) return;
   choices.pause(on);
-  clock.pause(on);
+  // Online time belongs to the referee, including the precise remainder after a pause.
+  if (room?.setPause) {
+    if (on) clock.stop();
+    else if (humanResolve && !saleForm) clock.start(room.deadline());
+  } else clock.pause(on);
   paused = on;
+  pauseUntil = on ? (info?.until ?? Date.now() + R.PAUSE_MS) : 0;
+  pauseCountdown();
   document.getAnimations().forEach((a) => { try { if (on && a.playState === 'running') a.pause(); else if (!on && a.playState === 'paused') a.play(); } catch (e) { /* 끝난 연출 */ } });
   audio.hold(on); weather.hold(on);
-  $('pauseBtn').textContent = on ? '이어서 하기' : '잠시 멈춤';
+  const wait = !!info && room.kind !== 'host' && room.myUid !== info.uid;
+  $('pauseBtn').disabled = $('pauseVeil').disabled = wait;
+  $('pauseVeil').querySelector('small').textContent = wait ? '멈춘 사람이나 방장이 먼저 재개할 수 있어요' : '누르면 바로 이어서 해요';
+  $('pauseBtn').textContent = wait ? '재개 대기 중' : on ? '이어서 하기' : '잠시 멈춤';
   $('pauseBtn').setAttribute('aria-pressed', String(on));
   $('pauseVeil').hidden = !on;
   if (!on) { const w = resumeWaiters; resumeWaiters = []; w.forEach((r) => r()); }
 }
-$('pauseBtn').addEventListener('click', () => setPaused(!paused));
-$('pauseVeil').addEventListener('click', () => setPaused(false));
+$('pauseBtn').addEventListener('click', () => requestPause(!paused));
+$('pauseVeil').addEventListener('click', () => requestPause(false));
 window.addEventListener('keydown', (e) => {
-  if (e.target.closest && e.target.closest('input,textarea,select,dialog,#pricesBtn')) return;
+  if (e.repeat || $('pauseBtn').disabled || e.target.closest?.('input,textarea,select,dialog,#pricesBtn')) return;
   if(e.code==='Space' && e.target.closest?.('.tour-question button,.tour-result button,#choiceLayer button,#choiceLayer summary'))return;
   if (!boarding.hidden) return;
-  if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (!$('home') || $('home').hidden) { e.preventDefault(); setPaused(!paused); } }
+  if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (!$('home') || $('home').hidden) { e.preventDefault(); requestPause(!paused); } }
 });
 function gameMusic() {
   const turn=gen;
   void firstPaint.then(()=>{ if(turn===gen && home.hidden)audio.setTrack('main'); });
 }
-window.__dn = { deedPaper, pause: setPaused, season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
+window.__dn = { deedPaper, pause: requestPause, season: (i) => applySeason(i), rollTo: (a, b, c) => window.__dn.rollToFn(a, b, c), errors, runScene, newGame,
   // 홈 화면에서 고른 방식으로 새 판 시작 / 홈으로 돌아갈 때 지금 판 멈추기
   // conf: { seats, names, turnLimit, aiLevel } (홈 화면 설정)
   start: (m, conf) => {

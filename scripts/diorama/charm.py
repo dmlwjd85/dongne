@@ -61,14 +61,27 @@ def cliff(x, y, z, w=3.3, h=5.6, seed=4, cols=('#bda68e', '#a8937f', '#cdb79d', 
         m.bake(.042, LEAF())
 
 
-def peak(x, y, z, w, h, c=('#c9bcae', '#b0a298', '#dccfbf'), seed=1, flag=None):
+def peak(x, y, z, w, h, c=('#c9bcae', '#b0a298', '#dccfbf'), seed=1, flag=None, moss=True):
     """칼로 깎은 듯 뾰족한 바위 봉우리. 곁가지 바위 셋을 거느린다."""
-    rr = random.Random(seed)
+    rr, cracks = random.Random(seed), []
     g = C(.05, .035, seed)
     for i in range(4):
         a, q = i*2.1+seed, 0 if i == 0 else w*.62
         hh, ww = h*(1 if i == 0 else rr.uniform(.40, .72)), w*(1 if i == 0 else .60)
         g.add(C.spun((x+q*math.cos(a), y+q*.8*math.sin(a), z-.1), [(0, ww), (hh*.22, ww*.92), (hh*.52, ww*.66), (hh*.78, ww*.38), (hh*.94, ww*.17), (hh, ww*.07)], 5, .50, rr.random()*2, (rr.uniform(-.02, .02), rr.uniform(-.015, .015))), c[i % 3], .06)
+        px, py = x+q*math.cos(a), y+q*.8*math.sin(a)
+        rad = lambda t: ww*float(np.interp(t, [0, .22, .52, .78, .94, 1], [1, .92, .66, .38, .17, .07]))*.80
+        for j in range(3 if i == 0 else 1):                      # 세로로 갈라진 틈과 툭 튀어나온 바위턱
+            u, t0 = rr.uniform(-.95, .95), rr.uniform(.10, .45)
+            P = [(px+rad(t0+d)*math.sin(u+.12*math.sin(j*3+d*20)), py-rad(t0+d)*math.cos(u), z+hh*(t0+d)) for d in LIN(0, rr.uniform(.22, .40), 6)]
+            cracks.append((C.rope(P, [.02, .05, .055, .05, .04, .015]), tuple(lin(c[1])*.52)))
+            u, t = rr.uniform(-1.1, 1.1), rr.uniform(.18, .62)
+            k = rad(t)*rr.uniform(.30, .46)
+            g.add(C.brick((px+rad(t)*.92*math.sin(u), py-rad(t)*.92*math.cos(u), z+hh*t), (k, k*.8, k*1.25), k*.42, (rr.uniform(-.3, .3), rr.uniform(-.3, .3), u)), c[(i+j) % 3], .06)
+            if moss and rr.random() < .6:
+                cracks.append((C.ell((px+rad(t)*1.02*math.sin(u), py-rad(t)*1.02*math.cos(u), z+hh*t+k*1.15), (k*1.05, k*.9, k*.38)), ('#7fae52', '#6fa24c')[j % 2]))
+    for sh_, col in cracks:
+        g.dab(sh_, col, .02)
     g.bake(.042, STONE())
     if flag:
         f = C(.02, .004, 2)
@@ -212,3 +225,26 @@ def plinth(x, y, z=.1, r=1.4, h=.42, cols=('#c6b7a4', '#e0d3c0')):
     p.add(C.spun((x, y, z), [(0, r), (h*.45, r*.98)]), cols[0])
     p.add(C.spun((x, y, z), [(0, r*.80), (h, r*.77)]), cols[1], .02)
     p.bake(.036, STONE())
+
+
+def pegasus(x, y, z, s=1.0, rz=0.0, fly=False, mane='#ffa24a', wing='#a8d4ff'):
+    """날개 달린 아기 천마. 머리는 -X 쪽에서 앞을 돌아본다."""
+    c = '#fffaf2'
+    hx, hy, hz = -.82, -.22, 1.62
+    L = [(E((0, 0, .98), (.80, .46, .48)), c), (R([(-.45, -.02, 1.10), (-.72, -.10, 1.38), (hx, hy+.06, hz-.05)], [.36, .30, .27]), c, .08)]
+    legs = ((-.42, -.75, .30), (-.28, -.10, .30), (.36, .85, .32), (.52, 1.10, .50)) if fly else ((-.42, -.42, .10), (-.42, -.42, .10), (.45, .47, .10), (.45, .47, .10))
+    for i, (u, u1, z1) in enumerate(legs):
+        q = -1 if i % 2 == 0 else 1
+        L += [(K((u, q*.22, .75), (u1, q*.24, z1+.06), .155, .125), c, .06), (E((u1, q*.24, z1), (.15, .15, .10)), '#d9a860', .015)]
+    L += [(E((hx, hy, hz), (.40, .38, .38)), c, .06), (E((hx-.05, hy-.30, hz-.14), (.27, .22, .21)), '#ffe9d6', .05)]
+    for q in (-1, 1):
+        L += [(S((hx+q*.24, hy+.08, hz+.26), [(0, .11), (.16, .09), (.30, .02)]), c, .02)]
+    L += [(E((hx+.02+.07*i, hy+.16+.10*i, hz+.40-.17*i), (.19, .17, .19)), mane, .05) for i in range(6)]+[(E((hx-.02, hy-.18, hz+.36), (.16, .15, .13)), mane, .03)]
+    L += [(R([(.72, .02, 1.15), (1.05, .02, 1.22), (1.22, .0, .85), (1.12, -.02, .50)], [.12, .17, .16, .05]), mane, .04)]
+    for q in (-1, 1):                                            # 깃을 세 겹으로 편 날개
+        for j, (a, r) in enumerate(((1.25, 1.22), (.88, 1.10), (.52, .88))):
+            b = a if fly else a+.12
+            L += [(R([(.02+.10*j, q*.34, 1.26), (.18+.45*r*math.cos(b), q*(.55+.10*j), 1.30+.62*r*math.sin(b)), (.30+.98*r*math.cos(b), q*(.70+.12*j), 1.30+1.08*r*math.sin(b))], [.17, .19, .05]), wing if j != 1 else tuple(np.minimum(1, lin(wing)*1.35)), .03)]
+    D_ = [(E((hx+q*.17, hy-.34, hz+.06), (.062, .09, .08)), DRK, .005) for q in (-1, 1)]+[(E((hx+q*.155, hy-.40, hz+.095), (.022, .05, .026)), WHT, .004) for q in (-1, 1)]
+    D_ += [(E((hx-.05+q*.10, hy-.50, hz-.12), (.03, .05, .028)), '#d98a78', .005) for q in (-1, 1)]+[(E((hx+q*.27, hy-.28, hz-.06), (.07, .07, .045)), PNK, .02) for q in (-1, 1)]
+    blob(L, x, y, z, s, rz, D_)

@@ -23,11 +23,13 @@ python scripts/nation/gaz.py             # 법정동·리 이름과 자리 표
 python scripts/nation/geoauto.py         # 권역 다각형, 칸 차례, 명소 자리 → scripts/diorama/nation/map.json
 python -I scripts/nation/pop.py 자료폴더   # 읍면동 주민등록 인구 → pop.pkl
 cd scripts/diorama
+python maphouse.py $NATION/homes           # 지도에 세울 한옥·아파트·신도시를 여러 방향으로 굽기
 python nation.py $NATION/bake            # 명소와 귀퉁이 굽기. 두 개를 함께 켜면 나누어 굽는다
 python nation_make.py $NATION/bake geo.json   # 단계 그림, 인쇄면, 귀퉁이, 가운데 지도, 꾸민 판
-python ../nation/one.py dangjin cheonan  # 먼저 나온 도시의 지도를 같은 틀로 다시 그린다 (nation/old.json)
+python ../nation/one.py dangjin cheonan  # 먼저 나온 도시의 지도를 같은 틀로 다시 그린다 (nation/old.json, 모형은 $OLD)
 python ../nation/publish.py              # 그림이 다 된 도시만 게임에 등록
 python ../nation/docs.py                 # 전국 표 두 장과 도시별 조사표
+python ../nation/home.py                 # 첫 화면 '게임판 보기'에 쓰는 꾸민 판 (칸 자리는 tiles.json)
 ```
 
 `map.json`이 있으면 자리 계산은 다시 하지 않아도 된다. `routes.test.ts.txt`를 `src/zz-seek.test.ts`로 옮겨 돌리면

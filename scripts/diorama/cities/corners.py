@@ -7,7 +7,7 @@ from cities.more import SILK, GOLDEN, muddy, scallop, statue
 
 
 def rounded3_(P, n=8):
-    from cities.seosan import rounded3
+    from parts import rounded3
     return rounded3(P, n)
 
 
@@ -145,12 +145,34 @@ def startyard(way=.8):
 
 # ------------------------------------------------------------------ 당진
 def dangjin_0():
+    """당진시청과 해나루 볏단."""
+    from sigs import SIG
     zf = startyard()
-    rampart(-2.9, 2.9, 1.1, .1, 2.7, .95, (0, 1.05, 2.1), 3)
-    hall(0, 1.3, 2.8, 2.05, .62, 1.1, 4, (.72, .64, 1.2, 1.4, .45), 4, base=False, open_=True)
-    tree(-3.7, 2.5, zf(-3.7, 2.5), 3.6, GREEN, 2)
-    tree(3.8, .2, zf(3.8, .2), 3.0, GREEN, 4)
-    person(1.4, -2.0, zf(1.4, -2), 1.35, 1)
+    cityhall(((-2.35, 2.3, 1.5, 1.05, 2.4, 3, 4), (2.35, 2.3, 1.5, 1.05, 2.4, 3, 4)), zf, wall='#f3e8d6')
+    g = C(.05, .008, 3)                                          # 해가 떠오르는 모양을 얹은 가운데 유리 로비
+    g.add(C.brick((0, 2.2, 1.85), (1.15, 1.25, 1.80), .40), '#5f9fc4')
+    for i in range(4):
+        g.add(C.cap((-.75+.5*i, .92, .3), (-.75+.5*i, .92, 3.2), .05), '#d5eefa', .01)
+    for q in (.6, 1.5, 2.4):
+        g.add(C.cap((-1.05, .93, q+.3), (1.05, .93, q+.3), .045), '#d5eefa', .01)
+    g.add(C.brick((0, 2.2, 3.70), (1.32, 1.40, .15), .13), '#fffaf0', .03)
+    g.add(C.ell((0, 1.5, 3.85), (.85, .34, .85)), '#ff8a3a', .02)
+    for k in range(7):
+        t = pi*(k+.5)/7
+        g.add(C.cap((1.08*math.cos(t), 1.5, 3.88+1.08*math.sin(t)), (1.40*math.cos(t), 1.5, 3.88+1.40*math.sin(t)), .12, .07), '#ffc13a', .02)
+    g.bake(.034, TOY())
+    porch(0, .55, .15, 1.0)
+    for x, y, q in ((-3.7, -.1, 1), (3.7, -.3, -1)):              # 해나루 볏단
+        r = C(.03, .010, 5)
+        for i in range(22):
+            t = i*2.399
+            u = .50*math.sqrt(i/22)
+            C_, S_ = math.cos(t), math.sin(t)
+            r.add(C.rope([(x+u*1.05*C_, y+u*.95*S_, .10), (x+u*.55*C_, y+u*.5*S_, 1.05), (x+u*1.05*C_, y+u*.95*S_, 2.0), (x+u*1.75*C_, y+u*1.6*S_, 2.25-.25*u), (x+(u*2.2+.06)*C_, y+(u*2.0+.06)*S_, 1.85-.35*u)], [.10, .07, .07, .10, .13]), ('#e8b43c', '#f4c858', '#d99c2c')[i % 3], .02)
+        r.add(C.hoop((x, y, 1.05), .33, .10), '#e8503a', .01)
+        r.bake(.030, LEAF())
+    grove([(-4.1, 3.9, .1, 1.4), (4.1, 3.9, .1, 1.4)], GREEN, 3)
+    person(1.5, -2.0, zf(1.5, -2), 1.35, 1)
 
 
 def _light(c, bands, extra=True):
@@ -383,7 +405,7 @@ def suncheon_26():
 def seosan_0():
     zf = startyard()
     block(0, 2.8, .15, 2.9, .95, 3.0, '#f0e4d2', '#fffaf0', 3, 6, '#ffe09a', '#a5a0b0', seed=3, door=False, lit=.45)
-    hall(0, .5, .1, 1.8, .6, 1.55, 3, (.62, .55, 1.15, 1.2, .42), 4, steps=1)
+    hall(0, .1, .1, 1.20, .44, 1.0, 3, (.46, .42, .74, .80, .28), 4, steps=1, tile='#5d6470')
     tree(-3.8, 1.2, zf(-3.8, 1.2), 3.2, GREEN, 2)
     tree(3.8, 1.0, zf(3.8, 1), 3.2, GREEN, 4)
     person(1.8, -1.8, zf(1.8, -1.8), 1.35, 1)
@@ -411,7 +433,7 @@ def seosan_9():
 
 def seosan_17():
     zf = ground(way=WAY(.6, .9))
-    bunting(-3.7, 3.7, 3.2, .15, 3.6)
+    bunting(-3.7, 3.7, 2.9, .15, 2.7)
     f = C(.03, .008, 3)
     cs = ('#ffc13a', '#ff9a4a', '#fff3dc', '#ff8fae', '#e8604c')
     for k in range(27):                                          # 국화 아치

@@ -221,6 +221,9 @@ def paint(rgba, L):
 LAMP = np.array([0.849, 0.743, 0.567, -0.223, -0.09, 0.214, 0.918, 0.805, 0.579, 0.214, 1.333, 0.613, 1.521], np.float32)
 
 
+RIM = np.array((.59, .156, .156, .137), np.float32)               # 짙은 옆면에 곱하고 더하는 값
+
+
 def shade(L):
     """찍지 않고 판에서 바로 빛을 셈한다. 찍은 그림과 눈으로 구분되지 않을 만큼 같다."""
     h, w = L['key'].shape
@@ -237,7 +240,9 @@ def shade(L):
     c = dots.srgb(LAMP[11]*np.clip(e, 1e-5, None)**LAMP[10])
     side = (L['key'] >= 0) & (L['key']//dots.PARTS == 0) & (n[..., 2] < .45)
     q = np.clip((.62-(n*EYE).sum(-1))/.40, 0, 1)[..., None]*side[..., None]
-    return c*(1-q)+dots.srgb(L['tint'])**1.25*.86*q
+    c = c*(1-q)+dots.srgb(L['tint'])**1.25*.86*q
+    d = np.clip((.56-c.max(-1, keepdims=True))/.12, 0, 1)*side[..., None]    # 짙은 옆면은 유약에 비친 빛만큼 밝혀 집 칸의 옆면과 색을 맞춘다
+    return c*(1-d)+(c*RIM[0]+RIM[1:])*d
 
 
 def inks(rgba, L):

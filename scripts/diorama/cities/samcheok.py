@@ -1,7 +1,7 @@
 """삼척 12곳."""
 from parts import *
 from cities.chungnam import slabs_, STEP, WAY
-from cities.seosan import rounded3
+from parts import rounded3
 
 GREY = ('#c9bcae', '#b0a298', '#dccfbf')
 CLIFF = ('#c6b3a0', '#ab998a', '#d9c8b4')

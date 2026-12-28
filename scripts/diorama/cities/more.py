@@ -2,7 +2,7 @@
 from parts import *
 from toys import SKIN
 from cities.chungnam import slabs_, STEP, WAY
-from cities.seosan import rounded3
+from parts import rounded3
 from cities.samcheok import strata, CLIFF, GREY
 
 MAPLE = ('#e2553a', '#f07a3c', '#c93f36', '#f59a48')

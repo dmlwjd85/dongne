@@ -151,7 +151,7 @@ export function setupAtlas({ select, go, changed }: AtlasHooks) {
     const real = cityHome(id);
     const estate = real ? `<p class="estate">84㎡ 아파트 시세 <b>약 ${eok(real.home)}</b><small>전국 가운데 값의 ${real.times}배</small></p>` : '';
     const all = placesIn(picked.region), region = REGIONS.find((r) => r.id === picked.region)!.name;
-    const goal = `<p class="goal"><b>${region} ${all.filter((p) => w.open.includes(p.id)).length} / ${all.length}</b> 다 모으면 새 인물이 와요 (예정)</p>`;
+    const goal = `<p class="goal"><b>${region} ${all.filter((p) => w.open.includes(p.id)).length} / ${all.length}</b> <span>다 모으면 새 인물이 와요 (예정)</span></p>`;
     const label = state === 'ready' ? '도시 열기'
       : state === 'locked' ? `${cost - points}포인트 더 모으기`
       : state === 'open' ? (id === packId ? action : name + '편으로 떠나기') : '';

@@ -222,7 +222,7 @@ button[data-fullscreen]:active{transform:translateY(1px)}
   .journey:has(.away) .ph,.journey .fare small:not(.sale){display:none}
   .trip-actions{margin:0;grid-column:2;grid-row:1/4}
   .journey .goal,.journey .estate{grid-column:1/-1}
-  .journey .estate small{display:none}
+  .journey .estate small,.journey .goal span{display:none}
   #home .hfoot{gap:4px;bottom:4px}
 }
 @media (max-width:820px),(orientation:portrait) and (max-width:1140px){

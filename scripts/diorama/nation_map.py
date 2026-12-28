@@ -15,8 +15,8 @@ from atlas_relief import N, SX, SY, px, mask, noise, step, dist, pillow, ribbon,
 import press, dots
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-WORK = Path(os.environ.get('NATION', '/home/claude/nat'))
-OLD = Path(os.environ.get('OLD', '/home/claude/pohang/new'))           # 먼저 나온 도시의 모형
+WORK = Path(os.environ.get('NATION', '/tmp/nation'))
+OLD = Path(os.environ.get('OLD', WORK/'old'))           # 먼저 나온 도시의 모형
 LIB = ctypes.CDLL(str(HERE/'relief2d.so'))
 _p = lambda a: a.ctypes.data_as(ctypes.c_void_p)
 F = ctypes.c_float
@@ -54,6 +54,7 @@ def heads(m):
 
 
 PLAIN = {('dangjin', 0)}            # 큰 기와집처럼 보이는 출발 성문은 지도에 세우지 않고 동네 집으로 채운다
+TALL = {'lotte': 1.75}               # 우리나라에서 가장 높은 건물은 신도시보다 우뚝하게
 # 뒤집으면 틀리는 것: 태극기, 글씨, 방향이 정해진 것
 FACING = ('memorial', 'campus', 'mod(', 'kyore', 'yugwan', 'independence', 'imsi', 'assembly', 'donghaebi', 'provincial', 'port(')
 
@@ -800,7 +801,7 @@ def draw(m, G, baked, area, loc, regs):
     dest = ROOT/'public/img'/m.cfg.CODE
     for i in m.cfg.SPOTS:
         key = m.key(i)
-        a = press.mini(m.turn(things(m.model(baked, i)), i), 158, 140)
+        a = press.mini(m.turn(things(m.model(baked, i)), i), 158*TALL.get(key, 1), 140*TALL.get(key, 1))
         press.put(a, dest/f'r/{key}.webp')
         a = pre(a)
         w, h = round(a.shape[1]/S), round(a.shape[0]/S)
@@ -851,6 +852,8 @@ def main(city, baked, geo=None):
     G = raise_(m)
     area, town, loc, out = place(m)
     regs = {str(k): v for k, v in out.items()}
+    for i, n in m.D.get('district', {}).items():                 # 구 이름을 함께 적어 검사에서 판과 맞대 본다
+        regs[i]['district'] = n
     for i in loc:                                                # 앞줄 건물에 걸리는 이름은 그림 위에 쓴다
         if loc[i][1] > 1432:
             regs[str(i)]['up'] = 1

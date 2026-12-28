@@ -5,7 +5,7 @@ import {NATION} from './packs/nationList';
 import * as T from './living/tour';
 import {writeFileSync,readFileSync,existsSync} from 'node:fs';
 const seats=T.cast.map((char,i)=>({id:'p'+i,name:char,bot:true,char,botLevel:4 as const}));
-const S:number[]=existsSync('/home/claude/nat/seek/good.json')?JSON.parse(readFileSync('/home/claude/nat/seek/good.json','utf8')):[];
+const S:number[]=existsSync((process.env.NATION??'/tmp/nation')+'/seek/good.json')?JSON.parse(readFileSync((process.env.NATION??'/tmp/nation')+'/seek/good.json','utf8')):[];
 const only=(process.env.CITY??'').split(',').filter(Boolean);
 function run(id:string,seed:number):number[]|null{
   let s=createGame(seats,{pack:id,seed,turnLimit:20});
@@ -57,8 +57,8 @@ it('seek',()=>{
     hit??=cover(ok);
     console.log('ROUTE',id,ok.length,n,Date.now()-t0,hit?.join(','));
     if(hit)out[id]=hit;
-    writeFileSync('/home/claude/nat/seek/'+(process.env.OUT??'routes')+'.json',JSON.stringify(out));
+    writeFileSync((process.env.NATION??'/tmp/nation')+'/seek/'+(process.env.OUT??'routes')+'.json',JSON.stringify(out));
   }
   const g=[...good].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
-  if(!process.env.CITY)writeFileSync('/home/claude/nat/seek/good.json',JSON.stringify([...new Set([...g,...S])].slice(0,6000)));
+  if(!process.env.CITY)writeFileSync((process.env.NATION??'/tmp/nation')+'/seek/good.json',JSON.stringify([...new Set([...g,...S])].slice(0,6000)));
 },3000000);

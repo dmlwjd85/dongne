@@ -78,9 +78,14 @@ export class LocalNet implements Net {
   }
 
   async set(path: string, value: unknown) {
-    const root = this.load();
-    writeAt(root, path, value);
-    localStorage.setItem(STORE, JSON.stringify(root));
+    const write = () => {
+      const root = this.load();
+      writeAt(root, path, value);
+      localStorage.setItem(STORE, JSON.stringify(root));
+    };
+    // 두 탭이 동시에 쓰면 나중 것이 앞의 것을 통째로 지운다. 한 탭씩 쓴다
+    if (typeof navigator !== 'undefined' && navigator.locks) await navigator.locks.request(STORE, write);
+    else write();
     this.channel.postMessage(path);
     queueMicrotask(() => this.notify());
   }

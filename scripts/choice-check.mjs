@@ -82,7 +82,7 @@ try {
   await p.locator('#pricesBtn').tap();
   assert.equal(await p.locator('#priceBook [data-lot]').count(),27);
   await p.locator('#priceBook input').fill('강남');
-  assert.match(await p.locator('#priceBook summary:visible').innerText(),/320만 원/);
+  assert.match(await p.locator('#priceBook summary:visible').innerText(),/331만 원/);
   await p.locator('#priceBook button').tap();
   await p.evaluate(()=>ask('roll'));
   await dialog.locator('[data-open-ult]').tap();

@@ -40,6 +40,11 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 | 천안 | [12곳](docs/cheonan-landmarks.webp) | [60장](docs/cheonan-levels.webp) |
 | 부산 | [12곳](docs/busan-landmarks.webp) | [60장](docs/busan-levels.webp) |
 | 삼척 | [12곳](docs/samcheok-landmarks.webp) | [60장](docs/samcheok-levels.webp) |
+| 공주 | [12곳](docs/gongju-landmarks.webp) | [60장](docs/gongju-levels.webp) |
+| 보령 | [12곳](docs/boryeong-landmarks.webp) | [60장](docs/boryeong-levels.webp) |
+| 아산 | [12곳](docs/asan-landmarks.webp) | [60장](docs/asan-levels.webp) |
+| 논산 | [12곳](docs/nonsan-landmarks.webp) | [60장](docs/nonsan-levels.webp) |
+| 계룡 | [12곳](docs/gyeryong-landmarks.webp) | [60장](docs/gyeryong-levels.webp) |
 | 서울 | [12곳](docs/seoul-landmarks.webp) | [60장](docs/seoul-levels.webp) |
 
 - 공통 주거와 명소의 원화는 `scripts/places/`와 `scripts/daejeon-art/`에 있다. 실제 지형과 건축물의 특징을 작은 칸에 맞게 그렸으며 조경과 부속 시설은 게임용으로 각색했다. 충남과 서산에 함께 나오는 마애여래삼존상은 같은 원화에 다른 길과 조경을 입힌다.
@@ -55,6 +60,20 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 export CHROMIUM=/usr/bin/chromium
 node scripts/pt-board.mjs daejeon
 ```
+
+### 충남 다섯 도시 · 공주, 보령, 아산, 논산, 계룡
+
+| 게임판 | 첫 명소 | 그림 | 조사표 |
+| --- | --- | --- | --- |
+| 공주 | 무령왕릉 | [구매 전](docs/gongju-start.webp) · [실제 판](docs/gongju-board.webp) · [단계별 60장](docs/gongju-levels.webp) · [명소 확대](docs/gongju-landmarks.webp) | [벽돌로 쌓은 왕릉에서 금강 꽃섬까지](docs/소개글-출처-공주.md) |
+| 보령 | 대천해수욕장 | [구매 전](docs/boryeong-start.webp) · [실제 판](docs/boryeong-board.webp) · [단계별 60장](docs/boryeong-levels.webp) · [명소 확대](docs/boryeong-landmarks.webp) | [바다 밑을 달려 섬으로 가는 여름 도시](docs/소개글-출처-보령.md) |
+| 아산 | 외암민속마을 | [구매 전](docs/asan-start.webp) · [실제 판](docs/asan-board.webp) · [단계별 60장](docs/asan-levels.webp) · [명소 확대](docs/asan-landmarks.webp) | [돌담 마을을 지나 임금님의 온천으로](docs/소개글-출처-아산.md) |
+| 논산 | 관촉사 | [구매 전](docs/nonsan-start.webp) · [실제 판](docs/nonsan-board.webp) · [단계별 60장](docs/nonsan-levels.webp) · [명소 확대](docs/nonsan-landmarks.webp) | [큰 돌부처가 반기는 딸기 고장](docs/소개글-출처-논산.md) |
+| 계룡 | 사계고택 | [구매 전](docs/gyeryong-start.webp) · [실제 판](docs/gyeryong-board.webp) · [단계별 60장](docs/gyeryong-levels.webp) · [명소 확대](docs/gyeryong-landmarks.webp) | [용의 전설과 새 도읍의 꿈을 찾아서](docs/소개글-출처-계룡.md) |
+
+- 다섯 판 모두 `?pack=<도시>`의 명소 구경과 `?pack=<도시>&scene=workshop`이 표의 첫 명소부터 시작한다. 도착 안내는 기기 한국어 음성 합성과 자막을 사용한다.
+- 바다 없는 도시(공주, 아산, 논산, 계룡)는 강과 호수 물가의 다섯 칸을 `waterfront`로 적어 이순신의 거북선이 쓸모 있게 했다.
+- `atlas.py`는 칸 자리를 보고 늘이고 줄일 곳을 스스로 정한다. 바다가 있는 쪽은 `SEASIDE`, 호수는 `LAKES`, 먼 섬을 뺄 때는 `CLIP`을 지도 설정에 적는다.
 
 ### 삼척편 · 동굴 속 폭포에서 바다 위 하늘길까지
 
@@ -107,7 +126,7 @@ convert scripts/cheonan-art/walnut.webp -resize 100x100 -quality 90 public/img/d
 - 전국 지도는 통계청 SGIS 경계 자료를 참고한 게임용 삽화다. 지형과 명소는 식별하기 쉽게 과장했다. 지도 위 점과 선택 단추의 중심은 각각 그림 너비와 높이에 대한 백분율이다. 새 도시를 추가하면 `src/living/atlas.ts`의 `stops`와 `public/img/destinations/`의 작은 그림도 함께 추가한다.
 - 첫 화면에서는 국토 삽화, 작은 명소 그림과 선택한 판의 좌표를 읽는다. 서울 등 도시별 좌표는 Vite가 분리한다. 당진과 충남의 공통 판 구성과 각 지역의 규칙·설명은 본문에 포함한다. 게임판 큰 그림은 ‘게임판 보기’, 명소 그림은 ‘명소 구경’, 바탕과 흑백 조각은 게임 시작 시 읽는다. Android 앱은 오프라인용으로 전체 그림을 포함한다.
 - 서울 25개 구를 다섯 생활권의 15칸으로 묶었다. 칸 이름은 대표 구이며 여러 구가 있는 칸은 소개에 포함된 구를 함께 기록했다. 관광지 12곳은 4단계로 성장한다. 남산서울타워는 전망대에서 시작해 소나무 산책길과 사랑의 자물쇠, 케이블카가 있는 야경으로 이어진다.
-- 서울의 일반 땅은 대표 구별 아파트 전용면적 ㎡당 매매가 중앙값이 낮은 순서로 배치했다. 구로구에서 시작해 송파구, 서초구, 강남구로 끝난다. 통행료와 건축비에 쓰는 기본가의 합은 333만 원이다. 송파·서초·강남의 게임 매입가는 저축을 유도하는 250·280·320만 원이다. 필살기 할인은 기본가에만 적용한다. 서울 세금 칸에서는 토지 정가와 건물값(명소는 증축분)을 합산해 10%를 부과한다. 서울의 다섯 생활권은 같은 규칙을 쓴다. 한 사람이 같은 색 세 땅을 모두 가졌을 때만 독점으로 기본 통행료가 2배가 된다. 송파·서초·강남도 월급날 증축할 수 있다.
+- 서울의 일반 땅은 대표 구별 아파트 전용면적 ㎡당 매매가 중앙값이 낮은 순서로 배치했다. 구로구에서 시작해 송파구, 서초구, 강남구로 끝난다. 구로구는 95만 원, 강남구는 331만 원이다. 서울편은 물가를 8배로 놓아 처음 돈 1,000만 원, 명소 200만 원이고 월급은 90만 원이다. 서울 세금 칸에서는 토지 정가와 건물값(명소는 증축분)을 합산해 10%를 부과한다. 서울의 다섯 생활권은 같은 규칙을 쓴다. 한 사람이 같은 색 세 땅을 모두 가졌을 때만 독점으로 기본 통행료가 2배가 된다. 송파·서초·강남도 월급날 증축할 수 있다.
 - [자료와 집계 기간](public/img/sl/source.txt)에 있는 공개 거래 자료로 `python3 scripts/seoul-market.py pipeline.db`를 실행하면 [서울 가격표](src/packs/seoul/market.json)를 재현할 수 있다. `sales`는 거래 건수, `median`은 만 원/㎡ 단위 중앙값, `price`는 게임 기본가(만 원)다. 순위가 바뀌면 판 순서와 도착 대사를 같이 옮기고 아래 지도 생성 절차와 시티투어 검사를 다시 실행한다.
 - 윗줄 이름표는 앞면의 모서리 두 점을 이은 선에 맞춘다. 두 귀퉁이는 바깥쪽에 남긴다. 확대용 합성 그림과 평상시 그림을 모두 확인한다.
 - `?pack=seoul`로 시작한다. 명소의 각 단계를 확인하려면 `?pack=seoul&scene=workshop`을 사용한다. 서울 안내 음성은 지원되는 기기의 한국어 음성 합성을 이용한다.

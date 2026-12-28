@@ -1,5 +1,10 @@
+import {oldSeat} from '../packs/seats.ts';
+
 // These maps have their own 36 regions and use the full-width illustrated tiles.
-export const hasCityMap = id => ['pyeongtaek','suncheon','seosan','daejeon','seoul','cheonan','gyeongju','busan','samcheok'].includes(id);
+export const hasCityMap = id => ['pyeongtaek','suncheon','seosan','daejeon','seoul','cheonan','gyeongju','busan','samcheok','gyeryong','nonsan','asan','boryeong','gongju'].includes(id);
+
+// Regions were drawn before some lands traded places.
+const seated=(id,r)=>Object.fromEntries(Object.keys(r).map(i=>[i,r[oldSeat(id,+i)]]));
 
 // Keep the original illustration and recorded file numbers independent of board order.
 export function layout36(geo,art,regions,packId){
@@ -42,7 +47,7 @@ export function layout36(geo,art,regions,packId){
     r[13]={name:'서해대교',c:[1014,589],r:82,
       zone:'M970,533L1004,537L1014,570L1039,580L1046,566L1063,570L1068,602'+coast+'Z'};
     r[9]={...r[9],zone:'M527,763L558,750L587,767L594,798L555,809L528,792Z'};
-    return {...layout,regions:r};
+    return {...layout,regions:seated(packId,r)};
   }
   // Split the industrial waterfront from the old combined illustration.
   const zone=r[25].zone;
@@ -67,7 +72,7 @@ export function layout36(geo,art,regions,packId){
   for(const i of Object.keys(r))r[i]={...r[i],lift:lifts[i] ?? 0};
   r[8]={...r[8],c:[1246,1050],r:82}; // museum and garden
   r[35]={...r[35],c:[764,1131],r:75}; // circular flower beds
-  return {...layout,regions:r};
+  return {...layout,regions:seated(packId,r)};
 }
 
 // Use the local spacing along the rim and grow the other axis inward.

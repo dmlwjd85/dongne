@@ -1,5 +1,5 @@
 import { botAction } from '../engine/ai';
-import { assets, buyCost, houseCost, tileOf } from '../engine/engine';
+import { money, assets, buyCost, houseCost, tileOf } from '../engine/engine';
 import type { GameState, Action } from '../engine/types';
 import { MAN } from '../engine/rules';
 
@@ -41,17 +41,17 @@ export function choose(s:GameState,v:Visit):Action {
   const house=t.kind==='land' && houseCost(s,q.tile)<=p.cash;
   switch(p.char){
     case 'sejong':
-      if(!v.offers || p.cash-price<65*MAN)return {type:'buy',option:'skip'};
+      if(!v.offers || p.cash-price<money(s,65*MAN))return {type:'buy',option:'skip'};
       return {type:'buy',option:'land'};
     case 'sunsin':
       return {type:'buy',option:house?'house':'land'};
     case 'yeongsil':
       if(house)return {type:'buy',option:'house'};
-      if(t.kind==='spot' && p.cash-price<60*MAN)return {type:'buy',option:'skip'};
+      if(t.kind==='spot' && p.cash-price<money(s,60*MAN))return {type:'buy',option:'skip'};
       break;
     case 'heojun':
-      if(price>=38*MAN || p.cash-price<75*MAN)return {type:'buy',option:'skip'};
-      return {type:'buy',option:house && p.cash-houseCost(s,q.tile)>=120*MAN?'house':'land'};
+      if(price>=money(s,38*MAN) || p.cash-price<money(s,75*MAN))return {type:'buy',option:'skip'};
+      return {type:'buy',option:house && p.cash-houseCost(s,q.tile)>=money(s,120*MAN)?'house':'land'};
   }
   return a;
 }
@@ -74,15 +74,20 @@ export function question(s:GameState,v:Visit,a:Action) {
 // all come from the normal engine. The four tours cover every landmark.
 export function routes(pack:string) {
   if(pack==='dangjin')return [275,445,593,187];
-  if(pack==='chungnam')return [110,278,183,327];
-  if(pack==='pyeongtaek')return [641,607,451,141];
-  if(pack==='suncheon')return [516,372,76,492];
-  if(pack==='seosan')return [476,530,244,264];
-  if(pack==='daejeon')return [489,504,623,132];
-  if(pack==='busan')return [2911,1105,1157,1209];
   if(pack==='gyeongju')return [126,76,88,450];
+  if(pack==='gyeryong')return [20196,21621,11146,12018];
+  if(pack==='gongju')return [9626,15482,14838,21621];
+  if(pack==='nonsan')return [8521,9626,14838,485];
+  if(pack==='boryeong')return [9626,15482,14838,21621];
+  if(pack==='asan')return [7608,9626,14838,16367];
+  if(pack==='pyeongtaek')return [3785,3518,20196,4618];
+  if(pack==='chungnam')return [20196,25095,6649,11146];
+  if(pack==='suncheon')return [11375,14838,20196,21621];
+  if(pack==='seosan')return [29423,9626,14838,20196];
+  if(pack==='daejeon')return [15482,20196,1016,1353];
+  if(pack==='cheonan')return [9626,11375,14838,11996];
+  if(pack==='busan')return [14838,15482,20196,28946];
   if(pack==='samcheok')return [9626,20196,799,3907];
-  if(pack==='cheonan')return [148,115,268,624];
   if(pack==='seoul')return [268,244,76,272];
   return [95,90,28,46];
 }

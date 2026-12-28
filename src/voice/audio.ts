@@ -1,3 +1,4 @@
+import { oldSeat } from '../packs/seats';
 import LINES from './lines.json';
 
 /**
@@ -28,6 +29,7 @@ export function gradeOf(how: string, kind: string, level: number): Grade {
 /** 칸 도착 안내 (안내원) */
 export function arriveLine(tile: number): { key: string; text: string } | null {
   if(tile===13)return guideLine('dj-steel');
+  tile=oldSeat('dangjin',tile);
   if(tile>13)tile-=1;
   const l = GUIDE[`arrive-${tile}`];
   return l ? { key: `arrive-${tile}`, text: l.text } : null;
@@ -36,6 +38,7 @@ export function arriveLine(tile: number): { key: string; text: string } | null {
 // 충남 기존 녹음의 번호는 변경하지 않는다.
 export function chungnamArrival(tile:number) {
   if(tile===13)return guideLine('cn-seohae');
+  tile=oldSeat('chungnam',tile);
   return guideLine(`cn-arrive-${tile>13?tile-1:tile}`);
 }
 

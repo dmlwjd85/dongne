@@ -1,0 +1,40 @@
+/* 출발선 땅 팔기: 값 정하기, 5초 고민, 값 써내기 */
+#act .sale-lots{max-height:34svh}
+#act .sale-set{margin:9px 0;padding:8px;border:1px solid #c6975266;border-radius:8px;background:#0d171e66}
+#act .sale-price{display:grid;grid-template-columns:1fr 1fr minmax(104px,1.6fr) 1fr 1fr;gap:5px;align-items:center}
+#act .sale-price button,#act .sale-quick button{min-height:44px;padding:4px;font-size:16px;font-weight:700}
+#act .sale-price output{text-align:center;font:800 21px/1.2 var(--serif);color:var(--gold-hi);white-space:nowrap}
+#act .sale-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
+#act .sale-quick button{min-height:40px;font-size:14px}
+#act .sale-quick button[aria-pressed=true]{border-color:var(--gold-hi);color:var(--gold-hi)}
+#act .sale-none{color:#ffb59a}
+#act .sale-lot{display:flex;align-items:center;gap:10px}
+#act .sale-lot img{width:104px;height:104px;object-fit:contain;flex:none}
+#act .sale-lot strong{display:block;font:800 21px var(--serif);color:var(--gold-hi)}
+#act .sale-lot small{display:block;margin-top:3px;font-size:13px;color:#dcd1b6}
+#act .sale-lot em{display:block;margin-top:4px;font:800 25px/1.2 var(--serif);color:#fff3d2}
+#act .sale-clock{position:relative;height:22px;margin:9px 0;border-radius:11px;background:#0b141b;overflow:hidden;border:1px solid #c6975280}
+#act .sale-clock i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--left,1));background:linear-gradient(90deg,#d5663f,#f1c15c)}
+#act .sale-clock b{position:relative;display:block;text-align:center;font-size:14px;line-height:20px;color:#fff;text-shadow:0 1px 2px #000}
+#act .sale-row{margin-top:7px}
+#act .sale-row+.sale-row{padding-top:7px;border-top:1px solid var(--hair)}
+#act .sale-row small{display:block;font-size:14px;color:#f0e4c6;margin-bottom:5px}
+#act .sale-who{margin-right:6px;color:var(--gold-hi)}
+#choiceDialog #act .sale-row .btns button{min-height:54px;font-size:19px}
+#act .btns button:disabled{opacity:.62}
+@media(max-height:600px),(max-width:430px){
+  #act .sale-lot img{width:66px;height:66px}
+  #act .sale-lot strong{font-size:18px}
+  #act .sale-lot em{font-size:20px;margin-top:0}
+  #act .sale-clock{margin:6px 0}
+  #choiceDialog #act .sale-row .btns button{min-height:44px;font-size:16px}
+  #act .sale-price button{min-height:40px;font-size:14px}
+  #act .sale-price output{font-size:17px}
+}
+@media(max-height:500px){
+  #act .sale-lots{max-height:26svh}
+  #act .sale-set{margin:5px 0;padding:5px}
+  #act .sale-quick{margin-top:4px}
+  #act .sale-quick button,#act .sale-price button{min-height:34px}
+  #act .sale-lot img{width:52px;height:52px}
+}

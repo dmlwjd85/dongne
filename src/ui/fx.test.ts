@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CHARACTERS } from '../characters';
 import { CHEERS, cheerFor } from '../cheers';
 import { act, createGame } from '../engine/engine';
@@ -29,8 +29,11 @@ import {
 } from './fx';
 import { tilePct } from './board';
 
+// 땅값은 시세를 따라 바뀐다. 규칙은 고정한 값으로 검사한다.
+vi.mock('../packs/dangjin/market.json', () => import('../engine/fixtures/dangjin-market.json'));
+
 const MAN = 10_000;
-const T = { start: 0, daehoji: 1, chance1: 4, ugang: 5, solmoe: 6, tax: 32, dj2: 34 };
+const T = { start: 0, jeongmi: 1, chance1: 4, ugang: 5, solmoe: 6, tax: 32, dj1: 34 };
 
 function game(n = 2): GameState {
   const seats = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `사람${i + 1}`, bot: false }));

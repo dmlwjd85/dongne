@@ -22,7 +22,7 @@ export function soundsFor(events: GameEvent[]): SfxName[] {
       case 'festival': out.push('drum'); break;
       case 'island': out.push('island'); break;
       case 'bankrupt': out.push('bankrupt'); break;
-      case 'tradeAsk': case 'tradeCounter': out.push('ask'); break;
+      case 'tradeAsk': case 'tradeCounter': case 'saleOpen': case 'saleRace': out.push('ask'); break;
       case 'tradeDone': out.push('deal'); break;
       case 'win': out.push('win'); break;
       default: break;

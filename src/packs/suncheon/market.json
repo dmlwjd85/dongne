@@ -9,7 +9,7 @@
     "sales": 1,
     "median": 7.86,
     "landFactor": 6.054,
-    "price": 6
+    "price": 5
   },
   "외서면": {
     "sales": 1,
@@ -33,13 +33,13 @@
     "sales": 9,
     "median": 5.89,
     "landFactor": 6.054,
-    "price": 4
+    "price": 3
   },
   "승주읍": {
     "sales": 14,
     "median": 33.62,
     "landFactor": 6.054,
-    "price": 25
+    "price": 19
   },
   "월등면": {
     "sales": 1,
@@ -56,33 +56,33 @@
   "서면": {
     "sales": 92,
     "median": 378.72,
-    "price": 47
+    "price": 36
   },
   "향동": {
     "sales": 3,
     "median": 67.87,
     "landFactor": 6.054,
-    "price": 51
+    "price": 39
   },
   "왕조동": {
     "sales": 440,
     "median": 210.29,
-    "price": 26
+    "price": 20
   },
   "도사동": {
     "sales": 52,
     "median": 431.0,
-    "price": 53
+    "price": 41
   },
   "해룡면": {
     "sales": 338,
     "median": 456.23,
-    "price": 57
+    "price": 43
   },
   "장천동": {
     "sales": 1,
     "median": 60.48,
     "landFactor": 6.054,
-    "price": 45
+    "price": 35
   }
 }

@@ -20,10 +20,10 @@ describe('땅값 조회', () => {
     }
     expect(s).toEqual(saved);
   });
-  it('서울 정가와 할증 통행료를 반영하고 이름으로 찾는다', () => {
+  it('서울 정가와 땅값에 비례한 통행료를 보여 주고 이름으로 찾는다', () => {
     const s = game('seoul');
-    expect(priceRows(s,'','price').slice(0,3).map(r=>r.price)).toEqual([3200000,2800000,2500000]);
-    expect(priceRows(s,'강 남','fee')).toMatchObject([{i:34,price:3200000,fee:230000}]);
+    expect(priceRows(s,'','price').slice(0,3).map(r=>r.price)).toEqual([3310000,2370000,2280000]);
+    expect(priceRows(s,'강 남','fee')).toMatchObject([{i:34,price:3310000,fee:660000}]);
     s.owners[29] = {owner:1,level:2};
     expect(priceRows(s,'','fee')[0].i).toBe(29);
   });

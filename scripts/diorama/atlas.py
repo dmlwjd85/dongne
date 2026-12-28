@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SPOT_IDS = (5, 7, 10, 12, 13, 14, 19, 22, 25, 28, 32, 35)
 
 
-def board(x, y):
+def onto(x, y):
     """기울지 않은 네모 지도 → 판 좌표. pt-board.mjs의 transform과 같다"""
     return round(x-.2*(y-1000)), round(y+.2*(x-1024))
 
@@ -28,18 +28,55 @@ class Map:
         self.city, self.work = city, Path(work)
         self.cfg = importlib.import_module('maps.'+city)
         self.models = json.loads((ROOT/f'src/packs/{city}/models.json').read_text())
+        if not hasattr(self.cfg, 'XS'):
+            self.spread()
+
+    def spread(self):
+        """칸이 몰린 곳은 넓히고 빈 곳은 줄이는 가로·세로 눈금을 정한다. 한 줄 안에서는 앞뒤 순서가 바뀌지 않는다."""
+        import shapely as s
+        c = self.cfg
+        clip = s.box(*c.CLIP) if hasattr(c, 'CLIP') else None     # 멀리 떨어진 섬은 그림 지도에 담지 않는다
+        cut = lambda g: g.buffer(0).intersection(clip) if clip else g
+        raw = {f['properties']['adm_nm'].split()[-1]: cut(s.geometry.shape(f['geometry'])) for f in json.load(open(self.work/'dong.geojson'))['features'] if f['properties']['sgg'] in c.SGG}
+        pts = [*c.SPOTS.values(), *c.CORNERS.values()]
+        for g in c.GROUPS.values():
+            for n in g.split():
+                if ':' in n:
+                    pts += [tuple(np.mean(c.SEEDS[n.split(':')[1]], 0))]
+            q = s.union_all([raw[n] for n in g.split() if ':' not in n] or [s.Point(pts[-1])]).representative_point()
+            pts.append((q.x, q.y))
+        x0, y0, x1, y1 = s.union_all(list(raw.values())).bounds
+        k = getattr(c, 'PULL', 2.2)
+        box = getattr(c, 'BOX', (488, 1566, 432, 1508))
+
+        def scale(v, a, b, lo, hi, w=.045):
+            t = np.linspace(a, b, 400)
+            d = 1+k*sum(np.exp(-((t-p)/((b-a)*w))**2) for p in v)/len(v)/w/1.77
+            f = np.cumsum(d)
+            f = (f-f[0])/(f[-1]-f[0])
+            i = np.linspace(0, 399, 25).astype(int)
+            return t[i].tolist(), (lo+(hi-lo)*f[i]).tolist()
+        c.LON, c.XS = scale([p[0] for p in pts], x0, x1, box[0], box[1])
+        c.LAT, y = scale([p[1] for p in pts], y0, y1, 0, box[3]-box[2])
+        c.YS = [box[3]-v for v in y]
 
     def project(self, lon, lat, z=None):
         c = self.cfg
-        return np.interp(lon, c.LON, c.XS), np.interp(lat, c.LAT, c.YS)
+        def ext(v, a, b):                                        # 눈금 밖은 끝의 기울기로 잇는다
+            v = np.asarray(v, float)
+            r = np.interp(v, a, b)
+            r = np.where(v < a[0], b[0]+(v-a[0])*(b[1]-b[0])/(a[1]-a[0]), r)
+            return np.where(v > a[-1], b[-1]+(v-a[-1])*(b[-1]-b[-2])/(a[-1]-a[-2]), r)
+        return ext(lon, c.LON, c.XS), ext(lat, c.LAT, c.YS)
 
     def build(self):
         import shapely as s
         c = self.cfg
         raw = {}
+        clip = (lambda g: g.buffer(0).intersection(s.box(*c.CLIP))) if hasattr(c, 'CLIP') else (lambda g: g)
         for f in json.load(open(self.work/'dong.geojson'))['features']:
             if f['properties']['sgg'] in c.SGG:
-                g = s.transform(s.geometry.shape(f['geometry']).segmentize(.002), self.project, interleaved=False).buffer(0)
+                g = s.transform(clip(s.geometry.shape(f['geometry'])).segmentize(.002), self.project, interleaved=False).buffer(0)
                 name = f['properties']['adm_nm'].split()[-1]
                 raw[name] = raw[name].union(g) if name in raw else g
         names = [n for g in c.GROUPS.values() for n in g.split()]
@@ -99,9 +136,11 @@ class Map:
             r = 46 if i in self.cfg.SPOTS else 42
             shape = s.affinity.scale(s.Point(x, y-3).buffer(r, quad_segs=8), 1, .93)
             marks.append(shape)
-            out[i] = dict(c=board(x, y), zone=paths(shape), r=r+4)
+            out[i] = dict(c=onto(x, y), zone=paths(shape), r=r+4)
         for i, a in area.items():
-            out[i] = dict(c=board(*loc[i]), r=42, zone=paths(a.difference(s.union_all(marks))))
+            out[i] = dict(c=onto(*loc[i]), r=42, zone=paths(a.difference(s.union_all(marks))))
+        for i in getattr(self.cfg, 'UP', ()):                  # 판 아래 끝에 걸리는 이름은 그림 위에 쓴다
+            out[i]['up'] = 1
         return area, city, loc, out
 
 
@@ -128,7 +167,7 @@ def paths(geom):
         if poly.area < 30:
             continue
         for ring in [poly.exterior, *poly.interiors]:
-            out += 'M'+'L'.join('%d,%d' % board(x, y) for x, y in ring.coords[:-1])+'Z'
+            out += 'M'+'L'.join('%d,%d' % onto(x, y) for x, y in ring.coords[:-1])+'Z'
     return out
 
 

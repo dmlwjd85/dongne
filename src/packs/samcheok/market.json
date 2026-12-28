@@ -15,23 +15,23 @@
     "sales": 1,
     "median": 5.73,
     "landFactor": 6.054,
-    "price": 5
+    "price": 3
   },
   "도계읍": {
     "sales": 4,
     "median": 56.77,
-    "price": 8
+    "price": 5
   },
   "근덕면": {
     "sales": 4,
     "median": 110.33,
-    "price": 16
+    "price": 10
   },
   "원덕읍": {
     "sales": 2,
     "median": 22.31,
     "landFactor": 6.054,
-    "price": 20
+    "price": 13
   },
   "조비동": {
     "sales": 1,
@@ -42,42 +42,42 @@
   "남양동": {
     "sales": 9,
     "median": 98.04,
-    "price": 14
+    "price": 9
   },
   "정라동": {
     "sales": 78,
     "median": 136.55,
-    "price": 20
+    "price": 13
   },
   "원당동": {
     "sales": 14,
     "median": 147.44,
-    "price": 22
+    "price": 14
   },
   "당저동": {
     "sales": 1,
     "median": 53.83,
     "landFactor": 6.054,
-    "price": 48
+    "price": 31
   },
   "건지동": {
     "sales": 5,
     "median": 330.27,
-    "price": 48
+    "price": 31
   },
   "마달동": {
     "sales": 5,
     "median": 101.56,
-    "price": 15
+    "price": 10
   },
   "교동": {
     "sales": 47,
     "median": 267.11,
-    "price": 39
+    "price": 25
   },
   "갈천동": {
     "sales": 19,
     "median": 471.71,
-    "price": 69
+    "price": 45
   }
 }

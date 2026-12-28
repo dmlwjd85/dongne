@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { botAction, BOT_LEVEL_NAMES, type BotLevel } from './ai';
 import { act, createGame } from './engine';
 import type { GameState } from './types';
+
+// 땅값은 시세를 따라 바뀐다. 규칙은 고정한 값으로 검사한다.
+vi.mock('../packs/dangjin/market.json', () => import('./fixtures/dangjin-market.json'));
 
 function play(seed: number, n = 4, turnLimit = 20): { s: GameState; steps: number } {
   let s = createGame(

@@ -1,6 +1,5 @@
 import { baseToll, buildCost, levelName, packOf, tileValue, toll, won } from '../engine/engine';
 import type { GameState } from '../engine/types';
-import { SEOUL_TOLL_PREMIUM } from '../engine/rules';
 import { esc } from '../ui/text';
 import './prices.css';
 
@@ -33,7 +32,7 @@ export function priceRows(s: GameState, query: string, sort: string) {
       <section>${own ? `<p>소유자 ${esc(s.players[own.owner].name)} · 평가액 ${won(tileValue(s,i))}</p>` : ''}
         <div class="price-steps"><div><span>단계</span><span>매입·증축비</span><span>기본 통행료</span></div>${levels}</div>
         <p>${group ? '첫 줄은 땅값, 그 아래는 한 단계씩 올리는 비용이에요.' : '명소 한 곳 기준이에요. 가진 명소 수만큼 통행료가 늘어요.'}</p>
-        ${t.basePrice ? `<p>매입 할증액의 ${SEOUL_TOLL_PREMIUM*100}%를 통행료 기준가에 더해요.</p>` : ''}${market}
+        ${market}
       </section></details>` }];
   });
   if (sort === 'price') rows.sort((a,b) => b.price-a.price);

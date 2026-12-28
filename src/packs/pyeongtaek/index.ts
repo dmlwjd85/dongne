@@ -1,13 +1,17 @@
 import market from './market.json';
+import { inflate, roundMan } from '../../engine/money';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
 import { dangjin } from '../dangjin';
+
+/** 땅값이 비싼 만큼 처음 돈과 월급, 명소 값도 커진다 (docs/regional-market.md) */
+const inflation = 1.4;
 
 function land(name: keyof typeof market, group: number, intro:string, sea=false):PackTile {
   return {kind:'land', name, group, price: market[name].price * MAN, intro, sea};
 }
 function spot(name:string, intro:string, options:{historic?:boolean;sea?:boolean}={}):PackTile {
-  return {kind:'spot', name, price: SPOT_PRICE, intro, ...options};
+  return {kind:'spot', name, price:roundMan(SPOT_PRICE * inflation), intro, ...options};
 }
 const titles:Record<number,string> = {
   1:'평택역에서 첫차를 탔어요!', 2:'평택농악 공연 대성공!', 3:'슈퍼오닝 쌀 풍년!',
@@ -17,25 +21,26 @@ const titles:Record<number,string> = {
 };
 export const pyeongtaek:RegionPack = {
   market,
+  inflation,
   id:'pyeongtaek',name:'평택편',nickname:'평택의 마블',winGroups:2,
   groups:[
-    {name:'서해안',color:'#78c8db'}, {name:'서부 들녘',color:'#e3be72'},
+    {name:'서부 들녘',color:'#e3be72'}, {name:'서해안',color:'#78c8db'},
     {name:'진위천',color:'#91c778'}, {name:'송탄',color:'#d79179'},
-    {name:'도심',color:'#8ca4e3',tollRate:2},
+    {name:'도심',color:'#8ca4e3'},
   ],
   tiles:[
     {kind:'start',name:'출발(평택시청)'},
-    land('현덕면',0,'아산만을 바라보는 고장으로, 권관리에는 평택호관광단지가 있어요.',true),
+    land('오성면',0,'안성천을 따라 자전거길이 나 있고, 들녘에서는 벼를 길러요.'),
     {kind:'chance',name:'찬스'},
-    land('포승읍',0,'서해대교를 건너 당진과 이어져요. 평택항 부두에서 큰 배들이 오가요.',true),
-    land('안중읍',0,'서평택의 교통 중심지로, 서해선 열차가 서는 안중역이 있어요.'),
+    land('청북읍',0,'넓은 논과 새로 들어선 아파트 단지를 함께 볼 수 있는 곳이에요.'),
+    land('팽성읍',0,'조선 시대 고을을 찾은 관리들이 머물던 팽성읍 객사가 남아 있어요.'),
     spot('평택항','자동차와 컨테이너를 실은 배가 서해를 건너 세계 여러 나라로 떠나요.',{sea:true}),
-    land('청북읍',1,'넓은 논과 새로 들어선 아파트 단지를 함께 볼 수 있는 곳이에요.'),
+    land('현덕면',1,'아산만을 바라보는 고장으로, 권관리에는 평택호관광단지가 있어요.',true),
     spot('평택호관광단지','아산만방조제를 쌓아 생긴 평택호를 따라 물가 산책길이 이어져요.',{sea:true}),
-    land('오성면',1,'안성천을 따라 자전거길이 나 있고, 들녘에서는 벼를 길러요.'),
+    land('포승읍',1,'서해대교를 건너 당진과 이어져요. 평택항 부두에서 큰 배들이 오가요.',true),
     {kind:'island',name:'무인도(평택호)'},
     spot('한국소리터','평택호 옆에서 평택농악과 우리 전통 음악을 만날 수 있는 공연장이에요.'),
-    land('팽성읍',1,'조선 시대 고을을 찾은 관리들이 머물던 팽성읍 객사가 남아 있어요.'),
+    land('안중읍',1,'서평택의 교통 중심지로, 서해선 열차가 서는 안중역이 있어요.'),
     spot('평택호예술관','유리로 만든 피라미드 모양이 눈에 띄어요. 호숫가에서 미술 작품도 감상해 봐요.'),
     spot('농업생태원','봄에는 튤립이 피고, 농작물이 자라는 모습도 살펴볼 수 있어요.'),
     spot('소풍정원','진위천 물가의 작은 섬들을 산책로로 이은 정원이에요.'),
@@ -62,5 +67,5 @@ export const pyeongtaek:RegionPack = {
     spot('배다리생태공원','저수지 둘레를 걸으며 물새를 관찰하고 배다리도서관에서 책을 읽어요.'),
   ],
   chanceMoveTo:{8:13},
-  chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'농업생태원으로 가요.':c.effect})),
+  chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'농업생태원으로 가요.':inflate(c.effect,inflation)})),
 };

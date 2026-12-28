@@ -2,76 +2,76 @@
   "천안시": {
     "sales": 3457,
     "median": 291.81,
-    "price": 29
+    "price": 28
   },
   "공주시": {
     "sales": 256,
     "median": 243.7,
-    "price": 25
+    "price": 23
   },
   "보령시": {
     "sales": 239,
     "median": 210.13,
-    "price": 21
+    "price": 20
   },
   "아산시": {
     "sales": 2345,
     "median": 292.16,
-    "price": 29
+    "price": 28
   },
   "서산시": {
     "sales": 668,
     "median": 246.71,
-    "price": 25
+    "price": 23
   },
   "논산시": {
     "sales": 214,
     "median": 222.09,
-    "price": 22
+    "price": 21
   },
   "계룡시": {
     "sales": 228,
     "median": 229.49,
-    "price": 23
+    "price": 22
   },
   "당진시": {
     "sales": 835,
     "median": 237.81,
-    "price": 24
+    "price": 23
   },
   "금산군": {
     "sales": 94,
     "median": 199.65,
-    "price": 20
+    "price": 19
   },
   "부여군": {
     "sales": 43,
     "median": 202.02,
-    "price": 20
+    "price": 19
   },
   "서천군": {
     "sales": 42,
     "median": 191.13,
-    "price": 19
+    "price": 18
   },
   "청양군": {
     "sales": 35,
     "median": 200.21,
-    "price": 20
+    "price": 19
   },
   "홍성군": {
     "sales": 317,
     "median": 223.61,
-    "price": 22
+    "price": 21
   },
   "예산군": {
     "sales": 204,
     "median": 168.99,
-    "price": 17
+    "price": 16
   },
   "태안군": {
     "sales": 103,
     "median": 222.05,
-    "price": 22
+    "price": 21
   }
 }

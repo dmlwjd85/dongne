@@ -1,7 +1,7 @@
 import { landOffer } from './land-offer';
 import { Sfx } from '../audio/sfx';
 import { sellerChoices, bindCounter } from './trade';
-import { assets, buyCost, baseToll, buildCost, hasGroup, ownedBy, sellValue, tileValue, toll, totalSell, tradeWorthPopup, won } from '../engine/engine';
+import { assets, buyCost, baseToll, buildCost, hasGroup, ownedBy, sellValue, tileValue, toll, totalSell, tradeWorthPopup, won, money, seatBonus, packOf } from '../engine/engine';
 import * as R from '../engine/rules';
 import type { Action, GameEvent, GameState, Level, Owned, Pending } from '../engine/types';
 import { getPack } from '../packs';
@@ -65,6 +65,9 @@ const PENDING_TEXT: Record<Pending['kind'], string> = {
   buy: '땅을 살지 고민 중이에요',
   build: '건물을 지을지 고민 중이에요',
   salaryBuild: '월급날 증축을 고민 중이에요',
+  saleOffer: '팔 땅을 고르고 있어요',
+  saleAsk: '땅을 내놓았어요',
+  saleBid: '내놓은 땅을 두고 값을 써내고 있어요',
   tradeOffer: '흥정할지 고민 중이에요',
   tradeOwner: '흥정에 답하는 중이에요',
   tradeBuyer: '되받은 값에 답하는 중이에요',
@@ -384,7 +387,7 @@ export class App {
     const names = ['둘째', '셋째', '넷째'];
     const bonus =
       s.round === 1 && !s.winner && s.players.length >= 2
-        ? `<span class="bonusnote">🎁 뒤 순서 보너스: ${s.players.slice(1).map((_, k) => `${names[k]} +${man(R.SEAT_BONUS * (k + 1))}만`).join(' · ')} 원으로 시작해요</span>`
+        ? `<span class="bonusnote">🎁 뒤 순서 보너스: ${s.players.slice(1).map((_, k) => `${names[k]} +${man(seatBonus(packOf(s), k + 1))}만`).join(' · ')} 원으로 시작해요</span>`
         : '';
     return `<div class="banner"><span class="round">${s.turnLimit ? `${Math.min(s.round, s.turnLimit)} / ${s.turnLimit}턴` : `${s.round}턴 · 끝까지`}</span><span class="what">${text}</span>${dice}${cd}${
       s.taxPool ? `<span class="pool">세금 모은 돈 ${won(s.taxPool)}</span>` : ''
@@ -405,7 +408,7 @@ export class App {
           p.coupon ? '반값 쿠폰' : '',
           away.includes(i) ? '연결 끊김' : '',
         ].filter(Boolean);
-        return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${seatColor(p.char, i)}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}${s.round === 1 && i > 0 ? ` · 뒤 순서 보너스 +${man(R.SEAT_BONUS * i)}만` : ''}</small>${
+        return `<li class="${s.turn === i && !s.winner ? 'cur' : ''}${p.alive ? '' : ' out'}"><i class="dot" style="--c:${seatColor(p.char, i)}"></i><span class="nm">${esc(p.name)}${p.bot ? ' <em>AI</em>' : ''}</span><b>${won(p.cash)}</b><small>총재산 ${won(assets(s, i))} · 땅 ${ownedBy(s, i).length}${s.round === 1 && i > 0 ? ` · 뒤 순서 보너스 +${man(seatBonus(packOf(s), i))}만` : ''}</small>${
           tags.length ? `<span class="tags">${tags.map((t) => `<i>${t}</i>`).join('')}</span>` : ''
         }</li>`;
       })
@@ -470,18 +473,18 @@ export class App {
       case 'island':
         return `<p>무인도에 갇혔어요. 더블이 나오면 바로 나가요.</p><div class="btns">
           ${p.ticket ? '<button data-act="ticket">탈출권 쓰기</button>' : ''}
-          <button data-act="payIsland" ${p.cash < R.ISLAND_FARE ? 'disabled' : ''}>뱃삯 ${won(R.ISLAND_FARE)} 내고 나가기</button></div>${this.rollButton(p.oneDie, '굴리기 (더블이면 탈출)')}`;
+          <button data-act="payIsland" ${p.cash < money(s, R.ISLAND_FARE) ? 'disabled' : ''}>뱃삯 ${won(money(s, R.ISLAND_FARE))} 내고 나가기</button></div>${this.rollButton(p.oneDie, '굴리기 (더블이면 탈출)')}`;
       case 'travel': {
         const opts = tiles
-          .map((t, i) => (t.kind === 'travel' ? '' : `<button class="tilebtn" data-act="pick" data-tile="${i}" ${p.cash < R.TRAVEL_FEE ? 'disabled' : ''}>${esc(shortName(t.name))}</button>`))
+          .map((t, i) => (t.kind === 'travel' ? '' : `<button class="tilebtn" data-act="pick" data-tile="${i}" ${p.cash < money(s, R.TRAVEL_FEE) ? 'disabled' : ''}>${esc(shortName(t.name))}</button>`))
           .join('');
-        return `<p>여행비 ${won(R.TRAVEL_FEE)}로 원하는 칸에 가요. 출발칸을 지나면 월급도 받아요.</p><div class="tilegrid">${opts}</div><div class="btns"><button data-act="rollPlain" data-auto="1">여행 안 가고 굴리기</button></div>`;
+        return `<p>여행비 ${won(money(s, R.TRAVEL_FEE))}로 원하는 칸에 가요. 출발칸을 지나면 월급도 받아요.</p><div class="tilegrid">${opts}</div><div class="btns"><button data-act="rollPlain" data-auto="1">여행 안 가고 굴리기</button></div>`;
       }
       case 'buy': {
         const t = tiles[pend.tile];
         if (t.kind === 'land') return this.introCard(pend.tile) + landOffer(s, pend.tile, 'classic');
         const price = buyCost(s, pend.tile);
-        return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(baseToll(s, pend.tile))} (산 명소 수 × ${won(R.SPOT_TOLL)})</p>`)}
+        return `${this.introCard(pend.tile, `<p class="price">땅값 ${won(price)} · 통행료 ${won(baseToll(s, pend.tile))} (산 명소 수 × ${won(money(s, R.SPOT_TOLL))})</p>`)}
           <div class="btns">
             <button class="primary" data-act="buy" data-opt="land" data-auto="1">명소 사기 ${won(price)}</button>
             <button class="ghost" data-act="buy" data-opt="skip">안 사기</button>

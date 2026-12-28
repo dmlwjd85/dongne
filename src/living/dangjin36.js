@@ -1,4 +1,4 @@
-import {oldSeat} from '../packs/seats';
+import {oldSeat} from '../packs/seats.ts';
 
 // These maps have their own 36 regions and use the full-width illustrated tiles.
 export const hasCityMap = id => ['pyeongtaek','suncheon','seosan','daejeon','seoul','cheonan','gyeongju','busan','samcheok','gyeryong','nonsan','asan','boryeong','gongju'].includes(id);

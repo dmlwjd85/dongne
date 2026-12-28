@@ -93,7 +93,7 @@ try{
   await snap(page,'home-open');
 
   // 3. 먼 도시 할인: 당진에서 약 257km 떨어진 경주는 8에서 5로. 가까운 서산은 그대로다
-  await city(page,'아산');
+  await city(page,'목포');
   assert.ok(await page.locator('.depart').isHidden());
   await snap(page,'soon');
   await city(page,'서산');

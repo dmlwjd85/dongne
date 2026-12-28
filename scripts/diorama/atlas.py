@@ -139,6 +139,8 @@ class Map:
             out[i] = dict(c=onto(x, y), zone=paths(shape), r=r+4)
         for i, a in area.items():
             out[i] = dict(c=onto(*loc[i]), r=42, zone=paths(a.difference(s.union_all(marks))))
+        for i in getattr(self.cfg, 'UP', ()):                  # 판 아래 끝에 걸리는 이름은 그림 위에 쓴다
+            out[i]['up'] = 1
         return area, city, loc, out
 
 

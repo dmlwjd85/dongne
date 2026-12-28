@@ -901,7 +901,7 @@ function layoutNames() {
   const labels=illustrated ? keys.map(k=>{
     const r=REGIONS[k],kind=pack.tiles[k].kind,label=MAP_NAME[k] ?? PUI.shortNames?.[r.name] ?? r.name;
     const size=Math.min(26,mf*.88,138/label.length)*(kind==='spot' ? .94 : 1);
-    return {k,kind,label,size,x:r.c[0],y:r.c[1]+(kind==='land'?24:46),width:size*label.length};
+    return {k,kind,label,size,x:r.c[0],y:r.c[1]+(r.up ? (kind==='land'?-26:-58) : kind==='land'?24:46),width:size*label.length};
   }).sort((a,b)=>a.x-b.x) : [];
   for(const [i,a] of labels.entries()){
     for(const b of labels.slice(i+1)){

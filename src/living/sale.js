@@ -97,5 +97,7 @@ export function startClock(root,ms,paused,done){
 export function doneText(s,e){
   const name=tileOf(s,e.tile).name, who=k=>esc(s.players[k].name);
   if(!e.bids)return `${who(e.seat)}님이 <em>${esc(eul(name))}</em> ${won(e.price)}에 샀어요`;
-  return `${e.bids.map(b=>`${who(b.seat)} ${won(b.price)}`).join(' · ')} → <em>${who(e.seat)}님이 ${esc(name)} 매입</em>`;
+  // 좁은 화면에서 뒤가 잘려도 누가 얼마에 샀는지는 남게 산 사람을 앞에 둔다
+  const others=e.bids.filter(b=>b.seat!==e.seat).map(b=>`${who(b.seat)} ${won(b.price)}`).join(' · ');
+  return `<em>${who(e.seat)}님이 ${esc(eul(name))} ${won(e.price)}에 매입!</em> ${others}`;
 }

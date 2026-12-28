@@ -61,8 +61,8 @@ try{
   await ask.locator('[data-no]').click();
   await ask.locator('input').fill('성남시');
   await ask.locator('[data-v]').click();
-  assert.match(await ask.textContent(),/성남은 아직 게임판이 없어서.*서울편.*저절로 열려요/);
-  await snap(page,'home-sure-soon');
+  assert.match(await ask.textContent(),/성남편을 무료로 열어 드려요/); // 시는 모두 자기 판이 있다
+  await snap(page,'home-sure-city');
   await ask.locator('[data-no]').click();
   await ask.locator('input').fill('서울');
   await ask.locator('[data-v]').click();
@@ -94,11 +94,11 @@ try{
 
   // 3. 먼 도시 할인: 당진에서 약 257km 떨어진 경주는 8에서 5로. 가까운 서산은 그대로다
   await city(page,'목포');
-  assert.ok(await page.locator('.depart').isHidden());
-  await snap(page,'soon');
+  assert.ok(await page.locator('.depart').isDisabled());
+  await snap(page,'far');
   await city(page,'서산');
   assert.ok(await page.locator('.depart').isDisabled());
-  assert.equal(await page.locator('.journey .sale,.tags .off').count(),0);
+  assert.equal(await page.locator('.journey .sale,.tags [data-v=seosan] .off').count(),0);
   assert.match(await page.locator('.journey .away').textContent(),/당진에서 약 \d+km · 100km부터 싸져요/);
   assert.match(await page.locator('.journey .goal').textContent(),/충청 1 \/ \d+ 다 모으면 새 인물이 와요 \(예정\)/);
   await snap(page,'near');

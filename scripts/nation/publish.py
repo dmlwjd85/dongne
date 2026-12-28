@@ -14,4 +14,7 @@ for p in glob.glob(R+'*/city.json'):
     if c not in ok: shutil.rmtree(R+c)
 L=json.load(open(WORK_+'names.json'))
 open(R+'nationList.ts','w').write("/* 전국편 도시 목록. scripts/nation/publish.py가 만든 파일이라 손으로 고치지 않는다. */\n"+''.join(f"import {{ {c} }} from './{c}';\nimport {c}City from './{c}/city.json';\n" for c in ok)+"import type { RegionPack } from './types';\n\nexport const NATION: Record<string, { pack: RegionPack; city: unknown }> = {\n"+''.join(f"  {c}: {{ pack: {c}, city: {c}City }},\n" for c in ok)+"};\n")
+life={}
+for c in ok: life.update(json.load(open(R+f'{c}/city.json'))['life'])
+open(R+'nationLife.js','w').write("/* 전국편 도시 이름과 명소마다의 작은 움직임(tile-life.js). scripts/nation/publish.py가 만든 파일이라 손으로 고치지 않는다. */\nexport const NATION_IDS = "+json.dumps(ok)+";\nexport const NATION_LIFE = {\n"+''.join(f"  {k}: {json.dumps(v)},\n" for k,v in life.items())+"};\n")
 print(len(ok),' '.join(ok))

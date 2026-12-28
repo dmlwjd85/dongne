@@ -1,7 +1,7 @@
-import {NATION} from '../packs/nationList.ts';
+import {NATION_IDS} from '../packs/nationLife.js';
 
 // Every board has its own 36 regions (map.json) and uses the full-width illustrated tiles.
-export const hasCityMap = id => id in NATION || ['dangjin','chungnam','pyeongtaek','suncheon','seosan','daejeon','seoul','cheonan','gyeongju','busan','samcheok','gyeryong','nonsan','asan','boryeong','gongju'].includes(id);
+export const hasCityMap = id => NATION_IDS.includes(id) || ['dangjin','chungnam','pyeongtaek','suncheon','seosan','daejeon','seoul','cheonan','gyeongju','busan','samcheok','gyeryong','nonsan','asan','boryeong','gongju'].includes(id);
 
 // Keep the original illustration and recorded file numbers independent of board order.
 export function layout36(geo,art,regions){

@@ -28,8 +28,7 @@ function preview(id: string) {
   const box = document.createElement('dialog');
   box.className = 'atlas-preview';
   box.setAttribute('aria-label', region+'편 게임판');
-  const name = ['dangjin','chungnam'].includes(id) ? 'base' : 'home';
-  box.innerHTML = `<img alt="${region}편 게임판" src="${url}${img}${name}.webp"><button>닫기 ×</button>`;
+  box.innerHTML = `<img alt="${region}편 게임판" src="${url}${img}home.webp"><button>닫기 ×</button>`;
   document.body.append(box);
   box.onclick = () => box.close();
   box.onclose = () => box.remove();

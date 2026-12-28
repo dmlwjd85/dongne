@@ -1,4 +1,4 @@
-import {NATION} from '../packs/nationList.ts';
+import {NATION_LIFE} from '../packs/nationLife.js';
 
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
@@ -68,6 +68,7 @@ export const places = {
   dam:['foam',57,78],trail:['leaf',48,40],dongchun:['window',68,72],stadium:['flood',61,58],
   bridge:['wave',62,94],spa:['mist',62,80],science:['beacon',37,36],hanbit:['beacon',62,24],
   arboretum:['glint',62,40],safari:['motes',59,70],office:['window',60,60],bakery:['window',61,60],
+  ...NATION_LIFE,
 };
 
 const tau = Math.PI*2;
@@ -125,7 +126,7 @@ function paint(c,key,level,north,time,home) {
     c.restore();return;
   }
 
-  const [kind,x,y] = places[key] || NATION[key.replace(/\d+$/,'')]?.city.life[key] || ['motes',55,66];
+  const [kind,x,y] = places[key] || ['motes',55,66];
   c.translate(x,y+(3-level)); // 대표 건물의 크기는 단계마다 같고 받침만 한 칸씩 높아진다
   switch(kind){
     case 'door': {

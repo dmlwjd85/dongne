@@ -1208,8 +1208,8 @@ def boryeong_17():
     for q, c in ((-3.4, ('#ff6f8f', '#fff3dc')), (-1.4, ('#4f94d0', '#fff3dc'))):
         parasol(q, 2.5, zf(q, 2.5), 1.15, c)
     person(-2.5, 1.2, zf(-2.5, 1.2), 1.3, 1)
-    bunting(-4.4, .7, 3.9, .2, 2.6)
-    firework(-3.0, 4.3, 3.9, .70)
+    bunting(-4.4, .4, 3.5, .2, 2.1)
+    firework(-2.6, 2.6, 3.1, .62)
 
 
 def boryeong_26():

@@ -139,21 +139,24 @@ def butterflies(pts, s=.25, cols=('#ffd04a', '#ff8a5c', '#8fc4ff', '#ff9dc4')):
 
 
 def silvergrass(pts, seed=1, c=('#fff3dc', '#f7e3c0', '#fffaf0')):
-    """은빛 이삭이 한쪽으로 눕는 억새 포기. (x, y, z, 크기)"""
+    """바람에 한쪽으로 쏠린 솜털 이삭이 한 덩이로 뭉친 억새 포기. (x, y, z, 크기)"""
     rr = random.Random(seed)
-    l, p = C(.02, .004, seed), C(.05, .010, seed+1)
+    l, p = C(.03, .004, seed), C(.09, .016, seed+1)
     for i, (x, y, z, s) in enumerate(pts):
-        for k in range(7):
-            a = 2*pi*k/7+rr.uniform(-.3, .3)
-            q = rr.uniform(.34, .52)*s
-            l.add(C.rope([(x, y, z-.05), (x+q*.45*math.cos(a), y+q*.45*math.sin(a), z+.50*s), (x+q*math.cos(a), y+q*math.sin(a), z+.40*s)], [.055*s, .05*s, .015]), ('#b7a548', '#cdb95c', '#9d9a45')[k % 3])
+        for k in range(9):                                       # 부챗살처럼 벌어진 잎
+            a = pi*(k+.5)/9+rr.uniform(-.1, .1)
+            q, h = rr.uniform(.40, .58)*s, rr.uniform(.62, .90)*s
+            d = -.10*s*math.sin(a)
+            l.add(C.rope([(x, y, z-.05), (x+q*.42*math.cos(a), y+d*.5, z+h*.75), (x+q*math.cos(a), y+d, z+h*(.72+.25*math.sin(a)))], [.060*s, .050*s, .014]), ('#c9b25a', '#dcc676', '#b5a04c')[k % 3])
         for k in range(5):
-            u, v = rr.uniform(-.20, .20)*s, rr.uniform(-.16, .16)*s
-            h = rr.uniform(.95, 1.30)*s
-            l.add(C.rope([(x+u*.4, y+v*.4, z), (x+u, y+v, z+h*.7), (x+u+.12*s, y+v, z+h)], .030*s), '#c2a552', .005)
-            p.add(C.rope([(x+u+.06*s, y+v, z+h*.86), (x+u+.17*s, y+v, z+h*1.08), (x+u+.36*s, y+v, z+h*1.18), (x+u+.58*s, y+v, z+h*1.12)], [.05*s, .115*s, .105*s, .03*s]), c[(i+k) % 3])
+            u = (-.27+.135*k)*s
+            h = (1.62-3.2*(u/s-.03)**2+rr.uniform(-.10, .10))*s
+            v, e = rr.uniform(-.05, .05)*s, rr.uniform(.26, .40)*s
+            Q = [(x+u*.45, y+v, z+.50*s), (x+u*.85, y+v, z+h*.55), (x+u+e*.18, y+v, z+h*.76), (x+u+e*.52, y+v, z+h*.93), (x+u+e, y+v, z+h*(1.0-.10*(k == 4)))]
+            p.add(C.rope(Q, [.050*s, .105*s, .115*s, .080*s, .014*s]), c[(i+k) % 3])
+        p.dab(C.ell((x, y, z+.52*s), (.34*s, .3*s, .20*s)), '#dcc58e', .12)
     l.bake(.032, glaze('straw2', .7, .15, .2, felt=.3, bump=.25, bscale=16))
-    p.bake(.030, SILK())
+    p.bake(.028, glaze('plume', .8, .05, .3, felt=.6, bump=.35, bscale=22, dirt=.10))
 
 
 def azalea(pts, seed=1, cols=AZ2):

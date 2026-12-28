@@ -796,7 +796,7 @@ def yacht(pts, seed=1):
             def cloth(p, q=q, w=w, H=H):
                 u, t = q*p[..., 0]-.07, (p[..., 2]-.36)/H
                 bow = .13*np.sin(pi*np.clip(t, 0, 1))*np.clip(1-u/w, 0, 1)
-                e = np.maximum.reduce([-u, (u-w*(1-np.clip(t, -.2, 1.2)**1.3*np.sign(t)))*.88, .36-p[..., 2], p[..., 2]-.36-H])
+                e = np.maximum.reduce([-u, (u-w*(1-np.clip(t, 0, 1.2)**1.3))*.88, .36-p[..., 2], p[..., 2]-.36-H])
                 d = (np.abs(p[..., 1]+bow)-.05)*.85
                 return np.sqrt(np.maximum(d+.04, 0)**2+np.maximum(e+.04, 0)**2)+np.minimum(np.maximum(d, e)+.04, 0)-.04
             g._add(cloth, (min(q*.03, q*(w+.12)), -.25, .30), (max(q*.03, q*(w+.12)), .12, .42+H), c if q > 0 else tuple(np.minimum(1, lin(c)*.90)), .01)

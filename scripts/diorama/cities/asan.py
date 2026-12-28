@@ -80,11 +80,8 @@ def yeongin():
             g.add(C.brick((x, y-.02, z+.93), (.17, .30, .13), .07), '#d9c8b4', .01)
     g.bake(.036, STONE())
     pavilion(.68, 2.7, zf(.68, 2.7)-.05, 1.0, 6)
-    A = []                                                       # 산비탈을 덮은 철쭉
-    while len(A) < 34:
-        x, y = max(((rr.uniform(-4.2, 4.2), rr.uniform(-3.7, 1.75)) for _ in range(12)), key=lambda q: min([9]+[(q[0]-u)**2+(q[1]-v)**2 for u, v, _, _ in A]))
-        if float(way(np.array(x), np.array(y))) < -.42 and not (x < -1.9 and y < -2.4):
-            A.append((x, y, zf(x, y)-.02, rr.uniform(.82, 1.08)))
+    A = [(x, y, zf(x, y)-.02, rr.uniform(.82, 1.08)) for x, y in      # 산비탈을 덮은 철쭉
+         spread(34, lambda x, y: float(way(np.array(x), np.array(y))) < -.42 and not (x < -1.9 and y < -2.4), 6, (-4.2, 4.2, -3.7, 1.75))]
     azalea(A, 3, (('#f0569a', '#ff7fb6', '#e0408a'), ('#ff9dc4', '#ffc4dc', '#f27fb0'), ('#e8488a', '#ff8fbf', '#d8387a')))
     grove(on(zf, [(-4.0, 4.3, 1.5), (-2.3, 4.5, 1.4), (2.6, 4.5, 1.5), (4.1, 4.3, 1.5)]), DARK, 3)
     pines([(-4.2, .4, zf(-4.2, .4), 2.0), (4.2, .5, zf(4.2, .5), 2.0)], 4)

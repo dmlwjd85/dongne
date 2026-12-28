@@ -233,3 +233,21 @@ def scallop(x, y, z, s=1.0, c=('#ffb3a0', '#ffd0c0')):
     for q in (-1, 1):
         g.add(C.ell((x+q*.20*s, y, z+.12*s), (.20*s, .11*s, .12*s)), c[0], .04)
     g.bake(.030, TOY())
+
+
+def spread(n, ok, seed=1, box=(-4.3, 4.3, -3.7, 4.2), tries=12):
+    """ok(x, y)인 자리에만 n개를 서로 떨어뜨려 놓는다."""
+    rr = random.Random(seed)
+    P = []
+    for _ in range(n):
+        C_ = []
+        for _ in range(400):
+            x, y = rr.uniform(box[0], box[1]), rr.uniform(box[2], box[3])
+            if ok(x, y):
+                C_.append((x, y))
+                if len(C_) == tries:
+                    break
+        if not C_:
+            break
+        P.append(max(C_, key=lambda q: min([99]+[(q[0]-u)**2+(q[1]-v)**2 for u, v in P])))
+    return P

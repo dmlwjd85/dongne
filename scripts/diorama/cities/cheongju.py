@@ -33,7 +33,7 @@ def stars(pts, r=.22, c='#ffd968', glow=.9):
     g.bake(.024, glaze('starglow', .25, .8, .1, bump=0, glow=glow, dirt=0))
 
 
-def horseman(x, y, z, s=1.0, rz=0.0, coat='#4f6f9a', c='#fffaf2', mane='#d9c8b4', cloth='#c8453c', plume='#e8504a', spear=True):
+def horseman(x, y, z, s=1.0, rz=0.0, coat='#4f6f9a', c='#fffaf2', mane='#d9c8b4', cloth='#c8453c', plume='#e8504a', spear=True, rider=None):
     """앞발을 든 말과 무사 인형. 머리는 +X."""
     def f():
         g = C(.10, .010, 3)
@@ -60,6 +60,8 @@ def horseman(x, y, z, s=1.0, rz=0.0, coat='#4f6f9a', c='#fffaf2', mane='#d9c8b4'
             t.add(C.ell((u, -.45, 1.10), (.09, .05, .11)), '#ffd968', .01)
         t.bake(.026, TOY())
         bead([(1.24, -.22, 2.18), (1.24, .22, 2.18)], (.055, .045, .065))
+        if rider:                                                # 다른 사람을 태운다
+            return rider()
         doll(-.05, 0, 1.42, 1.65, coat, '#ffc93c', cloth, '#3a2a24', .25, 1, 1)
         h = C(.02, .003, 3)
         h.add(C.cap((-.05, -.02, 2.95), (-.05, -.02, 3.30), .06, .02), plume)

@@ -104,3 +104,41 @@ export function arrivalZone(reg) {
     }
   };
 }
+
+// The marker follows the camera's easing. A short trail bridges the recessed
+// map and the inner lip of the actual button, below buildings and pawns.
+export function traceArrival(layer, from, tile, ms, curve) {
+  if (!ms) return;
+  const [x,y] = from;
+  const [u,v] = tile.c;
+  const distance = Math.hypot(u-x,v-y);
+  if (distance < 1) return;
+  // Intersect the centre line with the rotated four-sided tile.
+  let stop = 1;
+  tile.q.forEach(([a,b],i) => {
+    const [c,d] = tile.q[(i+1)%4];
+    const det = (u-x)*(d-b) - (v-y)*(c-a);
+    if (!det) return;
+    const t = ((a-x)*(d-b) - (b-y)*(c-a)) / det;
+    const edge = ((a-x)*(v-y) - (b-y)*(u-x)) / det;
+    if (t>0 && edge>=0 && edge<=1) stop = Math.min(stop,t);
+  });
+  const rise = Math.min(66,distance*.13);
+  const frames = Array.from({length:13},(_,i) => {
+    const t=i/12;
+    return {
+      transform:`translate3d(${x+(u-x)*t*stop}px,${y+(v-y)*t*stop-4*rise*t*(1-t)}px,0)`,
+      opacity:i===0 || i===12 ? 0 : 1
+    };
+  });
+  for(let i=3;i>=0;i--) {
+    const dot=document.createElement('i');
+    dot.className='map-trace';
+    dot.setAttribute('aria-hidden','true');
+    layer.appendChild(dot);
+    const run=dot.animate(frames.map(f=>({
+      transform:f.transform+' scale('+(1.12-i*.21)+')',opacity:f.opacity*(1-i*.17)
+    })),{duration:ms,delay:i*ms*.047,easing:'cubic-bezier('+curve+')',fill:'both'});
+    run.onfinish=run.oncancel=()=>dot.remove();
+  }
+}

@@ -735,8 +735,14 @@ function land(s: GameState, ctx: Ctx, seat: number) {
       if (ownedBy(s, seat).length > 0) return setPending(s, { kind: 'festival', actor: seat });
       return endMove(s, ctx);
     }
-    case 'travel':
+    case 'travel': {
+      // 지기삼사의 추가 기회는 더블이 아니다. 만세 행진에서 중간 선택을 거친 경우도 포함한다.
+      const double = s.again && p.doubles > 0 && !s.events.some(e => e.type === 'dice' && !e.double);
       s.again = false;
+      if (double) {
+        ctx.log(`${p.name}님 더블! 지금 여행하거나 한 번 더 굴릴 수 있어요.`);
+        return setPending(s, { kind: 'travel', actor: seat, double: true });
+      }
       if (p.char === 'jeongho') {
         skillEv(s, ctx, seat, false, '발로 그린 지도! 지금 여행비 없이 떠나거나 머물 수 있어요.');
         return setPending(s, { kind: 'travel', actor: seat, now: true });
@@ -745,6 +751,7 @@ function land(s: GameState, ctx: Ctx, seat: number) {
       ctx.log(`${p.name}님은 다음 차례에 원하는 곳으로 여행해요.`);
       setPending(s, null);
       return nextTurn(s, ctx);
+    }
     case 'tax': {
       if (p.char === 'sejong') {
         skillEv(s, ctx, seat, false, '공법! 세금을 내지 않아요.');
@@ -1152,18 +1159,20 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       nextTurn(s, ctx);
       return null;
     }
-    case 'salaryBuild': {
-      if (a.type !== 'salaryBuild') return '증축할지 골라 주세요.';
-      if (a.yes) {
-        const pick = salaryOptions(s, seat).find((o) => o.tile === (a.tile ?? pend.tile));
-        if (!pick) return '지금은 그 칸을 증축할 수 없어요.';
-        applySalaryBuild(s, ctx, seat, pick.tile, pick.cost);
-      }
-      if (pend.next === 'land') land(s, ctx, seat);
-      else endMove(s, ctx);
-      return null;
-    }
+    case 'salaryBuild':
     case 'saleOffer': {
+      // 월급날 화면에서 증축·그대로 진행을 누르면 매물 선택 단계를 따로 거치지 않는다.
+      if (a.type === 'salaryBuild') {
+        if (a.yes) {
+          const tile = a.tile ?? (pend.kind === 'salaryBuild' ? pend.tile : salaryOffer(s, seat)?.tile);
+          const pick = salaryOptions(s, seat).find(o => o.tile === tile);
+          if (!pick) return '지금은 그 칸을 증축할 수 없어요.';
+          applySalaryBuild(s, ctx, seat, pick.tile, pick.cost);
+        }
+        resume(s, ctx, seat, pend.next);
+        return null;
+      }
+      if (pend.kind !== 'saleOffer') return '증축할지 골라 주세요.';
       if (a.type === 'noSale') {
         salaryStep(s, ctx, seat, pend.next);
         return null;
@@ -1554,9 +1563,8 @@ export function timeoutAction(state: GameState): Action | null {
     case 'build':
       return { type: 'build', yes: false };
     case 'salaryBuild':
-      return { type: 'salaryBuild', yes: false };
     case 'saleOffer':
-      return { type: 'noSale' };
+      return { type: 'salaryBuild', yes: false };
     case 'saleAsk':
       return { type: 'saleAnswers', yes: [] };
     case 'saleBid':

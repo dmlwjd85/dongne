@@ -80,7 +80,7 @@ export function sinkRegions(regions,sink,floor) {
 
 // ---------------------------------------------------------------- 색
 /** 두 배 지도와 뒷벽 산은 원래 색 한 벌만 두고, 계절과 빈 땅의 색은 쓸 때 입힌다. 빈 땅은 높낮이와 집이 보이게 바랜 색으로만 둔다 */
-export const TONES={gray:[['gray',.46],['contrast',.97],['bright',1.02]],spring:[['sat',1.08],['bright',1.04]],summer:[['sat',1.16],['contrast',1.05]],
+export const TONES={gray:[['gray',1],['contrast',.97],['bright',1.02]],spring:[['sat',1.08],['bright',1.04]],summer:[['sat',1.16],['contrast',1.05]],
   autumn:[['sepia',.26],['sat',1.22],['hue',-12]],winter:[['sat',.55],['bright',1.12],['contrast',.93],['hue',6]]};
 const FILTER={gray:'grayscale',sepia:'sepia',sat:'saturate',hue:'hue-rotate',bright:'brightness',contrast:'contrast'};
 function toneMatrix(steps) {

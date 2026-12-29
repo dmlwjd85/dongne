@@ -452,7 +452,8 @@ describe('멀티 연속 행동', () => {
         seats[1-seq%2].ready(seq);
         expect(actor.isGo(seq)).toBe(true);
         expect(actor.deadline()).toBe(Date.now()+30000);
-        const action = timeoutAction(s)!;
+        // 한쪽은 이전 화면에서 '안 팔기'를, 다른 쪽은 월급날 화면에서 바로 '계속'을 선택한다.
+        const action = p.kind === 'saleOffer' && p.actor === 1 ? {type:'noSale'} as const : timeoutAction(s)!;
         choices.add(p.kind);
         if (action.type === 'roll') {
           const n = rolls[p.actor]++;

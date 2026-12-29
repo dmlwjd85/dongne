@@ -27,7 +27,7 @@ export function offerHtml(s,draft){
     const t=tileOf(s,i), full=t.kind==='land' && t.group!==undefined && hasGroup(s,seat,t.group);
     return `<button type="button" data-sale-tile="${i}" aria-pressed="${draft?.tile===i}" class="${draft?.tile===i?'primary':''}"><b>${esc(t.name)}</b><small>${esc(levelName(s,i,s.owners[i].level))} · 값어치 ${won(tileValue(s,i))}${full?' · 독점 중':''}</small></button>`;
   };
-  const skip=`<button type="button" class="ghost" data-a='{"type":"noSale"}'>안 팔기</button>`;
+  const skip=`<button type="button" class="ghost" data-sale-back>월급날로 돌아가기</button>`;
   const list=`<div class="btns pick sale-lots">${mine.map(cell).join('')}</div>`;
   if(!draft)return `<p>출발을 지났어요. 팔고 싶은 땅이나 명소가 있으면 골라요.</p>${list}<div class="btns">${skip}</div>`;
   const {tile,price}=draft, value=tileValue(s,tile), buyers=saleBuyers(s,seat,price);

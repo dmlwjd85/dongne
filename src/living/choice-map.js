@@ -11,8 +11,9 @@ function indexChoices(host, player, count) {
   const options = new Map();
   let skip;
   for (const button of host.querySelectorAll('button:enabled')) {
-    const {tog, cost, a, closeUlt} = button.dataset;
-    if (closeUlt != null) skip = button;
+    const {tog, cost, a, closeUlt, saleTile, saleBack} = button.dataset;
+    if (saleBack != null || closeUlt != null) skip = button;
+    if (saleTile != null) options.set(+saleTile,{button});
     if (tog != null) {
       if (+cost <= player.cash) options.set(+tog,{button,cost:+cost});
       continue;
@@ -23,16 +24,17 @@ function indexChoices(host, player, count) {
       if (sum != null) options.set((player.pos + sum) % count,{button,sum});
       else if (tiles?.length === 1) options.set(tiles[0],{button});
     } else if (type === 'roll' || type === 'march' || yes === false || tile === null) skip = button;
-    else if (Number.isInteger(tile)) options.set(tile,{button});
+    else if (type !== 'sale' && Number.isInteger(tile)) options.set(tile,{button});
   }
   return {options, skip};
 }
 
 export function choiceMap({state,action,host,world,tiles,regions,zones,fit,activate}) {
-  if (!['travel','festival','payday','salaryBuild','skill','march'].includes(action)) return null;
+  if (!['travel','pickSpot','saleOffer','festival','payday','salaryBuild','skill','march'].includes(action)) return null;
   const pending = state.pending, seat = pending.actor, player = state.players[seat], pack = packOf(state);
   const {options, skip} = indexChoices(host,player,tiles.length);
-  if (!options.size || !skip) return null;
+  const pickSpot = action === 'pickSpot', selling = action === 'saleOffer';
+  if (!options.size || (!skip && !pickSpot)) return null;
   const travel = action === 'travel', skill = action === 'skill', march = action === 'march';
   const festival = action === 'festival';
   const multi = host.querySelector('[data-multi]');
@@ -44,11 +46,15 @@ export function choiceMap({state,action,host,world,tiles,regions,zones,fit,activ
   const list = $('travelList'), cancel = $('travelRoll'), confirm = $('mapConfirm'), sell = $('mapSell');
   const fee = travel ? travelFee(state,seat) : 0;
   const title = travel ? (pending.double ? '더블! ' : '') + '여행할 곳을 누르세요'
+    : selling ? '팔 땅이나 명소를 누르세요'
+    : pickSpot ? '명소 순례 · 갈 명소를 누르세요'
     : festival ? '축제를 열 곳을 누르세요'
     : march ? '만세 행진 · 살 곳을 고르세요'
     : skill ? skillOf(player.char).ult + ' · ' + (multi ? '최대 '+max+'곳' : '한 곳 선택')
     : '월급날 · 키울 곳을 누르세요';
   const help = travel ? '여행비 ' + (fee ? won(fee) : '무료')
+    : selling ? '고른 뒤 가격을 정하고 내놓아요'
+    : pickSpot ? '출발을 지나면 월급을 받아요'
     : festival ? '내 땅이나 명소 한 곳의 기본 통행료 2배'
     : march ? '지나온 빈 땅·명소 ' + discount(GWANSUN_DISCOUNT)
     : skill ? ({
@@ -103,14 +109,14 @@ export function choiceMap({state,action,host,world,tiles,regions,zones,fit,activ
     overlay.update(chosen,blocked);
     confirm.disabled = !chosen.size;
     confirm.textContent = multi ? (march ? '매입' : '선택 확인') + (chosen.size ? ' '+chosen.size+'곳' : '')
-      : festival ? '축제 열기' : '증축하기';
+      : pickSpot ? '명소로 이동' : festival ? '축제 열기' : '증축하기';
     hover();
   }
   function select(i) {
     if (blocked.has(i)) return hover(i);
     const {button} = options.get(i);
-    // Travel stays one tap. Single-target skills open the normal final review.
-    if (travel || (skill && !multi)) return activate(button);
+    // A sale tap opens pricing only. The final listing button is never a target.
+    if (travel || selling || (skill && !multi)) return activate(button);
     if (multi) activate(button);
     else {
       const remove = chosen.has(i);
@@ -124,12 +130,13 @@ export function choiceMap({state,action,host,world,tiles,regions,zones,fit,activ
       bar.dataset.action = action;
       bar.setAttribute('aria-label',title);
       list.onclick = showList;
+      cancel.hidden = !skip;
       cancel.textContent = travel ? (pending.now ? '여기 머물기' : pending.double ? '한 번 더 굴리기' : '주사위 굴리기')
-        : skip.textContent;
-      cancel.onclick = () => activate(skip);
+        : selling ? '월급날로' : skip?.textContent ?? '';
+      cancel.onclick = skip ? () => activate(skip) : null;
       sell.hidden = !sale;
       if (sale) sell.onclick = () => activate(sale);
-      confirm.hidden = travel || (skill && !multi);
+      confirm.hidden = travel || selling || (skill && !multi);
       confirm.onclick = () => {
         if (!chosen.size || confirm.disabled) return;
         activate(submit ?? options.get(chosen.values().next().value).button);

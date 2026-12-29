@@ -12,7 +12,7 @@ import {newSeed} from '../engine/rng';
 import {setupScorebook, summary, standings, ultStatus, ultBlock, ultDescription, heojunPreview, fundPreview} from './scorebook.js';
 import {playBuild} from './play-store';
 import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
-import {bonusOf,claimWin,isOpen,stateOf,wallet,winPoints} from './points';
+import {bonusOf,claimFinish,finishRanks,roomReceipt,isOpen,stateOf,wallet} from './points';
 import {PLACES} from './places';
 import {collect} from './collection';
 import {createTour} from './tour-view.js';
@@ -277,12 +277,17 @@ function camApply(ms = 0) {
       }
     }
   }
-  // 작은 화면(판이 작게 보일 때)에서는 깃발을 조금 더 키운다: 휴대폰에서도 누구 땅인지 보이게
+  // 작은 화면(판이 작게 보일 때)에서는 말의 받침과 소유자 표식을 조금 더 키운다
   const fk = Math.min(2.2, Math.max(1, 0.4 / s)).toFixed(2);
-  if (world._fk !== fk) { world.style.setProperty('--flagk', fk); world._fk = fk; }
+  if (world._fk !== fk) { world.style.setProperty('--marker-scale', fk); world._fk = fk; }
   // Fit the landscape stage without cropping the rail on narrow screens.
   // Keep zoom/pan affine, so the tablet can move a single cached texture.
   const sx = board36 && s ? sc * Math.min(1.28, W / (1860 * s)) : sc;
+  const aspect = sx ? (sc/sx).toFixed(3) : '1';
+  if (world._sealAspect !== aspect) {
+    world.style.setProperty('--seal-aspect',aspect);
+    world._sealAspect = aspect;
+  }
   const camera = camNow = [W*fx-cx*sx,H*fy-cy*sc,sx,sc];
   if (board?.move) {
     clearTimeout(world._wc);
@@ -327,7 +332,7 @@ function camRelift() {
   requestAnimationFrame(() => requestAnimationFrame(() => { if (!lite() && !camZ) world.style.willChange = 'transform'; }));
 }
 GFX.onGfxChange(() => camRelift());
-/** 확대하는 동안에는 배·자동차·물고기·연기·깃발·흩날림을 잠깐 세워 둔다(사용자 "확대할 때 다 멈추고 확대만 하면?").
+/** 확대하는 동안에는 배·자동차·물고기·연기·흩날림을 잠깐 세워 둔다(사용자 "확대할 때 다 멈추고 확대만 하면?").
  *  휴대폰이 확대 한 가지만 하게 해서 덜 끊기게. 확대가 끝나면 그 자리에서 다시 움직인다 */
 let hushed = [], cameraMoving=false;
 function camHush(on) {
@@ -336,7 +341,7 @@ function camHush(on) {
     if (hushed.length) return;
     hushed = document.getAnimations().filter((a) => {
       const t = a.effect?.target;
-      return a.playState === 'running' && t && t.closest?.('#amb, #weather, .flag');
+      return a.playState === 'running' && t && t.closest?.('#amb, #weather');
     });
     for (const a of hushed) a.pause();
   } else {
@@ -458,17 +463,6 @@ function pieceHtml(i, lk) {
   const [bx, by, bw, bh] = g.box ? [g.box[0] - a.x, g.box[1] - a.y, g.box[2], g.box[3]] : [0, 0, a.w, a.h];
   return `<img class="st" src="${g.src}" alt="" width="${bw}" height="${bh}" style="left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px;transform-origin:${(a.ox - bx).toFixed(1)}px ${(a.oy - by).toFixed(1)}px">${pips}`;
 }
-// 깃발 천: 제비꼬리 모양 그대로 그린다 (사각형 테두리를 모양으로 오려 모서리가 잘려 보이던 것 고침)
-const FLAG_PATH = 'M1 1 L46 3 L39 18 L46 33 L1 35 Z';
-const FLAG_SVG = `<svg viewBox="0 0 48 36" width="48" height="36" aria-hidden="true"><path d="${FLAG_PATH}" style="fill:var(--c)" stroke="#fff4cf" stroke-width="2.4" stroke-linejoin="round"/><path d="${FLAG_PATH}" fill="url(#flagShade)" stroke="none"/><path d="M8 18 H34" stroke="#fff4cf" stroke-width="3" stroke-linecap="round" opacity=".85"/></svg>`;
-function flagHtml(i, owner) {
-  const t = TILES[i], [x, y] = t.q[1];
-  // 깃대 발 높이로 앞뒤를 정한다: 칸 위에 선 말(발이 더 아래)이 깃발 앞에 보인다 (예전엔 칸 맨 앞보다 위라 말을 가렸다)
-  const north=city && i>I_ISLAND && i<I_FEST;
-  const side=city && ((i>I_START && i<I_ISLAND) || (i>I_FEST && i<I_TRAVEL));
-  const fy = y + (north ? 49 : side ? 27 : 6) - POP;
-  return `<div class="flag${north?' north-flag':side?' side-flag':''}" style="left:${(x - (north?15:10)).toFixed(1)}px;top:${fy.toFixed(1)}px;--c:${colorOf(owner)};z-index:${Math.round(fy)}"><i></i><b>${FLAG_SVG}</b></div>`;
-}
 const ents = $('ents'), nms = $('nms'), signs = $('signs');
 /** 화면의 건물을 판 상태에 맞춘다. how: 칸별 연출 이름 */
 async function syncPieces(s, how = {}, presented) {
@@ -491,11 +485,9 @@ async function syncPieces(s, how = {}, presented) {
       el.append(slot.preload?.getAttribute('src')===slot.path(lk.pips)?slot.preload:city.node(i,lk.pips,a.x,a.y));
       slot.preload=null;
     }
-    const fl = document.createElement('div'); fl.innerHTML = flagHtml(i, lk.owner); const flag = fl.firstChild;
-    if(city?.slots[i])flag.hidden=true;
-    ents.appendChild(el); ents.appendChild(flag);
+    ents.appendChild(el);
     const kind = how[i] ?? (cur ? (lk.rank > cur.rank ? 'up' : lk.rank < cur.rank ? 'down' : 'swap') : 'rise');
-    pieces.set(i, { el, flag, key: lk.key, rank: lk.rank, owner: lk.owner });
+    pieces.set(i, { el, key: lk.key, rank: lk.rank, owner: lk.owner });
     jobs.push(animatePiece(i, el, kind, cur, lk, presented));
   }
   if (!jobs.length) return;
@@ -543,7 +535,7 @@ async function raiseCity(i,el,kind,old,level,presented){
   if(!current()){el.remove();return}
   try{city.models?.release(i)}
   catch(error){slot.cap.style.visibility='';console.warn('기존 건물 표시 해제 실패',error)}
-  if(old){old.flag.remove();old.el.remove()}
+  old?.el.remove();
   const settle=()=>{
     if(!current())return;
     try{city.models?.bind(i,img,POP)}
@@ -552,12 +544,10 @@ async function raiseCity(i,el,kind,old,level,presented){
   const reveal=()=>{
     if(!current())return;
     slot.cap.hidden=true;
-    pieces.get(i).flag.hidden=false;
     el.style.visibility='';
   };
   if(!img.naturalWidth){
     slot.cap.hidden=false;
-    pieces.get(i).flag.hidden=false;
     // A late image may only replace its own placeholder, never a later upgrade.
     img.addEventListener('load',()=>{reveal();settle()},{once:true});
     // One delayed retry after a transient HTTP error, only while this lot still exists.
@@ -613,7 +603,7 @@ function animatePiece(i, el, kind, old, lk, presented) {
   const fast = speed >= 4 || lite();
   const dur = D(kind === 'rise' ? 950 : 750);
   const done = [];
-  if (old) done.push(old.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), delay: D(180), fill: 'forwards' }).finished.then(() => { old.el.remove(); old.flag.remove(); }));
+  if (old) done.push(old.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), delay: D(180), fill: 'forwards' }).finished.then(() => old.el.remove()));
   if (kind === 'rise' || kind === 'up') {
     // 눌려 있던 버튼이 톡 튀어나온다
     el.animate([
@@ -647,7 +637,6 @@ function animatePiece(i, el, kind, old, lk, presented) {
 function sinkPiece(i, cur) {
   if(city?.slots[i]){
     city.models?.release(i);
-    cur.flag.remove();
     return cur.el.animate([{transform:'translateY(-11px)'},{transform:'translateY(0)'}],{duration:D(360)}).finished.then(()=>{
       cur.el.remove();
       if(!pieces.has(i)){
@@ -659,7 +648,6 @@ function sinkPiece(i, cur) {
   const a = artOf(i);
   const img = cur.el.querySelector('img.st');
   const c = cleanUnder(i, cur.el);
-  cur.flag.remove();
   cur.el.querySelectorAll('.pips').forEach((p) => p.remove());
   return img.animate([{ transform: standMatrix(a, 1), opacity: 1 }, { transform: standMatrix(a, 0), opacity: 0.85 }], { duration: D(650), fill: 'forwards', easing: 'ease-in' })
     .finished.then(() => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(220), fill: 'forwards' }).finished).then(() => cur.el.remove());
@@ -757,6 +745,20 @@ function landClip() {
 }
 // A change to the pulse does not invalidate ownership paths. The mask may
 // contain thousands of coastline points even on a turn with no purchases.
+// Each badge uses the same seat number on the board and on the player card.
+// Keep it separate from the building sprites so a taller roof cannot hide it.
+function seatSeal(seat, mine) {
+  const me = seat === mine;
+  return `<span class="seat-seal${me?' personal':''}" aria-hidden="true">${me?'나':seat+1}</span>`;
+}
+function lotSeal(i, seat, mine) {
+  // Keep the badge upright and anchor it just inside the edge nearest its name.
+  const {q,c}=TILES[i], k=sideOf(i);
+  const edge = k===0 ? 2 : k;
+  const a=q[edge], b=q[(edge+1)%4];
+  const x=c[0]*.23+(a[0]+b[0])*.385, y=c[1]*.23+(a[1]+b[1])*.385;
+  return `<div class="lot-seal" data-i="${i}" data-owner="${seat}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${colorOf(seat)}">${seatSeal(seat,mine)}</div>`;
+}
 let markKey = '';
 function drawMarks(s, pulse = null) {
   // 깜빡이는 칸 표시는 따로 둔 층(#pulse)에서 투명도만 바꾼다: 판 표시 층을 매 프레임 다시 그리지 않게
@@ -799,15 +801,18 @@ function drawMarks(s, pulse = null) {
   }
   zonesLit = lit;
   board?.mask?.(mask.join(' '),{zones:open.join(' '),keys:openKeys});
-  let h = zh;
+  let h = zh, seals = '';
   for (let i = 0; i < N; i += 1) {
     const o = s.owners[i];
     if (!o) continue;
+    seals += lotSeal(i,o.owner,mine);
     if (o.owner === mine) h += `<polygon class="my-base" data-i="${i}" points="${quadPts(i, 5)}"/>`;
     if (city?.slots[i]) continue;
     const c = colorOf(o.owner);
     h += `<polygon class="ownfill" points="${quadPts(i, 8)}" fill="${c}"/><polygon class="own" points="${quadPts(i, 8)}" stroke="${c}"/>`;
   }
+  const badges = $('lotSeals');
+  if (badges._h !== seals) { badges.innerHTML = seals; badges._h = seals; }
   const mk = $('marks');
   if (mk._h !== h) { mk.innerHTML = h; mk._h = h; } // 같은 표시면 다시 그리지 않는다 (깜빡임 방지)
   paintNames(s);
@@ -1024,11 +1029,19 @@ function layoutNames() {
 /** 산 칸 이름표는 주인 색 테두리 */
 function paintNames(s) {
   if (!s || !nmEls.length) return;
+  const me = highlightedSeat(s);
+  for (const title of nms.querySelectorAll('.mn[data-region]')) {
+    const o = s.owners[Number(title.dataset.region)];
+    title.classList.toggle('personal', !!o && o.owner === me);
+    if (o) title.style.setProperty('--o',colorOf(o.owner));
+    else title.style.removeProperty('--o');
+    title.classList.toggle('owned', !!o);
+  }
   for (let i = 0; i < N; i += 1) {
     const el = nmEls[i];
     if (!el) continue;
     const o = s.owners[i];
-    const mine = !!o && o.owner === highlightedSeat(s);
+    const mine = !!o && o.owner === me;
     if(refreshRim){
       const state=o ? colorOf(o.owner)+'/'+o.level+'/'+mine : '';
       if(el._owner===state)continue;
@@ -1686,7 +1699,7 @@ function syncAmbient(s) {
 const CORNERS = Object.fromEntries([I_START, I_ISLAND, I_FEST, I_TRAVEL].map((k, j) => [k, PUI.corners[j]]));
 const cornerEls = new Map();
 // 앞줄 귀퉁이(출발·여행)에 선 집은 뒤 칸보다 앞에 있다. 그런데 귀퉁이 층은 칸 그림보다 아래라 지붕이 뒤 칸에 가렸다.
-// 뒤 칸과 겹치는 윗부분만 한 장 더 떠서 그 칸 그림 바로 위에 세운다. 그 칸에 선 말과 깃발보다는 아래다.
+// 뒤 칸과 겹치는 윗부분만 한 장 더 떠서 그 칸 그림 바로 위에 세운다. 그 칸에 선 말보다는 아래다.
 const cornerTops = new Map();
 function raiseCorner(i, el, [x, y, w]) {
   const t = TILES[i], [a, b] = t.q.map((p) => p.map((v, k) => t.c[k] + (v - t.c[k]) / t.depth - (k ? y : x)));
@@ -1796,8 +1809,8 @@ function playersHtml(s) {
     const rail=(n,total)=>`<i style="--count:${total};--fill:${Math.min(100,100*n/total)}%"></i>`;
     const roads=`<span class="roads" aria-hidden="true">${rail(w.spots,w.spotsNeed)}${rail(w.groups,w.groupsNeed)}</span>`;
     const prog = `<em class="wp${near ? ' near' : ''}" title="바로 승리까지">명소 ${w.spots}/${w.spotsNeed} · 독점 ${w.groups}/${w.groupsNeed}${w.groups >= w.groupsNeed && !w.top ? ' · 신도시 필요' : ''}${low ? ' · <span class="low">꼴찌 찬스</span>' : ''}</em>`;
-    return `<div class="pc${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(p.name)} ${esc(charById(CHARS[k])?.name??'')} 능력과 승리 조건">
-      <div class="ph"><img src="${pawnImage(CHARS[k],'front')}" alt=""></div>
+    return `<div class="pc${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${k===highlightedSeat(s)?'내 땅':(k+1)+'번'} · ${esc(p.name)} ${esc(charById(CHARS[k])?.name??'')} 능력과 승리 조건">
+      ${seatSeal(k,highlightedSeat(s))}<div class="ph"><img src="${pawnImage(CHARS[k],'front')}" alt=""></div>
       <div class="tx"><b>${esc(p.name)}${isMine(k) && humans.size === 1 ? ' (나)' : isMine(k) ? ' (사람)' : p.bot ? ` <i class="ai" title="AI ${esc(BOT_LEVEL_NAMES[p.botLevel ?? 2] ?? '')}">${visit ? (p.laps?'완주':'AI') : 'AI '+(p.botLevel??2)}</i>` : ''}</b><small>${rank} · 땅 ${n}곳 · ${esc(st.split('(')[0])}</small><span class="cash">${won(p.cash)}</span>${prog}${ultTag}</div>${roads}</div>`;
   }).join('');
 }
@@ -1852,8 +1865,8 @@ function chipsHtml(s) {
     const at = me < 0 ? CHIP_AT[k] : k === me ? 'bl' : others[j++];
     const lands = E.ownedBy(s, k).length-E.spotCount(s,k);
     const mine = me >= 0 && k === me;
-    return `<div class="chip ${at}${mine ? ' me' : ''}${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(p.name)} ${esc(charById(CHARS[k])?.name??'')} 능력과 승리 조건">
-      ${mine ? '<em class="metag">나</em>' : ''}<span class="ph"><img src="${pawnImage(CHARS[k],'front')}" alt=""></span>
+    return `<div class="chip ${at}${mine ? ' me' : ''}${s.turn === k && !s.winner ? ' on' : ''}${p.alive ? '' : ' dead'}" style="--c:${colorOf(k)}" data-seat="${k}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${k===highlightedSeat(s)?'내 땅':(k+1)+'번'} · ${esc(p.name)} ${esc(charById(CHARS[k])?.name??'')} 능력과 승리 조건">
+      ${seatSeal(k,highlightedSeat(s))}<span class="ph"><img src="${pawnImage(CHARS[k],'front')}" alt=""></span>
       <span class="tx"><b>${esc(p.name)}</b><small>${p.alive ? won(p.cash) : '파산'}</small><i>땅 ${lands} · 명소 ${E.spotCount(s, k)}</i></span></div>`;
   }).join('');
 }
@@ -2933,10 +2946,7 @@ $('act').addEventListener('click', (e) => {
   if (saleForm) { saleForm.tap(d); return; }
   if (S.pending?.kind !== 'saleOffer') return;
   if (saleDraft?.seq !== S.seq) return;
-  if (d.saleTile !== undefined) {
-    const tile = Number(d.saleTile);
-    saleDraft = { seq: S.seq, tile, price: E.tileValue(S, tile) };
-  } else if (d.saleAdd !== undefined || d.saleSet !== undefined) {
+  if (d.saleAdd !== undefined || d.saleSet !== undefined) {
     const price = d.saleSet !== undefined ? Number(d.saleSet) : saleDraft.price + Number(d.saleAdd) * R.MAN;
     saleDraft = { ...saleDraft, price: SALE.clampPrice(S, price, E.saleFloor(S, saleDraft.tile), R.SALE_MAX) };
   } else return;
@@ -3017,6 +3027,18 @@ function activateChoice(b) {
     saleDraft = b.hasAttribute('data-sale-open') ? {seq:S.seq} : null;
     showChoices();
     return;
+  }
+  if (S.pending?.kind === 'saleOffer' && saleDraft?.seq === S.seq) {
+    if (b.hasAttribute('data-sale-reselect')) {
+      saleDraft = {seq:S.seq};
+      return showChoices();
+    }
+    if (b.hasAttribute('data-sale-tile')) {
+      const tile = Number(b.dataset.saleTile);
+      if (!E.saleTiles(S,S.pending.actor).includes(tile)) return;
+      saleDraft = {seq:S.seq, tile, price:E.tileValue(S,tile)};
+      return showChoices();
+    }
   }
   const tog = b.matches('[data-tog]') && b;
   if (tog) {
@@ -3417,19 +3439,30 @@ function gather(seat, tile) {
   const { kind, name } = pack.tiles[tile];
   if (counts() && kind === 'spot' && humans.has(seat) && collect(pack.id, name)) found.push(name);
 }
-/** 이긴 사람이 이 기기에 앉아 있으면 포인트를 적는다. 튜토리얼·시티투어·검수용 판은 세지 않는다.
- * 교실 방의 큰 화면은 앉는 자리가 없으므로, 학생 누구든 이기면 반이 함께 모으는 포인트를 받는다(그래야 선생님 기기도 새 도시를 연다). */
+// Each connected player receives their own rank. A shared wallet (hot seat
+// or classroom display) receives the highest human result exactly once.
 let gameId = '';
-function winGain(s) {
+function finishGain(s) {
+  if (!counts()) return '';
   const classScreen = room?.mode === 'tv' && room.mySeat() === null;
-  if (!counts() || !(humans.size || classScreen)) return '';
-  const people = s.players.filter((p) => !p.bot).length;
-  if (!s.winner.seats.some((k) => (classScreen ? !s.players[k].bot : humans.has(k)))) return `<p class="gain lost">이번 판은 포인트가 없어요. ${classScreen ? '학생이' : ''} 이기면 ${winPoints(people, wallet().home)}포인트를 받아요.</p>`;
-  // 온라인 방은 끝난 판이 어느 기기에서나, 다시 들어와도 같으므로 그 값으로 같은 판인지 안다
-  const { gained, points } = claimWin(room ? `${room.code}:${s.seq}:${s.rng}` : gameId, people);
-  const w = wallet();
-  const next = PLACES.some((p) => stateOf(w, p.id) === 'ready');
-  return `<div class="gain" role="status"><b>${gained ? `+${gained} 포인트` : '이미 받은 판이에요'}</b><span>${!gained ? '' : classScreen ? '우리 반이 함께 모아요 · ' : people > 1 ? `친구 ${people - 1}명과 함께한 판 · ` : ''}${gained && bonusOf(w.home) ? `작은 도시 보너스 ${bonusOf(w.home)} 포함 · ` : ''}모은 포인트 ${points}</span></div>
+  const ranks = finishRanks(s);
+  const seats = ranks.map((_,k)=>k).filter(k=>!s.players[k].bot && (classScreen || humans.has(k)));
+  if (!seats.length) return '';
+  const place = Math.min(...seats.map(k=>ranks[k]));
+  const people = s.players.filter(p=>!p.bot).length;
+  const { gained, points } = claimFinish(room ? roomReceipt(s) : gameId, people, place);
+  const w = wallet(), bonus = bonusOf(w.home);
+  const next = PLACES.some(p=>stateOf(w, p.id) === 'ready');
+  const share = classScreen ? '우리 반 최고 순위' : seats.length > 1 ? '이 기기 최고 순위' : '내 순위';
+  const joint = ranks.filter(rank=>rank===place).length>1 ? '공동 ' : '';
+  const rows = ranks.map((rank,k)=>({rank,k})).sort((a,b)=>a.rank-b.rank).map(({rank,k})=>{
+    const p=s.players[k];
+    return `<li class="${seats.includes(k)?'local':''}"><strong>${rank}위</strong><span>${esc(p.name)}${p.bot?' (AI)':''}</span><span>${p.alive?won(E.assets(s,k)):'파산'}</span></li>`;
+  }).join('');
+  return `<ol class="finish-ranks" aria-label="최종 순위와 재산">${rows}</ol>
+    <div class="gain" role="status"><span>${share} · ${joint}${place}위</span>
+      <b>${gained ? `+${gained} 포인트` : '이미 받은 판이에요'}</b>
+      <span>${gained && bonus ? `작은 도시 보너스 +${bonus} 포함 · ` : ''}모은 포인트 ${points}</span></div>
     ${next ? '<button type="button" id="openCities">새 도시 열러 가기</button> ' : ''}`;
 }
 function showWin(s) {
@@ -3437,7 +3470,7 @@ function showWin(s) {
   book.close();
   const reason = { bankrupt: '다른 사람이 모두 파산', monopoly: `같은 색 땅 ${E.winGroups(s)}묶음 독점 + 그 안에 신도시`, spots: `명소 ${R.WIN_SPOTS}곳`, turns: '정해진 턴이 끝나 재산이 가장 많음' }[s.winner.reason];
   const names = s.winner.seats.map((k) => s.players[k].name).join(', ');
-  $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}${winGain(s)}${found.length ? `<p class="gain found"><b>명소 컬렉션에 ${found.length}곳을 새로 모았어요</b><span>${found.map(esc).join(', ')}</span></p>` : ''}${tourOn() ? diaryHtml() : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : tourOn() ? '다시 시티투어' : '새 게임'}</button>${adsOffered() && !room ? '<button type="button" id="winCheer">무료 플레이 응원 보기</button>' : ''}</div>`;
+  $('win').innerHTML = `<div class="box"><small>${tut ? '연 습 끝' : '대 국 종 료'}</small><h2>${esc(names)}님 승리</h2><p>${esc(reason)} · ${s.round}번째 턴</p>${tut ? `<p class="tutend">튜토리얼을 마쳤어요! 이제 처음 화면에서 <b>시작하기</b>로 진짜 판을 해 보세요. 길잡이 설명 ${tut.seen.size}/${TIP_COUNT}개를 봤어요.</p><button id="toHome">처음 화면</button> ` : ''}${finishGain(s)}${found.length ? `<p class="gain found"><b>명소 컬렉션에 ${found.length}곳을 새로 모았어요</b><span>${found.map(esc).join(', ')}</span></p>` : ''}${tourOn() ? diaryHtml() : ''}<button class="primary" id="again">${tut ? '한 판 더 연습' : tourOn() ? '다시 시티투어' : '새 게임'}</button>${adsOffered() && !room ? '<button type="button" id="winCheer">무료 플레이 응원 보기</button>' : ''}</div>`;
   $('win').hidden = false;
   if (!tut && !tourOn()) globalThis.dispatchEvent?.(new Event('bichum:finish'));
   $('win').classList.toggle('withDiary', tourOn() && trip.length > 0);

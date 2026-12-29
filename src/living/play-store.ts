@@ -31,7 +31,7 @@ function ownedNote(): string {
   if (owned.has(REMOVE_ADS_PRODUCT)) return '이 기기에서 광고가 제거되어 있어요.';
   if (CITY_PACK_PRODUCTS.some((id) => owned.has(id)))
     return '예전에 구매하신 지역팩의 도시가 열려 있고, 광고 제거 혜택도 적용되어 있어요.';
-  return '도시는 이겨서 모은 포인트로 열어요. 광고는 원할 때만 보는 선택형이에요.';
+  return '도시는 완주해서 모은 포인트로 열어요. 광고는 원할 때만 보는 선택형이에요.';
 }
 function update() {
   if (typeof document === 'undefined') return;

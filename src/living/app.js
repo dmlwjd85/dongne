@@ -6,7 +6,7 @@ import {setupPrices} from './prices';
 import {decisionClock} from './decision-clock';
 import {sellerChoices, bindCounter} from '../ui/trade';
 import {setupChoices} from './choices.js';
-import {travelMap} from './travel-map.js';
+import {choiceMap} from './choice-map.js';
 import {landOffer} from '../ui/land-offer';
 import {newSeed} from '../engine/rng';
 import {setupScorebook, summary, standings, ultStatus, ultBlock, ultDescription, heojunPreview, fundPreview} from './scorebook.js';
@@ -2833,15 +2833,18 @@ function showChoices() {
   const action = payday ? 'payday' : skill ? 'skill' : kind === 'buy' && pack.tiles[tile].kind === 'spot' ? 'spot' : kind;
   const heroName = charById(CHARS[actor])?.name;
   const label = heroName && p.name !== heroName ? p.name + ' · ' + heroName : p.name;
-  const map = kind === 'travel' && p.cash >= E.travelFee(S,actor) ? travelMap({
-    state:S, world, tiles:TILES, regions:REGIONS, zones:mapZones(), fit:()=>camApply(0),
-    choose(a) {
-      if (S.pending?.kind !== 'travel' || !humanResolve || paused || clock.expired() || !home.hidden) return;
-      finishChoice(a);
-    }
-  }) : null;
-  choices.open({ action, hero: CHARS[actor], color: colorOf(actor), label, cash: won(p.cash), map,
-    html: humanButtons(S,skill), paused });
+  const turn = S;
+  choices.open({ action, hero: CHARS[actor], color: colorOf(actor), label, cash: won(p.cash),
+    html: humanButtons(S,skill), paused,
+    makeMap: host => choiceMap({
+      state:turn, action, host, world, tiles:TILES, regions:REGIONS, zones:mapZones, fit:()=>camApply(0),
+      activate(button) {
+        if (S !== turn || !humanResolve || paused || !choices.onMap() || clock.expired() ||
+            !home.hidden || !host.contains(button) || button.disabled) return;
+        activateChoice(button);
+      }
+    })
+  });
 }
 // ---------------------------------------------------------------- 출발선 땅 팔기: 값 정하기 → 5초 고민 → 둘 이상이면 값 써내기
 let saleDraft = null; // 내놓을 땅과 값 (판 번호가 바뀌면 버린다)
@@ -2929,11 +2932,6 @@ $('act').addEventListener('click', (e) => {
   const d = b.dataset;
   if (saleForm) { saleForm.tap(d); return; }
   if (S.pending?.kind !== 'saleOffer') return;
-  if (d.saleOpen !== undefined || d.saleBack !== undefined) {
-    saleDraft = d.saleOpen !== undefined ? {seq:S.seq} : null;
-    showChoices(); // 같은 선택 시간 안에서 화면만 전환한다.
-    return;
-  }
   if (saleDraft?.seq !== S.seq) return;
   if (d.saleTile !== undefined) {
     const tile = Number(d.saleTile);
@@ -2975,6 +2973,7 @@ function finishChoice(action) {
 
 // Only the final confirmation sends a skill. Keep the original draft for Back.
 function reviewSkill(action, button) {
+  const restorePicker = choices.review();
   const host = $('act'), p = S.players[S.pending.actor];
   const name = SK.skillOf(p.char).ult;
   const targets = action.tiles?.map(i => pack.tiles[i].name).join(' · ');
@@ -2990,9 +2989,11 @@ function reviewSkill(action, button) {
     <button type="button" class="primary" data-confirm-skill>${esc(name)} 사용 확정</button></div>`;
   const back = host.querySelector('[data-review-back]');
   back.onclick = () => {
+    if (S.seq !== seq || !humanResolve || paused || clock.expired()) return;
     host.replaceChildren(form);
     host.scrollTop = scroll;
     button.focus({preventScroll:true});
+    restorePicker();
   };
   back.focus({preventScroll:true});
   host.querySelector('[data-confirm-skill]').onclick = e => {
@@ -3003,10 +3004,21 @@ function reviewSkill(action, button) {
 
 $('act').addEventListener('click', (e) => {
   if (!humanResolve || paused || !choices.visible() || clock.expired()) return;
-  if (e.target.closest('button[data-open-trade]')) { tradeOpenSeq = S.seq; showChoices(); return; }
-  if (e.target.closest('button[data-open-ult]')) { ultOpenSeq = S.seq; showChoices(); return; }
-  if (e.target.closest('button[data-close-ult]')) { ultOpenSeq = -1; showChoices(); return; }
-  const tog = e.target.closest('button[data-tog]');
+  const button = e.target.closest('button');
+  if (button && !button.disabled) activateChoice(button);
+});
+
+// Both the map and list use the same controls, budget checks and action objects.
+function activateChoice(b) {
+  if (b.matches('[data-open-trade]')) { tradeOpenSeq = S.seq; showChoices(); return; }
+  if (b.matches('[data-open-ult]')) { ultOpenSeq = S.seq; showChoices(); return; }
+  if (b.matches('[data-close-ult]')) { ultOpenSeq = -1; showChoices(); return; }
+  if (S.pending?.kind === 'saleOffer' && b.matches('[data-sale-open],[data-sale-back]')) {
+    saleDraft = b.hasAttribute('data-sale-open') ? {seq:S.seq} : null;
+    showChoices();
+    return;
+  }
+  const tog = b.matches('[data-tog]') && b;
   if (tog) {
     // 여러 칸 고르기 (세종·장영실 필살기, 유관순 만세 행진): 최대 개수와 가진 돈 안에서만 켜진다
     const box = tog.closest('[data-multi]'), max = Number(box.dataset.max), cash = Number(box.dataset.cash);
@@ -3032,8 +3044,7 @@ $('act').addEventListener('click', (e) => {
     }
     return;
   }
-  const b = e.target.closest('button[data-a]');
-  if (!b || b.disabled) return;
+  if (!b.dataset.a) return;
   const a = JSON.parse(b.dataset.a);
   if(a.type==='roll' && b.dataset.gauge)a.gauge=Number(b.dataset.gauge);
   if (a.type === 'trade' || a.reply === 'counter') {
@@ -3043,7 +3054,7 @@ $('act').addEventListener('click', (e) => {
   }
   if (a.type === 'skill') return reviewSkill(a,b);
   finishChoice(a);
-});
+}
 
 // ---------------------------------------------------------------- 시티투어: 칸마다 이야기 · 그림엽서 · 여행 도장 수첩 · 계절 명소 · 캐릭터 한마디 · 여행 일기
 // 시티투어(AI 넷이 도는 판)에서만 켠다. 도장과 들은 이야기 차례는 이 기기에 남겨 판이 바뀌어도 이어진다.

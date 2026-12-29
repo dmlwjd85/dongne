@@ -79,17 +79,6 @@ body:has(#home:not([hidden]):not([inert])) #main{visibility:hidden}
 .piece.lm img.st{filter:drop-shadow(0 0 6px rgb(255 214 120 / .9))}
 .pips{position:absolute;z-index:2;display:flex;gap:3px;transform:translateY(-100%)}
 .pips i{width:9px;height:9px;transform:rotate(45deg);background:linear-gradient(135deg,var(--gold-hi),var(--gold) 60%,var(--gold-lo));border:1px solid #3a2a10;box-shadow:0 0 0 1px var(--c)}
-.flag{position:absolute;width:0;height:0;transform:scale(var(--flagk,1));transform-origin:0 0}
-/* 구매 깃발: 옻칠 나무 깃대 + 금빛 꼭지, 주인 색 그대로의 큰 비단 깃발에 흰·금 테두리 (2026-12-11 "깃발이 잘 안 보여") */
-.flag i{position:absolute;left:-3px;bottom:0;width:6px;height:70px;border-radius:3px;background:linear-gradient(90deg,#3a2414,#8a5a30 45%,#2e1c10);box-shadow:0 0 0 1.5px rgb(255 246 220 / .85),0 2px 3px rgb(0 0 0 / .5)}
-.flag i::before{content:'';position:absolute;left:-4px;top:-10px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffbe6,#f0c75e 55%,#8a6d35);box-shadow:0 0 0 1.5px #5a4020,0 0 8px rgb(255 220 130 / .9)}
-/* 흔들리는 깃발(b)에는 필터를 두지 않는다: 움직이는 것에 그림자 필터가 있으면 브라우저가 화면 합성 쪽에서 못 돌리고 매 순간 다시 계산한다. 그림자는 안쪽 svg에 */
-.flag b{position:absolute;left:2px;bottom:30px;width:48px;height:36px;transform-origin:0 50%;animation:flagwave 3.2s ease-in-out infinite;will-change:transform}
-.flag b svg{display:block;overflow:visible;filter:drop-shadow(0 1px 1.5px rgb(0 0 0 / .45))}
-/* 깃발 그림자 대신 바닥에 주인 색 동그라미: 깃대 자리가 멀리서도 보이게 */
-.flag::after{content:'';position:absolute;left:-9px;top:-5px;width:18px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff4cf,0 2px 4px rgb(0 0 0 / .5)}
-@keyframes flagwave{0%,100%{transform:skewY(0deg) scaleX(1)}50%{transform:skewY(-4deg) scaleX(.94)}}
-@media (prefers-reduced-motion:reduce){.flag b{animation:none}}
 .pawn{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
 .pawn img{position:absolute;left:0;bottom:0;height:75px;transform:translateX(-50%);transform-origin:50% 100%;
   filter:drop-shadow(1.6px 0 0 var(--c)) drop-shadow(-1.6px 0 0 var(--c)) drop-shadow(0 1.6px 0 var(--c)) drop-shadow(0 -1.6px 0 var(--c)) drop-shadow(0 2px 2px rgb(0 0 0 / .4))}
@@ -100,16 +89,16 @@ body:has(#home:not([hidden]):not([inert])) #main{visibility:hidden}
 /* 차례 표시 (turn-mark.ts, 2026-12-14 "차례가 된 캐릭터는 잘 보이게"): 머리 위 금빛 화살표(.mk) + 발밑 금빛 고리(.rg).
    예전에는 그림자에 옅은 금빛 테두리 하나뿐이라 판 전체가 보일 때는 누구 차례인지 알아보기 어려웠다.
    - 움직이는 것은 화살표 까딱임과 고리 물결 둘뿐이고 transform·opacity만 바꾼다. 번짐·그림자 필터는 쓰지 않는다(약한 기기).
-   - 판이 작게 보이는 화면에서는 깃발처럼(--flagk) 조금 키운다.
+   - 판이 작게 보이는 화면에서는 말의 받침처럼(--marker-scale) 조금 키운다.
    - 걷는 동안(.go)과 팔을 든 모습(.posed)에서는 화살표를 감춘다. 고리는 말과 같이 간다. */
 .pawn :is(.mk,.rg){display:none;position:absolute;pointer-events:none}
 .pawn.turn .rg{display:block;left:-34px;top:-14px;width:68px;height:27px;box-sizing:border-box;border-radius:50%;border:4px solid #ffd23c;
   background:radial-gradient(closest-side,rgb(255 236 150 / .62),rgb(255 226 120 / .2) 72%,rgb(255 226 120 / 0));
-  box-shadow:0 0 0 2px rgb(74 42 6 / .85),inset 0 0 0 1.5px #fff6d0;transform:scale(calc(.4 + var(--flagk,1) * .6))}
+  box-shadow:0 0 0 2px rgb(74 42 6 / .85),inset 0 0 0 1.5px #fff6d0;transform:scale(calc(.4 + var(--marker-scale,1) * .6))}
 .pawn.turn .rg::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:3px solid #ffe27a;animation:turnping 1.5s ease-out infinite}
 .pawn.turn .mk{display:block;left:-27px;top:-130px;width:54px;height:50px;
   animation:turnpop .34s cubic-bezier(.2,.9,.3,1.3) backwards,turnbob .9s ease-in-out .34s infinite alternate}
-.pawn .mk svg{display:block;width:100%;height:100%;overflow:visible;transform:scale(calc(.4 + var(--flagk,1) * .6));transform-origin:50% 86%}
+.pawn .mk svg{display:block;width:100%;height:100%;overflow:visible;transform:scale(calc(.4 + var(--marker-scale,1) * .6));transform-origin:50% 86%}
 .pawn .mk .o{fill:none;stroke:#fff6d0;stroke-width:9;stroke-linejoin:round}
 .pawn .mk .f{fill:#ffcf33;stroke:#4a2a06;stroke-width:3.5;stroke-linejoin:round}
 .pawn:is(.out,.go,.posed) .mk,.pawn.out .rg{display:none}
@@ -716,8 +705,6 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
 #chips .chip.me .ph img{top:-26px;width:74px}
 #chips .chip.me .tx b{font-size:16px;color:#fff3cc}
 #chips .chip.me .tx small{font-size:15px}
-#chips .chip.me .metag{position:absolute;left:-8px;top:-11px;padding:1px 8px 2px;font-style:normal;font-family:var(--serif);font-weight:900;font-size:13px;
-  color:#2a1a06;background:linear-gradient(180deg,#f8e3a0,var(--gold));border:1px solid #7a5a1e;border-radius:999px;box-shadow:0 2px 4px rgb(0 0 0 / .5)}
 #chips .chip.me.on{box-shadow:0 0 0 3px rgb(255 226 150 / .8),0 0 26px rgb(255 220 130 / .6),0 8px 20px rgb(0 0 0 / .55)}
 /* Keep player cards clear of the corners when the sidebar leaves a narrow board. */
 #chips{container-type:size}
@@ -730,7 +717,6 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   #chips .chip.me{border-width:2px;border-left-width:4px;padding:3px 8px 3px 3px;gap:5px}
   #chips .chip.me .ph{width:32px;height:32px}#chips .chip.me .ph img{top:-18px;width:52px}
   #chips .chip.me .tx b{font-size:13px}#chips .chip.me .tx small{font-size:12.5px}
-  #chips .chip.me .metag{left:-5px;top:-9px;font-size:11px;padding:0 6px 1px}
 }
 @container (height < 420px) and (width < 680px){
   #chips .chip,#chips .chip.me{gap:0;padding:3px 5px;max-width:74px}
@@ -793,7 +779,7 @@ body[data-season=autumn] #turn .sea{color:#eca15a}body[data-season=winter] #turn
   #tollPop p{margin-top:3px;font-size:12px}
 }
 /* ---------------------------------------------------------------- 화면 가볍게(html.lite)
-   그림 힘이 약하거나 해상도만 높은 기기: 번짐·그림자·계절 색 보정·배·깃발 흔들림처럼 매 프레임 넓은 면을 다시 칠하는 것을 끈다 */
+   그림 힘이 약하거나 해상도만 높은 기기: 번짐·그림자·계절 색 보정·배처럼 매 프레임 넓은 면을 다시 칠하는 것을 끈다 */
 html.lite body[data-season] #world :is(.piece img,.cut){filter:none}
 html.lite .piece{filter:none}
 html.lite .piece.lm img.st{filter:none}
@@ -801,7 +787,6 @@ html.lite .pawn img{filter:none}
 html.lite .pawn .sh{filter:none}
 html.lite .mobj{filter:none}
 html.lite #amb,html.lite #weather{display:none}
-html.lite .flag b{animation:none}
 html.lite .dust{display:none}
 html.lite #dicefx .dw,html.lite .deed,html.lite .fx-gold{filter:none!important}
 html.lite #stage::after{box-shadow:none}
@@ -860,18 +845,15 @@ html.lite .mglow{display:none}
 #world .piece.city-piece img.city-model{filter:none;max-width:none}
 #world .piece.city-piece.lm img.city-model{filter:drop-shadow(0 0 5px #f5c453)}
 html.lite #world .piece.city-piece.lm img.city-model{filter:none}
-.flag.north-flag{transform:scale(.68)}
-.flag.side-flag{transform:scale(.77)}
 
 /* Paint the ownership stripe inside the north plaque. A thicker bottom
    border would push its centred text upward even with the plaque fixed. */
 #signs .bp.tp.own{border-block-width:.07em;--stripe-height:.18em}
 #signs .bp.tp.own::before{content:'';position:absolute;inset:auto 0 0;height:var(--stripe-height);background:var(--o)}
 html.tablet #world .piece.city-piece img.city-model,
-html.tablet #world .pawn img,html.tablet #amb :is(.boat,.car),html.tablet .flag b svg,
+html.tablet #world .pawn img,html.tablet #amb :is(.boat,.car),
 html.tablet .mobj,html.tablet .deed,html.tablet #dicefx .dw,html.tablet .fx-gold {filter:none!important}
 html.tablet #stage::after{box-shadow:none}
-html.tablet .flag b{animation:none;will-change:auto}
 html.tablet #pulse.on{will-change:auto;animation:none}
 html.tablet .fx-gold{stroke:#ffdb79!important;animation:none;stroke-dasharray:none}
 html.tablet .fx-gold2{stroke:#fff6ce!important}
@@ -944,10 +926,35 @@ html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 #pauseSave:not(:empty){margin:12px 18px 0;padding:10px 16px;border:1px solid #d7bf7877;border-radius:10px;background:#072334da;color:#fee9a8;font:600 clamp(13px,1.6vw,17px)/1.5 system-ui,sans-serif;word-break:keep-all}
 #retrySave{position:absolute;z-index:151;bottom:8%;left:50%;transform:translateX(-50%);padding:9px 18px;color:#352813;background:#ffdf8b}
 
-/* Keep the ownership highlight below roofs and pawns. The bright tab reads
-   on the unused side of the nameplate, even when the owner colour is gold. */
+/* Ownership outlines stay on the floor below buildings and pawns. */
 #marks .my-base{fill:none;stroke:#ffda57;stroke-width:9;stroke-linejoin:round}
 #marks .zone.mine{stroke:#ffcf43;stroke-width:7;stroke-dasharray:none;fill:#ffd855;fill-opacity:.17;opacity:.95}
 :is(#nms,#signs) .bp.own.mine{color:#331f08;background:linear-gradient(#fff9b9,#ffce49);border-color:#86591f;border-top-color:var(--o);outline:3px solid #ffe483;box-shadow:0 0 0 6px #58350d,0 0 11px 6px #ffbc36aa;text-shadow:0 1px 0 #fff5c3}
 #signs .bp.own.mine .st{color:#714112}
-#signs .bp.own.mine::after{content:'내 땅';position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);padding:2px 10px 4px;border:3px solid #ffdf72;border-top:none;border-radius:0 0 12px 12px;background:#392506;color:#ffe89b;white-space:nowrap;font:800 22px/1.1 system-ui,sans-serif;letter-spacing:0;text-shadow:none}
+
+/* A static, upright player seal remains readable across all four edges. */
+#lotSeals{position:absolute;inset:0;z-index:4;pointer-events:none}
+.lot-seal{position:absolute;transform:translate(-50%,-50%) scaleX(var(--seal-aspect,1));font-size:calc(45px + 12px * var(--marker-scale,1))}
+.seat-seal{box-sizing:border-box;display:grid;place-items:center;width:1em;height:1em;
+  color:#fff;border:.07em solid #fff5d3;border-radius:50%;font-family:system-ui,sans-serif;font-weight:900;
+  background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 60%,#060e18));
+  text-shadow:0 .04em .045em #0009;box-shadow:0 0 0 .055em #20170d,0 .065em .035em .045em #130f0db3}
+.seat-seal.personal{color:#382107;border-radius:27%;border-color:#fffbbe;text-shadow:none;
+  background:linear-gradient(#fff496,#ffbf29);box-shadow:0 0 0 .07em #58320e,0 0 0 .11em #ffdf66,0 .07em .08em .1em #2b180ab3}
+.lot-seal .seat-seal{width:1.5em;height:1.5em;font-size:.67em;line-height:1}
+.lot-seal .personal{width:1.8em;height:1.56em;font-size:.64em}
+:is(.pc,.chip)>.seat-seal{position:absolute;left:3px;top:3px;z-index:2;width:1.54em;height:1.54em;font-size:13px;line-height:1}
+.chip>.seat-seal{left:-5px;top:-5px}
+#nms .mn[data-region].owned{border-radius:.17em;background:color-mix(in srgb,var(--o) 68%,#07121f);color:white;
+  box-shadow:0 0 0 .11em var(--o),0 0 0 .16em #fff6d4;-webkit-text-stroke:0;text-shadow:0 .05em .08em #140d03}
+#nms .mn[data-region].owned.personal{color:#39210b;background:#ffe082;box-shadow:0 0 0 .12em #ffda57,0 0 0 .19em #422606;text-shadow:none}
+
+#win .box{box-sizing:border-box;max-height:94vh;max-height:94svh;max-width:96vw;overflow:auto}
+#win .finish-ranks{list-style:none;padding:0;margin:0 auto 12px;text-align:left;font-size:15px}
+#win .finish-ranks li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:6px 10px;border-bottom:1px solid var(--hair);color:var(--dim)}
+#win .finish-ranks li.local{color:#ffe4a3;background:#dfb25919}
+#win .finish-ranks li span:last-child{font-variant-numeric:tabular-nums}
+@media(max-width:520px),(max-height:560px){
+  #win .box{padding:16px}
+  #win .finish-ranks li{gap:6px;font-size:13px;padding:4px}
+}

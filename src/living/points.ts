@@ -1,6 +1,6 @@
-/* 승리 포인트와 도시 개방. 사는 도시는 무료로 열리고, 나머지는 이겨서 모은 포인트로 연다.
- * 숫자는 POINT_RULES 한 곳만 바꾸면 안내 문구와 화면이 함께 바뀐다.
- * 지갑은 이 기기에만 저장한다(로그인이 없다). 브라우저 저장소를 지우거나 기기를 바꾸면 처음부터 모은다. */
+/* 완주 포인트와 도시 개방. 지갑은 저장소에 기록하고 비춤 놀이터는 계정 진행 상황에 반영한다. */
+import { assets } from '../engine/engine';
+import type { GameState } from '../engine/types';
 import { PLACES, PROVINCE, built, kmFrom, townOf } from './places';
 import { IN_CHUNGNAM } from './towns';
 
@@ -9,11 +9,13 @@ export const POINT_RULES = {
   soloWin: 5,
   /** 친구와: 함께 앉은 친구 한 명마다. 둘이면 5, 셋이면 10, 넷이면 15 (AI는 세지 않는다) */
   friendWin: 5,
+  /** 1~4위의 기본 지급률. 작은 도시 보너스는 순위와 무관하게 더한다. */
+  placeRates: [1, .6, .4, .2],
   /** 도시를 여는 값의 전국 평균. 도시마다 인구에 비례해 나눈다 */
   averageCost: 20,
   /** 값이 인구를 따라가는 정도. 1이면 인구에 그대로 비례하고, 0.5면 큰 도시와 작은 도시의 차이가 줄어든다(평균은 같다) */
   curve: 1,
-  /** 작은 도시 보너스: 사는 곳의 인구가 [이보다 적으면, 이길 때마다 더 받는 포인트]. 먼저 맞는 줄 하나만 쓴다 */
+  /** 작은 도시 보너스: 사는 곳의 인구가 [이보다 적으면, 완주할 때마다 더 받는 포인트]. 먼저 맞는 줄 하나만 쓴다 */
   smallHome: [[100_000, 2], [300_000, 1]] as [under: number, bonus: number][],
   /** 먼 도시 할인: 사는 도시에서 [이 거리(km) 이상이면, 이만큼 싸다]. 가까운 단계부터 적는다 */
   farOff: [[100, 0.2], [200, 0.4], [300, 0.6]] as [km: number, off: number][],
@@ -49,7 +51,7 @@ export function priceList(curve = POINT_RULES.curve): Record<string, number> {
 }
 const PRICES = priceList();
 export const costOf = (id: string): number => POINT_RULES.special[id] ?? PRICES[id] ?? POINT_RULES.averageCost;
-/** 인구가 적은 곳에 살면 이길 때마다 더 받는 포인트 */
+/** 인구가 적은 곳에 살면 완주할 때마다 더 받는 포인트 */
 export function bonusOf(home: string | null): number {
   const town = home ? townOf(home) : undefined;
   return (town && POINT_RULES.smallHome.find(([under]) => town.population < under)?.[1]) || 0;
@@ -57,6 +59,33 @@ export function bonusOf(home: string | null): number {
 /** 한 판을 이기면 받는 포인트. people 은 함께 앉은 사람 수(나 포함), home 은 이 기기에 적힌 사는 곳 */
 export const winPoints = (people: number, home: string | null = null): number =>
   (people > 1 ? POINT_RULES.friendWin * (people - 1) : POINT_RULES.soloWin) + bonusOf(home);
+
+export function finishPoints(people: number, place: number, home: string | null = null): number {
+  const rate = POINT_RULES.placeRates[place - 1];
+  if (!rate || people < 1) return 0;
+  return Math.max(1, Math.round(winPoints(people) * rate)) + bonusOf(home);
+}
+
+/** Explicit winners precede everyone else, even on an early landmark win.
+ * The rest use the game's asset/cash tie-break. Eliminated seats share last. */
+export function finishRanks(s: GameState): number[] {
+  if (!s.winner?.seats.length) return [];
+  const winners = new Set(s.winner.seats);
+  const rows = s.players.map((p,k) => ({
+    winner:winners.has(k), alive:p.alive, total:assets(s,k), cash:p.cash,
+  }));
+  return rows.map(p => {
+    if (p.winner) return 1;
+    if (!p.alive) return rows.length;
+    return 1 + rows.filter(q => q.winner || (q.alive && (q.total > p.total ||
+      (q.total === p.total && q.cash > p.cash)))).length;
+  });
+}
+
+// The account bridge strips room codes. Use only the common final game
+// state so a reconnect sees the same receipt without sending any room identity.
+export const roomReceipt = (s: GameState): string =>
+  `m${s.seq.toString(36)}-${(s.rng >>> 0).toString(36)}`;
 
 // ---------------------------------------------------------------- 먼 도시 할인
 /** 사는 곳에서 이 도시까지의 거리(km). 사는 곳을 아직 안 골랐으면 null. 판이 없는 곳이나 군에 살아도 실제 사는 곳에서 잰다 */
@@ -93,10 +122,11 @@ export function stateOf(w: Wallet, id: string): CityState {
   return w.points >= priceOf(w, id) ? 'ready' : 'locked';
 }
 
-/** 이긴 판의 포인트를 더한다. 이미 받은 판이면 null */
-export function addWin(w: Wallet, game: string, people: number): Wallet | null {
-  if (w.games.includes(game)) return null;
-  return { ...w, points: w.points + winPoints(people, w.home), games: [...w.games, game].slice(-KEEP_GAMES) };
+/** 한 지갑에는 한 판당 한 번만 지급한다. */
+export function addFinish(w: Wallet, game: string, people: number, place: number): Wallet | null {
+  const gained = finishPoints(people,place,w.home);
+  if (!game || !gained || w.games.includes(game)) return null;
+  return { ...w, points: w.points + gained, games: [...w.games, game].slice(-KEEP_GAMES) };
 }
 
 /** 포인트를 쓰고 도시를 연다. 열 수 없으면 null */
@@ -194,10 +224,10 @@ export function grant(ids: string[]): void {
   if (fresh.length) write({ ...w, open: [...w.open, ...fresh] });
 }
 
-/** 이긴 판 하나를 적는다. 받은 포인트(이미 받은 판이면 0)와 지금 포인트를 돌려준다 */
-export function claimWin(game: string, people: number): { gained: number; points: number } {
+/** 완주한 판 하나를 적는다. 받은 포인트(이미 받은 판이면 0)와 지금 포인트를 돌려준다 */
+export function claimFinish(game: string, people: number, place: number): { gained: number; points: number } {
   const w = wallet();
-  const next = addWin(w, game, people);
+  const next = addFinish(w, game, people, place);
   if (next) write(next);
   return { gained: next ? next.points - w.points : 0, points: (next ?? w).points };
 }

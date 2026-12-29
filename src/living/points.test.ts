@@ -1,21 +1,50 @@
 import { describe, expect, it } from 'vitest';
+import { createGame } from '../engine/engine';
 import { PACKS } from '../packs';
 import { PLACES, PROVINCE, TOWN_LIST, built, findPlaces, findTowns, placeOf, placesIn, REGIONS } from './places';
-import { POINT_RULES, addWin, cleanWallet, costOf, awayKm, bonusOf, moveAfter, offOf, openCity, priceList, priceOf, setHome, settleHome, stateOf, visitedBefore, winPoints } from './points';
+import { POINT_RULES, addFinish, finishRanks, finishPoints, roomReceipt, cleanWallet, costOf, awayKm, bonusOf, moveAfter, offOf, openCity, priceList, priceOf, setHome, settleHome, stateOf, visitedBefore, winPoints } from './points';
 import { CITY_AT, TOWNS } from './towns';
 import { frameOf, placeTags, project, ringOf } from './atlas-layout';
 
 const fresh = cleanWallet(null);
 
-describe('승리 포인트', () => {
+describe('완주 포인트', () => {
   it('혼자 이기면 5, 친구와 이기면 친구 한 명마다 5를 준다', () => {
     expect([1, 2, 3, 4].map((n) => winPoints(n))).toEqual([5, 5, 10, 15]);
   });
+  it('완주 순위와 사람 수에 따라 지급하고 지역 보너스는 마지막에 더한다', () => {
+    const table = (n:number) => [1,2,3,4].map(rank=>finishPoints(n,rank));
+    expect(table(1)).toEqual([5,3,2,1]);
+    expect(table(2)).toEqual(table(1));
+    expect(table(3)).toEqual([10,6,4,2]);
+    expect(table(4)).toEqual([15,9,6,3]);
+    expect(finishPoints(4,4,'taebaek')).toBe(5);
+    expect(addFinish(fresh,'a',0,1)).toBeNull();
+    expect(addFinish(fresh,'a',2,0)).toBeNull();
+    const once=addFinish(fresh,'a',2,3)!;
+    expect(once.points).toBe(2);
+    expect(addFinish(once,'a',2,1)).toBeNull();
+  });
+  it('승리 조건을 먼저 반영하고 나머지는 총재산·현금으로 동순위를 매긴다',()=>{
+    const s=createGame([0,1,2,3].map(i=>({id:String(i),name:'친구'+i,bot:i===3})),{seed:71,pack:'dangjin'});
+    expect(finishRanks(s)).toEqual([]);
+    s.winner={seats:[2],reason:'spots'};
+    s.players.forEach((p,i)=>{p.cash=[400000,400000,100000,200000][i]});
+    expect(finishRanks(s)).toEqual([2,2,1,4]);
+    s.owners[1]={owner:0,level:0};
+    s.players[0].cash-=PACKS.dangjin.tiles[1].price!;
+    expect(finishRanks(s)).toEqual([3,2,1,4]);
+    s.winner={seats:[0,1],reason:'turns'};
+    s.players[3].alive=false;
+    expect(finishRanks(s)).toEqual([1,1,3,4]);
+    expect(roomReceipt(s)).toMatch(/^[a-z0-9]+-[a-z0-9]+$/);
+    expect(roomReceipt({...s})).toBe(roomReceipt(s));
+  });
   it('같은 판은 한 번만 준다', () => {
-    const once = addWin(fresh, '1234:88:5', 2)!;
+    const once = addFinish(fresh, '1234:88:5', 2, 1)!;
     expect(once.points).toBe(POINT_RULES.friendWin);
-    expect(addWin(once, '1234:88:5', 2)).toBeNull();
-    expect(addWin(once, '1234:90:7', 1)!.points).toBe(POINT_RULES.friendWin + POINT_RULES.soloWin);
+    expect(addFinish(once, '1234:88:5', 2, 1)).toBeNull();
+    expect(addFinish(once, '1234:90:7', 1, 1)!.points).toBe(POINT_RULES.friendWin + POINT_RULES.soloWin);
   });
 });
 
@@ -127,7 +156,7 @@ describe('작은 도시 보너스', () => {
     expect(['taebaek', '태안군', 'dangjin', '양평군', '칠곡군', 'seoul', 'cheonan', null].map(bonusOf)).toEqual([2, 2, 1, 1, 1, 0, 0, 0]);
     expect([1, 2, 4].map((n) => winPoints(n, 'taebaek'))).toEqual([7, 7, 17]);
     expect(winPoints(4, 'seoul')).toBe(15);
-    expect(addWin(live('dangjin'), 'a', 1)!.points).toBe(6);
+    expect(addFinish(live('dangjin'), 'a', 1, 1)!.points).toBe(6);
   });
 });
 

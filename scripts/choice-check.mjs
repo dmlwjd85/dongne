@@ -56,7 +56,7 @@ try {
     raise:{amount:2500000},skillToll:{tile:3},march:{tiles:[4,5]},chancePick:{cards:[1,2,3]},
   })){
     await p.evaluate(([kind,extra])=>ask(kind,extra),[kind,extra]);
-    if (['salaryBuild','festival','march'].includes(kind)) await list.tap();
+    if (['salaryBuild','festival','march','pickSpot'].includes(kind)) await list.tap();
     await dialog.locator('button[data-a]:enabled').first().waitFor({timeout:3000});
     assert.equal(await dialog.getAttribute('data-action'),kind);
   }
@@ -71,6 +71,12 @@ try {
   await p.evaluate(()=>ask('saleOffer',{next:'land'}));
   assert.equal(await dialog.locator('[data-sale-tile]').count(),0);
   await p.locator('#mapSell').tap();
+  assert.equal(await p.locator('#travelBar').getAttribute('data-action'),'saleOffer');
+  assert.equal(await p.locator('#travelMap polygon').count(),1);
+  await tile(3).tap();
+  assert.equal(await p.evaluate(()=>sent.length),1);
+  await dialog.locator('[data-sale-reselect]').tap();
+  await list.tap();
   await dialog.locator('[data-sale-tile]').first().tap();
   await dialog.locator('[data-sale-back]').tap();
   await list.waitFor();
@@ -83,6 +89,27 @@ try {
   assert.equal(await p.evaluate(()=>sent.length),1);
   await go.tap();
   assert.deepEqual(await last(),{type:'salaryBuild',yes:true,tile:3});
+  await p.evaluate(()=>ask('saleOffer',{next:'land'}));
+  await p.locator('#mapSell').tap();
+  await p.locator('#travelMap circle[data-dest="3"]').tap();
+  const price = await dialog.locator('[data-sale-set]').first().getAttribute('data-sale-set');
+  await dialog.locator('[data-sale-set]').first().tap();
+  assert.equal(await p.evaluate(()=>sent.length),1);
+  await dialog.locator('button[data-a*=sale]').tap();
+  assert.deepEqual(await last(),{type:'sale',tile:3,price:Number(price)});
+  await p.evaluate(()=>ask('saleOffer',{next:'land'}));
+  await p.locator('#mapSell').tap();
+  await tile(3).tap();
+  await p.evaluate(()=>expire());
+  assert.equal(await p.evaluate(()=>sent.length),1);
+  await p.evaluate(()=>ask('pickSpot'));
+  const spots = await p.evaluate(()=>DN.pack.tiles.flatMap((t,i)=>t.kind==='spot'?[i]:[]));
+  assert.deepEqual(await p.locator('#travelMap polygon').evaluateAll(els=>els.map(e=>+e.dataset.dest)),spots);
+  assert.ok(await p.locator('#travelRoll').isHidden());
+  await tile(5).tap();
+  assert.equal(await p.evaluate(()=>sent.length),1);
+  await go.tap();
+  assert.deepEqual(await last(),{type:'pick',tile:5});
   await p.evaluate(()=>ask('festival'));
   await tile(3).tap();
   assert.equal(await p.locator('#travelMap polygon').count(),1);
@@ -190,12 +217,18 @@ try {
   assert.ok(!await dialog.isVisible());
   await p.evaluate(()=>ask('roll',{},1));
   assert.ok(!await dialog.isVisible());
+  assert.equal(await p.locator('.lot-seal[data-i="3"] .seat-seal').innerText(),'1');
+  assert.equal(await p.locator('#players [data-seat="0"] .seat-seal').innerText(),'1');
+  assert.equal(await p.locator('#players [data-seat="1"] .seat-seal').innerText(),'나');
+  assert.equal(await p.locator('#nms .mn.owned.personal').count(),0);
   await p.locator('#pricesBtn').tap();
   assert.equal(await p.locator('#priceBook [data-lot]').count(),27);
   await p.locator('#priceBook input').fill('강남');
   assert.match(await p.locator('#priceBook summary:visible').innerText(),/331만 원/);
   await p.locator('#priceBook button').tap();
   await p.evaluate(()=>ask('roll'));
+  assert.equal(await p.locator('.lot-seal[data-i="3"] .seat-seal').innerText(),'나');
+  assert.equal(await p.locator('#nms .mn.owned.personal[data-region="3"]').count(),1);
   await dialog.locator('[data-open-ult]').tap();
   await list.tap();
   await dialog.locator('[data-tog]').first().tap();
@@ -237,5 +270,5 @@ try {
   assert.deepEqual((await sentActions()).at(-1),{type:'roll'});
   assert.equal((await sentActions()).length,5);
   assert.deepEqual(errors,[]);
-  console.log('PASS map, list, festival, payday, skill targets and confirmation, pause, trade, timeout and opponent');
+  console.log('PASS owners, map, list, festival, payday, sale, chance, skill targets and confirmation, pause, trade, timeout and opponent');
 }finally{await b.close()}

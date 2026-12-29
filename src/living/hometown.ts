@@ -86,7 +86,7 @@ export function askHome(): Promise<string | null> {
       <p>${built(t.id) ? (had ? `${city}편은 이미 열려 있어요.` : `<b>${city}편</b>을 무료로 열어 드려요.`)
       : `${eun(t.name)} 아직 게임판이 없어서 ${had ? `가까운 <b>${city}편</b>을 그대로 쓰면 돼요.` : `가까운 <b>${city}편</b>을 먼저 무료로 열어 드려요.`}${
         placeOf(t.id) ? ` ${t.name}편이 나오면 저절로 열려요.` : ''}`}</p>
-      <p>여기서 멀리 있는 도시일수록 싸게 열 수 있어요.${bonusOf(t.id) ? ` 인구가 적은 곳이라 이길 때마다 <b>${bonusOf(t.id)}포인트</b>를 더 받아요.` : ''}</p>
+      <p>여기서 멀리 있는 도시일수록 싸게 열 수 있어요.${bonusOf(t.id) ? ` 인구가 적은 곳이라 완주할 때마다 <b>${bonusOf(t.id)}포인트</b>를 더 받아요.` : ''}</p>
       ${before.home ? `<p>${closing ? `무료로 열려 있던 ${closing}편은 닫혀요. ` : ''}포인트로 연 도시는 그대로예요. 바꾸고 나면 ${POINT_RULES.moveDays}일 동안은 다시 바꿀 수 없어요.</p>` : ''}
       <button class="primary" data-yes>${t.name} 선택하기</button><button data-no>다시 고르기</button></div>`;
     box.querySelector<HTMLElement>('[data-yes]')!.onclick = () => { result = chooseHome(t.id); box.close(); };

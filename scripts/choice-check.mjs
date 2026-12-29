@@ -47,13 +47,39 @@ try {
   assert.ok(!await dialog.isVisible());
   await p.setViewportSize({width:390,height:844});
   for(const [kind,extra] of Object.entries({
-    island:{},travel:{},buy:{tile:1},build:{tile:3},tradeOwner:{buyer:1,price:300000,tile:3},
+    island:{},buy:{tile:1},build:{tile:3},tradeOwner:{buyer:1,price:300000,tile:3},
     tradeBuyer:{owner:1,price:300000,tile:3},salaryBuild:{tile:3},festival:{},pickSpot:{},
     raise:{amount:2500000},skillToll:{tile:3},march:{tiles:[4,5]},chancePick:{cards:[1,2,3]},
   })){
     await p.evaluate(([kind,extra])=>ask(kind,extra),[kind,extra]);
     await dialog.locator('button[data-a]:enabled').first().waitFor({timeout:3000});
     assert.equal(await dialog.getAttribute('data-action'),kind);
+  }
+  // Space after a board tap must not pause everyone or create a checkpoint.
+  await p.evaluate(()=>document.activeElement.blur());
+  await p.keyboard.press('Space');
+  await p.keyboard.press('p');
+  assert.ok(!await p.locator('#pauseVeil').isVisible());
+  await p.locator('#pauseBtn').tap();
+  await p.locator('#pauseCancel').tap();
+  assert.ok(!await p.locator('#pauseVeil').isVisible());
+  await p.evaluate(()=>ask('saleOffer',{next:'land'}));
+  assert.equal(await dialog.locator('[data-sale-tile]').count(),0);
+  await dialog.locator('[data-sale-open]').tap();
+  await dialog.locator('[data-sale-tile]').first().tap();
+  await dialog.locator('[data-sale-back]').tap();
+  assert.equal(await dialog.locator('[data-sale-tile]').count(),0);
+  assert.equal(await p.evaluate(()=>sent.length),1);
+  for (const [selector,extra] of [['polygon',{}],['circle',{double:true}]]) {
+    await p.evaluate(v=>ask('travel',v),extra);
+    await p.locator('#travelList').tap();
+    assert.equal(await dialog.getAttribute('data-action'),'travel');
+    await p.locator('#choiceHide').tap();
+    assert.equal(await p.locator('#travelMap polygon').count(),35);
+    await p.locator('#travelMap '+selector+'[data-dest="3"]').tap();
+    assert.deepEqual(await p.evaluate(()=>sent.pop()),{type:'pick',tile:3});
+    assert.ok(!await p.locator('#priceBook').isVisible());
+    assert.equal(await p.locator('#travelMap').count(),0);
   }
   await p.evaluate(()=>ask('tradeOwner',{tile:3,buyer:1,price:300000}));
   await dialog.locator('.counter-offer summary').tap();

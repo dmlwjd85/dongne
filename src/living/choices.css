@@ -101,3 +101,27 @@
 #act .counter-offer .btns{margin-top:10px}
 #act .counter-offer small{color:var(--dim)}
 #act .counter-offer+p.muted{margin:10px 0 0;font-size:14px}
+
+/* Travel stays on the full board. The footer has its own space below the front rail. */
+#travelMap{position:absolute;inset:0;width:100%;height:100%;z-index:6000;fill:transparent}
+#travelMap [data-dest]{cursor:pointer;pointer-events:fill;stroke-linejoin:round}
+#travelMap polygon{stroke:#ffe497a8;stroke-width:4}
+#travelMap path{stroke:#fff5c76e;stroke-width:3}
+#travelMap :is(path,polygon).aimed{stroke:#ffdc66;stroke-width:9;fill:#ffda582e}
+#travelBar:not([hidden]){
+  display:flex;position:absolute;z-index:100;inset:auto 0 0;align-items:center;justify-content:center;
+  gap:clamp(5px,1vw,14px);height:66px;box-sizing:border-box;border-top:2px solid #d6b470;
+  padding:6px 10px;background:linear-gradient(106deg,#153443,#112635 65%,#132534);
+}
+#travelBar>div{min-width:0;line-height:1.4}
+#travelBar b,#travelBar small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#travelBar b{color:#ffe4a3;font-size:clamp(13px,1.6vw,19px)}
+#travelBar small{color:var(--text);font-size:13px}
+#travelBar button{min-height:42px;padding:5px 12px;white-space:nowrap}
+#travelList{border-color:#d8b66c;color:#ffe4a3}
+#stage:has(#travelBar:not([hidden])) #chips{visibility:hidden}
+@media(max-width:620px),(max-height:500px){
+  #travelBar:not([hidden]){height:54px;padding:4px;gap:4px}
+  #travelBar button{min-height:40px;font-size:12px;padding:3px 6px}
+  #travelBar small,#travelBar [data-choice-time]{font-size:11px}
+}

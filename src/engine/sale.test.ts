@@ -33,6 +33,16 @@ describe('출발선 땅 팔기', () => {
     s = go(s, 0, { type: 'salaryBuild', yes: false });
     expect(s.pending).toMatchObject({ kind: 'buy', tile: T.anguk });
   });
+  it('매물 선택을 열지 않고 월급날에 바로 증축하거나 계속할 수 있다', () => {
+    const s=lap();
+    expect(act(s,0,{type:'salaryBuild',yes:true,tile:T.anguk}).ok).toBe(false);
+    const built=go(s,0,{type:'salaryBuild',yes:true,tile:T.ugang});
+    expect(built.owners[T.ugang]).toEqual({owner:0,level:1});
+    expect(built.pending).toMatchObject({kind:'buy',tile:T.anguk});
+    const skipped=go(s,0,timeoutAction(s)!);
+    expect(skipped.owners[T.ugang]).toEqual(s.owners[T.ugang]);
+    expect(skipped.pending).toMatchObject({kind:'buy',tile:T.anguk});
+  });
   it('가진 땅이 없으면 묻지 않는다', () => {
     expect(lap([false, false], (s) => { s.owners[T.ugang] = null; }).pending?.kind).toBe('buy');
   });

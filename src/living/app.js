@@ -562,7 +562,13 @@ async function raiseCity(i,el,kind,old,level,presented){
   slot.cap.hidden=true;
   if(building){
     try{
-      const work=construct({slot,prior:prior.naturalWidth?prior:img,img,level,host:ents,first:!old,cues});
+      // 명소가 자랄 때는 내려앉는 순간 판이 함께 울린다
+      const quake=n=>{
+        if(tablet || lite() || speed>=4 || reduceMotion())return;
+        const k=1.6+1.3*Math.min(n,3);
+        stage.animate([{transform:'none'},{transform:`translate(${-k*.5}px,${k}px)`},{transform:`translate(${k*.7}px,${-k*.6}px)`},{transform:`translate(${-k*.3}px,${k*.4}px)`},{transform:'none'}],{duration:250+60*n,easing:'ease-out'});
+      };
+      const work=construct({slot,prior:prior.naturalWidth?prior:img,img,level,host:ents,first:!old,cues,quake});
       presented?.(i);
       await work;
     }

@@ -1,6 +1,8 @@
 import market from './market.json';
+import stages from './stages.json';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
+import { staged } from '../stages';
 import { dangjin } from '../dangjin';
 
 function land(name: keyof typeof market, group: number, intro:string, sea=false):PackTile {
@@ -23,7 +25,7 @@ export const suncheon:RegionPack = {
    {name:'북부 산골',color:'#91c778'},{name:'동천',color:'#d79179'},
    {name:'순천만 길',color:'#8ca4e3'}
  ],
- tiles:[
+ tiles:staged([
   {kind:'start',name:'출발(순천시청)'},
   land('외서면',0,'산으로 둘러싸인 고장으로 딸기 모종을 길러요.'),
   {kind:'chance',name:'찬스'},
@@ -60,7 +62,7 @@ export const suncheon:RegionPack = {
   {kind:'chance',name:'찬스'},
   land('해룡면',4,'바다와 들녘이 만나는 곳으로 와온해변과 순천왜성이 있어요.',true),
   spot('순천만국가정원','우리나라 첫 국가정원이에요. 호수정원에는 나선형 산책로를 두른 언덕이 솟아 있어요.'),
- ],
+ ], stages),
  chanceMoveTo:{8:13},
  chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'선암사로 가요.':c.effect})),
 };

@@ -4,9 +4,8 @@
 sig는 그 명소를 알아보게 하는 상징물 이름이다(sigs.py). 자리는 sat, 크기는 ss로 바꾼다.
 """
 from sigs import *
-from cities.corners import train, platform, _ferry, cityhall, porch
-from cities.pyeongtaek import _crane, boxes_
-from cities.asan import redgate
+from cities.corners import _ferry, cityhall
+from scenery import portcrane as _crane
 
 SEED = [1]
 RR = lambda k=0: random.Random(SEED[0]*31+k)
@@ -98,7 +97,7 @@ def woods(zf, pts, trees='green', seed=3):
         elif trees == 'cherry':
             cherry(x, y, zf(x, y)-.03, h, seed+i)
         elif trees == 'ginkgo':
-            ginkgo([(x, y, zf(x, y)-.05, h*.62)], seed+i)
+            ginkgo([(x, y, zf(x, y)-.05, h*.92)], seed+i)
         elif trees == 'willow':
             willow(x, y, zf(x, y)-.03, h*1.05, seed+i)
         elif trees == 'bamboo':
@@ -174,7 +173,7 @@ def temple(n=1, tower=0, trees='maple', pond=False, bell=False, tile='#4d6f92', 
 
 def fort(double=False, trees='green', flag=True, water=False, tile='#4d6f92', hillside=False, sig=None, sat=(2.9, -1.6), ss=.85, tower=False, full=True):
     """성문과 성벽."""
-    zf = yard_('spring', hill=.4, water=(lambda x, y: -(y+3.0)) if False else None)
+    zf = yard_('spring', hill=.4, water=None)
     z = .12
     rampart(-4.6, 4.6, 1.2, z, 2.1, .85, (0, .85, 1.55), SEED[0] % 5+2)
     if full:
@@ -231,9 +230,7 @@ def oldhouse(kind='giwa', trees='pine', wall=True, sig=None, sat=(2.6, -1.3), ss
 
 def jars(pts, zf):
     """장독대."""
-    for i, (x, y) in enumerate(pts):
-        q = (.42, .34, .30, .36)[i % 4]
-        blob([(S((0, 0, 0), [(0, .55*q/.42), (.30*q/.42, .80*q/.42), (.72*q/.42, .72*q/.42), (.95*q/.42, .50*q/.42)]), ('#a5643f', '#96583a', '#b8734a')[i % 3]), (E((0, 0, 1.0*q/.42), (.55*q/.42, .55*q/.42, .13)), '#d0a070', .02)], x, y, zf(x, y)-.03, .72)
+    urns([(x, y, zf(x, y)-.03, (1.0, .82, .72, .88)[i % 4]) for i, (x, y) in enumerate(pts)], 3)
 
 
 def seowon(trees='ginkgo', sig='book', sat=(2.7, -1.4), ss=.75, gate=True, tile='#4a5f78'):
@@ -323,7 +320,7 @@ def stones(what='tower', n=5, r=1.35, h=1.05, trees='pine', sig=None, sat=(2.6, 
     elif what == 'buddha':
         mireuk(0, 1.4, .15, 5.2, '#d3c4ad', n % 3, 3)
     elif what == 'seat':
-        crag(0, 2.8, .1, 2.4, .8, 3.0, 14, 4, moss='#7db556'); buddha(0, 1.0, .2, 1.75, '#d3c4ad')
+        crag(0, 2.8, .1, 2.4, .8, 3.0, 14, 4, moss='#7db556'); buddha(0, 1.0, .2, 1.5, '#d3c4ad', 4)
     elif what == 'relief':
         relief(0, 1.6, .12, 5.0, SEED[0] % 5+2)
     elif what == 'petro':                                        # 바위그림: 고래와 사람을 새긴 물가 절벽
@@ -560,7 +557,6 @@ def harbor(light=RED, boats=3, shops=3, sig=None, sat=(-3.2, .6), ss=.95, trees=
     if big == 'ship':
         SIG['ship'](.4, -1.9, .0, 1.45, 0, NAV)
     signal(lambda x, y: .42, sig, sat, ss)
-    boxes_(1.9, 1.1, .42, 3, 2, 2, SEED[0] % 5+1) if False else None
     crests([(-1.4, -3.4, .5), (1.6, -3.0, .45)], 3)
     return grow(lambda x, y: .05, 'water')
 
@@ -777,8 +773,6 @@ def forest(kind='meta', sig=None, sat=(-2.4, -1.4), ss=.75, hut=None, floor=None
         woods(zf, [(x, y, 2.7+.5*r.random()) for x, y in P[::2]], 'green')
     if hut:
         hall(2.9, -.9, .12, .95, .70, .95, 2, (.46, .46, .85, .55, .32), 6, True) if hut == 'hall' else (block(2.9, -.8, .12, .95, .75, 1.05, '#c98a55', WHT, 1, 2, seed=3, band=False), gable(2.9, -.8, 1.15, .95, .75, .85, '#8a5230'))
-    if rail:
-        train([(0, 3.0), (0, -1.0)], '#fbfaf6', RED, .8) if False else None
     signal(zf, sig, sat, ss)
     person(.2, -1.2, zf(.2, -1.2), 1.3, SEED[0] % 4)
     return grow(zf)

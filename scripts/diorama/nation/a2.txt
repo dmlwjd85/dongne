@@ -1,154 +1,154 @@
 @anyang|정조의 돌다리와 예술공원|만안교 돌다리를 건너 삼막사에 올라요. 망해암에서 해넘이를 보고 안양예술공원 숲길에서 예술 작품을 찾아봐요.
-C isle=river:heron fest=note go=subway mark=grape
-5 falls(1,trees='mix',sig='doltap')|돌을 캐던 산자락이 시원한 폭포가 있는 공원으로 바뀌었어요.|1980년대까지 돌을 캐던 곳이에요. 수리산 산책길이 여기서 시작해요.
-7 valley('willow',bridge=True,sig='king')|정조 임금이 아버지 무덤에 가던 길에 놓은 튼튼한 돌다리예요.|1795년에 놓았어요. 만 년 동안 편안하라는 뜻의 이름이에요. 만안구도 여기서 왔지요.
-10 temple(1,3,'maple',bell=True)|삼성산 높은 곳에 있는 절이에요. 바위에 새긴 부처님 세 분을 만나요.|677년에 원효, 의상, 윤필 세 스님이 세웠다고 전해요.
-12 museum('hanok',sig='pole')|신라 때 절이 있던 자리에 세운 박물관이에요. 안양이라는 이름의 비밀을 알려 줘요.|2009년에 안양사라고 새긴 기와가 여기서 나왔어요. 돌기둥은 보물이에요.
-13 museum('box',sig='globe')|이름난 건축가 김중업이 설계한 공장을 고쳐 만든 전시관이에요.|처음에는 약을 만드는 공장이었어요. 지금은 건축을 배우는 곳이지요.
-14 wetland('duck',boardwalk=True)|안양천에 사는 물고기와 새를 만나는 이야기관이에요.|한때 더러웠던 안양천이 다시 맑아진 이야기를 들려줘요.
-19 market(sig='bread')|안양 한가운데 있는 큰 시장이에요. 떡볶이와 곱창 골목이 붐벼요.|1961년에 문을 열었어요.
-22 oldhouse('giwa','green',sig='book')|백 년 전 면사무소로 쓰던 기와집이에요. 그때 책상과 물건을 볼 수 있어요.|안양시가 2000년에 사들여 옛 모습대로 고쳤어요.
-25 arena('soccer',seats=('#7a4fb8','#9a78d0'))|보랏빛 응원 물결이 이는 축구장이에요. 옆 체육관에서는 농구 경기도 열려요.|프로축구 FC안양의 홈구장이에요.
-28 temple(1,0,'pine',sig='moon')|바다가 보이는 암자라는 뜻이에요. 해 질 무렵 하늘이 주황빛으로 물들어요.|신라의 원효대사가 세웠다고 전해요. 새해 해돋이도 유명해요.
-32 market('#5fa0c8',sig='melon')|새벽마다 과일과 채소, 생선이 가득 모이는 도매시장이에요.|여러 고장의 농산물이 이곳에 모였다가 동네 가게로 가요.
-35 valley('mix',bridge=True,pav=True,sig='palette')|계곡을 따라 걸으며 숨은 예술 작품을 찾는 공원이에요.|예전에는 물놀이하던 유원지였어요. 2005년에 예술공원이 되었지요.
+C isle=river:heron fest=note go=subway mark=grape c17=gyeonggi3.f_anyang
+5 mod('gyeonggi3','byeongmokan',like='falls')|돌을 캐던 산자락이 시원한 폭포가 있는 공원으로 바뀌었어요.|1980년대까지 돌을 캐던 곳이에요. 수리산 산책길이 여기서 시작해요.
+7 mod('gyeonggi3','mananbridge',like='valley')|정조 임금이 아버지 무덤에 가던 길에 놓은 튼튼한 돌다리예요.|1795년에 놓았어요. 만 년 동안 편안하라는 뜻의 이름이에요. 만안구도 여기서 왔지요.
+10 mod('gyeonggi3','sammaksa',like='temple')|삼성산 높은 곳에 있는 절이에요. 바위에 새긴 부처님 세 분을 만나요.|677년에 원효, 의상, 윤필 세 스님이 세웠다고 전해요.
+12 mod('gyeonggi3','anyangmuseum',like='museum')|신라 때 절이 있던 자리에 세운 박물관이에요. 안양이라는 이름의 비밀을 알려 줘요.|2009년에 안양사라고 새긴 기와가 여기서 나왔어요. 돌기둥은 보물이에요.
+13 mod('gyeonggi3','architect',like='museum')|이름난 건축가 김중업이 설계한 공장을 고쳐 만든 전시관이에요.|처음에는 약을 만드는 공장이었어요. 지금은 건축을 배우는 곳이지요.
+14 mod('gyeonggi3','streamstory',like='wetland')|안양천에 사는 물고기와 새를 만나는 이야기관이에요.|한때 더러웠던 안양천이 다시 맑아진 이야기를 들려줘요.
+19 mod('gyeonggi3','jungangmarket',like='market')|안양 한가운데 있는 큰 시장이에요. 떡볶이와 곱창 골목이 붐벼요.|1961년에 문을 열었어요.
+22 mod('gyeonggi3','seoimyeon',like='oldhouse')|백 년 전 면사무소로 쓰던 기와집이에요. 그때 책상과 물건을 볼 수 있어요.|안양시가 2000년에 사들여 옛 모습대로 고쳤어요.
+25 mod('gyeonggi3','anyangsports',like='arena')|보랏빛 응원 물결이 이는 축구장이에요. 옆 체육관에서는 농구 경기도 열려요.|프로축구 FC안양의 홈구장이에요.
+28 mod('gyeonggi3','manghaeam',like='temple')|바다가 보이는 암자라는 뜻이에요. 해 질 무렵 하늘이 주황빛으로 물들어요.|신라의 원효대사가 세웠다고 전해요. 새해 해돋이도 유명해요.
+32 mod('gyeonggi3','wholesale',like='market')|새벽마다 과일과 채소, 생선이 가득 모이는 도매시장이에요.|여러 고장의 농산물이 이곳에 모였다가 동네 가게로 가요.
+35 mod('gyeonggi3','anyangart',like='valley')|계곡을 따라 걸으며 숨은 예술 작품을 찾는 공원이에요.|예전에는 물놀이하던 유원지였어요. 2005년에 예술공원이 되었지요.
 @bucheon|만화와 음악이 자라는 도시|만화박물관에서 주인공을 만나고 장미원과 진달래동산을 걸어요. 로봇과 활 박물관까지 볼거리가 가득해요.
-C isle=lake:duck fest=film go=subway mark=robot
-5 village('choga',trees='pink',sig='fire')|청동기 시대 사람들이 살던 집터가 나온 공원이에요. 움집에 들어가 봐요.|제사를 지내던 곳도 발견했어요. 봄에는 철쭉이 피어요.
-7 plant('steel',sig='palette')|쓰레기를 태우던 공장이 멋진 예술 공간으로 바뀌었어요.|벙커의 깊이가 39미터라서 이름에 39가 들어가요.
-10 oldhouse('choga','green',sig='book')|소설 대지를 쓴 펄 벅을 기억하는 집이에요. 아이들을 돌보던 희망원 자리지요.|펄 벅은 노벨문학상을 받은 작가예요.
-12 garden_('azalea','pav')|봄이면 산비탈이 온통 분홍빛으로 물들어요. 진달래 사이를 걸어요.|원미산에 있어요. 해마다 봄에 진달래 축제가 열려요.
-13 museum('hanok',sig='bow')|우리나라 활과 화살을 볼 수 있는 박물관이에요. 활시위를 당겨 봐요.|활 만드는 장인 김장환 선생님이 남긴 물건이 있어요.
-14 museum('brick',sig='onggi')|부천의 옛이야기와 옹기, 유럽 도자기를 한곳에서 봐요.|옛날 학교 교실도 꾸며 놓았어요.
-19 garden_('rose','pav',arch=True)|오월이면 백만 송이 장미가 피어나요. 빨강, 노랑, 분홍 장미를 찾아봐요.|1998년에 가꾸기 시작했어요. 부천 8경 가운데 첫째예요.
-22 garden_('mixed','glass',sig='beetle')|식물원과 박물관이 함께 있는 숲이에요. 밤이면 숲길에 빛이 흘러요.|곤충과 물고기도 만날 수 있어요.
-25 museum('dome',sig='telescope')|둥근 지붕이 열리면 큰 망원경으로 별을 봐요.|천체투영실에 누우면 별자리가 쏟아져요.
-28 museum('glass',sig='robot')|춤추는 로봇과 축구하는 로봇을 만나는 곳이에요.|로봇을 직접 움직여 볼 수 있어요.
-32 arena('hall',c='#e8e2dc',sig='note')|커다란 파이프오르간이 있는 음악당이에요. 소리가 온몸을 감싸요.|2023년에 문을 열었어요.
-35 museum('box',sig='film')|옛날 만화책부터 요즘 웹툰까지 모두 모인 박물관이에요.|2001년에 문을 열었어요. 가을마다 만화축제가 열려요.
+C isle=lake:duck fest=film go=subway mark=robot c17=gyeonggi3.f_bucheon
+5 mod('gyeonggi3','gogang',like='village')|청동기 시대 사람들이 살던 집터가 나온 공원이에요. 움집에 들어가 봐요.|제사를 지내던 곳도 발견했어요. 봄에는 철쭉이 피어요.
+7 mod('gyeonggi3','bunkerb39',like='plant')|쓰레기를 태우던 공장이 멋진 예술 공간으로 바뀌었어요.|벙커의 깊이가 39미터라서 이름에 39가 들어가요.
+10 mod('gyeonggi3','pearlbuck',like='oldhouse')|소설 대지를 쓴 펄 벅을 기억하는 집이에요. 아이들을 돌보던 희망원 자리지요.|펄 벅은 노벨문학상을 받은 작가예요.
+12 mod('gyeonggi3','azaleahill',like='garden_')|봄이면 산비탈이 온통 분홍빛으로 물들어요. 진달래 사이를 걸어요.|원미산에 있어요. 해마다 봄에 진달래 축제가 열려요.
+13 mod('gyeonggi3','bowmuseum',like='museum')|우리나라 활과 화살을 볼 수 있는 박물관이에요. 활시위를 당겨 봐요.|활 만드는 장인 김장환 선생님이 남긴 물건이 있어요.
+14 mod('gyeonggi3','bucheonmuseum',like='museum')|부천의 옛이야기와 옹기, 유럽 도자기를 한곳에서 봐요.|옛날 학교 교실도 꾸며 놓았어요.
+19 mod('gyeonggi3','rosegarden',like='garden_')|오월이면 백만 송이 장미가 피어나요. 빨강, 노랑, 분홍 장미를 찾아봐요.|1998년에 가꾸기 시작했어요. 부천 8경 가운데 첫째예요.
+22 mod('gyeonggi3','ecopark',like='garden_')|식물원과 박물관이 함께 있는 숲이에요. 밤이면 숲길에 빛이 흘러요.|곤충과 물고기도 만날 수 있어요.
+25 mod('gyeonggi3','astronomy',like='museum')|둥근 지붕이 열리면 큰 망원경으로 별을 봐요.|천체투영실에 누우면 별자리가 쏟아져요.
+28 mod('gyeonggi3','robopark',like='museum')|춤추는 로봇과 축구하는 로봇을 만나는 곳이에요.|로봇을 직접 움직여 볼 수 있어요.
+32 mod('gyeonggi3','bucheonart',like='arena')|커다란 파이프오르간이 있는 음악당이에요. 소리가 온몸을 감싸요.|2023년에 문을 열었어요.
+35 mod('gyeonggi3','manhwa',like='museum')|옛날 만화책부터 요즘 웹툰까지 모두 모인 박물관이에요.|2001년에 문을 열었어요. 가을마다 만화축제가 열려요.
 @gwangmyeong|빛나는 동굴을 찾아서|옛 광산이었던 광명동굴에 들어가 반짝이는 빛을 봐요. 도덕산 출렁다리를 건너고 시장에서 칼국수도 먹어요.
-C isle=lake:turtle fest=note go=ktx mark=gem
-5 market(kind='street',sig='noodle')|좁은 골목마다 맛있는 냄새가 나요. 칼국수와 빈대떡이 이름나 있어요.|1970년대 초에 저절로 생긴 시장이에요.
-7 mountain('green','green',cloud=True)|구름 속까지 솟았다는 뜻의 산이에요. 숲길이 부드러워 걷기 좋아요.|높이가 237미터로 광명에서 가장 높아요.
-10 lake('green',deck=True,fount=True,sig='butterfly')|땅 아래에는 물을 맑게 하는 시설이, 땅 위에는 푸른 공원이 있어요.|광명시와 안양시가 힘을 모아 만들었어요.
-12 oldhouse('giwa','pine',sig='scholar')|조선의 정승 이원익이 살던 집이에요. 임금님이 지어 준 작은 집도 있어요.|1630년에 인조 임금이 집을 내려 주었어요.
-13 seowon('ginkgo')|욕심 없이 나라를 돌본 오리 이원익의 마음을 배우는 곳이에요.|이원익의 호가 오리예요. 동물 오리가 아니랍니다.
-14 museum('box',sig='pencil')|시인 기형도의 시를 읽고 듣는 문학관이에요. 나도 시 한 줄 써 봐요.|기형도 시인은 광명에서 자랐어요.
-19 bridge('sway',water='river',c=YEL,people=True,cars=False)|산봉우리 사이에 걸린 출렁다리예요. 아래로 폭포가 보여요.|도덕산 공원에 있어요. 흔들려도 튼튼하답니다.
-22 museum('hanok',sig='vase')|시민들이 아끼던 물건을 모아 만든 역사관이에요.|2025년에 문을 열었어요. 유물이 천 점쯤 있어요.
-25 museum('box',c='#ffe3bd',sig='robot')|버린 물건이 멋진 작품으로 다시 태어나는 곳이에요.|광명동굴 바로 옆에 있어요. 깡통과 병뚜껑으로 만들기도 해요.
-28 stones('dolmen')|청동기 시대 사람들이 만든 고인돌이에요. 커다란 돌을 어떻게 옮겼을까요?|경기도가 정한 문화유산이에요.
-32 lake('cherry',deck=False,boats='duck',sig='bear')|봄에는 벚꽃, 여름에는 물놀이장이 기다리는 냇가예요.|철산동 쪽 둑길을 따라 자전거도 탈 수 있어요.
-35 cave(sig='gem',gold=True,train_=True)|금과 은을 캐던 광산이 반짝이는 빛의 동굴이 되었어요.|1912년에 광산으로 열었고 1972년 홍수로 문을 닫았어요. 2011년에 새로 태어났지요.
+C isle=lake:turtle fest=note go=ktx mark=gem c17=gyeonggi3.f_gwangmyeong
+5 mod('gyeonggi3','gwangmyeongmarket',like='market')|좁은 골목마다 맛있는 냄새가 나요. 칼국수와 빈대떡이 이름나 있어요.|1970년대 초에 저절로 생긴 시장이에요.
+7 mod('gyeonggi3','gureum',like='mountain')|구름 속까지 솟았다는 뜻의 산이에요. 숲길이 부드러워 걷기 좋아요.|높이가 237미터로 광명에서 가장 높아요.
+10 mod('gyeonggi3','saebit',like='lake')|땅 아래에는 물을 맑게 하는 시설이, 땅 위에는 푸른 공원이 있어요.|광명시와 안양시가 힘을 모아 만들었어요.
+12 mod('gyeonggi3','chunghyeon',like='oldhouse')|조선의 정승 이원익이 살던 집이에요. 임금님이 지어 준 작은 집도 있어요.|1630년에 인조 임금이 집을 내려 주었어요.
+13 mod('gyeonggi3','oriseowon',like='seowon')|욕심 없이 나라를 돌본 오리 이원익의 마음을 배우는 곳이에요.|이원익의 호가 오리예요. 동물 오리가 아니랍니다.
+14 mod('gyeonggi3','poet',like='museum')|시인 기형도의 시를 읽고 듣는 문학관이에요. 나도 시 한 줄 써 봐요.|기형도 시인은 광명에서 자랐어요.
+19 mod('gyeonggi3','ybridge',like='bridge')|산봉우리 사이에 걸린 출렁다리예요. 아래로 폭포가 보여요.|도덕산 공원에 있어요. 흔들려도 튼튼하답니다.
+22 mod('gyeonggi3','cityhistory',like='museum')|시민들이 아끼던 물건을 모아 만든 역사관이에요.|2025년에 문을 열었어요. 유물이 천 점쯤 있어요.
+25 mod('gyeonggi3','upcycle',like='museum')|버린 물건이 멋진 작품으로 다시 태어나는 곳이에요.|광명동굴 바로 옆에 있어요. 깡통과 병뚜껑으로 만들기도 해요.
+28 mod('gyeonggi3','gahakdolmen',like='stones')|청동기 시대 사람들이 만든 고인돌이에요. 커다란 돌을 어떻게 옮겼을까요?|경기도가 정한 문화유산이에요.
+32 mod('gyeonggi3','anyangcheon',like='lake')|봄에는 벚꽃, 여름에는 물놀이장이 기다리는 냇가예요.|철산동 쪽 둑길을 따라 자전거도 탈 수 있어요.
+35 mod('gyeonggi3','gmcave',like='cave')|금과 은을 캐던 광산이 반짝이는 빛의 동굴이 되었어요.|1912년에 광산으로 열었고 1972년 홍수로 문을 닫았어요. 2011년에 새로 태어났지요.
 @dongducheon|소요산 단풍과 숲 놀이터|소요산 단풍길을 걸어 자재암에 올라요. 어린이박물관과 놀자숲에서 신나게 놀고 계곡물에 발을 담가요.
-C isle=river:heron fest=note go=subway mark=maple
-5 memorial('tower',sig='sword')|조선 초의 장군 어유소를 모신 사당이에요.|활을 아주 잘 쏘았던 장군이래요.
-7 valley('maple',bridge=True,sig='tower3')|맑은 물이 바위를 타고 흐르는 여름 놀이터예요.|고려 때 세운 삼층석탑이 이 골짜기에 있었어요.
-10 museum('wave',sig='butterfly')|숲속 친구들과 노는 어린이 박물관이에요. 나무 위 놀이터에 올라 봐요.|숲과 생태를 놀면서 배워요.
-12 temple(1,0,'maple',sig='book')|소요산 바위 골짜기에 있는 작은 절이에요. 옆에는 폭포가 떨어져요.|원효대사가 세웠다고 전해요. 한글로 풀어 쓴 옛 불경은 보물이에요.
-13 oldhouse('giwa','maple',sig='heart')|원효대사와 요석공주의 이야기가 전하는 터예요.|요석공주가 머물며 원효대사를 그리워했다고 해요.
-14 street('cafe',sig='book')|소요산 들머리에 새로 생긴 문화 공간이에요. 쉬면서 책도 읽어요.|2026년 10월에 문을 열었어요.
-19 memorial('stele',sig='flag')|나라에 충성을 다한 사람을 기리는 제단이에요.|상패동에 있어요. 조용히 고개 숙여 인사해요.
-22 valley('green',bridge=False,sig='carp')|크고 넓적한 바위 사이로 물이 흐르는 시원한 계곡이에요.|경치가 좋아 작은 무주구천동이라고도 불러요.
-25 market(sig='chicken')|장날이면 온 동네가 들썩이는 동두천의 큰 시장이에요.|날짜를 정해 오일장도 서요.
-28 forest('pine',hut=True,sig='squirrel')|나무 사이에 그물을 걸고 뛰어노는 숲 놀이터예요.|자연휴양림 바로 옆에 있어요.
-32 forest('birch',hut=True)|숲속 통나무집에서 하룻밤 자는 곳이에요. 새소리에 잠이 깨요.|나무 냄새를 맡으며 쉬는 치유의 숲도 있어요.
-35 mountain('rock','maple',peaks=3,top='pavilion')|가을이면 산 전체가 빨갛게 물들어요. 경기의 작은 금강산이라고 불러요.|나라에서 고른 100대 명산이에요.
+C isle=river:heron fest=note go=subway mark=maple c17=gyeonggi3.f_dongducheon
+5 mod('gyeonggi3','eoyuso',like='memorial')|조선 초의 장군 어유소를 모신 사당이에요.|활을 아주 잘 쏘았던 장군이래요.
+7 mod('gyeonggi3','tapdong',like='valley')|맑은 물이 바위를 타고 흐르는 여름 놀이터예요.|고려 때 세운 삼층석탑이 이 골짜기에 있었어요.
+10 mod('gyeonggi3','kidsmuseum',like='museum')|숲속 친구들과 노는 어린이 박물관이에요. 나무 위 놀이터에 올라 봐요.|숲과 생태를 놀면서 배워요.
+12 mod('gyeonggi3','jajaeam',like='temple')|소요산 바위 골짜기에 있는 작은 절이에요. 옆에는 폭포가 떨어져요.|원효대사가 세웠다고 전해요. 한글로 풀어 쓴 옛 불경은 보물이에요.
+13 mod('gyeonggi3','yoseok',like='oldhouse')|원효대사와 요석공주의 이야기가 전하는 터예요.|요석공주가 머물며 원효대사를 그리워했다고 해요.
+14 mod('gyeonggi3','soyosai',like='street')|소요산 들머리에 새로 생긴 문화 공간이에요. 쉬면서 책도 읽어요.|2026년 10월에 문을 열었어요.
+19 mod('gyeonggi3','samchung',like='memorial')|나라에 충성을 다한 사람을 기리는 제단이에요.|상패동에 있어요. 조용히 고개 숙여 인사해요.
+22 mod('gyeonggi3','wangbang',like='valley')|크고 넓적한 바위 사이로 물이 흐르는 시원한 계곡이에요.|경치가 좋아 작은 무주구천동이라고도 불러요.
+25 mod('gyeonggi3','bigmarket',like='market')|장날이면 온 동네가 들썩이는 동두천의 큰 시장이에요.|날짜를 정해 오일장도 서요.
+28 mod('gyeonggi3','nolja',like='forest')|나무 사이에 그물을 걸고 뛰어노는 숲 놀이터예요.|자연휴양림 바로 옆에 있어요.
+32 mod('gyeonggi3','restforest',like='forest')|숲속 통나무집에서 하룻밤 자는 곳이에요. 새소리에 잠이 깨요.|나무 냄새를 맡으며 쉬는 치유의 숲도 있어요.
+35 mod('gyeonggi3','soyosan',like='mountain')|가을이면 산 전체가 빨갛게 물들어요. 경기의 작은 금강산이라고 불러요.|나라에서 고른 100대 명산이에요.
 @ansan|바다와 갈대가 만나는 도시|대부도 염전에서 소금을 만들고 구봉도 노을을 봐요. 갈대습지에서 새를 만난 다음 조력발전소에서 바다의 힘을 배워요.
-C isle=sea:light fest=mask go=subway mark=shell
-5 salt()|바닷물을 햇볕에 말려 하얀 소금을 만드는 곳이에요.|대부도 소금은 맛이 달아 이름났어요. 소금꽃이 핀다고 말해요.
-7 shore('beach',sun=True,rock=3,parasols=0)|바다로 지는 해가 가장 예쁜 섬이에요. 노을을 담으려고 사람들이 모여요.|봉우리가 아홉 개라서 구봉도라고 불러요.
-10 garden_('hydrangea','hut',sig='lighthouse')|바다가 보이는 언덕에 꽃과 나무가 가득해요. 장승이 길을 안내해요.|소금기 있는 땅을 숲으로 바꾼 수목원이에요.
-12 ruinfort('green',height=1.5)|바다로 들어오는 적을 살피던 옛 성터예요.|지금은 바다가 멀어졌지만 옛날에는 바닷물이 성 아래까지 왔대요.
-13 fort(trees='mix',double=False)|수암봉 아래 산기슭에 쌓은 성이에요. 안산 고을을 지켰어요.|고려 말이나 조선 초에 쌓은 것으로 보여요. 얼음 창고 터도 나왔어요.
-14 museum('hanok',sig='scholar')|백성의 살림을 걱정한 실학자 이익을 만나는 박물관이에요.|이익의 호가 성호예요. 별 성, 호수 호를 써요.
-19 wetland('crane',tower=True)|갈대가 바람에 사각거리는 넓은 습지예요. 새들이 쉬어 가요.|더러운 물을 갈대가 맑게 걸러 줘요.
-22 museum('box',sig='brush')|씨름 그림으로 이름난 화가 김홍도를 만나는 미술관이에요.|김홍도의 호가 단원이에요. 단원구 이름도 여기서 왔어요.
-25 lake('cherry',fount=True,boats='swan')|호수와 무궁화동산이 있는 넓은 공원이에요.|여름이면 무궁화가 줄지어 피어요.
-28 street('cafe',sig='globe')|세계 여러 나라의 음식과 말을 만나는 거리예요.|2009년에 다문화 마을 특구가 되었어요.
-32 shore('beach',rock=2,parasols=0,sig='flower',pebble=True)|이른 봄이면 작은 들꽃이 가득 피는 섬이에요. 꽃섬이라고 불러요.|배를 타고 가요. 풍도바람꽃이라는 꽃이 있어요.
-35 damsite(n=6,sig='gear')|밀물과 썰물의 힘으로 전기를 만드는 발전소예요.|2011년에 완성했어요. 바다가 하루에 두 번씩 일해 줘요.
+C isle=sea:light fest=mask go=subway mark=shell c17=gyeonggi4.f_ansan
+5 mod('gyeonggi4','dongju',like='salt')|바닷물을 햇볕에 말려 하얀 소금을 만드는 곳이에요.|대부도 소금은 맛이 달아 이름났어요. 소금꽃이 핀다고 말해요.
+7 mod('gyeonggi4','gubong',like='shore')|바다로 지는 해가 가장 예쁜 섬이에요. 노을을 담으려고 사람들이 모여요.|봉우리가 아홉 개라서 구봉도라고 불러요.
+10 mod('gyeonggi4','seaarb',like='garden_')|바다가 보이는 언덕에 꽃과 나무가 가득해요. 장승이 길을 안내해요.|소금기 있는 땅을 숲으로 바꾼 수목원이에요.
+12 mod('gyeonggi4','byeolmang',like='ruinfort')|바다로 들어오는 적을 살피던 옛 성터예요.|지금은 바다가 멀어졌지만 옛날에는 바닷물이 성 아래까지 왔대요.
+13 mod('gyeonggi4','ansaneup',like='fort')|수암봉 아래 산기슭에 쌓은 성이에요. 안산 고을을 지켰어요.|고려 말이나 조선 초에 쌓은 것으로 보여요. 얼음 창고 터도 나왔어요.
+14 mod('gyeonggi4','seongho',like='museum')|백성의 살림을 걱정한 실학자 이익을 만나는 박물관이에요.|이익의 호가 성호예요. 별 성, 호수 호를 써요.
+19 mod('gyeonggi4','reedmarsh',like='wetland')|갈대가 바람에 사각거리는 넓은 습지예요. 새들이 쉬어 가요.|더러운 물을 갈대가 맑게 걸러 줘요.
+22 mod('gyeonggi4','danwon',like='museum')|씨름 그림으로 이름난 화가 김홍도를 만나는 미술관이에요.|김홍도의 호가 단원이에요. 단원구 이름도 여기서 왔어요.
+25 mod('gyeonggi4','ansanlake',like='lake')|호수와 무궁화동산이 있는 넓은 공원이에요.|여름이면 무궁화가 줄지어 피어요.
+28 mod('gyeonggi4','multicultural',like='street')|세계 여러 나라의 음식과 말을 만나는 거리예요.|2009년에 다문화 마을 특구가 되었어요.
+32 mod('gyeonggi4','pungdo',like='shore')|이른 봄이면 작은 들꽃이 가득 피는 섬이에요. 꽃섬이라고 불러요.|배를 타고 가요. 풍도바람꽃이라는 꽃이 있어요.
+35 mod('gyeonggi4','sihwatidal',like='damsite')|밀물과 썰물의 힘으로 전기를 만드는 발전소예요.|2011년에 완성했어요. 바다가 하루에 두 번씩 일해 줘요.
 @goyang|호수와 왕릉이 있는 꽃 도시|일산호수공원을 산책하고 가와지볍씨를 만나요. 서오릉 숲길을 지나 행주산성에서 한강을 내려다봐요.
-C isle=river:bird fest=flower go=ktx mark=flower
-5 oldhouse('giwa','green',sig='horse')|중국에서 온 사신이 한양에 들어가기 전에 묵던 집터예요.|임진왜란 때 이 근처에서 큰 싸움이 있었어요.
-7 museum('brick',sig='mask',roof='#d9703f')|멀리 중남미의 가면과 그릇을 볼 수 있는 곳이에요.|부부가 오래 모은 물건으로 꾸몄어요. 조각공원도 있어요.
-10 museum('dome',sig='rice')|오천 년 전에 기르던 볍씨가 나온 고장이에요. 아주 오래된 쌀 한 톨을 만나요.|일산 새 도시를 지을 때 땅속에서 찾아냈어요.
-12 plant('car',sig='car')|커다란 전시장이에요. 자동차, 책, 장난감 잔치가 번갈아 열려요.|축구장 여러 개가 들어갈 만큼 넓어요.
-13 museum('wave',sig='shark')|바다코끼리와 가오리가 사는 큰 수족관이에요.|재규어 같은 육지 동물도 함께 살아요.
-14 lake('cherry',deck=True,fount=True,houses=True)|도시 속 넓은 호수예요. 한 바퀴 돌면 5킬로미터쯤 돼요.|1996년에 문을 열었어요. 봄에는 꽃박람회가 열려요.
-19 arena('hall',sig='note')|오페라와 음악회가 열리는 큰 공연장이에요.|아람누리는 우리말로 지은 이름이에요.
-22 museum('box',c='#ffd9c2',sig='giraffe')|온몸으로 뛰고 만지며 배우는 어린이 박물관이에요.|아주 높은 그물 놀이터가 가운데에 있어요.
-25 tombs(3,'pine',gate=True)|조선 왕실의 무덤 다섯 곳이 모인 숲이에요. 소나무 길이 조용해요.|2009년에 세계유산이 되었어요.
-28 tombs(2,'pine',sig='horse')|왕릉 옆으로 푸른 목장이 펼쳐져요. 말이 풀을 뜯어요.|왕릉 세 곳이 있어 서삼릉이라고 해요. 세계유산이에요.
-32 ruinfort('maple',hall_=True)|북한산 바위 봉우리를 따라 쌓은 큰 산성이에요.|1711년 숙종 임금 때 쌓았어요.
-35 ruinfort('pine',sig='flag',hall_=True)|권율 장군과 백성들이 힘을 모아 큰 싸움에서 이긴 산성이에요.|1593년 행주대첩이 벌어진 곳이에요. 산 아래로 한강이 흘러요.
+C isle=river:bird fest=flower go=ktx mark=flower c17=gyeonggi4.f_goyang
+5 mod('gyeonggi4','byeokje',like='oldhouse')|중국에서 온 사신이 한양에 들어가기 전에 묵던 집터예요.|임진왜란 때 이 근처에서 큰 싸움이 있었어요.
+7 mod('gyeonggi4','latin',like='museum')|멀리 중남미의 가면과 그릇을 볼 수 있는 곳이에요.|부부가 오래 모은 물건으로 꾸몄어요. 조각공원도 있어요.
+10 mod('gyeonggi4','gawaji',like='museum')|오천 년 전에 기르던 볍씨가 나온 고장이에요. 아주 오래된 쌀 한 톨을 만나요.|일산 새 도시를 지을 때 땅속에서 찾아냈어요.
+12 mod('gyeonggi4','kintex',like='plant')|커다란 전시장이에요. 자동차, 책, 장난감 잔치가 번갈아 열려요.|축구장 여러 개가 들어갈 만큼 넓어요.
+13 mod('gyeonggi4','aquaplanet',like='museum')|바다코끼리와 가오리가 사는 큰 수족관이에요.|재규어 같은 육지 동물도 함께 살아요.
+14 mod('gyeonggi4','ilsanlake',like='lake')|도시 속 넓은 호수예요. 한 바퀴 돌면 5킬로미터쯤 돼요.|1996년에 문을 열었어요. 봄에는 꽃박람회가 열려요.
+19 mod('gyeonggi4','aramnuri',like='arena')|오페라와 음악회가 열리는 큰 공연장이에요.|아람누리는 우리말로 지은 이름이에요.
+22 mod('gyeonggi4','goyangkids',like='museum')|온몸으로 뛰고 만지며 배우는 어린이 박물관이에요.|아주 높은 그물 놀이터가 가운데에 있어요.
+25 mod('gyeonggi4','seooreung',like='tombs')|조선 왕실의 무덤 다섯 곳이 모인 숲이에요. 소나무 길이 조용해요.|2009년에 세계유산이 되었어요.
+28 mod('gyeonggi4','seosamreung',like='tombs')|왕릉 옆으로 푸른 목장이 펼쳐져요. 말이 풀을 뜯어요.|왕릉 세 곳이 있어 서삼릉이라고 해요. 세계유산이에요.
+32 mod('gyeonggi4','bukhansanseong',like='ruinfort')|북한산 바위 봉우리를 따라 쌓은 큰 산성이에요.|1711년 숙종 임금 때 쌓았어요.
+35 mod('gyeonggi4','haengju',like='ruinfort')|권율 장군과 백성들이 힘을 모아 큰 싸움에서 이긴 산성이에요.|1593년 행주대첩이 벌어진 곳이에요. 산 아래로 한강이 흘러요.
 @gwacheon|동물과 과학을 만나는 숲 도시|서울대공원 동물들을 만나고 과학관에서 우주를 봐요. 관악산 연주대 바위 끝에 올라 도시를 내려다봐요.
-C isle=lake:turtle fest=mask go=subway mark=tiger
-5 forest('maple',floor='way',sig='jangseung')|한양으로 가던 사람들이 넘던 옛 고갯길이에요.|삼남길 첫 구간이 여기서 시작해요. 옛날에는 여우가 나왔대요.
-7 museum('hanok',sig='brush')|글씨를 잘 쓴 추사 김정희를 만나는 박물관이에요.|추사가 나이 들어 머물던 과지초당 자리에 있어요.
-10 museum('dome',sig='rocket',tall=True)|로켓과 공룡, 별까지 직접 만지고 해 보는 과학관이에요.|천체투영관의 둥근 천장에 별이 가득해요.
-12 park('coaster')|놀이기구가 씽씽 달리는 놀이동산이에요.|우리나라 첫 테마공원이에요.
-13 museum('box',sig='palette',trees='maple')|산속에 있는 큰 미술관이에요. 야외 조각 사이를 걸어요.|서울대공원 바로 옆에 있어요.
-14 mountain('green','green',peaks=3)|숲이 울창해서 산림욕하기 좋은 산이에요.|관악산과 마주 보고 있어요.
-19 lake('ginkgo',deck=False,fount=True,sig='bench')|도시 한가운데서 쉬어 가는 공원이에요. 가을 은행잎이 예뻐요.|물이 흐르는 놀이터가 있어 여름에 붐벼요.
-22 campus('office',sig='flag')|나라 살림을 맡은 사람들이 일하는 큰 건물이에요.|1982년에 지었어요. 앞에는 넓은 잔디밭이 있어요.
-25 seowon('ginkgo')|관악산 오르는 길에 있는 조선 시대 학교예요.|1398년에 처음 세웠다고 전해요.
-28 office(double=False,sig='king')|정조 임금이 쉬어 가던 집이에요. 온온사라는 이름도 임금님이 지었어요.|1649년에 지었어요. 경치가 좋고 몸이 편안하다는 뜻이에요.
-32 mountain('rock','maple',top='hut')|깎아지른 바위 꼭대기에 작은 암자가 앉아 있어요.|신라의 의상대사가 677년에 지었다고 전해요. 관악산 높이는 629미터예요.
-35 park('zoo',sig='tiger')|호랑이와 기린, 코끼리가 사는 큰 동물원이에요.|창경궁에 있던 동물원을 옮겨 와 1984년에 문을 열었어요.
+C isle=lake:turtle fest=mask go=subway mark=tiger c17=gyeonggi4.f_gwacheon
+5 mod('gyeonggi4','namtaeryeong',like='forest')|한양으로 가던 사람들이 넘던 옛 고갯길이에요.|삼남길 첫 구간이 여기서 시작해요. 옛날에는 여우가 나왔대요.
+7 mod('gyeonggi4','chusamuseum',like='museum')|글씨를 잘 쓴 추사 김정희를 만나는 박물관이에요.|추사가 나이 들어 머물던 과지초당 자리에 있어요.
+10 mod('gyeonggi4','sciencemuseum',like='museum')|로켓과 공룡, 별까지 직접 만지고 해 보는 과학관이에요.|천체투영관의 둥근 천장에 별이 가득해요.
+12 mod('gyeonggi4','seoulland',like='park')|놀이기구가 씽씽 달리는 놀이동산이에요.|우리나라 첫 테마공원이에요.
+13 mod('gyeonggi4','mmca',like='museum')|산속에 있는 큰 미술관이에요. 야외 조각 사이를 걸어요.|서울대공원 바로 옆에 있어요.
+14 mod('gyeonggi4','forestbath',like='mountain')|숲이 울창해서 산림욕하기 좋은 산이에요.|관악산과 마주 보고 있어요.
+19 mod('gyeonggi4','ginkgopark',like='lake')|도시 한가운데서 쉬어 가는 공원이에요. 가을 은행잎이 예뻐요.|물이 흐르는 놀이터가 있어 여름에 붐벼요.
+22 mod('gyeonggi4','gwacheongov',like='campus')|나라 살림을 맡은 사람들이 일하는 큰 건물이에요.|1982년에 지었어요. 앞에는 넓은 잔디밭이 있어요.
+25 mod('gyeonggi4','gwacheonhyanggyo',like='seowon')|관악산 오르는 길에 있는 조선 시대 학교예요.|1398년에 처음 세웠다고 전해요.
+28 mod('gyeonggi4','ononsa',like='office')|정조 임금이 쉬어 가던 집이에요. 온온사라는 이름도 임금님이 지었어요.|1649년에 지었어요. 경치가 좋고 몸이 편안하다는 뜻이에요.
+32 mod('gyeonggi4','yeonjudae',like='mountain')|깎아지른 바위 꼭대기에 작은 암자가 앉아 있어요.|신라의 의상대사가 677년에 지었다고 전해요. 관악산 높이는 629미터예요.
+35 mod('gyeonggi4','grandpark',like='park')|호랑이와 기린, 코끼리가 사는 큰 동물원이에요.|창경궁에 있던 동물원을 옮겨 와 1984년에 문을 열었어요.
 @guri|고구려 숨결과 왕들의 숲|아차산에 올라 고구려 이야기를 듣고 대장간마을을 구경해요. 코스모스 강변을 걸어 동구릉 숲에서 쉬어요.
-C isle=lake:duck fest=flower go=subway mark=sword
-5 lake('green',boats='boat',deck=False,reeds_=True)|구리와 남양주 사이를 흐르는 냇물이에요. 토평동에서 한강을 만나요.|왕이 자고 간 내라는 뜻의 이름이래요.
-7 market('#5fa0c8',sig='fish')|새벽부터 생선과 채소가 가득한 큰 도매시장이에요.|경기도 북쪽 사람들이 먹는 음식이 이곳을 지나가요.
-10 ruinfort('green',height=1.3)|고구려 군인들이 지키던 작은 성터가 능선에 남아 있어요.|바보 온달과 평강 공주의 이야기가 전하는 산이에요.
-12 village('choga',sig='fire')|쇠를 달구어 칼과 갑옷을 만들던 고구려 대장간 마을이에요.|커다란 물레방아가 돌아요. 아차산에서 나온 토기도 볼 수 있어요.
-13 stones('tower',3,trees='pine')|바위 위에 홀로 선 삼층 돌탑이에요. 탑 아래로 한강이 보여요.|고려 시대에 세운 것으로 짐작해요.
-14 plaza_('king',back=None)|고구려 땅을 크게 넓힌 광개토대왕을 만나는 광장이에요.|만주에 있는 커다란 비석을 똑같이 만들어 세웠어요.
-19 market(kind='street',sig='soup')|돌다리 곱창골목 옆에 있는 오래된 시장이에요.|저녁이면 지글지글 굽는 소리가 나요.
-22 museum('glass',sig='butterfly')|나비와 장수풍뎅이를 가까이에서 보는 곳이에요.|애벌레가 나비가 되는 모습을 볼 수 있어요.
-25 arena('hall',sig='janggu')|음악과 춤, 연극을 보는 구리의 공연장이에요.|미술 전시도 함께 열려요.
-28 tower('needle')|쓰레기를 태우는 굴뚝을 전망대로 바꾼 탑이에요. 한강이 내려다보여요.|못 쓰는 시설을 멋지게 바꾼 곳이에요.
-32 garden_('cosmos','pav')|봄에는 유채꽃, 가을에는 코스모스가 강변을 덮어요.|한강을 따라 자전거길이 이어져요.
-35 tombs(3,'pine',gate=True,big=1.15)|조선을 세운 태조를 비롯해 왕과 왕비 열일곱 분이 잠든 숲이에요.|아홉 능이 모여 동구릉이라고 해요. 세계유산이에요.
+C isle=lake:duck fest=flower go=subway mark=sword c17=gyeonggi4.f_guri
+5 mod('gyeonggi4','wangsuk',like='lake')|구리와 남양주 사이를 흐르는 냇물이에요. 토평동에서 한강을 만나요.|왕이 자고 간 내라는 뜻의 이름이래요.
+7 mod('gyeonggi4','gurimarket',like='market')|새벽부터 생선과 채소가 가득한 큰 도매시장이에요.|경기도 북쪽 사람들이 먹는 음식이 이곳을 지나가요.
+10 mod('gyeonggi4','achasan',like='ruinfort')|고구려 군인들이 지키던 작은 성터가 능선에 남아 있어요.|바보 온달과 평강 공주의 이야기가 전하는 산이에요.
+12 mod('gyeonggi4','smithvillage',like='village')|쇠를 달구어 칼과 갑옷을 만들던 고구려 대장간 마을이에요.|커다란 물레방아가 돌아요. 아차산에서 나온 토기도 볼 수 있어요.
+13 mod('gyeonggi4','achapagoda',like='stones')|바위 위에 홀로 선 삼층 돌탑이에요. 탑 아래로 한강이 보여요.|고려 시대에 세운 것으로 짐작해요.
+14 mod('gyeonggi4','gwanggaeto',like='plaza_')|고구려 땅을 크게 넓힌 광개토대왕을 만나는 광장이에요.|만주에 있는 커다란 비석을 똑같이 만들어 세웠어요.
+19 mod('gyeonggi4','gurioldmarket',like='market')|돌다리 곱창골목 옆에 있는 오래된 시장이에요.|저녁이면 지글지글 굽는 소리가 나요.
+22 mod('gyeonggi4','insectarium',like='museum')|나비와 장수풍뎅이를 가까이에서 보는 곳이에요.|애벌레가 나비가 되는 모습을 볼 수 있어요.
+25 mod('gyeonggi4','guriarthall',like='arena')|음악과 춤, 연극을 보는 구리의 공연장이에요.|미술 전시도 함께 열려요.
+28 mod('gyeonggi4','guritower',like='tower')|쓰레기를 태우는 굴뚝을 전망대로 바꾼 탑이에요. 한강이 내려다보여요.|못 쓰는 시설을 멋지게 바꾼 곳이에요.
+32 mod('gyeonggi4','hanriverpark',like='garden_')|봄에는 유채꽃, 가을에는 코스모스가 강변을 덮어요.|한강을 따라 자전거길이 이어져요.
+35 mod('gyeonggi4','donggureung',like='tombs')|조선을 세운 태조를 비롯해 왕과 왕비 열일곱 분이 잠든 숲이에요.|아홉 능이 모여 동구릉이라고 해요. 세계유산이에요.
 @namyangju|다산이 걷던 두물머리 물길|정약용의 집 여유당에서 거중기를 만나고 수종사에서 두 강을 내려다봐요. 광릉숲 나무 사이로 크낙새 이야기를 들어요.
-C isle=lake:heron fest=flower go=subway mark=book
-5 temple(2,5,'ginkgo',bell=True)|두 강이 만나는 모습이 한눈에 보이는 절이에요. 오래된 은행나무가 서 있어요.|조선의 서거정이 동쪽에서 가장 경치 좋은 절이라고 했어요.
-7 museum('hanok',sig='telescope')|백성에게 쓸모 있는 학문, 실학을 배우는 박물관이에요.|2009년에 문을 열었어요. 옛 천문 기구와 지도를 볼 수 있어요.
-10 tombs(1,'pine',gate=True)|어린 임금 단종의 왕비, 정순왕후가 잠든 곳이에요.|평생 단종을 생각했다고 해서 생각 사 자를 써 사릉이에요.
-12 temple(2,0,'willow',pond=True,bell=True)|연꽃 연못이 있는 큰 절이에요. 한글로 쓴 현판이 걸려 있어요.|969년에 처음 세웠어요. 커다란 종은 보물이에요.
-13 forest('meta',sig='owl')|아주 오래된 숲을 지키는 나라의 수목원이에요. 귀한 나무와 새가 살아요.|1987년에 광릉수목원으로 문을 열었어요.
-14 tombs(2,'pine',gate=True)|조선의 일곱째 임금 세조와 정희왕후가 잠든 곳이에요.|이 능을 지키느라 오백 년 넘게 숲을 보호했어요.
-19 tombs(1,'green',gate=True,sig=[('horse',2.6,-1.3,.8),('elephant',-2.6,-1.3,.8)],big=1.2)|대한제국의 황제 고종과 순종이 잠든 곳이에요. 돌로 만든 동물이 줄지어 있어요.|황제의 무덤이라 다른 왕릉과 모습이 달라요.
-22 memorial('tower',sig='flag')|온 재산을 독립운동에 바친 이석영 선생님을 기리는 광장이에요.|형제들과 함께 만주에 학교를 세웠어요.
-25 lake('green',boats='boat',sig='kite',deck=False)|한강을 따라 길게 이어진 공원이에요. 돗자리를 펴고 쉬어요.|벼룩시장이 열려 쓰던 물건을 나누어요.
-28 tombs(2,'pine')|조선의 열다섯째 임금 광해군이 잠든 곳이에요.|왕의 자리에서 물러나 능이 아니라 묘라고 불러요.
-32 farm('cabbage',sig='pepper')|농약 없이 기른 채소를 배우고 맛보는 곳이에요.|2011년에 문을 열었어요.
-35 oldhouse('giwa','pine',sig='scholar',pond=True)|수많은 책을 쓴 실학자 정약용이 태어난 집이에요.|집 이름이 여유당이에요. 거중기를 만들어 수원 화성을 쌓는 데 도움을 주었어요.
+C isle=lake:heron fest=flower go=subway mark=book c17=gyeonggi5.f_namyangju
+5 mod('gyeonggi5','sujongsa',like='temple')|두 강이 만나는 모습이 한눈에 보이는 절이에요. 오래된 은행나무가 서 있어요.|조선의 서거정이 동쪽에서 가장 경치 좋은 절이라고 했어요.
+7 mod('gyeonggi5','silhak',like='museum')|백성에게 쓸모 있는 학문, 실학을 배우는 박물관이에요.|2009년에 문을 열었어요. 옛 천문 기구와 지도를 볼 수 있어요.
+10 mod('gyeonggi5','sareung',like='tombs')|어린 임금 단종의 왕비, 정순왕후가 잠든 곳이에요.|평생 단종을 생각했다고 해서 생각 사 자를 써 사릉이에요.
+12 mod('gyeonggi5','bongseonsa',like='temple')|연꽃 연못이 있는 큰 절이에요. 한글로 쓴 현판이 걸려 있어요.|969년에 처음 세웠어요. 커다란 종은 보물이에요.
+13 mod('gyeonggi5','nationalarb',like='forest')|아주 오래된 숲을 지키는 나라의 수목원이에요. 귀한 나무와 새가 살아요.|1987년에 광릉수목원으로 문을 열었어요.
+14 mod('gyeonggi5','gwangneung',like='tombs')|조선의 일곱째 임금 세조와 정희왕후가 잠든 곳이에요.|이 능을 지키느라 오백 년 넘게 숲을 보호했어요.
+19 mod('gyeonggi5','hongyureung',like='tombs')|대한제국의 황제 고종과 순종이 잠든 곳이에요. 돌로 만든 동물이 줄지어 있어요.|황제의 무덤이라 다른 왕릉과 모습이 달라요.
+22 mod('gyeonggi5','yiseokyeong',like='memorial')|온 재산을 독립운동에 바친 이석영 선생님을 기리는 광장이에요.|형제들과 함께 만주에 학교를 세웠어요.
+25 mod('gyeonggi5','hanrivernyj',like='lake')|한강을 따라 길게 이어진 공원이에요. 돗자리를 펴고 쉬어요.|벼룩시장이 열려 쓰던 물건을 나누어요.
+28 mod('gyeonggi5','gwanghae',like='tombs')|조선의 열다섯째 임금 광해군이 잠든 곳이에요.|왕의 자리에서 물러나 능이 아니라 묘라고 불러요.
+32 mod('gyeonggi5','organicpark',like='farm')|농약 없이 기른 채소를 배우고 맛보는 곳이에요.|2011년에 문을 열었어요.
+35 mod('gyeonggi5','dasan',like='oldhouse')|수많은 책을 쓴 실학자 정약용이 태어난 집이에요.|집 이름이 여유당이에요. 거중기를 만들어 수원 화성을 쌓는 데 도움을 주었어요.
 @osan|말을 쌀로 씻긴 지혜의 성|독산성 세마대에 올라 권율 장군의 꾀를 들어요. 물향기수목원과 버드파크에서 자연을 만나고 오색시장에서 배를 채워요.
-C isle=lake:heron fest=drum go=subway mark=horse
-5 lake('cherry',bridge=True,deck=True,boats='duck')|시내 한가운데로 흐르는 맑은 냇물이에요. 봄이면 벚꽃길이 돼요.|다섯 다리에 밤마다 예쁜 불이 켜져요.
-7 market(sig='hotteok')|다섯 가지 색으로 꾸민 큰 시장이에요. 야시장도 열려요.|빨강, 노랑, 초록 길을 따라 물건이 달라요.
-10 stones('dolmen',trees='mix',sig='rose')|고인돌과 장미를 함께 보는 공원이에요. 오월이면 장미 축제가 열려요.|청동기 시대 고인돌이 여러 기 모여 있어요.
-12 temple(1,3,'pine',sig='rice')|가난한 부부가 부처님께 쌀을 드리자 곳간이 가득 찼다는 이야기가 있어요.|백제 때인 401년에 세웠다고 전해요.
-13 seowon('ginkgo')|공자님을 모신 사당이에요. 커다란 은행나무가 마당을 지켜요.|정조 임금 때 사당이 되었어요. 논산 궐리사와 함께 두 곳뿐이에요.
-14 garden_('lotus','glass')|물과 나무가 만나는 수목원이에요. 물방울온실이 반짝여요.|2006년에 문을 열었어요.
-19 museum('glass',sig='parrot')|시청 건물 안에 앵무새와 식물이 사는 곳이 있어요.|2021년에 문을 열었어요. 새가 손 위에 앉기도 해요.
-22 stones('dolmen',trees='pine')|마을 옆 언덕에 있는 커다란 고인돌이에요.|거북이를 닮은 돌이라 마을 사람들이 아꼈대요.
-25 museum('box',sig='castle')|세계의 도시를 아주 작게 만들어 놓은 마을이에요. 거인이 된 기분이에요.|기차와 자동차가 정말로 움직여요.
-28 museum('box',c='#ffe0d0',sig='helmet')|불이 나거나 땅이 흔들릴 때 어떻게 해야 하는지 배우는 곳이에요.|몸으로 겪어 보면 잊지 않아요.
-32 forest('pine',floor='way',sig='squirrel')|오산을 한 바퀴 도는 숲길이에요. 다섯 구간마다 이름이 달라요.|모두 합치면 17킬로미터예요.
-35 ruinfort('pine',sig='horse',hall_=True)|권율 장군이 말에게 쌀을 부어 씻기는 척해 적을 물러나게 한 성이에요.|물이 많은 것처럼 보이게 한 꾀예요. 그래서 세마대라고 불러요.
+C isle=lake:heron fest=drum go=subway mark=horse c17=gyeonggi5.f_osan
+5 mod('gyeonggi5','osancheon',like='lake')|시내 한가운데로 흐르는 맑은 냇물이에요. 봄이면 벚꽃길이 돼요.|다섯 다리에 밤마다 예쁜 불이 켜져요.
+7 mod('gyeonggi5','osaek',like='market')|다섯 가지 색으로 꾸민 큰 시장이에요. 야시장도 열려요.|빨강, 노랑, 초록 길을 따라 물건이 달라요.
+10 mod('gyeonggi5','goindolpark',like='stones')|고인돌과 장미를 함께 보는 공원이에요. 오월이면 장미 축제가 열려요.|청동기 시대 고인돌이 여러 기 모여 있어요.
+12 mod('gyeonggi5','bojeoksa',like='temple')|가난한 부부가 부처님께 쌀을 드리자 곳간이 가득 찼다는 이야기가 있어요.|백제 때인 401년에 세웠다고 전해요.
+13 mod('gyeonggi5','gwollisa',like='seowon')|공자님을 모신 사당이에요. 커다란 은행나무가 마당을 지켜요.|정조 임금 때 사당이 되었어요. 논산 궐리사와 함께 두 곳뿐이에요.
+14 mod('gyeonggi5','mulhyanggi',like='garden_')|물과 나무가 만나는 수목원이에요. 물방울온실이 반짝여요.|2006년에 문을 열었어요.
+19 mod('gyeonggi5','birdpark',like='museum')|시청 건물 안에 앵무새와 식물이 사는 곳이 있어요.|2021년에 문을 열었어요. 새가 손 위에 앉기도 해요.
+22 mod('gyeonggi5','turtledolmen',like='stones')|마을 옆 언덕에 있는 커다란 고인돌이에요.|거북이를 닮은 돌이라 마을 사람들이 아꼈대요.
+25 mod('gyeonggi5','miniature',like='museum')|세계의 도시를 아주 작게 만들어 놓은 마을이에요. 거인이 된 기분이에요.|기차와 자동차가 정말로 움직여요.
+28 mod('gyeonggi5','safetycenter',like='museum')|불이 나거나 땅이 흔들릴 때 어떻게 해야 하는지 배우는 곳이에요.|몸으로 겪어 보면 잊지 않아요.
+32 mod('gyeonggi5','osaekgil',like='forest')|오산을 한 바퀴 도는 숲길이에요. 다섯 구간마다 이름이 달라요.|모두 합치면 17킬로미터예요.
+35 mod('gyeonggi5','doksanseong',like='ruinfort')|권율 장군이 말에게 쌀을 부어 씻기는 척해 적을 물러나게 한 성이에요.|물이 많은 것처럼 보이게 한 꾀예요. 그래서 세마대라고 불러요.
 @siheung|갯벌과 연꽃, 파도의 도시|오이도에서 노을을 보고 거북섬에서 파도를 타요. 관곡지 연꽃을 만난 뒤 삼백 년 된 호조벌 논길을 걸어요.
-C isle=lake:duck fest=shell go=subway mark=lotus
-5 farm('rice',sig='frog')|바닷가 땅을 막아 만든 삼백 년 된 넓은 논이에요. 우렁이가 농사를 도와요.|논에는 백로와 개구리가 살아요.
-7 harbor(boats=3,sig='crab')|작은 고깃배와 어시장이 있는 포구예요. 꽃게와 새우가 싱싱해요.|1991년까지는 갯벌이었대요.
-10 plant('car',sig='gear')|크고 작은 공장이 끝없이 이어지는 곳이에요. 우리나라 물건을 많이 만들어요.|정왕동 바닷가를 메워 만들었어요.
-12 garden_('sunflower','pav',sig='note')|세종대왕과 이순신 장군, 베토벤을 만나는 바닷가 공원이에요.|바닷물 수영장이 있어 여름에 붐벼요.
-13 village('choga',sig='shell')|신석기 시대 사람들이 조개를 먹고 버린 껍데기가 산처럼 쌓인 곳이에요.|조개무지와 집터가 나온 사적이에요.
-14 shore('beach',parasols=3,sig='surf',rock=0)|커다란 기계가 파도를 만들어 주는 서핑장이에요. 넘어져도 재미있어요.|바다가 잔잔한 날에도 파도를 탈 수 있어요.
-19 wetland('swan',tower=False)|둑을 막아 생긴 넓은 호수예요. 겨울이면 큰고니가 찾아와요.|더러웠던 물이 다시 맑아져 새들이 돌아왔어요.
-22 bridge('arch',water='sea',c='#8fb8c8')|바다를 가로지르는 긴 둑길이에요. 자동차와 자전거가 달려요.|1994년에 완성했어요. 오이도와 대부도를 이어요.
-25 lakehouse('willow',bridge=False,sig='lotus')|우리나라에서 처음으로 이 연꽃 씨를 심은 연못이에요.|조선의 강희맹이 명나라에서 씨를 가져왔어요.
-28 garden_('lotus','pav')|여름이면 넓은 연못에 연꽃이 가득 피어요.|7월과 8월이 가장 예뻐요.
-32 stones('relief',trees='pine')|커다란 바위에 새긴 고려 시대 보살님이에요.|머리에 둥근 모자를 썼어요. 보물로 지정되었어요.
-35 harbor(light=RED,boats=3,sig='clam')|빨간 등대가 서 있는 포구예요. 갯벌에서 조개를 캐고 노을을 봐요.|옛날에는 진짜 섬이었어요. 지금은 육지와 이어졌지요.
+C isle=lake:duck fest=shell go=subway mark=lotus c17=gyeonggi5.f_siheung
+5 mod('gyeonggi5','hojobeol',like='farm')|바닷가 땅을 막아 만든 삼백 년 된 넓은 논이에요. 우렁이가 농사를 도와요.|논에는 백로와 개구리가 살아요.
+7 mod('gyeonggi5','wolgot',like='harbor')|작은 고깃배와 어시장이 있는 포구예요. 꽃게와 새우가 싱싱해요.|1991년까지는 갯벌이었대요.
+10 mod('gyeonggi5','sihwaind',like='plant')|크고 작은 공장이 끝없이 이어지는 곳이에요. 우리나라 물건을 많이 만들어요.|정왕동 바닷가를 메워 만들었어요.
+12 mod('gyeonggi5','baegot',like='garden_')|세종대왕과 이순신 장군, 베토벤을 만나는 바닷가 공원이에요.|바닷물 수영장이 있어 여름에 붐벼요.
+13 mod('gyeonggi5','oidoruins',like='village')|신석기 시대 사람들이 조개를 먹고 버린 껍데기가 산처럼 쌓인 곳이에요.|조개무지와 집터가 나온 사적이에요.
+14 mod('gyeonggi5','wavepark',like='shore')|커다란 기계가 파도를 만들어 주는 서핑장이에요. 넘어져도 재미있어요.|바다가 잔잔한 날에도 파도를 탈 수 있어요.
+19 mod('gyeonggi5','sihwalake',like='wetland')|둑을 막아 생긴 넓은 호수예요. 겨울이면 큰고니가 찾아와요.|더러웠던 물이 다시 맑아져 새들이 돌아왔어요.
+22 mod('gyeonggi5','seawallroad',like='bridge')|바다를 가로지르는 긴 둑길이에요. 자동차와 자전거가 달려요.|1994년에 완성했어요. 오이도와 대부도를 이어요.
+25 mod('gyeonggi5','gwangokji',like='lakehouse')|우리나라에서 처음으로 이 연꽃 씨를 심은 연못이에요.|조선의 강희맹이 명나라에서 씨를 가져왔어요.
+28 mod('gyeonggi5','lotuspark',like='garden_')|여름이면 넓은 연못에 연꽃이 가득 피어요.|7월과 8월이 가장 예뻐요.
+32 mod('gyeonggi5','soraemaae',like='stones')|커다란 바위에 새긴 고려 시대 보살님이에요.|머리에 둥근 모자를 썼어요. 보물로 지정되었어요.
+35 mod('gyeonggi5','oido',like='harbor')|빨간 등대가 서 있는 포구예요. 갯벌에서 조개를 캐고 노을을 봐요.|옛날에는 진짜 섬이었어요. 지금은 육지와 이어졌지요.

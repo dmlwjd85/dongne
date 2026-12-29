@@ -1,7 +1,9 @@
 import market from './market.json';
+import stages from './stages.json';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import { dangjin } from '../dangjin';
 import type { RegionPack } from '../types';
+import { staged } from '../stages';
 
 /**
  * 충남 지역팩. 충청남도 15개 시·군(8시 7군)을 권역 5색 × 3칸 땅으로, 명소 12곳을 올린다(2026-12-11 선생님 확정).
@@ -34,7 +36,7 @@ export const chungnam: RegionPack = {
     { name: '서해안', color: '#79c6ea' },
     { name: '북부', color: '#7f9ff0' },
   ],
-  tiles: [
+  tiles: staged([
     // 1변
     { kind: 'start', name: '출발(내포신도시)' },
     { kind: 'land', name: '예산군', price: market.예산군.price * MAN, group: 0, intro: '예당호에 길이 402미터 출렁다리가 놓여 있어요.' },
@@ -75,7 +77,7 @@ export const chungnam: RegionPack = {
     { kind: 'chance', name: '찬스' },
     { kind: 'land', name: '아산시', price: market.아산시.price * MAN, group: 4, intro: '이순신 장군을 모신 현충사가 있어요.' },
     { kind: 'spot', name: '독립기념관', price: SPOT_PRICE, intro: '온 국민이 모은 성금으로 지어 1987년 광복절에 문을 연, 독립운동의 역사를 담은 곳이에요.' },
-  ],
+  ], stages),
   // 묶음이 3칸이라 3묶음 독점은 거의 나오지 않는다(AI 300판에 1판). 2묶음 독점 + 신도시로 바로 이긴다.
   winGroups: 2,
   chanceMoveTo: { 8: 7 },

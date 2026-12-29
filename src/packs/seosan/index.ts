@@ -1,6 +1,8 @@
 import market from './market.json';
+import stages from './stages.json';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
+import { staged } from '../stages';
 import { dangjin } from '../dangjin';
 
 function land(name: keyof typeof market, group: number, intro: string, sea = false): PackTile {
@@ -25,7 +27,7 @@ export const seosan: RegionPack = {
     { name: '가야산 자락', color: '#91c778' }, { name: '동쪽 길', color: '#d79179' },
     { name: '서산 도심', color: '#8ca4e3' },
   ],
-  tiles: [
+  tiles: staged([
     { kind: 'start', name: '출발(서산시청)' },
     land('고북면', 0, '가을이면 국화 향기가 퍼지는 고장이에요. 황토밭에서는 고구마도 길러요.'),
     { kind: 'chance', name: '찬스' },
@@ -62,7 +64,7 @@ export const seosan: RegionPack = {
     { kind: 'chance', name: '찬스' },
     land('석남동', 4, '서산 도심 남쪽, 석림동과 예천동 일대에 아파트와 상가가 모여 있어요.'),
     spot('서산동부시장', '서해에서 잡은 싱싱한 해산물과 서산의 먹거리인 어리굴젓을 만나는 전통시장이에요.'),
-  ],
+  ], stages),
   chanceMoveTo: { 8: 13 },
   chance: dangjin.chance.map(c => ({ ...c, title: titles[c.id] ?? c.title, effect: c.id === 8 ? '해미읍성으로 가요.' : c.effect })),
 };

@@ -94,7 +94,7 @@ try{
           image.close();
         }
       }
-      return canvas.toDataURL('image/webp',.945);
+      return canvas.toDataURL('image/webp',.8);
     },{models,pack,root,final,packName});
     writeFileSync(join(out,pack+(final?'-landmarks':'-levels')+'.webp'),Buffer.from(art.split(',')[1],'base64'));
   }

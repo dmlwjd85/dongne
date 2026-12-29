@@ -1,76 +1,17 @@
 import {NATION_LIFE} from '../packs/nationLife.js';
+import {SPOT_LIFE} from '../packs/spotLife.js';
 
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
 export const places = {
-  // dangjin
-  'spot-1':['motes',61,43],'spot-2':['motes',45,57],'spot-3':['window',37,54],'spot-4':['leaf',85,40],
-  'spot-5':['beacon',91,62],'spot-6':['wave',60,88],'spot-7':['glint',78,27],'spot-8':['motes',54,68],
-  'spot-9':['wheel',55,41],'spot-10':['wave',66,74],'spot-11':['motes',62,78],'spot-12':['leaf',52,59],
-  steel:['smoke',77,24],
-  // chungnam
-  gwanchok:['motes',60,42],ecorium:['glint',51,60],jeongnim:['motes',59,52],muryeong:['door',57,73],
-  gongsan:['wave',70,104],sudeok:['window',66,60],kkotji:['wave',63,72],daecheon:['wave',43,89],
-  triad:['motes',58,54],hyeonchung:['leaf',24,40],independence:['window',58,66],seohae:['wave',60,86],
-  // pyeongtaek
-  port:['wave',50,94],marina:['wave',66,88],soriteo:['window',54,66],gallery:['glint',62,50],
-  farm:['windmill',76,58],picnic:['leaf',36,46],utdari:['window',68,62],jinwi:['leaf',54,42],
-  school:['window',62,74],sinjang:['window',57,74],market:['window',58,59],baedari:['wave',50,86],
-  // seosan
-  birdland:['glint',52,38],bowon:['motes',51,50],daffodil:['motes',70,82],dongbu:['window',62,58],
-  elephant:['wave',57,96],gaesim:['leaf',33,40],ganwol:['wave',72,102],haemi:['leaf',37,42],
-  palbong:['leaf',45,58],pasture:['motes',58,72],samgilpo:['beacon',55,31],smile:['motes',58,54],
-  // suncheon
-  songgwang:['leaf',43,36],juam:['wave',60,88],nagan:['smoke',60,46],dolmen:['motes',54,58],
-  seonam:['leaf',36,33],wetland:['leaf',28,56],hyanggyo:['window',66,56],drama:['window',37,77],
-  jukdo:['leaf',58,50],waon:['wave',50,68],fort:['leaf',57,28],garden:['motes',62,62],
-  // gyeongju
-  yangnam:['wave',60,98],munmu:['wave',59,96],gampo:['beacon',80,39],yangdong:['leaf',49,28],
-  gjexpo:['glint',62,37],grotto:['motes',59,58],cheom:['motes',58,45],bellgj:['glint',58,66],
-  wolji:['wave',57,90],hwangri:['window',70,69],daereung:['leaf',62,60],bulguk:['motes',55,56],
-  // busan
-  eulsuk:['wave',55,84],gamcheon:['window',46,62],taejong:['beacon',85,31],jagalchi:['wave',50,97],
-  yongdu:['beacon',50,12],imsi:['smoke',77,27],harbor:['beacon',83,34],beomeo:['leaf',56,80],
-  dongnae:['leaf',36,72],yonggung:['wave',50,94],gwangan:['beacon',43,24],haeundae:['wave',50,94],
-  // asan
-  yeongin:['motes',45,60],gongseri:['leaf',20,48],bonggok:['leaf',28,50],hyeonchungsa:['leaf',88,43],
-  gokgyo:['leaf',50,40],flowerhouse:['motes',50,62],onyangjang:['smoke',60,74],folkmuseum:['leaf',28,32],
-  onyangspa:['smoke',38,84],maengssi:['leaf',24,46],jijunghae:['motes',50,62],oeam:['wave',36,104],
-  // gyeryong
-  ipam:['smoke',54,80],hyangjeok:['leaf',40,46],musangsa:['leaf',97,58],amyong:['wave',60,92],
-  juchoseok:['motes',50,62],cheonhwang:['motes',40,56],goemok:['leaf',34,46],byeongyeong:['motes',50,70],
-  dugye:['wave',62,72],cheonma:['glint',62,46],haneulsori:['motes',40,60],sagye:['leaf',24,38],
-  // gongju
-  gapsa:['leaf',28,32],gyeryongsan:['motes',60,40],jeongan:['wave',45,88],suguk:['motes',45,72],
-  magoksa:['leaf',61,34],goma:['wave',45,96],gongsan2:['leaf',25,58],gjmuseum:['glint',60,66],
-  sanseong:['window',31,64],ugeumchi:['motes',58,60],seokjang:['smoke',55,78],muryeong2:['motes',60,66],
-  // nonsan
-  myeongjae:['leaf',80,40],ssanggye:['leaf',93,62],daedun:['wave',64,90],gaetae:['smoke',74,80],
-  donam:['leaf',30,38],oknyeo:['wave',45,105],gangjeot:['window',50,58],geundae:['lantern',60,58],
-  gunsa:['motes',50,70],sunshine:['lantern',40,56],hwaji:['smoke',92,66],eunjin:['motes',60,68],
-  // boryeong
-  muchangpo:['wave',70,78],sanghwa:['wave',44,105],coal:['glint',28,72],seongju:['leaf',96,60],
-  boryeongho:['wave',36,95],oseosan:['motes',55,62],suyeong:['lantern',76,52],gulgol:['smoke',38,66],
-  daechonhang:['wave',84,78],tunnel:['wave',50,88],hannae:['wave',30,70],daecheonbeach:['wave',60,55],
-  // samcheok
-  hwanseon:['mist',62,72],miin:['foam',62,66],gongyang:['leaf',29,28],cablesk:['wave',58,92],
-  jangho:['wave',40,104],suro:['leaf',25,42],marketsk:['window',31,64],donghaebi:['wave',58,102],
-  skywalk:['wave',58,84],isabu:['wave',40,99],hyanggyosk:['leaf',26,66],jukseoru:['wave',70,92],
-  // cheonan
-  gwangdeok:['leaf',68,42],taehak:['window',46,64],kyore:['glint',39,20],sundae:['mist',47,64],
-  yugwan:['smoke',33,30],hongdae:['glint',67,46],gakwon:['motes',60,50],seongseong:['wave',55,88],
-  casport:['flood',59,60],oven:['smoke',70,32],samgeori:['leaf',58,42],walnut:['window',58,62],
-  // seoul
-  lotte:['glint',62,24],forest:['leaf',62,62],ddp:['glint',62,50],bukchon:['window',46,82],
-  palace:['window',58,71],bukhansan:['leaf',58,68],sangam:['flood',61,53],botanic:['glint',60,48],
-  assembly:['window',62,73],banpo:['rainbow',55,74],museum:['window',62,62],namsan:['beacon',62,5],
-  // daejeon
-  dam:['foam',57,78],trail:['leaf',48,40],dongchun:['window',68,72],stadium:['flood',61,58],
-  bridge:['wave',62,94],spa:['mist',62,80],science:['beacon',37,36],hanbit:['beacon',62,24],
-  arboretum:['glint',62,40],safari:['motes',59,70],office:['window',60,60],bakery:['window',61,60],
+  ...SPOT_LIFE,
   ...NATION_LIFE,
 };
 
+// 어느 고장에서나 함께 쓰는 집의 불빛 자리(117×144 좌표). 뒤쪽 줄(10~17번)은 낮은 집이다
+//   door 한옥 문살, flat 아파트 두 동의 가운데, tops 신도시 옥상
+const HOME={door:[63,79],flat:[[44,69],[77,65]],tops:[[63,36],[43,45],[78,53]],
+  north:{door:[63,79],flat:[[48,71],[74,67]],tops:[[62,48],[44,55],[79,63]]}};
 const tau = Math.PI*2;
 function paint(c,key,level,north,time,home) {
   c.clearRect(0,0,117,144);
@@ -87,47 +28,36 @@ function paint(c,key,level,north,time,home) {
     dot(x,y,r*.56,'#fff8c5',f);
   };
   const pulse = (dt=0)=>Math.max(0,Math.sin(time*1.55+dt))**2;
+  // 보통 집은 명소보다 작다. 불빛도 창 하나 크기로 켠다
   function pane(x,y,phase){
     const f=(1+Math.tanh(4*Math.sin(time*.89+phase)))*.47;
-    glow(x,y,f);
-    c.fillStyle='#fff0a3';c.globalAlpha=f*.88;
-    c.fillRect(x-2.3,y-2,4.6,4);
-  }
-  if(key==='land' && home){
-    // 고장만의 동네 그림: 창문과 옥상 불빛의 자리를 city-skin.js의 lights에 적는다
-    if(level===0){
-      const x=54+Math.sin(time*.75)*15,y=79+(x-54)*.21;
-      dot(x,y,2.2,'#183a4b');dot(x,y-3,1.9,'#ffd85e');
-    }else if(level===3){
-      home.tops.forEach(([x,y],i)=>glow(x,y,pulse(i*1.7),i%2?'#8aeaff':'#ff8b69',2.6));
-    }else{
-      c.translate(...(level===1 ? home.door : home.flat));c.rotate(.21);
-      for(let j=0;j<(level===1?3:6);j++)
-        level===1?pane((j-1)*12,0,j*2):pane(((j*3)%7-3)*5.4,((j*5)%7-3)*5,j*2.4);
-    }
-    c.restore();return;
+    glow(x,y,f*.8,'#ffc054',1.25);
+    c.fillStyle='#fff0a3';c.globalAlpha=f*.9;
+    c.fillRect(x-1.1,y-1.1,2.2,2.2);
   }
   if(key==='land'){
-    if(level===1){
-      c.translate(50,76);c.rotate(.21);
-      for(let j=-1;j<2;j++)pane(j*13,0,j*2);
+    const at=home||(north?HOME.north:HOME);
+    if(level===0){
+      // 산 땅의 줄 울타리 안을 거니는 측량사
+      const x=54+Math.sin(time*.75)*15,y=84+(x-54)*.21;
+      dot(x,y,1.8,'#183a4b');dot(x,y-2.6,1.5,'#ffd85e');
+    }else if(level===1){
+      c.translate(...at.door);c.rotate(.21);
+      for(let j=-1;j<2;j++)pane(j*7.4,0,j*2);
     }else if(level===2){
-      c.translate(north?62:56,north?65:61);c.rotate(.21);
-      for(let j=0;j<7;j++)pane(((j*3)%7-3)*(north?5:6.8),((j*5)%7-3)*(north?4:6),j*2.4);
-    }else if(level===3){
-      glow(north?76:79,north?39:23,pulse(1),'#8aeaff');
-      glow(north?60:61,north?42:24,pulse(),'#ff8b69',2.2);
-      glow(north?40:37,north?56:44,pulse(-1),'#fff4a2');
-    }else{
-      // Surveyor walking between the two front posts of an empty purchased lot.
-      const x=54+Math.sin(time*.75)*17,y=101+(x-54)*.21;
-      dot(x,y,2.2,'#183a4b');dot(x,y-3,1.9,'#ffd85e');
-    }
+      at.flat.forEach(([x,y],n)=>{
+        c.save();c.translate(x,y);c.rotate(.21);
+        for(let j=0;j<4;j++)pane(((j*3)%5-2)*3.7,((j*5+n)%5-2)*3.1,j*2.4+n*1.3);
+        c.restore();
+      });
+    }else at.tops.forEach(([x,y],i)=>glow(x,y,pulse(i*1.7),['#ff8b69','#8aeaff','#fff4a2'][i%3],1.5));
     c.restore();return;
   }
 
-  const [kind,x,y] = places[key] || ['motes',55,66];
-  c.translate(x,y+(3-level)); // 대표 건물의 크기는 단계마다 같고 받침만 한 칸씩 높아진다
+  // 받침도 주인공도 단계마다 자라므로 자리를 단계마다 하나씩 적어 둔다 [움직임, x0,y0, x1,y1, x2,y2, x3,y3]
+  const spot = places[key] || ['motes',55,66], own = spot.length===9;
+  const kind = spot[0], at = own ? 1+2*Math.max(0,Math.min(3,level)) : 1;
+  c.translate(spot[at],spot[at+1]+(own?0:3-level));
   switch(kind){
     case 'door': {
       const w=3.4*(1+Math.sin(time*.9));

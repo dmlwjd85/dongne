@@ -7,6 +7,7 @@ import { boryeong as pack } from '.';
 import { STORIES } from './tour';
 import map from '../../living/br/map.json';
 import models from './models.json';
+import stages from './stages.json';
 
 const game = (seed = 7) => createGame([0,1,2,3].map(i => ({id:'p'+i,name:'p'+i,bot:true})),
   {pack:pack.id,seed,turnLimit:[15,20,30][seed%3]});
@@ -40,7 +41,7 @@ describe('보령편', () => {
     expect(pack.tiles[35].name).toBe('대천해수욕장');
     expect(topLevel(s,35)).toBe(3);
     const levels=[0,1,2,3] as const;
-    expect(levels.map(l=>levelName(s,35,l))).toEqual(['알록달록 파라솔','튜브 타는 아이들','머드 미끄럼틀','머드 놀이와 돛배']);
+    expect(levels.map(l=>levelName(s,35,l))).toEqual(stages[pack.tiles[35].name as keyof typeof stages]);
     expect(pack.tiles[25].name).toBe('대천항');
     expect(pack.tiles[14].name).toBe('오서산');
     for(const [i, tile] of pack.tiles.entries()) {

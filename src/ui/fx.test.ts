@@ -4,6 +4,7 @@ import { CHEERS, cheerFor } from '../cheers';
 import { act, createGame } from '../engine/engine';
 import type { Action, GameEvent, GameState, Level } from '../engine/types';
 import { dangjin } from '../packs/dangjin';
+import stages from '../packs/dangjin/stages.json';
 import {
   BOT_CARD_MS,
   FOCUS_AT,
@@ -240,7 +241,7 @@ describe('소개 카드', () => {
     const s = edit(game(), (c) => (c.owners[T.solmoe] = { owner: 1, level: 0 }));
     const c = cardInfo(dangjin, s, T.solmoe);
     expect(c.toll).toBe(6 * MAN);
-    expect(c.owner).toMatchObject({ seat: 1, name: '사람2', levelName: '명소' });
+    expect(c.owner).toMatchObject({ seat: 1, name: '사람2', levelName: stages['솔뫼성지'][0] });
     expect(cardInfo(dangjin, game(), T.solmoe).toll).toBe(6 * MAN);
   });
 

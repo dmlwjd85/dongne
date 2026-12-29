@@ -1,7 +1,9 @@
 import market from './market.json';
+import stages from './stages.json';
 import { inflate, roundMan } from '../../engine/money';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
+import { staged } from '../stages';
 import { dangjin } from '../dangjin';
 
 /** 땅값이 비싼 만큼 처음 돈과 월급, 명소 값도 커진다 (docs/regional-market.md) */
@@ -33,7 +35,7 @@ export const daejeon: RegionPack = {
     { name: '유성구', color: '#98c17e' }, { name: '동구', color: '#77c5d4' },
     { name: '서구', color: '#92afe4' },
   ],
-  tiles: [
+  tiles: staged([
     { kind: 'start', name: '출발(대전시청)' },
     land('산성동', 0, '유등천 상류의 뿌리공원에 가면 여러 성씨의 유래를 새긴 조각을 만날 수 있어요.'),
     { kind: 'chance', name: '찬스' },
@@ -69,9 +71,8 @@ export const daejeon: RegionPack = {
     spot('옛 충남도청', '1932년 충남도청이 공주에서 대전으로 옮겨 왔어요. 지금은 이 건물 안에서 대전의 근현대사를 만나요.', true),
     { kind: 'chance', name: '찬스' },
     land('도마동', 4, '유등천 옆 도마큰시장에 들러 골목마다 어떤 먹거리가 있는지 살펴봐요.'),
-    { ...spot('성심당', '1956년 대전역 앞 찐빵집에서 시작했어요. 은행동 본점에서 튀김소보로를 반으로 갈라 봐요. 바삭한 껍질 속에 달콤한 팥이 가득해요.'),
-      stageNames: ['찐빵집', '동네 제과점', '소문난 빵집', '전국구 빵집'] },
-  ],
+    spot('성심당', '1956년 대전역 앞 찐빵집에서 시작했어요. 은행동 본점에서 튀김소보로를 반으로 갈라 봐요. 바삭한 껍질 속에 달콤한 팥이 가득해요.'),
+  ], stages),
   chanceMoveTo: { 8: 13 },
   chance: dangjin.chance.map(c => ({ ...c, title: titles[c.id] ?? c.title,
     effect: c.id === 8 ? '엑스포다리로 가요.' : inflate(c.effect,inflation) })),

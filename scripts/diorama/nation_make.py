@@ -46,7 +46,7 @@ def city(src, c, geo, name):
     if new(img/f'{c}/t/corner-9-pit.webp', src/f'corners/{c}_pit-2.panel.npz'):
         press.put(press.corner(press.panel(src/f'corners/{c}_pit-2.panel.npz'), c, 9), img/f'{c}/t/corner-9-pit.webp')
     best = dots.load(src/c/f'{c}35-3.dot.png').astype(np.float32)/255
-    press.put(press.trim(best), img/f'destinations/{c}.webp', 1)
+    press.put(press.half(press.trim(best)), img/f'destinations/{c}.webp')
     m = nation_map.main(c, src)
     (img/c/'source.txt').write_text(SOURCE.format(name=name, gap=m.gap, cuts=', '.join(str(round(v)) for v in m.cuts[:m.top])))
 

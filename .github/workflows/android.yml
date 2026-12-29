@@ -1,0 +1,61 @@
+# 구글플레이에 올릴 앱 파일(AAB)을 만든다. 스토어에 올리지는 않는다.
+# - Actions 탭 → Android app → Run workflow. 버전은 android/app/build.gradle에 적힌 것을 쓴다.
+# - 서명은 업로드 키가 있는 노트북에서 한다(android/README.md). 여기서는 서명할 준비까지만 한다.
+# - PR에서 앱 쪽 파일이 바뀌면 만들어지는지 본다.
+name: Android app
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android*.yml'
+      - 'scripts/app-bundle-check.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - name: 앱 파일 만들기
+        working-directory: android
+        run: ./gradlew --no-daemon :app:bundleRelease -Dorg.gradle.jvmargs=-Xmx5g
+      - name: 크기와 빠진 파일 확인
+        run: |
+          set -o pipefail
+          python3 scripts/app-bundle-check.py android/app/build/outputs/bundle/release/app-release.aab | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 서명할 준비
+        run: |
+          bash android/sign/sign.sh prepare android/app/build/outputs/bundle/release/app-release.aab out
+          V=$(sed -n "s/.*versionName .*'\([0-9.]*\)'.*/\1/p" android/app/build.gradle)
+          C=$(sed -n "s/.*buildNumber') ?: '\([0-9]*\)'.*/\1/p" android/app/build.gradle)
+          mv out/base.aab "out/com.jjaem.dongne-$V-$C-unsigned.aab"
+          echo "- 버전 $V ($C)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dongne-app
+          path: out/*.aab
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dongne-sign
+          path: out/laptop
+          retention-days: 30
+          if-no-files-found: error

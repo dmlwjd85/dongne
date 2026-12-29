@@ -7,6 +7,7 @@ import { nonsan as pack } from '.';
 import { STORIES } from './tour';
 import map from '../../living/ns/map.json';
 import models from './models.json';
+import stages from './stages.json';
 
 const game = (seed = 7) => createGame([0,1,2,3].map(i => ({id:'p'+i,name:'p'+i,bot:true})),
   {pack:pack.id,seed,turnLimit:[15,20,30][seed%3]});
@@ -40,7 +41,7 @@ describe('논산편', () => {
     expect(pack.tiles[35].name).toBe('관촉사');
     expect(topLevel(s,35)).toBe(3);
     const levels=[0,1,2,3] as const;
-    expect(levels.map(l=>levelName(s,35,l))).toEqual(['관을 쓴 은진미륵','촛불 켠 마당','꽃 핀 관촉사','연등 켠 은진미륵']);
+    expect(levels.map(l=>levelName(s,35,l))).toEqual(stages[pack.tiles[35].name as keyof typeof stages]);
     expect(pack.tiles[25].name).toBe('백제군사박물관');
     expect(pack.tiles[14].name).toBe('옥녀봉');
     for(const [i, tile] of pack.tiles.entries()) {

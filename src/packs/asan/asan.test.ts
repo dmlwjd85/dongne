@@ -7,6 +7,7 @@ import { asan as pack } from '.';
 import { STORIES } from './tour';
 import map from '../../living/as/map.json';
 import models from './models.json';
+import stages from './stages.json';
 
 const game = (seed = 7) => createGame([0,1,2,3].map(i => ({id:'p'+i,name:'p'+i,bot:true})),
   {pack:pack.id,seed,turnLimit:[15,20,30][seed%3]});
@@ -40,7 +41,7 @@ describe('아산편', () => {
     expect(pack.tiles[35].name).toBe('외암민속마을');
     expect(topLevel(s,35)).toBe(3);
     const levels=[0,1,2,3] as const;
-    expect(levels.map(l=>levelName(s,35,l))).toEqual(['돌담과 초가 마을','감나무와 장독대','소와 오리 노는 냇가','연 날리는 설날']);
+    expect(levels.map(l=>levelName(s,35,l))).toEqual(stages[pack.tiles[35].name as keyof typeof stages]);
     expect(pack.tiles[25].name).toBe('온양온천');
     expect(pack.tiles[14].name).toBe('세계꽃식물원');
     for(const [i, tile] of pack.tiles.entries()) {

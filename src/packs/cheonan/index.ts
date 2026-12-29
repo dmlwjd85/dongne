@@ -1,6 +1,8 @@
 import market from './market.json';
+import stages from './stages.json';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
+import { staged } from '../stages';
 import { dangjin } from '../dangjin';
 
 function land(name: keyof typeof market, group: number, intro: string): PackTile {
@@ -9,8 +11,8 @@ function land(name: keyof typeof market, group: number, intro: string): PackTile
     waterfront: ['풍세면','병천면','신방동'].includes(name) };
 }
 
-function spot(name: string, intro: string, historic = false, stageNames?: PackTile['stageNames']): PackTile {
-  return { kind:'spot', name, price:SPOT_PRICE, intro, historic, stageNames,
+function spot(name: string, intro: string, historic = false): PackTile {
+  return { kind:'spot', name, price:SPOT_PRICE, intro, historic,
     waterfront: ['성성호수공원','천안삼거리'].includes(name) };
 }
 
@@ -29,7 +31,7 @@ export const cheonan: RegionPack = {
     {name:'북쪽 고을',color:'#d6bd61'}, {name:'천안역 일대',color:'#d990ab'},
     {name:'서쪽 시가지',color:'#95b7e6'},
   ],
-  tiles:[
+  tiles:staged([
     {kind:'start',name:'출발(천안시청)'},
     land('광덕면',0,'광덕산 기슭의 호두나무를 찾아봐요. 초록색 열매 안에 단단한 호두가 숨어 있어요.'),
     {kind:'chance',name:'찬스'},
@@ -62,13 +64,11 @@ export const cheonan: RegionPack = {
     land('백석동',4,'운동장과 아파트 너머로 공장들이 모인 산업단지가 있어요. 일하는 곳과 사는 곳을 찾아봐요.'),
     {kind:'tax',name:'세금'},
     land('쌍용동',4,'쌍용1·2·3동이 모인 동네예요. 쌍용역에서 전철을 타고 한 정거장만 가면 옆 도시 아산에 닿아요.'),
-    spot('천안삼거리','한양에서 내려온 길이 영남과 호남으로 갈라지던 곳이에요. 가까운 삼거리공원에서 능수버들과 영남루를 찾아봐요.',true,
-      ['능수버들 세 갈래 길','흥타령 춤꾼들','장구 치는 마당','등불 켠 춤판']),
+    spot('천안삼거리','한양에서 내려온 길이 영남과 호남으로 갈라지던 곳이에요. 가까운 삼거리공원에서 능수버들과 영남루를 찾아봐요.',true),
     {kind:'chance',name:'찬스'},
     land('불당동',4,'불당1동과 불당2동을 함께 돌아요. 천안시청과 높은 아파트 사이로 길게 난 공원을 찾아봐요.'),
-    spot('천안호두과자','1930년대 천안역 앞에서 시작한 간식이에요. 호두 모양 틀에 반죽과 팥소, 호두를 넣어 구워요. 기차를 타고 전국에 알려졌어요.',false,
-      ['역 앞 수레','동네 과자점','호두과자 본점','전국구 선물가게']),
-  ],
+    spot('천안호두과자','1930년대 천안역 앞에서 시작한 간식이에요. 호두 모양 틀에 반죽과 팥소, 호두를 넣어 구워요. 기차를 타고 전국에 알려졌어요.',false),
+  ], stages),
   chanceMoveTo:{8:32},
   chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'천안삼거리로 가요.':c.effect})),
 };

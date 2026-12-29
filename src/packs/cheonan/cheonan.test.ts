@@ -7,6 +7,7 @@ import { cheonan as pack } from '.';
 import { STORIES } from './tour';
 import map from '../../living/ca/map.json';
 import models from './models.json';
+import stages from './stages.json';
 
 const game = (seed = 7) => createGame([0,1,2,3].map(i => ({id:'p'+i,name:'p'+i,bot:true})),
   {pack:pack.id,seed,turnLimit:[15,20,30][seed%3]});
@@ -40,10 +41,10 @@ describe('천안편', () => {
     expect(pack.tiles[35].name).toBe('천안호두과자');
     expect(topLevel(s,35)).toBe(3);
     const levels=[0,1,2,3] as const;
-    expect(levels.map(l=>levelName(s,35,l))).toEqual(['역 앞 수레','동네 과자점','호두과자 본점','전국구 선물가게']);
+    expect(levels.map(l=>levelName(s,35,l))).toEqual(stages[pack.tiles[35].name as keyof typeof stages]);
     expect(pack.tiles[32].name).toBe('천안삼거리');
-    expect(levels.map(l=>levelName(s,32,l))).toEqual(['능수버들 세 갈래 길','흥타령 춤꾼들','장구 치는 마당','등불 켠 춤판']);
-    expect(levelName(s,22,3)).toBe('랜드마크');
+    expect(levels.map(l=>levelName(s,32,l))).toEqual(stages[pack.tiles[32].name as keyof typeof stages]);
+    expect(levelName(s,22,3)).not.toBe(levelName(s,35,3));
     const frames = levels.map(l=>readFileSync('public/img/city/cheonan/walnut-'+l+'.webp','base64'));
     expect(new Set(frames).size).toBe(4);
   });

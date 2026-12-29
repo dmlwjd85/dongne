@@ -20,7 +20,7 @@ try{
     const original=DN.audio.fx.bind(DN.audio);
     window.sounds=[];
     DN.audio.fx=(name,...rest)=>{
-      if(['hammer','sweep','build'].includes(name))sounds.push(name);
+      if(['hammer','sweep','build','landmark','drum'].includes(name))sounds.push(name);
       return original(name,...rest);
     }
   });
@@ -36,12 +36,13 @@ try{
   await page.waitForFunction(()=>sounds.length>=9);
   await page.waitForTimeout(540);
   await capture('city-urban');
-  await page.waitForFunction(()=>sounds.length>=18);
+  await page.waitForFunction(()=>sounds.length>=21);
   await page.waitForTimeout(540);
   await capture('city-temple');
   await page.waitForFunction(()=>__dn.sceneDone==='workshop');
   assert.equal(await page.locator('.construction').count(),0);
-  assert.deepEqual(await page.evaluate(()=>sounds),Array(6).fill(['sweep','hammer','build']).flat());
+  // 집은 망치질 끝에 완성음이 나고, 명소는 자라며 화음이 울린 뒤 북소리와 함께 내려앉는다.
+  assert.deepEqual(await page.evaluate(()=>sounds),[...Array(3).fill(['sweep','hammer','build']),...Array(3).fill(['sweep','hammer','landmark','drum'])].flat());
   console.log('All six stages and audio cues complete.');
   if(pc)await page.click('#tryRoll');
   else await page.tap('#tryRoll');
@@ -72,7 +73,7 @@ try{
       await touch('touchStart');
       if(gauge)await page.waitForSelector('[data-aim='+target+']',{timeout:2600});
       if(gauge){
-        assert.equal(await page.locator('#rollStops span').count(),target==='odd'?5:6);
+        assert.equal(await page.locator('#rollStops.'+target+' .'+target).count(),target==='odd'?5:6);
         if(target==='even')await capture('city-aim');
       }
       await touch('touchEnd');

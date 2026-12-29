@@ -321,8 +321,9 @@ def contours(E, land):
     return lev, gap, cuts, max(1, sum(c <= hi for c in cuts)), lo, hi
 
 
-TINT = [(0, '#b4d86c'), (.10, '#96cb5a'), (.22, '#74bb4e'), (.36, '#57a549'), (.50, '#8aa94c'), (.62, '#c0b155'), (.74, '#cf9c55'), (.86, '#b87c55'), (1.0, '#e9dcc8')]
-WALLC = '#a8743f'
+# 높이마다 바뀌는 땅빛. 칸 그림의 잔디와 숲, 흙과 바위에서 고른 빛이라 판과 칸이 한 재료로 보인다
+TINT = [(0, '#9cb458'), (.10, '#86a54c'), (.22, '#6f9443'), (.36, '#5b823c'), (.50, '#6f8445'), (.62, '#8f8a50'), (.74, '#a0885c'), (.86, '#9c7f62'), (1.0, '#d3c8b4')]
+WALLC = '#93704a'
 
 
 INNER = [(592, 496), (1536, 488), (1552, 1440), (520, 1440)]      # 명소와 마을이 틀을 넘지 않는 범위
@@ -428,6 +429,24 @@ def raise_(m):
     return G
 
 
+def canopy(cell=11, seed=7):
+    """위에서 내려다본 나무 우듬지: 자리마다 둥글게 솟은 높이(0~1)와 나무마다 다른 빛."""
+    n = HN//cell+4
+    r = np.random.default_rng(seed)
+    ox, oy, rad, hue = (r.uniform(a, b, (n, n)).astype(np.float32) for a, b in ((.12, .88), (.12, .88), (.58, .95), (0, 1)))
+    g = (np.arange(HN, dtype=np.float32)+.5)/cell
+    i = np.floor(g).astype(int)
+    best, tone = np.zeros((HN, HN), np.float32), np.zeros((HN, HN), np.float32)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            J = np.ix_(i+dy+1, i+dx+1)
+            d = ((g[None]-(i+dx)[None]-ox[J])**2+(g[:, None]-(i+dy)[:, None]-oy[J])**2)/rad[J]**2
+            h = (np.sqrt(np.clip(1-d, 0, 1))*rad[J]).astype(np.float32)
+            on = h > best
+            best[on], tone[on] = h[on], hue[J][on]
+    return best, tone
+
+
 def band(P, w):
     """길과 물의 띠를 촘촘한 격자에 긋는다."""
     k = np.zeros((HN, HN), np.uint8)
@@ -514,35 +533,43 @@ def terrain(m, G, area, loc):
     r = np.random.default_rng(4)
     fleck = cv2.GaussianBlur(r.random((HN, HN)).astype(np.float32), (0, 0), .8)
     fleck = (fleck > .74).astype(np.float32)-(fleck < .27)       # 풀포기
-    col *= (1+.10*(N1-.5)+.10*(N2-.5)+.085*fleck)[..., None]
+    col *= (1+.12*(N1-.5)+.14*(N2-.5)+.11*fleck)[..., None]
     fu, fv = (X+Y*.25)/17, (Y-X*.25)/12
     idx = r.random((200, 200))[np.floor(fu).astype(int) % 200, np.floor(fv).astype(int) % 200]
-    field = ramp_(idx, [(0, '#c3dc68'), (.4, '#dfd970'), (.7, '#ebd07a'), (1, '#a4cc5e')])
+    field = ramp_(idx, [(0, '#a8b95c'), (.4, '#c4bb68'), (.7, '#cdb576'), (1, '#8fab54')])
     furrow = ((fv*12) % 2.0) < .55                               # 논밭의 고랑
     field *= np.where(furrow, .90, 1.02)[..., None].astype(np.float32)
-    field[((fu % 1) < .075) | ((fv % 1) < .10)] = one('#8dbd55')
+    field[((fu % 1) < .075) | ((fv % 1) < .10)] = one('#7c9a4a')
     low = np.exp(-(dist(water < .5)/34)**2) if (water > .5).any() else 0*water
     farm = step(up2(low), .15, .30)*(lev <= 1)*(N2 > .40)*(TW < .2)
     col = mix(col, field, farm.astype(np.float32))
-    col = mix(col, one('#ecd7a8'), np.clip(TW*.92, 0, 1)*(lev < max(3, top*.6)))
+    col = mix(col, one('#d2c4a4'), np.clip(TW*.92, 0, 1)*(lev < max(3, top*.6)))
+    # 숲: 산으로 갈수록 나무 우듬지가 빽빽하다. 우듬지만큼 땅을 돋워 빛과 그늘이 스스로 진다
+    crown_, hue = canopy()
+    rise = lev/max(top, 5)
+    wood = step(rise+.34*(N1-.5)+.30*(N2-.5), .07, .17)*(1-step(rise+.2*(N1-.5), .80, .95))
+    wood = (wood*(1-np.clip(farm*2., 0, 1))*(1-np.clip(TW*2.2, 0, 1))*(1-np.clip(W+B, 0, 1))*(1-np.clip(kerb*1.5, 0, 1))*(1-.85*wall)*~sea2).astype(np.float32)
+    leafy = ramp_(hue, [(0, '#4a6a30'), (.45, '#5c7f38'), (.8, '#728f40'), (1, '#8a9a48')])*(.66+.48*crown_)[..., None]
+    col = mix(col, leafy*.62+col*.38, wood*.86)
+    Z = Z+(wood*crown_*1.9*(1-.45*out2)).astype(np.float32)
     C2 = far(~sea2)
     beach = land2 & (C2 < 7+5*(N1-.5)) & (lev < 1)
-    col = mix(col, one('#f0d69c'), cv2.GaussianBlur(beach.astype(np.float32), (0, 0), 1))
+    col = mix(col, one('#dfcc9f'), cv2.GaussianBlur(beach.astype(np.float32), (0, 0), 1))
     k = wall*(1-W)*(1-.6*road)
     strata = 1+.16*np.sin(Y*2.2+N1*9)                            # 층 옆면의 흙결
     col = mix(col, col*.30+one(WALLC)*1.05*strata[..., None], k)
     col *= (1+.20*lip*(1-W)*(1-road))[..., None]
-    col = mix(col, one('#d9c48c'), np.clip(B-W, 0, 1)*.55)
-    col = mix(col, one('#cbb48a'), np.clip(kerb-road, 0, 1)*.7)
-    col = mix(col, one('#fff0cc'), road)
-    col = mix(col, ramp_(N1, [(.3, '#2f94b8'), (.7, '#4fb6cc')]), W)
+    col = mix(col, one('#b9a87c'), np.clip(B-W, 0, 1)*.55)
+    col = mix(col, one('#a4947a'), np.clip(kerb-road, 0, 1)*.7)
+    col = mix(col, one('#e9e0ca'), road)
+    col = mix(col, ramp_(N1, [(.3, '#2f8098'), (.7, '#52a0ae')]), W)
     p = col[out2]                                                # 이웃 고장은 같은 층에 바랜 물감
-    p = (p*.35+(p @ np.array([.3, .59, .11], np.float32))[:, None]*.65)*.50+one('#cfcfa4')*.50
+    p = (p*.35+(p @ np.array([.3, .59, .11], np.float32))[:, None]*.65)*.50+one('#b9b89a')*.50
     w = (W[out2]*.8)[:, None]
-    col[out2] = p*(1-w)+one('#9fc6cc')*w
+    col[out2] = p*(1-w)+one('#8fb2b6')*w
     wob = up2(off+7*(noise(40, 8)-.5))[sea2]
     bed = np.digitize(wob, [9, 24, 48, 84, 130, 190])            # 바다도 깊이마다 층을 둔다
-    deep = np.stack([one(h) for h in ('#9be4d8', '#6bd0d2', '#43b4cb', '#2c9bbf', '#2387b1', '#1e77a3', '#1b6995')])[bed]
+    deep = np.stack([one(h) for h in ('#93d2c6', '#66bcc0', '#419fb4', '#2e86a4', '#257396', '#206488', '#1c587a')])[bed]
     w = np.clip(1.4-np.abs(wob-4)/2.2, 0, 1)[:, None]*.95
     col[sea2] = deep*(1-w)+.97*w
     ids = np.where(land2, 100+lev, 200+lev).astype(np.uint8)
@@ -629,7 +656,7 @@ def sprite(kind, name, w, h):
 
 # 집은 게임에서 짓는 한옥, 아파트, 신도시 그대로다. 하나가 뜻하는 사람 수와 지도에서의 크기(판 눈금)
 HOMES = Path(os.environ.get('HOMES', WORK/'homes'))                 # maphouse.py가 여러 방향으로 돌려 구운 집
-HOME = dict(hanok=(5, 44, 38), apart=(4, 64, 72), town=(6, 150, 170))     # 방향 수, 가로, 세로. 신도시가 가장 크고 한옥이 가장 작다
+HOME = dict(hanok=(5, 34, 30), apart=(4, 50, 50), town=(6, 108, 122))     # 방향 수, 가로, 세로. 신도시가 가장 크고 한옥이 가장 작다. 모두 명소보다 작다
 
 
 def plan(P):
@@ -801,9 +828,9 @@ def draw(m, G, baked, area, loc, regs):
     dest = ROOT/'public/img'/m.cfg.CODE
     for i in m.cfg.SPOTS:
         key = m.key(i)
-        a = press.mini(m.turn(things(m.model(baked, i)), i), 158*TALL.get(key, 1), 140*TALL.get(key, 1))
+        a = press.mini(m.turn(things(m.model(baked, i)), i), 158*TALL.get(key, 1), 140*TALL.get(key, 1), 2)
         press.put(a, dest/f'r/{key}.webp')
-        a = pre(a)
+        a = pre(press.half(a))
         w, h = round(a.shape[1]/S), round(a.shape[0]/S)
         x, y = regs[str(i)]['c']
         regs[str(i)].update(img=f'img/{m.cfg.CODE}/r/{key}.webp', box=[x-w//2, y+50-h, w, h], lift=12)

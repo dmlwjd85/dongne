@@ -10,6 +10,7 @@ import models from './models.json';
 import market from './market.json';
 import { cardInfo } from '../../ui/fx';
 import { landQuotes } from '../../ui/land-offer';
+import stages from './stages.json';
 
 const game = (seed = 7) => createGame([0,1,2,3].map(i => ({id:'p'+i,name:'p'+i,bot:true})),
   {pack:pack.id,seed,turnLimit:[15,20,30][seed%3]});
@@ -156,13 +157,13 @@ describe('서울편', () => {
     expect(s.owners[34]).toBeNull();
   });
 
-  it('남산서울타워의 각 단계는 별도 그림과 이름을 쓰고 최고 단계는 다른 명소와 같다', () => {
+  it('남산서울타워의 각 단계는 별도 그림과 이름을 쓰고 최고 단계까지 네 번 자란다', () => {
     const s = game();
     expect(pack.tiles[35].name).toBe('남산서울타워');
     expect(topLevel(s,35)).toBe(3);
     const levels=[0,1,2,3] as const;
-    expect(levels.map(l=>levelName(s,35,l))).toEqual(['남산 전망대','소나무 산책길','사랑의 자물쇠','케이블카 야경']);
-    expect(levelName(s,22,3)).toBe('랜드마크');
+    expect(levels.map(l=>levelName(s,35,l))).toEqual(stages[pack.tiles[35].name as keyof typeof stages]);
+    expect(levelName(s,22,3)).not.toBe(levelName(s,35,3));
     const frames = levels.map(l=>readFileSync('public/img/city/seoul/namsan-'+l+'.webp','base64'));
     expect(new Set(frames).size).toBe(4);
   });

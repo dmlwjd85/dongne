@@ -7,6 +7,7 @@ import { gyeryong as pack } from '.';
 import { STORIES } from './tour';
 import map from '../../living/gr/map.json';
 import models from './models.json';
+import stages from './stages.json';
 
 const game = (seed = 7) => createGame([0,1,2,3].map(i => ({id:'p'+i,name:'p'+i,bot:true})),
   {pack:pack.id,seed,turnLimit:[15,20,30][seed%3]});
@@ -40,7 +41,7 @@ describe('계룡편', () => {
     expect(pack.tiles[35].name).toBe('사계고택');
     expect(topLevel(s,35)).toBe(3);
     const levels=[0,1,2,3] as const;
-    expect(levels.map(l=>levelName(s,35,l))).toEqual(['글 가르치는 사계 선생','제자가 늘어난 마당','큰 붓과 벼루','두루미 찾아온 고택']);
+    expect(levels.map(l=>levelName(s,35,l))).toEqual(stages[pack.tiles[35].name as keyof typeof stages]);
     expect(pack.tiles[25].name).toBe('두계천생태공원');
     expect(pack.tiles[14].name).toBe('계룡산 천황봉');
     for(const [i, tile] of pack.tiles.entries()) {

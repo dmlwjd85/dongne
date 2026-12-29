@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { cardInfo } from '../ui/fx';
 import { PACKS, getPack } from '../packs';
+import stages from '../packs/dangjin/stages.json';
 import { act, baseToll, buildCost, levelName, topLevel, createGame, houseCost, isFinale, lastPlace, salaryOffer, salaryOptions, sellValue, tileValue, timeoutAction, toll, tradeWorthPopup, won, winProgress } from './engine';
 import { botAction } from './ai';
 import { isWholeMan, roundMan } from './money';
@@ -291,8 +292,8 @@ describe('명소 키우기 (명소 → 이름난 명소 → 대표 명소 → �
     expect(buildCost(s, T.janggo, 2)).toBe(25 * MAN);
     expect(buildCost(s, T.janggo, 3)).toBe(38 * MAN);
     expect(topLevel(s, T.janggo)).toBe(3);
-    expect(levelName(s, T.janggo, 2)).toBe('대표 명소');
-    expect(levelName(s, T.janggo, 3)).toBe('랜드마크');
+    // 단계 이름은 그 명소의 이야기에서 온다
+    expect(([0, 1, 2, 3] as const).map((l) => levelName(s, T.janggo, l))).toEqual(stages['장고항']);
   });
   it('통행료 = 가진 명소 수 × 6만 × 단계 배수(1 · 1.5 · 2.2 · 3.2)', () => {
     const s = edit(game(2), (c) => { c.owners[T.janggo] = { owner: 0, level: 0 }; c.owners[T.waemok] = { owner: 0, level: 0 }; });

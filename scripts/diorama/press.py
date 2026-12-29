@@ -2,14 +2,14 @@
 
 명소와 집의 단계 그림, 사기 전 흑백 인쇄면, 네 귀퉁이와 무인도 구덩이(t/), 여행지 대표 그림을 만든다.
 먼저 `run.py --dots`로 이름-단계.dot.png와 이름-bare.panel.npz를 만들어 둔다.
-도트 하나는 화소 두 개씩으로 늘려 무손실로 담는다. 화면을 확대해도 도트 모서리가 번지지 않는다.
+외곽선 도트 하나는 화소 두 개다. 속은 매끄러워 손실 압축으로 담고, 투명도는 그대로 지켜 외곽선이 번지지 않는다.
 geo.json은 실행 중인 게임에서 뽑은 {도시: {corners, tiles:[{c,q}]}}이다.
 """
 import sys, json, os
 from pathlib import Path
 import numpy as np, cv2
 from PIL import Image
-import dots
+import dots, real
 
 SRC = GEO = ONLY = None
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,25 +41,36 @@ def trim(a, pad=0):
     return a[max(0, ys.min()-pad):ys.max()+1+pad, max(0, xs.min()-pad):xs.max()+1+pad]
 
 
-K = 3                                                            # 도트 하나를 이루는 화소 수(oven.py와 같다)
+K = 4                                                            # 도트 하나를 이루는 화소 수(oven.py와 같다)
+FS = 312*K/468                                                   # 판의 배율(oven.py와 같다)
 UNIT = 2*K                                                       # 판의 한 눈금은 도트 두 개
-UP = 2                                                           # 넣을 때 도트 하나를 화소 몇 개로 늘릴지
-GREY = np.array((.15, .15, .15), np.float32)                     # 인쇄면에 긋는 선
+UP = 2                                                           # 넣는 그림에서 도트 하나가 차지하는 화소 수
+GREY = (.13, .13, .13)                                           # 인쇄면에 긋는 선
 
 
-def put(o, p, up=UP):
-    """도트 그림(파일 또는 0~1 RGBA)을 무손실로 넣는다."""
+def put(o, p, q=74):
+    """그림(파일 또는 0~1 RGBA)을 넣는다. 속은 매끄러우므로 손실 압축으로 담고, 투명한 곳과 가장자리는 그대로 지킨다."""
     a = dots.load(o) if isinstance(o, (str, Path)) else (np.clip(o, 0, 1)*255+.5).astype(np.uint8)
+    _, part, size, _ = cv2.connectedComponentsWithStats((a[..., 3] > 40).astype(np.uint8), connectivity=8)
+    a[(size[:, 4] <= 60)[part], 3] = 0                           # 칸 밖에 떨어진 꽃잎 같은 부스러기
     p = Path(p)
     p.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(a.repeat(up, 0).repeat(up, 1)).save(p, lossless=True, quality=100, method=4)
+    Image.fromarray(a).save(p, quality=q, method=5, alpha_quality=100)   # 6은 스무 배 느린데 크기는 거의 같다
+
+
+def half(a):
+    """가로세로를 반으로. 투명한 화소의 색이 섞이지 않게 줄인다."""
+    a = np.pad(a, ((0, a.shape[0] % 2), (0, a.shape[1] % 2), (0, 0)))
+    p = np.dstack([a[..., :3]*a[..., 3:], a[..., 3:]])
+    p = (p[::2, ::2]+p[1::2, ::2]+p[::2, 1::2]+p[1::2, 1::2])/4
+    return np.dstack([p[..., :3]/np.maximum(p[..., 3:], 1e-4), p[..., 3:]])
 
 
 def panel(p):
     """oven.keep이 남긴 판."""
     q = np.load(p)
     f = lambda k, d: q[k].astype(np.float32)/d
-    return dict(rgb=f('rgb', 255), key=q['key'].astype(np.int64), z=f('z', 1), n=f('n', 127), tint=f('tint', 255), ground=q['ground'])
+    return dict(rgb=f('rgb', 255), key=q['key'].astype(np.int64), z=f('z', 1), n=f('n', 127), tint=f('tint', 255), ground=q['ground'], kind=q['kind'], emis=f('emis', 1))
 
 
 def lay(q, M, w, h):
@@ -71,7 +82,7 @@ def lay(q, M, w, h):
     H, W = q['key'].shape
     ok = (x >= 0) & (y >= 0) & (x < W) & (y < H)
     x, y = np.where(ok, x, 0), np.where(ok, y, 0)
-    o = {k: q[k][y, x] for k in ('z', 'n', 'tint')}
+    o = {k: q[k][y, x] for k in ('z', 'n', 'tint', 'kind', 'emis')}
     small = np.hypot(M[0, 0], M[1, 0]) < .8                      # 많이 줄일 때는 먼저 뭉갠다
     rgb = cv2.blur(q['rgb'], (2, 2)) if small else q['rgb']
     o['rgb'] = cv2.warpAffine(rgb, M[:2], (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -117,8 +128,8 @@ def face(q, sea, seed, dark=False):
     bg = bg*(1-.10*np.clip((y+20)/150, 0, 1))
     c[inner] = bg[inner]
     w, h = 13*12*UNIT, 16*12*UNIT                                # 칸 그림과 같은 크기의 판
-    A = FACE*2*36/np.array([[340, 270], [340, 270]])
-    mid = np.array([234, 9.528*36])*2
+    A = FACE*FS*36/np.array([[340, 270], [340, 270]])
+    mid = np.array([234, 9.528*36])*FS
     T = lambda s, t: np.array([[s, 0, t[0]], [0, s, t[1]]])
     flat = np.column_stack([A/U, mid-A @ [168, 133]])
     c = cv2.warpAffine(c, flat, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -136,8 +147,8 @@ def face(q, sea, seed, dark=False):
     shade = cv2.GaussianBlur(on.astype(np.float32), (0, 0), 7)*.38*(lab == 3)
     v = np.where(on, g, c*(1-shade)).astype(np.float32)[..., None].repeat(3, -1)
     L = dict(key=np.where(on, a['key']+dots.PARTS, lab), z=np.where(on, a['z']+90, 0).astype(np.float32),
-             n=np.where(on[..., None], a['n'], (0, 0, 1)).astype(np.float32), tint=np.zeros_like(v), ground=np.concatenate([[True], q['ground']]))
-    return dots.draw(dots.shrink(v, L, K), ink=GREY, colors=1, step=.075, con=1, sat=1)
+             n=np.where(on[..., None], a['n'], (0, 0, 1)).astype(np.float32), tint=np.zeros_like(v), kind=np.where(on, a['kind'], 0).astype(np.uint8), emis=np.zeros(on.shape, np.float32), ground=np.concatenate([[True], q['ground']]))
+    return real.draw(v, L, K, GREY, UP)
 
 
 def corner(q, city, i):
@@ -152,22 +163,24 @@ def corner(q, city, i):
         M = M @ L(np.diag([.955, .91 if i == 0 else .872]))
     M = M @ L(np.stack([b-a, d-a], 1)) @ L(np.linalg.inv(FACE)) @ T([-6.5, -9.528]) @ L(np.diag([13/q['key'].shape[1], 16/q['key'].shape[0]]))
     o = lay(q, M, int(w*UNIT), int(h*UNIT))
-    return dots.draw(dots.shrink(o['rgb'], o, K))
+    return real.draw(o['rgb'], o, K, up=UP)
 
 
-def mini(q, w, h):
-    """물체만 담은 판을 가로 w, 세로 h 눈금 안에 들어가는 도트 그림으로 줄인다. 그림과 눈금 크기를 돌려준다."""
+def mini(q, w, h, up=1):
+    """물체만 담은 판을 가로 w, 세로 h 눈금 안에 들어가는 그림으로 줄인다. 도트 하나가 up 화소다."""
     ys, xs = np.nonzero(q['key'] >= 0)
     lo, size = np.array([xs.min(), ys.min()]), np.array([np.ptp(xs)+1, np.ptp(ys)+1])
     s = min(w*UNIT/size[0], h*UNIT/size[1])
     e = K*2                                                      # 겉선이 들어갈 자리
     n = np.ceil((size*s+2*e)/K).astype(int)
     o = lay(q, [[s, 0, e-lo[0]*s], [0, s, e-lo[1]*s]], n[0]*K, n[1]*K)
-    return dots.draw(dots.shrink(o['rgb'], o, K))
+    return real.draw(o['rgb'], o, K, up=up)
 
 
-SEA = set('''spot-5 spot-6 spot-10 daecheon kkotji seohae gampo munmu wolji yangnam elephant ganwol samgilpo juam waon marina port seongseong bridge dam banpo
-eulsuk taejong jeongan goma muchangpo sanghwa daechonhang tunnel daecheonbeach gokgyo oknyeo amyong dugye haneulsori harbor cablesk jangho skywalk isabu donghaebi yonggung gwangan haeundae jagalchi home0 home2 home4'''.split())
+# 장면의 물이 판의 27%를 넘는 칸. 사기 전 흑백 면에도 물결을 그린다(place.land의 LIFE['sea']와 같은 기준)
+SEA = set('''baedari banpo birdland boryeongho bridge cablesk daecheon daecheonbeach daechonhang dam donghaebi elephant eulsuk fort gampo ganwol gwangan haeundae
+hannae harbor isabu jangho jinwi juam kkotji marina muchangpo munmu picnic port samgilpo sanghwa seohae seonam seongseong skywalk spot-10 spot-5
+spot-6 spot-8 spot-9 suyeong taejong waon wolji yangnam yonggung home0 home2 home4'''.split())
 
 
 def main():
@@ -185,7 +198,7 @@ def main():
             put(corner(panel(SRC/f'corners/{city}_{f}-2.panel.npz'), city, i), IMG/f'{d}t/corner-{f}.webp')
         put(corner(panel(SRC/f'corners/{city}_pit-2.panel.npz'), city, 9), IMG/f'{d}t/corner-9-pit.webp')
         best = dots.load(SRC/city/f'{models[FIRST[city]]}-3.dot.png').astype(np.float32)/255
-        put(trim(best), IMG/f'destinations/{city}.webp', 1)      # 전국 지도와 여행지 고르기에 뜨는 대표 그림
+        put(half(trim(best)), IMG/f'destinations/{city}.webp')   # 전국 지도와 여행지 고르기에 뜨는 대표 그림
     if not ONLY or 'land' in ONLY:
         for t in range(4):
             put(SRC/f'land/land-{t}.dot.png', IMG/f'city/land-{t}.webp')

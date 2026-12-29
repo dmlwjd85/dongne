@@ -2,10 +2,10 @@
 
 땅과 큰 물체는 한 번만 찍고, 단계마다 새로 놓인 소품 둘레만 다시 찍어 붙인다. 받침은 미리 구워 둔 것을 쓴다.
 """
-import os, ctypes, time
+import os, ctypes, time, json
 import cv2
 from clay import *
-import dots
+import dots, real
 
 S = 1.25                                                         # 찍는 배율. 저장할 때 468×576으로 줄인다
 PAD = 16                                                         # 높은 물체를 위한 위쪽 여유(화소)
@@ -15,8 +15,8 @@ EXPO = -.34
 LIB = ctypes.CDLL(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fast.so'))
 SHM = '/dev/shm/clay-%d.png' % os.getpid()
 STYLE = {                                                        # 받침: 옆면(아래, 위), 테두리, 무늬
-    'land': dict(side=('#0f4a44', '#1f7f70'), lip='#b9713a', wave='#ffeccb', deco='flower'),
-    'busan': dict(side=('#0e1f47', '#234a94'), lip='#e2762f', wave='#fff6e6', deco='wave'),
+    'land': dict(side=('#0a322c', '#14574a'), lip='#8d5531', wave='#e9dcc0', deco='flower'),
+    'busan': dict(side=('#0a1734', '#183468'), lip='#a35a2a', wave='#e9e2d2', deco='wave'),
 }
 
 
@@ -37,6 +37,12 @@ def settle():
         me.vertices.foreach_get('co', co)
         me.attributes.new('P0', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', co)
         me.transform(SKEW)
+        if 'nrm' in me.attributes:                               # 직접 적은 방향도 함께 돌린다
+            q = np.empty(n*3, np.float32)
+            me.attributes['nrm'].data.foreach_get('vector', q)
+            q = q.reshape(-1, 3) @ np.array((SKEW.to_3x3() @ ob.matrix_world.to_3x3()).inverted(), np.float32)
+            q /= np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)
+            me.attributes['nrm'].data.foreach_set('vector', q.ravel())
         me.update()
         ob.matrix_world = Matrix()
         ob['done'] = True
@@ -172,7 +178,7 @@ def rim(style, lift, crown, cache):
 
 
 # ------------------------------------------------------------------ 도트
-K = 3                                                            # 도트 하나를 이루는 화소 수
+K = 4                                                            # 도트 하나를 이루는 화소 수
 PANELS = os.environ.get('PANELS')                                # 주면 판을 이 폴더에 남긴다. 도트 규칙만 바꿔 볼 때 쓴다
 DOTS = (312, 384)                                                # 한 칸 그림의 도트 수. 판의 한 눈금에 두 개다
 FS = DOTS[0]*K/468                                               # 도트용 판의 배율
@@ -181,16 +187,24 @@ FS = DOTS[0]*K/468                                               # 도트용 판
 def panel(cy, h):
     """도트용 판과, 물체를 거기에 올리는 함수."""
     b = dots.Buffer(DOTS[0]*K, int(h*FS))
-    return b, lambda ob: b.add(ob, lambda v: flat(v, cy)*np.array([FS/S, FS/S, 1], np.float32))
+
+    def put_(ob, f=None):
+        near = float(ob.get('air', 0))                           # 하늘에 걸린 줄등, 나비, 연은 눈 쪽으로 당겨 지붕에 파묻히지 않게 한다. 화면의 자리는 그대로다
+        b.add(ob, lambda v: flat(v if f is None else f(v), cy)*np.array([FS/S, FS/S, 1], np.float32)+np.array([0, 0, near], np.float32), *real.kind_of(ob))
+    return b, put_
 
 
-def rimpanel(style, lift, crown, cache):
-    """받침만 담은 판(있으면 꺼내 쓴다)."""
-    p = os.path.join(cache, f'{style}-{lift}-{int(crown)}-panel.npz')
+def rimpanel(style, lift, crown, cache, level=None):
+    """받침만 담은 판(있으면 꺼내 쓴다). level이 있으면 명소의 단계 받침이다."""
+    p = os.path.join(cache, f'{style}-{lift}-{int(crown)}-real.npz' if level is None else f'grand{level}-{lift}-real.npz')
     if not os.path.exists(p):
         STAGE[0] = 0
         reset(7)
-        base(43+lift, crown, **STYLE[style])
+        if level is None:
+            base(43+lift, crown, **STYLE[style])
+        else:
+            import pedestal
+            pedestal.pedestal(level, 43+lift)
         field(lambda x, y: 0*x, lambda x, y, z: np.broadcast_to(lin('#7fae62'), (*x.shape, 3)), glaze('floor', .6, .1), .10, .20)
         settle()
         b, put_ = panel(343-lift, 576)
@@ -217,43 +231,15 @@ def paint(rgba, L):
     return rgb*(1-q)+dots.srgb(L['tint'])**1.25*.86*q
 
 
-# 찍은 그림 스물여덟 장에 맞춘 빛의 값: 해, 하늘, 바탕(각 RGB), 반짝임, 대비, 밝기, 구석 그늘
-LAMP = np.array([0.849, 0.743, 0.567, -0.223, -0.09, 0.214, 0.918, 0.805, 0.579, 0.214, 1.333, 0.613, 1.521], np.float32)
-
-
-RIM = np.array((.59, .156, .156, .137), np.float32)               # 짙은 옆면에 곱하고 더하는 값
-
-
-def shade(L):
-    """찍지 않고 판에서 바로 빛을 셈한다. 찍은 그림과 눈으로 구분되지 않을 만큼 같다."""
-    h, w = L['key'].shape
-    o = np.empty((h, w, 3), np.float32)
-    n = np.ascontiguousarray(L['n'], np.float32)
-    P = lambda a: a.ctypes.data_as(ctypes.c_void_p)
-    sun = np.array(SUN, np.float32)
-    sun /= np.linalg.norm(sun)
-    key, z = np.ascontiguousarray(L['key'], np.int64), np.ascontiguousarray(L['z'], np.float32)
-    LIB.light(P(key), P(z), P(n), w, h, ctypes.c_float(FS*PX), P(sun), ctypes.c_float(math.sin(kit.EL)), ctypes.c_float(math.cos(kit.EL)), P(o))
-    up = np.abs(n[..., 2:3])*np.sign(n[..., 2:3]*np.where((n*EYE).sum(-1, keepdims=True) < 0, -1, 1))
-    ao = np.maximum(o[..., 1:2], .02)**LAMP[12]
-    e = L['tint']*(LAMP[0:3]*o[..., 0:1]+LAMP[3:6]*ao*(.5+.5*up)+LAMP[6:9]*ao)+LAMP[9]*o[..., 2:3]
-    c = dots.srgb(LAMP[11]*np.clip(e, 1e-5, None)**LAMP[10])
-    side = (L['key'] >= 0) & (L['key']//dots.PARTS == 0) & (n[..., 2] < .45)
-    q = np.clip((.62-(n*EYE).sum(-1))/.40, 0, 1)[..., None]*side[..., None]
-    c = c*(1-q)+dots.srgb(L['tint'])**1.25*.86*q
-    d = np.clip((.56-c.max(-1, keepdims=True))/.12, 0, 1)*side[..., None]    # 짙은 옆면은 유약에 비친 빛만큼 밝혀 집 칸의 옆면과 색을 맞춘다
-    return c*(1-d)+(c*RIM[0]+RIM[1:])*d
-
-
-def inks(rgba, L):
-    """찍은 그림과 판으로 도트 그림을 만든다."""
-    return dots.draw(dots.shrink(paint(rgba, L), L, K))
+def shade(L, lift=18):
+    """판에서 바로 빛을 셈한다. 재질마다의 결, 부드러운 그림자, 되비친 빛은 real.c가 맡는다."""
+    return real.shade(L, FS*PX, 234*FS, (343-lift)*FS, math.sin(kit.EL), math.cos(kit.EL), np.array(SKEW.inverted().to_3x3(), np.float32))
 
 
 def keep(path, rgb, L):
     """도트로 옮기기 바로 앞의 판. dotpress.py가 읽는다."""
-    np.savez(path, rgb=(np.clip(rgb, 0, 1)*255+.5).astype(np.uint8), key=L['key'].astype(np.int32), z=L['z'].astype(np.float16), n=(L['n']*127).astype(np.int8),
-                        tint=(np.clip(L['tint'], 0, 1)*255+.5).astype(np.uint8), ground=L['ground'])
+    np.savez_compressed(path, rgb=(np.clip(rgb, 0, 1)*255+.5).astype(np.uint8), key=L['key'].astype(np.int32), z=L['z'].astype(np.float16), n=(L['n']*127).astype(np.int8),
+                        tint=(np.clip(L['tint'], 0, 1)*255+.5).astype(np.uint8), ground=L['ground'], kind=L['kind'], emis=L['emis'].astype(np.float16))
 
 
 def savedots(o, path):
@@ -361,7 +347,7 @@ def turned(path, build, yaw=0.0, tier=0, fill=.96):
     build()
     STAGE[0] = 0
     settle()
-    obs = [o for o in bpy.context.scene.objects if o.type == 'MESH' and not o['ground'] and o['st'] <= tier]
+    obs = [o for o in bpy.context.scene.objects if o.type == 'MESH' and not o['ground'] and o['st'] <= tier and not o.get('ray')]
     P = np.concatenate([verts(o) for o in obs])
     c = (P.min(0)+P.max(0))/2
     M = Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Translation((-float(c[0]), -float(c[1]), 0))
@@ -382,44 +368,56 @@ def turned(path, build, yaw=0.0, tier=0, fill=.96):
     keep(path, shade(L), L)
 
 
-def redot(out, name, build, style='land', tiers=(0, 1, 2, 3), lift=None, samples=16, log=print, hole=False, quick=False):
-    """이미 찍어 둔 그림을 다시 찍지 않고 도트로만 옮긴다. 물체를 다시 빚어 판만 새로 만든다. quick이면 빛도 판에서 셈한다.
+def redot(out, name, build, style='land', tiers=(0, 1, 2, 3), lift=None, samples=16, log=print, hole=False, quick=True, grand=None):
+    """물체를 빚어 판을 만들고 도트 그림으로 옮긴다. quick이면 빛도 판에서 셈한다.
 
-    이름-단계.dot.png와, 소품 없는 첫 단계의 물체만 담은 이름-bare.dots.npz를 남긴다.
+    이름-단계.dot.png와, 소품 없는 첫 단계의 물체만 담은 이름-bare.panel.npz를 남긴다.
+    grand면 명소다. 단계마다 받침이 높고 화려해지고 주인공도 함께 자란다(pedestal.py).
     """
+    import pedestal
     t0 = time.time()
+    grand = len(tiers) > 1 and style == 'spot' if grand is None else grand
+    look = 'land' if style == 'spot' else style
+    rise = (lambda t: pedestal.LIFT[t]) if grand else (lambda t: lifted(t) if lift is None else lift)
     cache = os.path.join(os.path.dirname(out.rstrip('/')), '.rim')
-    rims = [rimpanel(style, lifted(t) if lift is None else lift, t == 3, cache) for t in tiers]
+    rims = [rimpanel(look, rise(t), t == 3, cache, t if grand else None) for t in tiers]
     STAGE[0] = 0
     reset(7)
     build()
     STAGE[0] = 0
-    L0 = lifted(0) if lift is None else lift
-    base(43+L0, False, **STYLE[style])
+    if grand:
+        pedestal.lamps()
+    L0 = rise(tiers[0])
+    base(43+L0, False, **STYLE[look])
     settle()
-    cy = 343-L0+PAD
     obs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
-    inner = cv2.resize(ringmask(cy, 576+PAD, .27, -.02), (DOTS[0]*K, int((576+PAD)*FS)), interpolation=cv2.INTER_LINEAR) > .5
-    b, put_ = panel(cy, 576+PAD)
+    H = pedestal.hero(obs) if grand else None
+    big = cv2.resize(ringmask(343-L0+PAD, 576+PAD, .27, -.02), (DOTS[0]*K, int((576+PAD)*FS)), interpolation=cv2.INTER_LINEAR) > .5
+    b, put_ = panel(343-L0+PAD, 576+PAD)
     done = set()
     for k, t in enumerate(tiers):
         lv = t if len(tiers) > 1 else 3
+        if H:                                                    # 주인공이 자라므로 단계마다 판을 새로 만든다
+            b, put_ = panel(343-L0+PAD, 576+PAD)
+            done = set()
         for o in obs:
-            if o['st'] <= lv and o.name not in done:
-                put_(o)
+            if o['st'] <= lv and o.name not in done and not o.get('ray'):
+                put_(o, pedestal.grow(H, o.name, t))
                 done.add(o.name)
         L = b.layers()
         G = np.append(L['ground'], True)[np.where(L['key'] >= 0, L['key']//dots.PARTS, -1)]
         solid = (L['key'] >= 0) & (~G | (L['up'] > .30))          # 솟은 언덕은 뒤 테두리를 넘어 보이게 물체로 친다
-        on = inner if hole else solid | inner
-        up = int(round(((lifted(t) if lift is None else lift)-L0)*FS))
+        on = big if hole else solid | big
+        up = int(round((rise(t)-L0)*FS))
         off = int(PAD*FS)+up
         n = DOTS[1]*K
         cut = lambda v, z=0: np.concatenate([v[off:off+n], np.full((max(0, n-len(v[off:off+n])), *v.shape[1:]), z, v.dtype)])
         top = {q: (v if q == 'ground' else cut(v, -1 if q == 'key' else 0)) for q, v in L.items()}
         F = dots.stack(rims[k], top, cut(on, False))
         if quick:
-            c = shade(F)
+            c = shade(F, rise(t))
+            if grand:
+                c = c*np.array(pedestal.TONE[t], np.float32)
         else:
             a = cv2.imread(os.path.join(out, f'{name}-{t}.png'), cv2.IMREAD_UNCHANGED).astype(np.float32)/255
             a = a[..., [2, 1, 0, 3]].copy()
@@ -431,7 +429,13 @@ def redot(out, name, build, style='land', tiers=(0, 1, 2, 3), lift=None, samples
             if PANELS:
                 os.makedirs(os.path.join(PANELS, os.path.basename(out.rstrip('/'))), exist_ok=True)
                 keep(os.path.join(PANELS, os.path.basename(out.rstrip('/')), f'{name}-{t}.npz'), c, F)
-            savedots(dots.draw(dots.shrink(c, F, K)), os.path.join(out, f'{name}-{t}.dot.png'))
+            o = real.draw(c, F, K)
+            if grand and t == 3:
+                o = real.halo(o)
+            ray = [(q, pedestal.grow(H, q.name, t)) for q in obs if q.get('ray') and q['st'] <= lv]
+            if ray:                                              # 등대 불빛처럼 비치는 빛줄기
+                o = real.rays(o, [(flat(verts(q) if f is None else f(verts(q)), 343-L0+PAD)[:, :2]*FS/S-(0, off))/K for q, f in ray])
+            savedots(o, os.path.join(out, f'{name}-{t}.dot.png'))
         if k == 0:
             s_ = cut(solid, False)
             if not quick:
@@ -439,4 +443,7 @@ def redot(out, name, build, style='land', tiers=(0, 1, 2, 3), lift=None, samples
                 c = np.clip(w[..., :3]/np.maximum(w[..., 3:4], 1e-3), 0, 1)
             top['key'] = np.where(s_, top['key'], -1)
             keep(os.path.join(out, f'{name}{"-"+str(t) if len(tiers) == 1 else ""}-bare.panel.npz'), c, top)
+    if grand:
+        json.dump(pedestal.record(H), open(os.path.join(out, f'{name}.grow.json'), 'w'))
     log(f'dots {name} {time.time()-t0:.0f}초', flush=True)
+    return H

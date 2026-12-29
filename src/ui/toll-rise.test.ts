@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, createGame, toll } from '../engine/engine';
 import type { Action, GameState, Level } from '../engine/types';
 import { tollAtLevel, tollPreview, tollRiseHtml, tollRises } from './toll-rise';
+import stages from '../packs/dangjin/stages.json';
 
 // 땅값은 시세를 따라 바뀐다. 규칙은 고정한 값으로 검사한다.
 vi.mock('../packs/dangjin/market.json', () => import('../engine/fixtures/dangjin-market.json'));
@@ -79,7 +80,7 @@ describe('증축 통행료 알림', () => {
     const prev = onMyLot(T.anguk, 0, (s) => (s.owners[T.solmoe] = { owner: 0, level: 0 }));
     const next = go(prev, 0, { type: 'build', yes: true });
     const [r] = tollRises(prev, next, next.events);
-    expect(r).toMatchObject({ name: '안국사지', fromName: '명소', toName: '이름난 명소', before: 12 * MAN, after: 18 * MAN, diff: 6 * MAN });
+    expect(r).toMatchObject({ name: '안국사지', fromName: stages['안국사지'][0], toName: stages['안국사지'][1], before: 12 * MAN, after: 18 * MAN, diff: 6 * MAN });
   });
 
   it('월급날 증축도 알린다', () => {

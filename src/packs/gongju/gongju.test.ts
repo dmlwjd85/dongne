@@ -7,6 +7,7 @@ import { gongju as pack } from '.';
 import { STORIES } from './tour';
 import map from '../../living/gu/map.json';
 import models from './models.json';
+import stages from './stages.json';
 
 const game = (seed = 7) => createGame([0,1,2,3].map(i => ({id:'p'+i,name:'p'+i,bot:true})),
   {pack:pack.id,seed,turnLimit:[15,20,30][seed%3]});
@@ -40,7 +41,7 @@ describe('공주편', () => {
     expect(pack.tiles[35].name).toBe('무령왕릉');
     expect(topLevel(s,35)).toBe(3);
     const levels=[0,1,2,3] as const;
-    expect(levels.map(l=>levelName(s,35,l))).toEqual(['벽돌로 쌓은 무덤 문','돌등 놓인 왕릉원','왕과 왕비의 금장식','진묘수가 지키는 밤']);
+    expect(levels.map(l=>levelName(s,35,l))).toEqual(stages[pack.tiles[35].name as keyof typeof stages]);
     expect(pack.tiles[25].name).toBe('산성시장');
     expect(pack.tiles[14].name).toBe('고마나루');
     for(const [i, tile] of pack.tiles.entries()) {

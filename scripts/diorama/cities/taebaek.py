@@ -456,7 +456,7 @@ def gumunso():
         a = rr.random()*6.3
         r = rr.uniform(.1, .9)
         s.add(C.ell((r*math.cos(a), -.6+r*.4*math.sin(a), .25+1.3*rr.random()*(1-r*.6)), rr.uniform(.08, .20)), ('#ffffff', '#c8f0f6')[i % 2], .03)
-    s.bake(.030, WET())
+    s.bake(.030, WET())['ground'] = True
     kid(-3.35, -3.35, zf(-3.35, -3.35), 1.32, .25, '#ff8a5c', '#4f7ab0', 2, cap_='#ffd04a'); kid(-2.15, -3.75, zf(-2.15, -3.75), 1.28, .1, '#ff8fb0', '#7f6fc0', 1, girl=True)
     with at(1):
         lush(zf, [(4.1, -3.5, .8), (-4.3, -2.2, .7), (3.2, -3.9, .6)], 1)

@@ -1,11 +1,11 @@
 {
-  "_설명": "더빙 대본. 이 파일이 원본이다. scripts/make-voices.mjs 가 이 글로 일레븐랩스 음성을 만들어 public/voice/<이름>.mp3 로 저장하고, 게임은 같은 글을 자막(말풍선)으로 띄운다. tag는 eleven_v3 말투 지시(소리로 읽히지 않음).",
+  "_설명": "더빙 대본. 이 파일이 원본이다. 캐릭터 대사는 scripts/make-voices.mjs 가 일레븐랩스로 만들어 public/voice/<이름>.mp3 로 저장하고, 안내원(guide)은 scripts/guide-lines.mjs 로 글을 뽑아 Qwen3-TTS로 녹음해 public/voice/g 에 넣는다. 게임은 같은 글을 자막(말풍선)으로 띄운다. tag는 eleven_v3 말투 지시(소리로 읽히지 않음).",
   "model": "eleven_v3",
   "voices": {
     "guide": {
       "id": "",
       "direction": "밝고 명랑한 20대 시티투어 안내원. 또랑또랑하고 신나게, 5초 안에.",
-      "name": "Sujin - Bright & friendly woman"
+      "name": "관광버스 가이드 (목소리 창고 bus, Qwen3-TTS)"
     },
     "sejong": {
       "id": "",

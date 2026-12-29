@@ -47,7 +47,9 @@ try{
     window.log=[];
     const start=AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start=function(...args){
-      const name=names.get(this.buffer);
+      const file=names.get(this.buffer);
+      // Guide clips are named after their text, so look the cue up by its key.
+      const name=['season-spring','double','salary-double'].map(k=>'voice/'+k).find(k=>DN.audio.clip(k.slice(6))==='voice/'+file+'.mp3') ?? file;
       const first=since.get(select[name]);
       if(select[name]) log.push({name,frames:first?frame-first.frame:-1,ms:first?Math.round(performance.now()-first.t):-1});
       return start.apply(this,args);

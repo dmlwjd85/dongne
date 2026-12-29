@@ -74,7 +74,7 @@
 | 3 | `scripts/diorama/nation/old.json` 또는 `map.json`과 `scripts/diorama/nation_map.py`, `src/living/<코드>/map.json`, `src/living/dangjin36.js`, `packart.ts` | 실제 경계로 찬스·세금을 제외한 31개 구역의 중심 `c`, 반경 `r`, 윤곽 `zone`을 만든다. `hasCityMap`에 연결하고 선택한 지도의 좌표만 불러온다. |
 | 4 | `scripts/diorama/cities/<id>.py`, `cities/corners.py`, `cities/festas.py`, 지도는 `scripts/diorama/nation_map.py` | 명소와 귀퉁이를 빚어 `run.py`로 굽고 `press.py`로 넣는다. 도시별 입력과 출력 경로를 먼저 연결한다. 명소별 `public/img/city/<id>/<키>--1.webp`와 `-0.webp`부터 `-3.webp`까지 투명 468×576 그림 5장씩을 만든다. `public/img/<코드>/`의 `base`, `base-s`, `ridge`, `home`(`scripts/nation/home.py`), `map/`, `r/`, `tiles/`, `t/`도 갱신한다. 모서리 파일 번호는 호환을 위해 0·9·17·26이다. |
 | 5 | `src/living/tile-life.js`, `app.js`, `city.js` | 명소별 고유 키에 창문, 문, 조명, 회전, 물결 등 장소와 맞는 동작을 배치한다. `workshop`의 대표 명소, 실제 칸의 접지와 확대 중심을 확인한다. |
-| 6 | `src/voice/lines.json`, `src/living/dn.ts`, `tour.ts` | 36칸 도착 안내, 계절 인사, 명소별 이야기와 계절 추천지를 연결한다. 새 판에서 찬스 음성은 2번을 공유한다. 녹음이 없으면 한국어 음성 합성과 자막으로 보완한다. AI 4명이 한 바퀴씩 돌며 네 코스를 합쳐 모든 명소를 보여 준다. 홍보 반복 재생도 확인한다. |
+| 6 | `src/voice/lines.json`, `src/living/dn.ts`, `tour.ts` | 36칸 도착 안내, 계절 인사, 명소별 이야기와 계절 추천지를 연결한다. 새 판에서 찬스 음성은 2번을 공유한다. 글을 다 쓰면 [음성·음악 안내](음성-음악.md)대로 안내원 목소리를 녹음한다. 녹음이 없는 줄은 자막만 나오거나 기기 음성이 읽는다. AI 4명이 한 바퀴씩 돌며 네 코스를 합쳐 모든 명소를 보여 준다. 홍보 반복 재생도 확인한다. |
 | 7 | [Android 등록 안내](../android/README.md), `CityBilling.java`, `src/living/play-store.ts` | 도시는 사는 곳 하나가 무료로 열리고 나머지는 완주 포인트로 연다. 판이 없는 도시에 사는 사람에게는 판을 등록하는 순간 저절로 열린다. `places.ts`에 도시를 새로 더하면 `scripts/towns.py`로 거리 표를 다시 만든다. 돈으로 팔지 않는다. 예전 `city_<id>` 구매는 그 도시 개방과 광고 제거 혜택으로 복원한다. 신규 결제는 `dongne_remove_ads`이다. 실제 스토어 등록과 배포는 요청 범위에 따른다. |
 
 ## 5. 실제 플레이에서 판정한다

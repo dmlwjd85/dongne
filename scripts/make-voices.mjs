@@ -1,9 +1,9 @@
-// 더빙 음성 만들기 (일레븐랩스)
+// 캐릭터 더빙 음성 만들기 (일레븐랩스). 안내원은 Qwen3-TTS로 녹음한다: scripts/guide-lines.mjs
 // 쓰는 법:
-//   1) src/voice/lines.json 의 voices.*.id 에 일레븐랩스 목소리 ID를 적는다 (안내원 1 + 캐릭터 6).
+//   1) src/voice/lines.json 의 voices.*.id 에 일레븐랩스 목소리 ID를 적는다.
 //   2) ELEVENLABS_API_KEY=키 node scripts/make-voices.mjs            → 없는 파일만 만든다
 //      ELEVENLABS_API_KEY=키 node scripts/make-voices.mjs --force    → 모두 다시 만든다
-//      ELEVENLABS_API_KEY=키 node scripts/make-voices.mjs arrive-15 sejong-landmark  → 고른 것만
+//      ELEVENLABS_API_KEY=키 node scripts/make-voices.mjs sejong-hanok sejong-spot  → 고른 것만
 // 결과: public/voice/<이름>.mp3. 다시 빌드하면 게임이 알아서 틀어 준다. 키는 파일에 적지 말 것.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -17,7 +17,6 @@ const model = process.env.ELEVEN_MODEL ?? L.model ?? 'eleven_v3';
 const useTags = model === 'eleven_v3';
 
 const jobs = [
-  ...Object.entries(L.guide).map(([key, l]) => ({ key, who: 'guide', ...l })),
   ...Object.entries(L.chars).flatMap(([who, g]) => Object.entries(g).map(([grade, l]) => ({ key: `${who}-${grade}`, who, ...l }))),
   // 시티투어 캐릭터 한마디 (talk-<캐릭터>-<번호>)
   ...Object.entries(L.talk ?? {}).flatMap(([who, list]) => list.map((l, i) => ({ key: `talk-${who}-${i + 1}`, who, ...l }))),

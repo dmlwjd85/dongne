@@ -75,7 +75,7 @@ export function nationTour(city: unknown) {
   };
 }
 
-/** 도착 안내와 봄 인사. 녹음 파일이 없으므로 기기의 음성 합성과 자막으로 나간다 */
+/** 도착 안내와 봄 인사. 글을 고치면 그 줄만 다시 녹음한다 (docs/음성-음악.md) */
 export function nationSay(city: unknown, key: string): string | undefined {
   const c = city as City, [, what, n] = key.match(/^[a-z]+-(arrive|season)-(\w+)$/) ?? [];
   if (what === 'season') return n === 'spring' ? c.spring : undefined;

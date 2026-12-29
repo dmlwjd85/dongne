@@ -12,6 +12,15 @@ const BUILD = new Intl.DateTimeFormat('sv-SE', {
 /** index.html에 심을 옛 그림 비우기 (src/fresh.js) */
 const FRESH = readFileSync(new URL('./src/fresh.js', import.meta.url), 'utf8').replace(/\/\*\*[\s\S]*?\*\/\s*/, '').replace('export ', '').trim();
 
+/** 안내원 녹음(public/voice/g)의 이름을 이어 붙인 한 줄. 이천 개가 넘어 주소를 다 적지 않고 지문 7자씩만 넣는다 */
+function guideClips(): string {
+  try {
+    return readdirSync('public/voice/g').filter((f) => /^\w{7}\.mp3$/.test(f)).map((f) => f.slice(0, 7)).sort().join('');
+  } catch {
+    return '';
+  }
+}
+
 /** 넣어 둔 음성·음악 파일 (public/voice, public/bgm). 게임은 이 목록에 있는 것만 불러서 없는 파일 404가 안 난다 */
 function audioFiles(): string[] {
   return ['voice', 'bgm', 'sfx'].flatMap((d) => {
@@ -85,7 +94,7 @@ self.addEventListener('fetch', (e) => {
 
 export default defineConfig(({mode})=>({
   base: '/dongne/',
-  define: { __BUILD__: JSON.stringify(BUILD), __AUDIO__: JSON.stringify(audioFiles()) },
+  define: { __BUILD__: JSON.stringify(BUILD), __AUDIO__: JSON.stringify(audioFiles()), __GUIDE__: JSON.stringify(guideClips()) },
   plugins: mode==='play' ? [{
     name:'bundled-android',
     transformIndexHtml: html=>html.replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic|manifest\.webmanifest)[^>]*>/g,''),

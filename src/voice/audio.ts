@@ -5,7 +5,8 @@ import LINES from './lines.json';
 
 /**
  * 더빙 음성 + 배경음악. Web Audio 하나로 튼다(아이폰도 첫 터치 뒤에는 막히지 않게).
- * - 음성: public/voice/<이름>.mp3 (일레븐랩스, scripts/make-voices.mjs 로 만든다)
+ * - 안내원: public/voice/g/<글의 지문>.mp3 (Qwen3-TTS, scripts/guide-lines.mjs 로 녹음할 글을 뽑는다)
+ * - 캐릭터: public/voice/<이름>.mp3 (일레븐랩스, scripts/make-voices.mjs 로 만든다)
  * - 음악: public/bgm/main.mp3 (제미나이로 작곡, 이음매 없이 반복)
  * 파일이 아직 없으면 조용히 넘어간다. 어떤 파일이 있는지는 빌드할 때 __AUDIO__ 로 받는다(없는 파일을 요청해 404가 나지 않게).
  */
@@ -42,6 +43,22 @@ export function chungnamArrival(tile:number) {
   if(tile===13)return guideLine('cn-seohae');
   tile=oldSeat('chungnam',tile);
   return guideLine(`cn-arrive-${tile>13?tile-1:tile}`);
+}
+
+/** 판마다 다른 도착 안내. voice는 PACK_UI의 음성 머리말이다. 찬스 칸은 모두 2번 말을 쓴다 */
+export function arrivalOf(voice: string | null, kind: string | undefined, tile: number) {
+  if (voice === null) return null;
+  return voice === '' ? arriveLine(tile) : voice === 'cn-' ? chungnamArrival(tile) : guideLine(`${voice}arrive-${kind === 'chance' ? 2 : tile}`);
+}
+
+/**
+ * 글의 지문(7자). 안내원 녹음의 파일 이름이다.
+ * 같은 말을 하는 판끼리 파일 하나를 나눠 쓰고, 글을 고치면 지문이 달라져 옛말을 하는 녹음이 저절로 빠진다.
+ */
+export function voiceMark(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(36).padStart(7, '0');
 }
 
 /** 안내원의 그 밖의 멘트 (막판 대축제·승리 경고) */
@@ -191,9 +208,15 @@ export class AudioMix {
     for (const n of names) void this.load(`sfx/${n}.mp3`);
   }
 
+  /** 대사 이름 → 녹음 파일. 안내원은 글의 지문으로, 캐릭터는 이름 그대로 찾는다 */
+  clip(key: string): string {
+    const line = guideLine(key);
+    return line ? `voice/g/${voiceMark(line.text)}.mp3` : `voice/${key}.mp3`;
+  }
+
   /** 다음에 쓸 음성을 미리 받아 둔다 */
   preload(key: string): void {
-    void this.load(`voice/${key}.mp3`);
+    void this.load(this.clip(key));
   }
 
   /**
@@ -265,12 +288,13 @@ export class AudioMix {
   private async playOne(key: string, valid?: () => boolean): Promise<void> {
     if (!this.voiceOn || (valid && !valid())) return;
     const ctx = this.ensure();
+    const path = this.clip(key);
     // Match regional guide lines by purpose so a new pack cannot silently lose narration.
-    if (/^[a-z]+-(arrive-[0-9]+|season-[a-z]+)$/.test(key) && GUIDE[key] && !this.has(`voice/${key}.mp3`)) {
+    if (/^[a-z]+-(arrive-[0-9]+|season-[a-z]+)$/.test(key) && GUIDE[key] && !this.has(path)) {
       return this.narrate(GUIDE[key].text);
     }
     const my = this.vgen;
-    const loading = this.load(`voice/${key}.mp3`);
+    const loading = this.load(path);
     // The scene preloads its line. A cache miss may finish in the background,
     // but it must not leave a silent screen waiting on a slow connection.
     let deadline: ReturnType<typeof setTimeout> | undefined;

@@ -12,6 +12,7 @@ import {newSeed} from '../engine/rng';
 import {setupScorebook, summary, standings, ultStatus, ultBlock, ultDescription, heojunPreview, fundPreview} from './scorebook.js';
 import {playBuild} from './play-store';
 import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
+import {beforeNewGame,onSoloFinished} from './ad-breaks';
 import {bonusOf,claimFinish,finishRanks,roomReceipt,isOpen,stateOf,wallet} from './points';
 import {PLACES} from './places';
 import {collect} from './collection';
@@ -3477,9 +3478,13 @@ function showWin(s) {
   if ($('openCities')) $('openCities').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
   if (tut) $('toHome').onclick = () => { $('win').hidden = true; $('homeBtn').click(); };
   if (room) { $('again').textContent = '처음 화면'; $('again').onclick = () => { $('win').hidden = true; $('homeBtn').click(); }; }
-  else $('again').onclick = () => { $('win').hidden = true; newGame(); };
+  else $('again').onclick = async () => {
+    if (!(await beforeNewGame({ room: false, solo: !tourOn() && mode === 'direct' && humans.size === 1, practice: !!tut || seededGame }))) return;
+    $('win').hidden = true; newGame();
+  };
   if ($('winCheer')) $('winCheer').onclick = () => { void offerCheer(); };
   actSet('<p class="muted">판이 끝났어요.</p>');
+  if (!room && !tut && !seededGame && mode === 'direct' && humans.size === 1) onSoloFinished({ room: false, solo: true });
   window.__dn.finished = true;
 }
 function reset(seed,watch=false,restored=null) {
@@ -3493,10 +3498,11 @@ function reset(seed,watch=false,restored=null) {
     visit=createTour({
       region:PUI.region,pack,promo:qs.get('promo')==='1',sleep,actSet,setHtml,say:talk,fast:()=>speed>=4,paused:()=>paused,
       model:(tile,level)=>city?.slots[tile]?.path(level),portrait:id=>pawnImage(id,'front'),
-      diary:diaryHtml,replay:()=>newGame(),home:()=>$('homeBtn').click(),
+      diary:diaryHtml,replay:async()=>{ if (await beforeNewGame({ room: !!room, solo: true, practice: qs.get('promo')==='1' })) newGame(); },home:()=>$('homeBtn').click(),
       playLabel:()=>isOpen(pack.id)?'내가 직접 해볼래!':'이 도시 열러 가기',
-      play:()=>{
+      play:async()=>{
         if(!isOpen(pack.id)){$('homeBtn').click();return}
+        if(!(await beforeNewGame({ room: !!room, solo: (cfg.seats.includes('human') ? cfg.seats : ['human','ai','ai','ai']).filter(k=>k==='human').length === 1 })))return;
         const seats=cfg.seats.includes('human')?cfg.seats:['human','ai','ai','ai'];
         window.__dn.start('direct',{seats});
       },

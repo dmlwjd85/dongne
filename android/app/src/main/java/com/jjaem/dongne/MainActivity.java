@@ -20,6 +20,7 @@ public final class MainActivity extends Activity {
     private WebView game;
     private CityBilling billing;
     private RewardedAds ads;
+    private InterstitialAds interstitial;
     private boolean fullscreen;
 
     private void applyFullscreen() {
@@ -84,7 +85,13 @@ public final class MainActivity extends Activity {
                 });
             billing = new CityBilling(this);
             ads = new RewardedAds(this);
-            billing.setOnOwnedChanged(() -> ads.setAdsRemoved(billing.adsRemoved()));
+            interstitial = new InterstitialAds(this);
+            interstitial.setAdsRemoved(billing.adsRemoved());
+            interstitial.start();
+            billing.setOnOwnedChanged(() -> {
+                ads.setAdsRemoved(billing.adsRemoved());
+                interstitial.setAdsRemoved(billing.adsRemoved());
+            });
             WebViewCompat.addWebMessageListener(game,"DongnePlay",Collections.singleton(ORIGIN),
                 (view,message,origin,main,reply) -> {
                     if(main && ORIGIN.equals(origin.toString()) && message.getType()==0)
@@ -93,7 +100,8 @@ public final class MainActivity extends Activity {
             WebViewCompat.addWebMessageListener(game,"DongneAds",Collections.singleton(ORIGIN),
                 (view,message,origin,main,reply) -> {
                     if(main && ORIGIN.equals(origin.toString()) && message.getType()==0)
-                        ads.handle(message.getData(),reply);
+                        if (interstitial == null || !interstitial.handle(message.getData(),reply))
+                            ads.handle(message.getData(),reply);
                 });
         }
         game.loadUrl(PAGE);
@@ -109,6 +117,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if(billing!=null)billing.close();
         if(ads!=null)ads.close();
+        if(interstitial!=null)interstitial.close();
         game.destroy();
         super.onDestroy();
     }

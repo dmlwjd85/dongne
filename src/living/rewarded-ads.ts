@@ -2,6 +2,7 @@
  * 보상은 숨은 이야기·응원 문구뿐이고, 돈·주사위·승패는 바꾸지 않는다. */
 import {adsRemoved, playBuild} from './play-store';
 import {PACKS} from '../packs';
+import {optionalAdsOff} from './class-mode';
 import {packId, packUi} from './packsel';
 
 type AdsReply = {status: string; ready?: boolean};
@@ -21,7 +22,7 @@ export function adsSupported(): boolean {
 }
 
 export function adsOffered(): boolean {
-  return adsSupported() && !adsRemoved();
+  return adsSupported() && !adsRemoved() && !optionalAdsOff();
 }
 
 let pending: ((ok: boolean) => void) | null = null;

@@ -18,7 +18,7 @@ for l in open(OR,encoding='utf8').read().split('\n')[1:]:
         f=fields(l); orig[f[2]][int(f[3])]=f
 INFO=json.load(open(WORK_+'info.json'))
 import importlib; sys.path.insert(0,str(_P(__file__).resolve().parent/'hand')); sys.path.insert(0,R+'scripts/diorama'); import nation
-T=nation.table()
+T=nation.table(); LOOKS=json.load(open(R+'scripts/diorama/nation/looks.json'))   # 손으로 빚은 칸
 SC=dict(temple='절집과 숲',fort='성문과 성벽',ruinfort='산등성이 성벽',oldhouse='옛집과 마당',seowon='서원',office='관아',cliffhouse='물가 벼랑 위 누각',lakehouse='연못가 정자',stones='돌탑과 돌 유적',tombs='둥근 무덤',village='마을 길',mountain='산봉우리',falls='폭포',valley='골짜기와 다리',cave='동굴',shore='바닷가',harbor='항구',seacliff='물가 바위',bridge='다리',cablecar='케이블카',lake='호수',damsite='둑',garden_='꽃밭',forest='숲길',farm='밭',wetland='습지',salt='소금밭',museum='전시관',market='시장',street='거리',plant='공장',port='항구와 공항',park='놀이공원',arena='경기장과 공연장',tower='전망대',station_='기차역',church='성당과 교회',oreum='화산 봉우리',snowhill='눈 언덕',windhill='바람 언덕',campus='넓은 건물과 뜰',memorial='기념 마당',kiln='가마',spring_='온천',shipyard='배 짓는 곳',track='철길',plaza_='광장',mod='손으로 하나씩 빚은 장면')
 p1,p2='docs/전국-칸별-최종안.csv','docs/전국-36칸-최종안.csv'
 L=rd(p1).split('\n'); at=collections.defaultdict(list)
@@ -52,8 +52,11 @@ for c in ids:
     # 조사표
     sp=[(i,t) for i,t in enumerate(d['tiles']) if t['kind']=='spot']; tb=''
     for i,t in sp:
-        fn=re.match(r'(\w+)\(',T[c]['spots'][i][0]).group(1); u=' '.join(f'[{n+1}]({v})' for n,v in enumerate(rows[i][17].split()) if v.startswith('http'))
-        tb+=f"| {i} {t['name']} | {rows[i][8] or '-'} | {SC[fn]} | {' → '.join(t['stages'])} | {u or '-'} |\n"
+        fn=re.match(r'(\w+)\(',T[c]['spots'][i][0]).group(1); look=LOOKS.get(f'{c}{i}',{}); u=' '.join(f'[{n+1}]({v})' for n,v in enumerate(dict.fromkeys([*rows[i][17].split(),*look.get('ref',[])])) if v.startswith('http'))
+        tb+=f"| {i} {t['name']} | {rows[i][8] or '-'} | {look.get('scene') or SC[fn]} | {' → '.join(t['stages'])} | {u or '-'} |\n"
+    made=[(i,t['name'],LOOKS[f'{c}{i}']['note']) for i,t in sp if f'{c}{i}' in LOOKS]
+    how='명소 그림은 `scripts/diorama/scenes.py`의 장면 틀을 골라 도시마다 다르게 빚었다. 비슷한 종류의 명소는 다른 도시와 바탕 장면을 함께 쓰므로 실제 건물의 층수나 색과 다를 수 있다. 작가의 조형물은 본뜨지 않았다.'
+    if made: how=f'명소 열두 곳은 장면 틀을 쓰지 않고 `scripts/diorama/cities/{c}.py`에 하나씩 손으로 빚었다. 작가의 조형물은 본뜨지 않았다. 칸마다 무엇을 살리고 무엇을 각색했는지는 다음과 같다.\n'+'\n'.join(f'  - **{n}** {x}' for _,n,x in made)
     A=[f"{n} {v['sales']}" for n,v in m.items() if 'landFactor' not in v]; B=[f"{n} {v['sales']}" for n,v in m.items() if 'landFactor' in v]; few=[n for n,v in m.items() if v['sales']<3]
     name=reg if c!='gwangjugg' else '광주(경기)'
     wr(f'docs/소개글-출처-{name}.md',f"""# {reg}편 · {d['pitch']['hook']}
@@ -73,7 +76,7 @@ for c in ids:
 
 ## 그림과 지도의 각색
 
-- 명소 그림은 `scripts/diorama/scenes.py`의 장면 틀을 골라 도시마다 다르게 빚었다. 비슷한 종류의 명소는 다른 도시와 바탕 장면을 함께 쓰므로 실제 건물의 층수나 색과 다를 수 있다. 작가의 조형물은 본뜨지 않았다.
+- {how}
 - 단계가 오르며 더해지는 나무, 등불, 사람, 동물은 게임용 연출이다.
 - 땅 소개글의 방향, 산과 들, 물가, 이웃 동네는 행정동 경계와 표고에서 셈한 값으로 적었다.
 - 가운데 지도는 표고와 물길을 따라 그렸다. 칸이 몰린 곳을 넓혔고, 명소의 자리는 읍면동이나 마을을 기준으로 놓아 실제 위치와 차이가 있다.

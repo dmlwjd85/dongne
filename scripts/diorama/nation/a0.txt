@@ -14,29 +14,29 @@ C isle=lake:pavilion fest=book go=ktx mark=book
 35 mod('cheongju','jikji')||
 @chungju||
 C isle=lake:pine fest=sword go=ktx mark=apple
-5 forest('pine',sig='doltap')||
-7 stones('buddha',trees='pine',sig='turtle')||
-10 spring_('spa')||
-12 falls(3,sig='doltap')||
-13 office(sig='drum')||
-14 cliffhouse('river','pine',sig='janggu')||
-19 museum('dome',sig='telescope')||
-22 damsite()||
-25 museum('wave',sig='carp')||
-28 harbor(light=None,boats=2,big='ship',shops=2)||
-32 stones('stele',trees='pine',sig='book')||
-35 stones('tower',7,trees='green')||
+5 mod('chungju','haneul',like='forest')||
+7 mod('chungju','mireuk_',like='stones')||
+10 mod('chungju','suanbo',like='spring_')||
+12 mod('chungju','suju',like='falls',sea=True)||
+13 mod('chungju','gwana',like='office')||
+14 mod('chungju','tangeum',like='cliffhouse')||
+19 mod('chungju','cheonmun',like='museum')||
+22 mod('chungju','dam_',like='damsite')||
+25 mod('chungju','aqua',like='museum')||
+28 mod('chungju','mokgye',like='harbor')||
+32 mod('chungju','goguryeo',like='stones')||
+35 mod('chungju','jungang',like='stones')||
 @jecheon||
 C isle=lake:pine fest=film go=ktx mark=apple
-5 bridge('sway',water='river',c=RED,people=True,cars=False)||
-7 mountain('rock','maple',sig='deer')||
-10 cablecar('river')||
-12 lakehouse('pine',sig='onggi')||
-13 cave(sig='fire')||
-14 mountain('green','maple',peaks=2,sig='jangseung')||
-19 church('white',trees='maple',sig='onggi')||
-22 lake('green',deck=True,sig='duck')||
-25 track('rail',trees='green')||
-28 market(sig='skewer')||
-32 stones('tower',7,trees='green')||
-35 lake('pine',pav=True,boats='duck')||
+5 mod('jecheon','oksun',like='bridge')||
+7 mod('jecheon','worak',like='mountain')||
+10 mod('jecheon','cable',like='cablecar',sea=True)||
+12 mod('jecheon','cheongpung',like='lakehouse')||
+13 mod('jecheon','jeommal',like='cave')||
+14 mod('jecheon','bakdal',like='mountain')||
+19 mod('jecheon','baeron',like='church')||
+22 mod('jecheon','biryong',like='lake')||
+25 mod('jecheon','chorok',like='track')||
+28 mod('jecheon','market',like='market')||
+32 mod('jecheon','jangnak',like='stones')||
+35 mod('jecheon','uirim',like='lake')||

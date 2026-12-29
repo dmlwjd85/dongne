@@ -197,7 +197,7 @@ def scene(expr, seed):
         return None
     env = dict(S)
 
-    def mod(city, fn):
+    def mod(city, fn, like=None, sea=False):                      # like와 sea는 자료표가 읽는다: 어떤 종류의 곳인지, 흑백 면에 물을 그릴지
         import importlib
         return getattr(importlib.import_module('cities.'+city), fn)()
     env['mod'] = mod

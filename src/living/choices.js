@@ -18,6 +18,11 @@ export function setupChoices(cancelAim) {
   const active = () => act.parentNode === panel;
   const visible = () => active() && !layer.hidden && !panel.hidden;
   let map = null;
+  const onMap = () => !!map && active() && !layer.hidden && panel.hidden;
+  function setMap(next) {
+    map = next;
+    $('choiceHide').textContent = map ? '지도에서 선택' : '판 보기';
+  }
   function fold(on) {
     cancelAim();
     panel.hidden = on;
@@ -37,11 +42,20 @@ export function setupChoices(cancelAim) {
     fold(!panel.hidden);
   });
   return {
-    visible,
-    open({action, hero, color, label, cash, html, paused, map: picker = null}) {
+    visible, onMap,
+    // A skill review is a separate screen. Folding it must never expose a
+    // second set of targets while the original action awaits confirmation.
+    review() {
+      const picker = map, fromMap = onMap();
+      if (fromMap) fold(false);
+      setMap(null);
+      return () => {
+        setMap(picker);
+        if (fromMap) fold(true);
+      };
+    },
+    open({action, hero, color, label, cash, html, paused, makeMap}) {
       map?.hide();
-      map = picker;
-      $('choiceHide').textContent = map ? '지도에서 선택' : '판 보기';
       cancelAim();
       const title = titles[action] || '행동 선택';
       $('choiceWho').textContent = action === 'buy' ? label : label + ' · ' + cash;
@@ -56,6 +70,7 @@ export function setupChoices(cancelAim) {
       layer.hidden = paused;
       panel.hidden = false;
       back.hidden = true;
+      setMap(makeMap?.(act) ?? null);
       if (map) return fold(true);
       if (!paused && !document.querySelector('dialog[open]') && !document.body.classList.contains('sidefull'))
         panel.focus({preventScroll:true});

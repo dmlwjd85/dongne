@@ -102,18 +102,34 @@
 #act .counter-offer small{color:var(--dim)}
 #act .counter-offer+p.muted{margin:10px 0 0;font-size:14px}
 
-/* Travel stays on the full board. The footer has its own space below the front rail. */
+/* The picker has its own space below the front rail, even when the map is resized. */
 #travelMap{position:absolute;inset:0;width:100%;height:100%;z-index:6000;fill:transparent}
 #travelMap [data-dest]{cursor:pointer;pointer-events:fill;stroke-linejoin:round}
-#travelMap polygon{stroke:#ffe497a8;stroke-width:4}
-#travelMap path{stroke:#fff5c76e;stroke-width:3}
-#travelMap :is(path,polygon).aimed{stroke:#ffdc66;stroke-width:9;fill:#ffda582e}
+#travelMap polygon[data-dest]{stroke:#ffe497a8;stroke-width:4}
+#travelMap path[data-dest]{stroke:#fff5c76e;stroke-width:3}
+#travelMap.targeting :is(path,polygon)[data-dest]{fill:#ffdf6826;stroke:#ffe696;stroke-width:6}
+#travelMap.targeting polygon[data-dest]{stroke-width:8}
+#travelMap.targeting :is(path,polygon).locked{stroke:#aaa596;stroke-width:3;fill:#18202742;cursor:not-allowed}
+#travelMap .target-mark{pointer-events:none}
+#travelMap .target-mark circle{stroke:#ffdb84;stroke-width:4;fill:#152b36}
+#travelMap .target-mark text{font:800 31px system-ui,sans-serif;fill:#fff3c7;text-anchor:middle}
+#travelMap .target-mark path{display:none}
+#travelMap .target-mark.locked{opacity:.3}
+#travelMap .target-mark.chosen circle{stroke:#c6fff0;fill:#00725a}
+#travelMap .target-mark.chosen text{display:none}
+#travelMap .target-mark.chosen path{display:block;stroke-width:7;stroke:white;stroke-linecap:round;stroke-linejoin:round}
+#travelMap :is(path,polygon)[data-dest].aimed:not(.locked){stroke:#ffdc66;stroke-width:9;fill:#ffda582e}
+#travelMap.targeting :is(path,polygon)[data-dest].chosen:not(.locked){fill:#22eac64a;stroke:#75ffe6;stroke-width:10}
+#travelBar [hidden]{display:none}
 #travelBar:not([hidden]){
   display:flex;position:absolute;z-index:100;inset:auto 0 0;align-items:center;justify-content:center;
   gap:clamp(5px,1vw,14px);height:66px;box-sizing:border-box;border-top:2px solid #d6b470;
   padding:6px 10px;background:linear-gradient(106deg,#153443,#112635 65%,#132534);
 }
-#travelBar>div{min-width:0;line-height:1.4}
+#travelBar>div{min-width:0;line-height:1.4;flex:0 1 320px}
+#travelBar #mapConfirm{background:#f4d18b;border-color:#ffe5a7;color:#1c2530;font-weight:800}
+#travelBar #mapConfirm:disabled{background:#233c48;color:#c3cbd0;border-color:#667880;opacity:1}
+#travelBar #mapConfirm:enabled:hover{background:#ffe4ad}
 #travelBar b,#travelBar small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #travelBar b{color:#ffe4a3;font-size:clamp(13px,1.6vw,19px)}
 #travelBar small{color:var(--text);font-size:13px}
@@ -124,4 +140,16 @@
   #travelBar:not([hidden]){height:54px;padding:4px;gap:4px}
   #travelBar button{min-height:40px;font-size:12px;padding:3px 6px}
   #travelBar small,#travelBar [data-choice-time]{font-size:11px}
+}
+
+@media(max-width:560px),(min-width:821px) and (max-width:1000px) and (orientation:landscape) {
+  #travelBar:not([hidden]):not([data-action=travel]){
+    height:92px;display:grid;grid-template-columns:1fr auto auto auto;
+    grid-template-rows:38px 40px;gap:4px 6px;padding:4px 8px;
+  }
+  #travelBar:not([data-action=travel])>div{grid-column:1/4}
+  #travelBar:not([data-action=travel]) [data-choice-time]{grid-column:4;justify-self:end}
+  #travelBar:not([data-action=travel]) #travelList{grid-column:1;grid-row:2}
+  #travelBar:not([data-action=travel]) button{font-size:13px;min-height:38px;padding:4px 7px;grid-row:2}
+  #travelBar:not([data-action=travel]) :is(#travelRoll,#mapConfirm):last-child{grid-column:4}
 }

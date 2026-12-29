@@ -13,7 +13,7 @@ import {setupBoard} from './app.js';
 import { setupAtlas } from './atlas';
 import { setupFullscreen } from './fullscreen';
 import { shouldAskHome } from './hometown';
-import { POINT_RULES, bonusOf, isOpen, wallet, winPoints } from './points';
+import { bonusOf, finishPoints, isOpen, wallet } from './points';
 import { pwa, BUILD } from '../pwa';
 import { PACK_LIST, packId, packUi, setPack } from './packsel';
 import { restoreSession } from '../sync/room-session';
@@ -57,10 +57,13 @@ const KEY = 'dongne-home-conf';
 const BLURB: Record<string, string> = { sejong: '한글을 만든 임금', sunsin: '바다를 지킨 장군', yeongsil: '하늘을 재는 과학자', heojun: '백성을 살린 의원', jeongho: '지도를 만든 지리학자', kimgu: '독립을 이끈 지도자', gwansun: '만세를 외친 독립운동가', saimdang: '풀벌레 그린 화가', seondeok: '첨성대 세운 여왕' };
 const esc = (t: string) => t.replace(/[&<>"']/g, (m) => `&#${m.charCodeAt(0)};`);
 
-function load(): Conf & { myName: string; roomMode: RoomMode } {
-  const d = { seats: ['human', 'ai', 'ai', 'ai'] as SeatKind[], names: ['하준', '서윤', '도윤', '지아'], chars: [null, null, null, null] as (string | null)[], turnLimit: 20, aiLevel: 2 as const, myName: '', roomMode: 'tv' as RoomMode };
+// The display-only role is an explicit choice for this room, never a saved default.
+let roomMode: RoomMode = 'home';
+function load(): Conf & { myName: string } {
+  const d = { seats: ['human', 'ai', 'ai', 'ai'] as SeatKind[], names: ['하준', '서윤', '도윤', '지아'], chars: [null, null, null, null] as (string | null)[], turnLimit: 20, aiLevel: 2 as const, myName: '' };
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    if (v) delete v.roomMode; // Older versions persisted the display-only role.
     return v ? { ...d, ...v } : d;
   } catch {
     return d;
@@ -170,6 +173,9 @@ function hereHtml(): string {
     })
     .join('');
   const people = conf.seats.filter((k) => k === 'human').length;
+  const places = conf.seats.filter(k=>k!=='off').length;
+  const region = wallet().home;
+  const prizes = Array.from({length:places},(_,i)=>finishPoints(people,i+1,region));
   let pick = '<p class="hhint">사람 자리가 없어요. AI는 남은 말을 알아서 골라요.</p>';
   if (pickSeat >= 0) {
     const taken: Record<string, string> = {};
@@ -184,7 +190,7 @@ function hereHtml(): string {
     <button class="go" data-do="cheer">무료 플레이 응원 <small>선택형 광고</small></button></div>`
     : '';
   return `${packRow()}<div class="hseats">${rows}</div>${pick}${common()}
-    ${isOpen(packId) ? `<button class="go primary" data-do="play">시작하기 <small>${people ? `이기면 ${winPoints(people, wallet().home)}포인트` : 'AI끼리'}</small></button>` : mapFirst()}
+    ${isOpen(packId) ? `<button class="go primary" data-do="play">시작하기 <small>${people ? `${places>1 ? `1~${places}위` : '1위'} · ${prizes.join(' / ')}점` : 'AI끼리'}</small></button>` : mapFirst()}
     <div class="hgo2"><button class="go" data-do="tutorial">튜토리얼 <small>처음이라면 여기부터</small></button>
     <button class="go" data-do="watch">시티투어 <small>${packUi.region} 한 바퀴 · AI 훈수</small></button></div>${ads}`;
 }
@@ -192,11 +198,13 @@ function hereHtml(): string {
 function makeHtml(): string {
   if (room && room.kind === 'host') return lobbyHtml();
   if (!isOpen(packId)) return packRow() + mapFirst();
+  const bonus = bonusOf(wallet().home);
+  const rewards = [1,2,3,4].map(rank=>finishPoints(2,rank)).join('·');
   return `${packRow()}<div class="hrow"><span>내 이름</span><input class="hname" id="hMyName" value="${esc(conf.myName)}" maxlength="6" placeholder="이름"></div>
-    <div class="hrow"><span>방 종류</span>${seg('roomMode', conf.roomMode, [['tv', '교실 (큰 화면)'], ['home', '집 (각자 기기)']])}</div>
-    <p class="hhint">${conf.roomMode === 'tv' ? '이 기기는 판만 크게 보여 주고, 학생들은 각자 기기로 참가해요. 학생이 이기면 이 기기에도 우리 반 포인트가 쌓여요.' : '나도 한 자리에 앉고, 다른 사람은 각자 기기로 참가해요.'} 빈자리는 AI가 채워요. 이기면 함께한 친구 한 명마다 ${POINT_RULES.friendWin}포인트를 받아요.${bonusOf(wallet().home) ? ` 이 기기는 작은 도시 보너스로 ${bonusOf(wallet().home)}포인트를 더 받아요.` : ''}</p>
+    <div class="hrow"><span>방 종류</span>${seg('roomMode', roomMode, [['home', '각자 기기'], ['tv', '교실 (큰 화면)']])}</div>
+    <p class="hhint">${roomMode === 'tv' ? '이 기기에는 게임판만 떠요. 방장도 플레이하려면 다른 기기로 참가하세요. 이 기기에는 학생 중 가장 높은 순위로 한 번만 포인트가 쌓여요.' : '방장도 이 기기에서 함께 플레이해요. 친구는 각자 기기로 참가해요.'} 빈자리는 AI가 채워요. 완주하면 1~4위 순서로 ${rewards}점을 받아요. 사람이 3명이면 2배, 4명이면 3배예요.${bonus ? ` 작은 도시 보너스 ${bonus}점도 더해요.` : ''}</p>
     ${common()}
-    <button class="go primary" data-do="make" ${busy ? 'disabled' : ''}>${busy ? '여는 중…' : '방 만들기'}</button>`;
+    <button class="go primary" data-do="make" ${busy ? 'disabled' : ''}>${busy ? '여는 중…' : roomMode === 'tv' ? '판만 보여 주는 방 만들기' : '방 만들기'}</button>`;
 }
 
 function seatList(r: Room): string {
@@ -230,7 +238,7 @@ function roomPick(r: Room): string {
 
 function lobbyHtml(): string {
   const r = room!;
-  return `<div class="hcode"><small>방 번호</small><b>${esc(r.code ?? '')}</b><span>${esc(packName(r.pack()))} · ${r.mode === 'tv' ? '교실 · 이 기기는 큰 화면' : '집 · 각자 기기'}</span></div>
+  return `<div class="hcode"><small>방 번호</small><b>${esc(r.code ?? '')}</b><span>${esc(packName(r.pack()))} · ${r.mode === 'tv' ? '교실 · 이 기기는 큰 화면' : '각자 기기 · 방장도 참가'}</span></div>
     <p class="hhint">다른 기기에서 동네방네를 열고 <b>참가하기</b>에 이 번호를 넣으면 들어와요. 연결이 끊기면 AI가 이동만 해요.</p>
     ${seatList(r)}
     <div class="hbtns"><button data-do="addBot" ${r.seats().length >= 4 ? 'disabled' : ''}>AI 넣기</button><button class="ghost" data-do="close">방 닫기</button></div>
@@ -388,6 +396,7 @@ panel.addEventListener('click', async (e) => {
   }
   const tb = t.closest<HTMLElement>('[data-tab]');
   if (tb) {
+    if (tab !== 'make' && tb.dataset.tab === 'make') roomMode = 'home';
     tab = tb.dataset.tab as typeof tab;
     msg = '';
     return render();
@@ -399,7 +408,7 @@ panel.addEventListener('click', async (e) => {
     if (name.startsWith('seat')) conf.seats[Number(name.slice(4))] = v as SeatKind;
     else if (name === 'turnLimit') conf.turnLimit = Number(v);
     else if (name === 'aiLevel') conf.aiLevel = Number(v) as 1 | 2 | 3 | 4;
-    else if (name === 'roomMode') conf.roomMode = v as RoomMode;
+    else if (name === 'roomMode') roomMode = v as RoomMode;
     save();
     return render();
   }
@@ -442,8 +451,8 @@ panel.addEventListener('click', async (e) => {
     restoreFullscreen();
     const name = conf.myName.trim() || '방장';
     setSlowPace(true);
-    const r = await withNet(async () => HostRoom.create(await getNet(), conf.roomMode, name, conf.turnLimit, conf.aiLevel, packId));
-    if (r) follow(r);
+    const r = await withNet(async () => HostRoom.create(await getNet(), roomMode, name, conf.turnLimit, conf.aiLevel, packId));
+    if (r) { roomMode = 'home'; follow(r); }
     return;
   }
   if (act === 'join') {

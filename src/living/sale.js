@@ -28,15 +28,20 @@ export function offerHtml(s,draft){
     return `<button type="button" data-sale-tile="${i}" aria-pressed="${draft?.tile===i}" class="${draft?.tile===i?'primary':''}"><b>${esc(t.name)}</b><small>${esc(levelName(s,i,s.owners[i].level))} · 값어치 ${won(tileValue(s,i))}${full?' · 독점 중':''}</small></button>`;
   };
   const skip=`<button type="button" class="ghost" data-sale-back>월급날로 돌아가기</button>`;
-  const list=`<div class="btns pick sale-lots">${mine.map(cell).join('')}</div>`;
-  if(!draft)return `<p>출발을 지났어요. 팔고 싶은 땅이나 명소가 있으면 골라요.</p>${list}<div class="btns">${skip}</div>`;
+  if(!draft)return `<p>팔 땅이나 명소를 고른 뒤 가격을 정해요.</p>
+    <div class="btns pick sale-lots">${mine.map(cell).join('')}</div><div class="btns">${skip}</div>`;
   const {tile,price}=draft, value=tileValue(s,tile), buyers=saleBuyers(s,seat,price);
   const quick=[['반값',.5],['제값',1],['1.5배',1.5],['2배',2]].map(([label,k])=>{
     const p=clampPrice(s,value*k,saleFloor(s,tile),SALE_MAX);
     return `<button type="button" data-sale-set="${p}" aria-pressed="${p===price}">${label}</button>`;
   }).join('');
   const who=buyers.length ? `이 값을 낼 수 있는 사람 <b>${buyers.map(i=>esc(s.players[i].name)).join(', ')}</b>` : '<b class="sale-none">이 값을 낼 수 있는 사람이 없어요. 값을 내려 보세요.</b>';
-  return `${list}<div class="sale-set">${stepper(s,price,'파는 값')}<div class="sale-quick">${quick}</div><p data-selection role="status">${who}</p></div>
+  const lot = tileOf(s,tile);
+  const full = lot.group !== undefined && hasGroup(s,seat,lot.group);
+  return `<p class="pay"><b>${esc(lot.name)}</b> · ${esc(levelName(s,tile,s.owners[tile].level))}
+    <small>값어치 ${won(value)}${full?' · 팔면 독점이 풀려요':''}</small></p>
+    <div class="btns"><button type="button" data-sale-reselect>지도에서 다시 고르기</button></div>
+    <div class="sale-set">${stepper(s,price,'파는 값')}<div class="sale-quick">${quick}</div><p data-selection role="status">${who}</p></div>
     <div class="btns"><button type="button" class="primary" data-a='${JSON.stringify({type:'sale',tile,price})}' ${buyers.length?'':'disabled'}>${won(price)}에 내놓기</button>${skip}</div>`;
 }
 

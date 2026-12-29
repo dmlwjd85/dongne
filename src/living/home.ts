@@ -1,5 +1,6 @@
 import {openStore,playBuild,adsRemoved} from './play-store';
 import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
+import {beforeNewGame, cancelBreakIfLeftResult, classModeLabel, toggleClassMode} from './ad-breaks';
 /* 홈 화면 (시안 D · 밤의 판)
  * 주소에 장면·방식이 없으면 게임을 시작할 때까지 판을 그리지 않는다.
  * 왼쪽 판에서 세 가지 중 하나를 고른다:
@@ -189,10 +190,13 @@ function hereHtml(): string {
     ? `<div class="hgo2"><button class="go" data-do="bonus">광고 보고 고장 이야기 <small>선택 · 승부는 그대로</small></button>
     <button class="go" data-do="cheer">무료 플레이 응원 <small>선택형 광고</small></button></div>`
     : '';
+  const classBtn = playBuild
+    ? `<div class="hgo2"><button class="go" data-do="classmode">${esc(classModeLabel())} <small>보호자 확인 뒤 바뀌어요</small></button></div>`
+    : '';
   return `${packRow()}<div class="hseats">${rows}</div>${pick}${common()}
     ${isOpen(packId) ? `<button class="go primary" data-do="play">시작하기 <small>${people ? `${places>1 ? `1~${places}위` : '1위'} · ${prizes.join(' / ')}점` : 'AI끼리'}</small></button>` : mapFirst()}
     <div class="hgo2"><button class="go" data-do="tutorial">튜토리얼 <small>처음이라면 여기부터</small></button>
-    <button class="go" data-do="watch">시티투어 <small>${packUi.region} 한 바퀴 · AI 훈수</small></button></div>${ads}`;
+    <button class="go" data-do="watch">시티투어 <small>${packUi.region} 한 바퀴 · AI 훈수</small></button></div>${ads}${classBtn}`;
 }
 
 function makeHtml(): string {
@@ -436,6 +440,7 @@ panel.addEventListener('click', async (e) => {
   const act = b.dataset.do;
   if(act==='continue')return void continueGame();
   if(act==='access')return openStore();
+  if(act==='classmode'){void toggleClassMode().then(()=>render());return}
   if(act==='hometown')return void map.pickHome();
   if(act==='bonus'){void offerBonusStory();return}
   if(act==='cheer'){void offerCheer();return}
@@ -444,6 +449,10 @@ panel.addEventListener('click', async (e) => {
     restoreFullscreen();
     setSlowPace(false);
     setupBoard();
+    if (act !== 'tutorial') {
+      const solo = act === 'watch' || conf.seats.filter((k) => k === 'human').length === 1;
+      if (!(await beforeNewGame({ room: !!room, solo }))) return;
+    }
     w.__dn.start(act === 'play' ? 'direct' : act === 'tutorial' ? 'tutorial' : 'auto', { seats: conf.seats, names: conf.names, chars: resolveHere(), turnLimit: conf.turnLimit, aiLevel: conf.aiLevel });
     return;
   }
@@ -492,6 +501,7 @@ panel.addEventListener('input', (e) => {
 });
 
 $('homeBtn').addEventListener('click', () => {
+  cancelBreakIfLeftResult();
   w.__dn.stop();
   drop(true);
   show();

@@ -2,6 +2,7 @@ import * as Tour from './tour';
 import {won} from '../engine/engine';
 import {esc} from '../ui/text';
 import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
+import {onSoloFinished} from './ad-breaks';
 import './tour.css';
 
 const $=id=>document.getElementById(id);
@@ -150,6 +151,7 @@ export function createTour({pack,region,promo,model,portrait,actSet,setHtml,say,
       ${adsOffered()?'<div class="tour-vote"><button id="tourStory">광고 보고 숨은 이야기</button><button id="tourCheer">무료 플레이 응원</button></div>':''}
       <details><summary>여행 일기${recap}</summary>${diary()}</details>`}</div>`;
     win.hidden=false;
+    if(!promo)onSoloFinished({ room: false, solo: true });
     if(promo){
       await sleep(fast()?1200:6500);
       if(!disposed)replay();

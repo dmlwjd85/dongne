@@ -13,6 +13,7 @@ def flag = { String env, String key, boolean fallback ->
 }
 def admobAppId = envOr('DONGNE_ADMOB_APP_ID', 'appId', 'ca-app-pub-3940256099942544~3347511713')
 def rewardedUnitId = envOr('DONGNE_ADMOB_REWARDED_UNIT_ID', 'rewardedUnitId', 'ca-app-pub-3940256099942544/5224354917')
+def interstitialUnitId = envOr('DONGNE_ADMOB_INTERSTITIAL_UNIT_ID', 'interstitialUnitId', 'ca-app-pub-3940256099942544/1033173712')
 def childDirected = flag('DONGNE_ADMOB_CHILD_DIRECTED', 'childDirected', true)
 def maxRating = envOr('DONGNE_ADMOB_MAX_RATING', 'maxAdContentRating', 'G')
 def nonPersonalized = flag('DONGNE_ADMOB_NON_PERSONALIZED', 'nonPersonalized', true)
@@ -28,6 +29,7 @@ android {
         versionName '1.1.0'
         manifestPlaceholders.admobAppId = admobAppId
         buildConfigField 'String', 'ADMOB_REWARDED_UNIT_ID', "\"${rewardedUnitId}\""
+        buildConfigField 'String', 'ADMOB_INTERSTITIAL_UNIT_ID', "\"${interstitialUnitId}\""
         buildConfigField 'boolean', 'ADMOB_CHILD_DIRECTED', childDirected ? 'true' : 'false'
         buildConfigField 'String', 'ADMOB_MAX_AD_CONTENT_RATING', "\"${maxRating}\""
         buildConfigField 'boolean', 'ADMOB_NON_PERSONALIZED', nonPersonalized ? 'true' : 'false'

@@ -18,3 +18,4 @@ android/.idea/
 keystore.properties
 __pycache__/
 scripts/diorama/*.so
+android/cityart/src/

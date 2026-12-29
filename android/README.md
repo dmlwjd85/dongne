@@ -1,8 +1,8 @@
 # 동네방네 Google Play 등록 안내
 
-신규 앱 ID는 `com.jjaem.dongne`, 최초 버전은 1.0.0(1)이다. Android 8.0(API 26) 이상에서 실행하도록 빌드하며 대상은 Android 16(API 36)이다. 앱에 그림과 음성을 포함한다. 멀티플레이와 상품 조회에는 네트워크가 필요하다.
+신규 앱 ID는 `com.jjaem.dongne`, 최초 버전은 1.0.0(1)이다. Android 8.0(API 26) 이상에서 실행하도록 빌드하며 대상은 Android 16(API 36)이다. 앱에 그림과 음성을 모두 담는다. 그림은 500MB가 넘어 본체 한도(200MB)를 넘기므로 `cityart` 묶음에 따로 담고, 설치할 때 함께 내려받게 한다. 멀티플레이와 상품 조회에는 네트워크가 필요하다.
 
-전국 열여섯 고장(당진·충남·평택·순천·서산·대전·서울·천안·경주·부산·삼척·공주·보령·아산·논산·계룡)의 판이 있다. 사는 도시는 무료로 열리고 나머지는 이겨서 모은 포인트로 연다. 포인트는 돈으로 팔지 않는다. 수익은 선택형 보상형 광고와 '광고 제거' 1회 결제로 받는다. 강제 배너·전면 광고는 넣지 않는다.
+전국 시 이상 85곳과 충남편, 모두 86개 판이 있다. 사는 도시는 무료로 열리고 나머지는 이겨서 모은 포인트로 연다. 포인트는 돈으로 팔지 않는다. 수익은 선택형 보상형 광고와 '광고 제거' 1회 결제로 받는다. 강제 배너·전면 광고는 넣지 않는다.
 
 ## 앱 식별자와 제출 파일
 
@@ -56,16 +56,37 @@
 - 앱은 Play Billing 8.3.0으로 비소모성 구매 내역을 조회하고 구매 완료 건을 승인한다. 게임 화면에 토큰을 전달하지 않는다. 광고 제거 여부는 현재 기기의 Play 조회 결과를 사용한다. 서버에서 토큰을 재검증하지는 않는다.
 - 웹 배포가 이미 설치한 앱을 바꾸지 않는다. 앱 업데이트마다 버전 코드를 올리고 새 AAB를 등록한다.
 
-## 재빌드
+## 앱 파일 만들기
 
-JDK 17, Android SDK 36, Build Tools 35.0.0, Node.js 20 이상을 준비한다. 저장소 최상위에서 `npm ci`, `npm test`를 실행한다. Android Studio에서 android 폴더를 열거나 아래 명령을 사용한다.
+저장소의 Actions 탭 → **Android app** → Run workflow에서 버전 코드와 버전 이름을 넣고 실행한다. 버전 코드는 플레이 콘솔에 올린 적 있는 가장 큰 수보다 커야 한다. 끝나면 실행 화면 아래 Artifacts에서 `dongne-app`을 받는다. 업로드 키를 넣어 두었으면 이름이 `…-signed.aab`인 서명된 파일이, 아니면 `…-unsigned.aab`가 들어 있다. 스토어에 올리는 일은 하지 않는다.
+
+### 업로드 키 넣기 (한 번만)
+
+저장소 Settings → Secrets and variables → Actions → New repository secret에 두 개를 넣는다. 키와 비밀번호는 Git, 빌드 로그, 대화창에 넣지 않는다.
+
+| 이름 | 값 |
+|---|---|
+| `DONGNE_KEYSTORE_BASE64` | 업로드 키 파일(PKCS12, 별칭 `dongne-upload`)을 글자로 바꾼 것 |
+| `DONGNE_STORE_PASSWORD` | 그 키의 비밀번호 (키와 보관함 비밀번호가 같다) |
+
+윈도우에서는 PowerShell에서 아래 한 줄을 실행하면 첫 번째 값이 클립보드에 담긴다.
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("키 파일 경로")) | Set-Clipboard
+```
+
+이미 플레이 콘솔에 올린 앱이면 그때 쓴 키여야 한다. 실행 결과에 적힌 SHA256이 콘솔의 업로드 키 인증서와 같은지 확인하고 올린다.
+
+### 내 컴퓨터에서 만들기
+
+JDK 17, Android SDK 36, Build Tools 35.0.0, Node.js 20 이상을 준비한다. 저장소 최상위에서 `npm ci`, `npm test`를 실행한 뒤 아래 명령을 쓴다.
 
 ```sh
 cd android
-./gradlew :app:bundleRelease -PbuildNumber=2
+./gradlew :app:bundleRelease -PbuildNumber=6 -PbuildName=1.2.0
 ```
 
-릴리스 서명에는 DONGNE_KEYSTORE(키 파일 절대 경로), DONGNE_KEY_ALIAS(별칭 dongne-upload), DONGNE_STORE_PASSWORD, DONGNE_KEY_PASSWORD 환경 변수를 사용한다. 이 PKCS12의 두 비밀번호는 같다. 키와 비밀번호는 Git, 빌드 로그, 배포 폴더에 넣지 않는다. 서명 변수가 없으면 서명되지 않은 파일이 생성된다. 제출 파일은 `app/build/outputs/bundle/release/app-release.aab`이다.
+서명에는 DONGNE_KEYSTORE(키 파일 절대 경로), DONGNE_KEY_ALIAS(`dongne-upload`), DONGNE_STORE_PASSWORD, DONGNE_KEY_PASSWORD 환경 변수를 쓴다. 서명 변수가 없으면 서명되지 않은 파일이 생긴다. 제출 파일은 `app/build/outputs/bundle/release/app-release.aab`이다. `python3 scripts/app-bundle-check.py <파일>`로 크기 한도와 빠진 파일을 본다. `assembleDebug`로 만든 APK에는 그림 묶음이 들어가지 않으므로, 기기 확인은 플레이 콘솔의 내부 테스트로 한다.
 
 - [프로모션 코드](https://support.google.com/googleplay/android-developer/answer/6321495?hl=ko)
 - [Play 앱 서명](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ko)

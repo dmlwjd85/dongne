@@ -49,6 +49,12 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 | 충주 | [12곳](docs/chungju-landmarks.webp) | [60장](docs/chungju-levels.webp) |
 | 제천 | [12곳](docs/jecheon-landmarks.webp) | [60장](docs/jecheon-levels.webp) |
 | 세종 | [12곳](docs/sejong-landmarks.webp) | [60장](docs/sejong-levels.webp) |
+| 춘천 | [12곳](docs/chuncheon-landmarks.webp) | [60장](docs/chuncheon-levels.webp) |
+| 원주 | [12곳](docs/wonju-landmarks.webp) | [60장](docs/wonju-levels.webp) |
+| 강릉 | [12곳](docs/gangneung-landmarks.webp) | [60장](docs/gangneung-levels.webp) |
+| 동해 | [12곳](docs/donghae-landmarks.webp) | [60장](docs/donghae-levels.webp) |
+| 태백 | [12곳](docs/taebaek-landmarks.webp) | [60장](docs/taebaek-levels.webp) |
+| 속초 | [12곳](docs/sokcho-landmarks.webp) | [60장](docs/sokcho-levels.webp) |
 
 **전국편 70개 도시** — 도시마다 한 줄, 명소 열두 곳의 최고 단계다. 가운데 지도는 [도시 제작 기준](docs/city-creation.md)의 '등고선 지도'를 따른다.
 

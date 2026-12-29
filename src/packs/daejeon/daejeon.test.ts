@@ -7,6 +7,7 @@ import { daejeon as pack } from '.';
 import { STORIES } from './tour';
 import map from '../../living/dj/map.json';
 import models from './models.json';
+import stages from './stages.json';
 
 const game = (seed = 7) => createGame([0,1,2,3].map(i => ({id:'p'+i,name:'p'+i,bot:true})),
   {pack:pack.id,seed,turnLimit:[15,20,30][seed%3]});
@@ -35,13 +36,13 @@ describe('대전편', () => {
     }
     for (const id of [0,9,17,26]) expect(existsSync('public/img/dj/t/corner-'+id+'.webp')).toBe(true);
   });
-  it('성심당의 각 단계는 별도 그림과 이름을 쓰고 최고 단계는 다른 명소와 같다', () => {
+  it('성심당의 각 단계는 별도 그림과 이름을 쓰고 최고 단계까지 네 번 자란다', () => {
     const s = game();
     expect(pack.tiles[35].name).toBe('성심당');
     expect(topLevel(s,35)).toBe(3);
     const levels=[0,1,2,3] as const;
-    expect(levels.map(l=>levelName(s,35,l))).toEqual(['찐빵집','동네 제과점','소문난 빵집','전국구 빵집']);
-    expect(levelName(s,22,3)).toBe('랜드마크');
+    expect(levels.map(l=>levelName(s,35,l))).toEqual(stages[pack.tiles[35].name as keyof typeof stages]);
+    expect(levelName(s,22,3)).not.toBe(levelName(s,35,3));
     const frames = levels.map(l=>readFileSync('public/img/city/daejeon/bakery-'+l+'.webp','base64'));
     expect(new Set(frames).size).toBe(4);
   });

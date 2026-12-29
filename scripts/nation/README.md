@@ -8,7 +8,7 @@
 - `scripts/diorama/nation/a*.txt` 도시마다 부르는 말과 여행 소개, 명소 열두 곳의 장면 식, 소개글, 한마디 더, 귀퉁이 네 곳의 종류
 - `hand/*.py` 청주, 충주, 제천처럼 글을 먼저 손으로 다듬어 둔 도시
 
-장면 식은 `scripts/diorama/scenes.py`의 함수 하나다. 상징물 이름은 `sigs.py`와 `nation.py`의 `extras`에 있다.
+장면 식은 `cities/`의 함수를 가리킨다. 상징물 이름은 `sigs.py`와 `zoo.py`에 있다.
 작가의 조형물은 장면으로 본뜨지 않는다. 확인하지 못한 사실은 소개글에 적지 않는다.
 
 ## 돌리는 순서
@@ -27,6 +27,7 @@ python maphouse.py $NATION/homes           # 지도에 세울 한옥·아파트�
 python nation.py $NATION/bake            # 명소와 귀퉁이 굽기. 두 개를 함께 켜면 나누어 굽는다
 python nation_make.py $NATION/bake geo.json   # 단계 그림, 인쇄면, 귀퉁이, 가운데 지도, 꾸민 판
 python ../nation/one.py dangjin cheonan  # 먼저 나온 도시의 지도를 같은 틀로 다시 그린다 (nation/old.json, 모형은 $OLD)
+python ../nation/amb.py                  # 지도 위를 오가는 배와 물결. 지도를 새로 그리면 꼭 다시 돌린다
 python ../nation/publish.py              # 그림이 다 된 도시만 게임에 등록
 python ../nation/docs.py                 # 전국 표 두 장과 도시별 조사표
 python ../nation/home.py                 # 첫 화면 '게임판 보기'에 쓰는 꾸민 판 (칸 자리는 tiles.json)
@@ -50,19 +51,19 @@ python ../nation/home.py                 # 첫 화면 '게임판 보기'에 쓰�
   두 땅이 한 권역이면 싼 땅을 이웃 권역의 가장 싼 땅과 맞바꾼다.
 - 땅 소개글은 경계와 표고에서 셈한 방향, 산과 들, 물가, 이웃 동네, 그 안의 명소로 만든다.
 - 명소의 자리는 읍면동이나 마을을 기준으로 놓았다. 지도 위 위치가 실제와 조금 다를 수 있다.
-- 비슷한 종류의 명소는 장면 틀을 함께 쓴다. 나무, 색, 소품, 단계가 도시마다 다르게 뽑힌다.
-  어떤 도시를 더 다듬고 싶으면 `cities/<도시>.py`에 손으로 빚고 장면 식을 `mod('<도시>','<함수>',like='<장면 틀>')`로 바꾼다. 청주, 충주, 제천, 세종과 강원 여섯 도시(춘천, 원주, 강릉, 동해, 태백, 속초)가 그렇게 되어 있다. 여러 도시가 함께 쓰는 닭, 용, 자작나무, 종 같은 부품은 `cities/bits.py`에 있다.
-  `like`는 자료표가 읽는 종류다. 물가 칸, 계절 추천, 소개의 짧은 말이 여기서 나오므로 본디 쓰던 장면 틀 이름을 그대로 적는다.
-  흑백 인쇄면에 물을 그려야 하는데 틀 이름만으로 알 수 없으면 `sea=True`를 붙인다.
-- 손으로 빚은 칸의 단계 이름, 움직임 자리, 무엇을 살리고 각색했는지, 근거 주소는 `scripts/diorama/nation/looks.json`에 적는다.
-  `data.py`와 `docs.py`가 이 파일을 먼저 읽는다. 움직임 자리는 117×144 그림의 좌표다.
+- 명소 840곳은 모두 `scripts/diorama/cities/`에 손으로 빚은 장면이다. 장면 식은 `mod('<파일>','<함수>',like='<장면 틀>')`이다.
+  `like`는 자료표가 읽는 종류다. 물가 칸, 계절 추천, 소개의 짧은 말이 여기서 나온다. 새 도시를 급히 늘릴 때만 `scenes.py`의 장면 틀을 그대로 쓴다.
+  흑백 인쇄면의 물은 장면의 `land(water=…)`에서 저절로 나온다. 장면 틀을 쓸 때 틀 이름만으로 알 수 없으면 `sea=True`를 붙인다.
+- 칸마다의 이야기, 단계 이름, 움직임 자리는 `scripts/diorama/nation/looks.json`에 모인다. `python scripts/nation/looks.py [도시…]`가 장면 함수와
+  구운 자료에서 뽑아 이 파일과 `city.json`, `nationLife.js`에 한꺼번에 적는다. 무엇을 각색했는지(`note`)와 근거 주소(`ref`)만 손으로 적는다.
 
 ## 몇 도시의 그림만 바꿀 때
 
 ```
-python data.py chungju jecheon sejong      # 단계 이름과 글
-python publish.py --life                   # 움직임 자리만 다시 쓴다. --life 없이 돌리면 다른 도시의 자료가 지워진다
+python looks.py chungju jecheon sejong     # 단계 이름과 움직임 자리. publish.py를 --life 없이 돌리면 다른 도시의 자료가 지워진다
+python data.py chungju jecheon sejong      # 소개글을 고쳤을 때만
 python docs.py chungju jecheon sejong      # 조사표
+python amb.py chungju jecheon sejong       # 가운데 지도를 새로 그렸을 때
 python home.py chungju jecheon sejong      # 첫 화면에 쓰는 꾸민 판
 ```
 

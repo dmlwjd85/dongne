@@ -7,6 +7,7 @@ import { samcheok as pack } from '.';
 import { STORIES } from './tour';
 import map from '../../living/sk/map.json';
 import models from './models.json';
+import stages from './stages.json';
 
 const game = (seed = 7) => createGame([0,1,2,3].map(i => ({id:'p'+i,name:'p'+i,bot:true})),
   {pack:pack.id,seed,turnLimit:[15,20,30][seed%3]});
@@ -40,7 +41,7 @@ describe('삼척편', () => {
     expect(pack.tiles[35].name).toBe('죽서루');
     expect(topLevel(s,35)).toBe(3);
     const levels=[0,1,2,3] as const;
-    expect(levels.map(l=>levelName(s,35,l))).toEqual(['절벽 위 누각','대나무와 갈대','두루미 나는 강가','등불 띄운 오십천']);
+    expect(levels.map(l=>levelName(s,35,l))).toEqual(stages[pack.tiles[35].name as keyof typeof stages]);
     expect(pack.tiles[25].name).toBe('삼척 스카이워크');
     expect(pack.tiles[14].name).toBe('수로부인헌화공원');
     for(const [i, tile] of pack.tiles.entries()) {

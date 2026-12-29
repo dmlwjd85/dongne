@@ -12,6 +12,13 @@ export function modelsFor(id) {
   return JSON.parse(readFileSync(new URL(id + '/models.json', root), 'utf8'));
 }
 
+/** 명소마다 네 단계 이름. 처음 열여섯 도시는 stages.json에, 전국편은 city.json에 있다. */
+export function stagesFor(id) {
+  const file = name => new URL(id + '/' + name, root);
+  if (existsSync(file('stages.json'))) return JSON.parse(readFileSync(file('stages.json'), 'utf8'));
+  return Object.fromEntries(JSON.parse(readFileSync(file('city.json'), 'utf8')).tiles.filter(t => t.kind === 'spot').map(t => [t.name, t.stages]));
+}
+
 /** 도시 개방과 상관없는 검사에서 모든 판을 열어 둔다. page.goto 앞에 부른다. */
 export async function openAllCities(page) {
   await page.addInitScript(ids => {

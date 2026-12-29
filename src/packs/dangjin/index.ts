@@ -1,6 +1,8 @@
 import market from './market.json';
+import stages from './stages.json';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { RegionPack } from '../types';
+import { staged } from '../stages';
 
 /**
  * 당진 지역팩. 칸 배치·색 묶음·찬스 문구는 기존 기획안에 당진제철소를 더한 36칸 구성.
@@ -21,7 +23,7 @@ export const dangjin: RegionPack = {
     { name: '송악·당진3동', color: '#f3d34a' },
     { name: '당진1·2동', color: '#7f9ff0' },
   ],
-  tiles: [
+  tiles: staged([
     // 1변
     { kind: 'start', name: '출발' },
     { kind: 'land', name: '정미면', price: market.정미면.price * MAN, group: 0, intro: '옛 천의장터가 있던 곳으로, 대호지와 함께 만세 운동이 펼쳐졌어요.' },
@@ -62,7 +64,7 @@ export const dangjin: RegionPack = {
     { kind: 'chance', name: '찬스' },
     { kind: 'land', name: '당진1동', price: market.당진1동.price * MAN, group: 6, intro: '읍내동과 수청동이 모인 동이고, 당진시청이 수청동에 있어요.' },
     { kind: 'spot', name: '삼선산수목원', price: SPOT_PRICE, intro: '고대면에 있는 수목원으로, 귀한 식물 77종과 숲 위를 걷는 출렁다리 숲하늘길이 있어요.' },
-  ],
+  ], stages),
   chanceMoveTo: { 8: 24 },
   chance: [
     { id: 1, good: true, title: '왜목마을에서 해돋이를 봤어요!', effect: '출발칸으로 가서 월급을 두 배 받아요.' },

@@ -1,28 +1,28 @@
 @gunpo|철쭉 동산과 수리산의 도시|수리산 태을봉에 오르고 덕고개 당숲 단풍을 만나요. 역전시장을 구경하고 누리천문대에서 별을 봐요.
-C isle=lake:duck fest=azalea go=subway mark=azalea
-5 museum('dome',sig='telescope')|도서관 위에 있는 작은 천문대예요. 책을 읽고 별도 봐요.|밤하늘을 보는 시간을 미리 신청하고 가요.
-7 oldhouse('giwa','pine',sig='onggi')|동래 정씨 집안이 오래 살아온 기와집이에요.|안채는 1783년, 사랑채는 1877년에 지었어요.
-10 forest('maple',floor='way',sig='jangseung')|마을을 지켜 달라고 제사를 지내던 숲이에요. 큰 나무가 줄지어 섰어요.|음력 10월 1일에 마을 제사를 지냈어요.
-12 market(sig='soup')|군포역 앞에 저절로 생겨난 시장이에요. 뜨끈한 국밥이 맛있어요.|1950년대부터 70년쯤 이어 왔어요.
-13 museum('hanok',sig='bowl',c='#e8d2a8')|쇳덩이를 두드려 놋그릇과 징을 만드는 기술을 배워요.|장인이 하나하나 두드려 만들어요. 방짜유기라고 해요.
-14 arena('hall',sig='note')|음악회와 연극이 열리는 군포의 공연장이에요.|1998년에 문을 열었어요.
-19 plant('car',sig='bus')|전국으로 가는 짐이 모였다가 떠나는 커다란 물류 기지예요.|트럭이 밤낮없이 드나들어요. 우리가 산 물건도 이곳을 지나가요.
-22 temple(1,0,'maple',sig='doltap')|수리산 깊은 골짜기에 있는 오래된 절이에요.|신라 때 세운 것으로 짐작해요. 전쟁 때 불탄 뒤 다시 지었어요.
-25 lake('willow',deck=True,reeds_=True,boats='duck',sig='frog')|개구리와 맹꽁이가 사는 연못이 있는 생태 공원이에요.|수리산 자락 초막골에 있어요. 폭포와 놀이터도 있어요.
-28 garden_('mixed','pav',sig='fountain')|산본 새 도시 한가운데 있는 푸른 공원이에요.|잔디밭과 분수가 있어 산책하기 좋아요.
-32 market(kind='stalls',sig='hotteok')|새 도시가 생기기 전부터 있던 산본의 시장이에요.|1985년에 생겼어요. 반찬과 간식 가게가 많아요.
-35 mountain('rock','cherry',peaks=3,sig='azalea')|독수리가 날개를 편 것 같은 산이에요. 봄에는 산 아래가 철쭉으로 물들어요.|2009년에 경기도 도립공원이 되었어요. 가장 높은 곳은 태을봉이에요.
+C isle=lake:duck fest=azalea go=subway mark=azalea c17=gyeonggi8.f_gunpo
+5 mod('gyeonggi8','nuri',like='museum')|도서관 위에 있는 작은 천문대예요. 책을 읽고 별도 봐요.|밤하늘을 보는 시간을 미리 신청하고 가요.
+7 mod('gyeonggi8','dongrae',like='oldhouse')|동래 정씨 집안이 오래 살아온 기와집이에요.|안채는 1783년, 사랑채는 1877년에 지었어요.
+10 mod('gyeonggi8','dangsup',like='forest')|마을을 지켜 달라고 제사를 지내던 숲이에요. 큰 나무가 줄지어 섰어요.|음력 10월 1일에 마을 제사를 지냈어요.
+12 mod('gyeonggi8','gukbap',like='market')|군포역 앞에 저절로 생겨난 시장이에요. 뜨끈한 국밥이 맛있어요.|1950년대부터 70년쯤 이어 왔어요.
+13 mod('gyeonggi8','bangjja',like='museum')|쇳덩이를 두드려 놋그릇과 징을 만드는 기술을 배워요.|장인이 하나하나 두드려 만들어요. 방짜유기라고 해요.
+14 mod('gyeonggi8','gunpoart',like='arena')|음악회와 연극이 열리는 군포의 공연장이에요.|1998년에 문을 열었어요.
+19 mod('gyeonggi8','logistics',like='plant')|전국으로 가는 짐이 모였다가 떠나는 커다란 물류 기지예요.|트럭이 밤낮없이 드나들어요. 우리가 산 물건도 이곳을 지나가요.
+22 mod('gyeonggi8','surisa',like='temple')|수리산 깊은 골짜기에 있는 오래된 절이에요.|신라 때 세운 것으로 짐작해요. 전쟁 때 불탄 뒤 다시 지었어요.
+25 mod('gyeonggi8','chomakgol',like='lake')|개구리와 맹꽁이가 사는 연못이 있는 생태 공원이에요.|수리산 자락 초막골에 있어요. 폭포와 놀이터도 있어요.
+28 mod('gyeonggi8','jungangpark',like='garden_')|산본 새 도시 한가운데 있는 푸른 공원이에요.|잔디밭과 분수가 있어 산책하기 좋아요.
+32 mod('gyeonggi8','sanbonmarket',like='market')|새 도시가 생기기 전부터 있던 산본의 시장이에요.|1985년에 생겼어요. 반찬과 간식 가게가 많아요.
+35 mod('gyeonggi8','surisan',like='mountain')|독수리가 날개를 편 것 같은 산이에요. 봄에는 산 아래가 철쭉으로 물들어요.|2009년에 경기도 도립공원이 되었어요. 가장 높은 곳은 태을봉이에요.
 @uiwang|기차와 호수가 있는 철도 도시|철도박물관에서 옛 기관차를 보고 왕송호수 레일바이크를 타요. 백운호수를 돌아 청계사 종소리를 들어요.
-C isle=lake:swan fest=loco go=subway mark=loco
-5 mountain('green','maple',peaks=2,top='pavilion')|세종대왕의 아들 임영대군이 한양을 그리워하며 오르던 산이래요.|산꼭대기에는 옛 산성이 남아 있어요.
-7 tombs(1,'pine',gate=True,sig='scholar')|세종대왕의 넷째 아들 임영대군을 모신 사당이에요.|모락산 기슭에 무덤과 사당이 함께 있어요.
-10 port(2,sig='loco')|바다가 없는데도 커다란 컨테이너가 가득한 짐 기지예요.|1993년부터 일했어요. 기차가 짐을 싣고 항구로 가요.
-12 track('rail',trees='cherry',sig='swan')|호수를 한 바퀴 도는 레일바이크를 타요. 옆으로 철새가 날아요.|왕송호수에는 계절마다 여러 새가 찾아와요.
-13 museum('wave',sig='owl')|호수에 사는 새와 물고기를 배우는 과학관이에요.|망원경으로 진짜 새를 찾아볼 수 있어요.
-14 temple(2,0,'maple',bell=True)|청계산 자락의 절이에요. 오래된 큰 종이 있어요.|종은 보물이에요. 옛 나무 책판도 소중히 지켜요.
-19 forest('pine',hut=True,sig='squirrel')|숲속 통나무집에서 쉬는 휴양림이에요. 짚라인도 있어요.|문을 연 지 5년 만에 56만 명이 찾아왔어요.
-22 church('brick',trees='green',sig='bell')|청계산 자락에 있는 오래된 작은 성당이에요. 돌벽이 예뻐요.|신부님이 살던 돌집이 문화유산이에요.
-25 oldhouse('giwa','ginkgo',sig='king')|정조 임금이 아버지 무덤에 가다가 쉬어 가던 자리예요.|수원으로 가는 길목이라 행궁을 두었어요.
-28 mountain('rock','pine',peaks=1,h=4.6)|시청 뒤에 병풍처럼 펼쳐진 바위 절벽이에요.|봉우리가 다섯 개라 오봉산이라고 해요.
-32 garden_('mixed','pav',sig='book')|한글 자음과 모음이 숨어 있는 공원이에요. 내 이름을 찾아봐요.|한글날마다 한글 잔치가 열려요.
-35 station_('rail',loco=True,sig='bell',trees='green')|칙칙폭폭 증기기관차부터 옛 전철까지 모인 박물관이에요.|1988년에 이 자리에 문을 열었어요. 의왕을 대표하는 곳이에요.
+C isle=lake:swan fest=loco go=subway mark=loco c17=gyeonggi8.f_uiwang
+5 mod('gyeonggi8','morak',like='mountain')|세종대왕의 아들 임영대군이 한양을 그리워하며 오르던 산이래요.|산꼭대기에는 옛 산성이 남아 있어요.
+7 mod('gyeonggi8','imyeongshrine',like='tombs')|세종대왕의 넷째 아들 임영대군을 모신 사당이에요.|모락산 기슭에 무덤과 사당이 함께 있어요.
+10 mod('gyeonggi8','uiwangicd',like='port')|바다가 없는데도 커다란 컨테이너가 가득한 짐 기지예요.|1993년부터 일했어요. 기차가 짐을 싣고 항구로 가요.
+12 mod('gyeonggi8','wangsong',like='track')|호수를 한 바퀴 도는 레일바이크를 타요. 옆으로 철새가 날아요.|왕송호수에는 계절마다 여러 새가 찾아와요.
+13 mod('gyeonggi8','birdscience',like='museum')|호수에 사는 새와 물고기를 배우는 과학관이에요.|망원경으로 진짜 새를 찾아볼 수 있어요.
+14 mod('gyeonggi8','cheonggyesa',like='temple')|청계산 자락의 절이에요. 오래된 큰 종이 있어요.|종은 보물이에요. 옛 나무 책판도 소중히 지켜요.
+19 mod('gyeonggi8','barasan',like='forest')|숲속 통나무집에서 쉬는 휴양림이에요. 짚라인도 있어요.|문을 연 지 5년 만에 56만 명이 찾아왔어요.
+22 mod('gyeonggi8','hauhyeon',like='church')|청계산 자락에 있는 오래된 작은 성당이에요. 돌벽이 예뻐요.|신부님이 살던 돌집이 문화유산이에요.
+25 mod('gyeonggi8','sageun',like='oldhouse')|정조 임금이 아버지 무덤에 가다가 쉬어 가던 자리예요.|수원으로 가는 길목이라 행궁을 두었어요.
+28 mod('gyeonggi8','obongsan',like='mountain')|시청 뒤에 병풍처럼 펼쳐진 바위 절벽이에요.|봉우리가 다섯 개라 오봉산이라고 해요.
+32 mod('gyeonggi8','galmi',like='garden_')|한글 자음과 모음이 숨어 있는 공원이에요. 내 이름을 찾아봐요.|한글날마다 한글 잔치가 열려요.
+35 mod('gyeonggi8','railmuseum',like='station_')|칙칙폭폭 증기기관차부터 옛 전철까지 모인 박물관이에요.|1988년에 이 자리에 문을 열었어요. 의왕을 대표하는 곳이에요.

@@ -54,9 +54,10 @@ for c in ids:
     for i,t in sp:
         fn=re.match(r'(\w+)\(',T[c]['spots'][i][0]).group(1); look=LOOKS.get(f'{c}{i}',{}); u=' '.join(f'[{n+1}]({v})' for n,v in enumerate(dict.fromkeys([*rows[i][17].split(),*look.get('ref',[])])) if v.startswith('http'))
         tb+=f"| {i} {t['name']} | {rows[i][8] or '-'} | {look.get('scene') or SC[fn]} | {' → '.join(t['stages'])} | {u or '-'} |\n"
-    made=[(i,t['name'],LOOKS[f'{c}{i}']['note']) for i,t in sp if f'{c}{i}' in LOOKS]
-    how='명소 그림은 `scripts/diorama/scenes.py`의 장면 틀을 골라 도시마다 다르게 빚었다. 비슷한 종류의 명소는 다른 도시와 바탕 장면을 함께 쓰므로 실제 건물의 층수나 색과 다를 수 있다. 작가의 조형물은 본뜨지 않았다.'
-    if made: how=f'명소 열두 곳은 장면 틀을 쓰지 않고 `scripts/diorama/cities/{c}.py`에 하나씩 손으로 빚었다. 작가의 조형물은 본뜨지 않았다. 칸마다 무엇을 살리고 무엇을 각색했는지는 다음과 같다.\n'+'\n'.join(f'  - **{n}** {x}' for _,n,x in made)
+    made=[(t['name'],LOOKS[f'{c}{i}']['note']) for i,t in sp if LOOKS.get(f'{c}{i}',{}).get('note')]
+    src=sorted({re.match(r"mod\('(\w+)'",T[c]['spots'][i][0])[1] for i,_ in sp})
+    how='명소 열두 곳은 '+', '.join(f'`scripts/diorama/cities/{q}.py`' for q in src)+'에 하나씩 손으로 빚었다. 칸마다 그곳 이야기의 주인공을 크게 세웠다. 비율과 재질은 실제와 가깝게 하되 주인공은 잘 보이도록 실제보다 크게 두었다. 사람의 얼굴과 차림은 상상해서 빚었고, 작가의 조형물은 본뜨지 않았다.'
+    if made: how+=' 칸마다 무엇을 살리고 무엇을 각색했는지는 다음과 같다.\n'+'\n'.join(f'  - **{n}** {x}' for n,x in made)
     A=[f"{n} {v['sales']}" for n,v in m.items() if 'landFactor' not in v]; B=[f"{n} {v['sales']}" for n,v in m.items() if 'landFactor' in v]; few=[n for n,v in m.items() if v['sales']<3]
     name=reg if c!='gwangjugg' else '광주(경기)'
     wr(f'docs/소개글-출처-{name}.md',f"""# {reg}편 · {d['pitch']['hook']}

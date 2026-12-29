@@ -6,9 +6,10 @@ import { places } from '../src/living/tile-life.js';
 import { citySkin } from '../src/living/city-skin.js';
 import { hasCityMap } from '../src/living/dangjin36.js';
 const root = process.argv[2] || 'http://localhost:4181/dongne/';
+const only = process.argv[3]?.split(',');   // 도시를 쉼표로 적으면 그 도시만 본다
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
 try {
-  for (const id of cityIds) {
+  for (const id of cityIds.filter(c => !only || only.includes(c))) {
     if (!['dangjin','chungnam'].includes(id)) assert.ok(hasCityMap(id),id+' 지도 연결');
     for(const [name,key] of Object.entries(modelsFor(id))) {
       assert.ok(Object.hasOwn(places,key),id+' '+name+' 움직임 누락');

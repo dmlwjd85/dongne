@@ -1,7 +1,9 @@
 import market from './market.json';
+import stages from './stages.json';
 import { inflate, roundMan } from '../../engine/money';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
+import { staged } from '../stages';
 import { dangjin } from '../dangjin';
 
 /** 땅값이 비싼 만큼 처음 돈과 월급, 명소 값도 커진다 (docs/regional-market.md) */
@@ -28,7 +30,7 @@ export const pyeongtaek:RegionPack = {
     {name:'진위천',color:'#91c778'}, {name:'송탄',color:'#d79179'},
     {name:'도심',color:'#8ca4e3'},
   ],
-  tiles:[
+  tiles:staged([
     {kind:'start',name:'출발(평택시청)'},
     land('오성면',0,'안성천을 따라 자전거길이 나 있고, 들녘에서는 벼를 길러요.'),
     {kind:'chance',name:'찬스'},
@@ -65,7 +67,7 @@ export const pyeongtaek:RegionPack = {
     {kind:'chance',name:'찬스'},
     land('고덕동',4,'고덕국제신도시와 대규모 반도체 생산 시설이 자리 잡은 곳이에요.'),
     spot('배다리생태공원','저수지 둘레를 걸으며 물새를 관찰하고 배다리도서관에서 책을 읽어요.'),
-  ],
+  ], stages),
   chanceMoveTo:{8:13},
   chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'농업생태원으로 가요.':inflate(c.effect,inflation)})),
 };

@@ -174,6 +174,9 @@ def extras(S):
         blob([(H((0, 0, .5), .9, .32, squash=.7), '#e0b060'), (H((0, 0, 1.0), .62, .28, squash=.7), '#d49a45', .04)], x, y, z, s, rz)
     S['SIG'].update(flower=flower_('#ff8fb4'), rose=flower_('#e0385a', '#ff8a9a', 7), camellia=flower_('#e0303a', '#ffd23d', 5), azalea=flower_('#ff7fb0', '#fff0c0', 5), lotus=lotus_, turtleship=turtleship, gem=gem, bowl=bowl, bicycle=bicycle, gull=gull_, tent=tent_, helmet=helmet, palm=palm, giraffe=giraffe, swing=swing, maple=mapletree, star=star, bench=bench_, castle=castle, frog=frog, elephant=elephant, blossom=blossom, sun=sun, bat=bat, fan=fan, cloudsun=cloudsun, cotton=cotton, fountain=fount, ray=ray, seaweed=seaweed, gimbap=gimbap, shark=shark, surf=surf, skewer=skewer, pterosaur=pterosaur, sweetpotato=sweetpotato, angel=angel, jujube=jujube, ice=ice, gamepad=gamepad, baobab=baobab, yacht=yacht_, boat=boat_, gift=gift, watermelon=watermelon, cabbage=cabbage, reed=reed, rope=rope_)
     S['SIG'].update(note=note, candle=candle, toilet=toilet, moon=moon, squirrel=squirrel, flag=flag_, lantern=lamp_, house=house_, pavilion=pav_, lighthouse=light_, ferry=ferry_, oldpine=bigpine, oldtree=bigtree, firework=hwaro)
+    import zoo
+    zoo.extras(S['SIG'])
+    S['SIG'].update(oldpine=bigpine, oldtree=bigtree, house=house_, pavilion=pav_)
 
 
 ALIAS = dict(clam='shell', grill='fire', dove='gull', ferriswheel='wheel', musicnote='note', trumpet='note', music='note', seagull='penguin', lampstone='lantern', stupa='tower3', torch='fire', sesame='onggi', ricecake='stew', heron='crane', hangul='book', cruise='ferry', wallstone='none', hanbok='none', gate='none', heart2='heart')
@@ -183,7 +186,7 @@ def scene(expr, seed):
     """식을 돌린다. 모르는 상징물 이름과 모르는 값은 빼고 그린다."""
     import scenes
     S = scenes.__dict__
-    if 'note' not in S['SIG']:
+    if 'oldpine' not in S['SIG']:
         extras(S)
     scenes.SEED[0] = seed
 
@@ -235,12 +238,17 @@ def corner_(city, kind, C_, seed):
     import scenes
     from cities import corners as K
     S = scenes.__dict__
-    if 'note' not in S['SIG']:
+    if 'oldpine' not in S['SIG']:
         extras(S)
     scenes.SEED[0] = seed
     r = S['RR'](9)
     sig = lambda n, x, y, z, s: S['SIG'][ALIAS.get(n, n)](x, y, z, s) if ALIAS.get(n, n) in S['SIG'] and ALIAS.get(n, n) != 'none' else None
     P, zz = S['person'], (lambda z, x, y: z(x, y))
+    own = C_.get(f'c{kind}')
+    if own:                                                      # 손으로 빚은 귀퉁이: c17=chungbuk.f_cheongju
+        import importlib
+        m, f = own.split('.')
+        return getattr(importlib.import_module('cities.'+m), f)()
     if kind == 0:                                                # 시청 앞 출발
         z = K.startyard()
         w, g, rf = r.choice(['#f3e6d0', '#fbefd9', '#f7f0e4', '#ffe9d2', '#eaf0f2', '#f4e2d6']), r.choice(['#8fc4e0', '#8fd0e4', '#9fc8d8', '#a8d4cc']), r.choice([None, None, '#4d6f92', '#4a7a6a', '#b8604a'])
@@ -273,7 +281,7 @@ def corner_(city, kind, C_, seed):
         elif sea == 'lake':
             sig('duck', -2.8, -2.4, .03, .55); sig('duck', -2.0, -2.8, .03, .36); S['pads']([(2.7, -2.5, .36), (3.3, -2.0, .28)], 3)
         else:
-            S['canoe'](-2.7, -2.5, .02, 1.05, .2, 0); S['reeds']([(3.4, -2.0, .05), (3.8, -1.6, .05)], 1.1) if 'reeds' in S and False else None
+            S['canoe'](-2.7, -2.5, .02, 1.05, .2, 0)
     elif kind == 17:                                             # 축제
         z = S['ground'](tone='spring', way=lambda x, y: S['np'].abs(y+.55)-1.0, pave=None)
         n = C_.get('fest', 'drum')
@@ -358,7 +366,7 @@ def main(out, only):
             try:
                 if isinstance(i, int):
                     e, got = T[c]['spots'][i][0], {}
-                    oven.quick(os.path.join(out, c), f'{c}{i}', lambda: got.update(n=scene(e, seed)), 'land', log=quiet)
+                    oven.quick(os.path.join(out, c), f'{c}{i}', lambda: got.update(n=scene(e, seed)), 'spot', log=quiet)
                     json.dump(got.get('n'), open(os.path.join(out, c, f'{c}{i}.json'), 'w'), ensure_ascii=False)
                 else:
                     n = i[1:]

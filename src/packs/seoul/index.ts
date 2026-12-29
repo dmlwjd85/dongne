@@ -1,7 +1,9 @@
 import market from './market.json';
+import stages from './stages.json';
 import { inflate, roundMan } from '../../engine/money';
 import { SPOT_PRICE, MAN } from '../../engine/rules';
 import type { PackTile, RegionPack } from '../types';
+import { staged } from '../stages';
 import { dangjin } from '../dangjin';
 
 // 서울 25개 구를 다섯 생활권의 15칸으로 묶어 대표 구 이름을 표시한다.
@@ -34,7 +36,7 @@ export const seoul:RegionPack={
     {name:'서북권',color:'#98c47c'}, {name:'서남권',color:'#92afe4'},
     {name:'도심권',color:'#e89787'},
   ],
-  tiles:[
+  tiles:staged([
     {kind:'start',name:'출발(서울시청)'},
     land('구로구',3,'구로구와 금천구의 옛 공장 지대에는 지금 디지털 기술을 만드는 회사들이 모여 있어요.'),
     {kind:'chance',name:'찬스'},
@@ -70,9 +72,8 @@ export const seoul:RegionPack={
     spot('국립중앙박물관','거울못에 비친 건물 한가운데 커다란 빈 공간이 있어요. 그 사이로 남산을 찾아봐요.',true),
     {kind:'chance',name:'찬스'},
     land('강남구',0,'높은 빌딩 사이에 조선 왕릉인 선릉과 정릉이 있어요. 숲 너머로 건물을 찾아봐요.'),
-    {...spot('남산서울타워','케이블카를 타고 남산에 올라요. 전망대 창문 너머 한강을 건너는 다리가 몇 개나 보이나요?'),
-      stageNames:['남산 전망대','소나무 산책길','사랑의 자물쇠','케이블카 야경']},
-  ],
+    spot('남산서울타워','케이블카를 타고 남산에 올라요. 전망대 창문 너머 한강을 건너는 다리가 몇 개나 보이나요?'),
+  ], stages),
   chanceMoveTo:{8:28},
   chance:dangjin.chance.map(c=>({...c,title:titles[c.id]??c.title,effect:c.id===8?'반포대교로 가요.':inflate(c.effect,inflation)})),
 };

@@ -18,8 +18,21 @@ pi = math.pi
 STAGE = [0]                                                      # 지금 빚는 것이 몇 단계부터 보이는가
 ONLY0 = [False]                                                  # 첫 단계만 필요할 때 나머지 소품은 빚지 않는다
 FINE = [1.0]                                                     # 껍질 눈금 배율. 크면 거칠고 빠르다
+# 실제 재질의 이름. real.c의 표와 차례가 같다
+KINDS = 'resin stone wood leaf water glass snow tile straw gold bronze grass soil pave skin cloth glow glaze bead hair iron plaster granite fur'.split()
 # 인형이 위로 길쭉해 보이지 않게, 높이는 늘이지 않고 판의 기울기만 맞춘다.
 SKEW = Matrix(((math.cos(TH), SE*math.sin(TH), 0, 0), (-math.sin(TH)/SE, math.cos(TH), 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
+
+
+ALOFT = [False]                                                 # 다음에 굽는 것이 하늘에 뜬 것인가
+
+
+def sky(x, y, z, up=0.0):
+    """하늘에 뜬 것이 그림 위로 잘리지 않도록 높이를 낮춘다. up은 가운데에서 위로 뻗는 길이.
+    명소 받침이 가장 높이 올라갔을 때(48)를 기준으로 삼는다. 주인공이 자랄 때 함께 딸려 올라가지 않게 표시도 한다."""
+    ALOFT[0] = True
+    y_ = -math.sin(TH)/SE*x+math.cos(TH)*y
+    return min(z, ((343-48-11)/kit.PX-up-y_*math.sin(kit.EL))/math.cos(kit.EL))
 ZP = PX*CE
 
 
@@ -75,7 +88,7 @@ def glaze(name='glaze', rough=.36, coat=.45, sss=.16, felt=0.0, bump=.10, bscale
 GROUND = {'grass', 'plaza', 'street', 'sea', 'sand', 'base', 'icing', 'floor'}
 
 
-def shell(co, faces, tint, m, part=None):
+def shell(co, faces, tint, m, part=None, kind=None, nrm=None):
     me = bpy.data.meshes.new('clay')
     n, f = len(co), len(faces)
     k = faces.shape[1]
@@ -91,9 +104,15 @@ def shell(co, faces, tint, m, part=None):
     at.data.foreach_set('color', np.concatenate([np.clip(tint, 0, 1), np.ones((n, 1), np.float32)], 1).astype(np.float32).ravel())
     if part is not None:                                         # 몇 번째 부품인가. 도트로 옮길 때 부품 사이에 선을 긋는다
         me.attributes.new('part', 'INT', 'POINT').data.foreach_set('value', np.asarray(part, np.int32))
+    if kind is not None:                                         # 점마다의 재질(KINDS의 차례)
+        me.attributes.new('kind', 'INT', 'POINT').data.foreach_set('value', np.asarray(kind, np.int32))
+    if nrm is not None:                                          # 직접 적은 면의 방향
+        me.attributes.new('nrm', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.asarray(nrm, np.float32).ravel())
     ob = bpy.data.objects.new('clay', me)
     ob['st'] = STAGE[0]
     ob['ground'] = m.name.split('.')[0] in GROUND
+    if ALOFT[0]:
+        ob['sky'], ALOFT[0] = 1, False
     bpy.context.scene.collection.objects.link(ob)
     me.materials.append(m)
     return ob
@@ -125,12 +144,20 @@ class Clay:
     def __init__(self, k=.12, wob=.012, seed=1):
         self.k, self.wob, self.seed = k, wob, seed
         self.ops, self.dabs, self.box = [], [], []
+        self.kind, self.kinds, self.dkinds = -1, [], []          # 지금 붙이는 부품의 재질. -1이면 물체의 재질을 따른다
+        self.fx = []                                             # 다 칠한 뒤 무늬를 넣는 함수들: (점, 색, 부품 번호) -> 색
 
     def _add(self, f, lo, hi, color, k=None, cut=False):
         k = self.k if k is None else k
         self.ops.append((f, None if color is None else lin(color), k, cut, np.array(lo, np.float32), np.array(hi, np.float32)))
+        self.kinds.append(self.kind)
         if not cut:
             self.box.append((np.array(lo, np.float32), np.array(hi, np.float32)))
+        return self
+
+    def of(self, kind):
+        """이제부터 붙이고 칠하는 것의 재질(KINDS의 이름). None이면 물체의 재질을 따른다."""
+        self.kind = -1 if kind is None else KINDS.index(kind)
         return self
 
     # 모양: 모두 (함수, 아래 구석, 위 구석)을 돌려준다
@@ -247,6 +274,7 @@ class Clay:
     def dab(self, shape, color, soft=.02):
         """모양은 그대로 두고 그 자리만 칠한다."""
         self.dabs.append((shape[0], lin(color), soft))
+        self.dkinds.append(self.kind)
         return self
 
     def bake(self, step=.035, m=None, edge=.018, warp=None):
@@ -274,7 +302,8 @@ class Clay:
             for i in range(n[0]):
                 y, z = q[1][:, None], q[2][None, :]
                 vol[i] += self.wob*(np.sin(q[0][i]+1.3*np.sin(y*1.1+t)+t)*np.sin(y*1.2+t*2)+.6*np.sin(z*1.9+q[0][i]*.8+t))
-        v, f, _, _ = marching_cubes(vol, 0.0, spacing=(step,)*3)
+        lo_, hi_ = float(vol.min()), float(vol.max())             # 칸보다 가는 살은 가장 깊은 곳을 겉으로 삼는다
+        v, f, _, _ = marching_cubes(vol, 0.0 if lo_ < 0 < hi_ else lo_+.08*(hi_-lo_), spacing=(step,)*3)
         v = (v+lo).astype(np.float32)
         best = np.full(len(v), 9.0, np.float32)                  # 가장 가까운 두 부품의 색을 붓 폭만큼 섞는다
         tint = np.zeros((len(v), 3), np.float32)
@@ -296,13 +325,28 @@ class Clay:
             wsum[on] = wsum[on]*keep+w
             best[on] = new
         tint /= np.maximum(wsum, 1e-6)[:, None]
-        for g, c, s in self.dabs:
+        kinds = list(self.kinds)
+        if m is not None and m.name.split('.')[0] == 'toy':      # 재질을 적지 않은 갈색 부품은 나무로 본다
+            wood = KINDS.index('wood')
+            kinds = [wood if q < 0 and o[1] is not None and woody(o[1]) else q for q, o in zip(kinds, self.ops)]
+        kind = np.array(kinds, np.int32)[part] if len(set(kinds+self.dkinds)-{-1}) else None
+        for (g, c, s), dk in zip(self.dabs, self.dkinds):
             a = np.clip(.5-g(v)/(2*s), 0, 1)[:, None]
+            if kind is not None and dk >= 0:
+                kind[a[:, 0] > .5] = dk
             a = a*a*(3-2*a)
             tint = tint*(1-a)+c*a
+        for f_ in self.fx:
+            tint = np.asarray(f_(v, tint, part), np.float32)
         if warp:
             v = np.asarray(warp(v), np.float32)
-        return shell(v, f[:, ::-1], tint, m or glaze(), part)
+        return shell(v, f[:, ::-1], tint, m or glaze(), part, kind)
+
+
+def woody(c):
+    """나무 빛깔인가(선형 색)."""
+    r, g, b = (float(q) for q in c)
+    return r > g > b and r < .66 and (r-b)/r > .55 and .165 < (g-b)/max(r-b, 1e-6) < .66
 
 
 # ------------------------------------------------------------------ 땅과 물: 높이로 빚는 판
@@ -413,7 +457,7 @@ def base(depth_px, crown=False, side=('#f9825f', '#ffb27a'), lip='#fff6e6', wave
     H = depth_px/ZP
     n = 220
     prof = []                                                    # (높이, 안으로 들어간 만큼, 색)
-    c0, c1, cl = lin(side[0]), lin(side[1]), lin('#ffc531' if crown else lip)
+    c0, c1, cl = lin(side[0]), lin(side[1]), lin('#d9a62e' if crown else lip)
     dark = c0*.62
     for t in np.linspace(0, 1, 26):                              # 볼록한 옆면
         z = -H+(H-.34)*t
@@ -429,7 +473,9 @@ def base(depth_px, crown=False, side=('#f9825f', '#ffb27a'), lip='#fff6e6', wave
         cs += [c]*len(ring)
     k = len(ring)
     fs = [(j*k+i, j*k+(i+1) % k, (j+1)*k+(i+1) % k, (j+1)*k+i) for j in range(len(prof)-1) for i in range(k)]
-    shell(np.array(vs, np.float32), np.array(fs), np.array(cs), glaze('base', .28, .7, .1, bump=.05, bscale=2.4, dirt=.3))
+    lipk = KINDS.index('gold' if crown else 'wood')              # 옆면은 짙은 유약, 테두리는 나무(다 지은 칸은 금)
+    kd = np.repeat([lipk if c is cl else KINDS.index('glaze') for _, _, c in prof], k)
+    shell(np.array(vs, np.float32), np.array(fs), np.array(cs), glaze('base', .28, .7, .1, bump=.05, bscale=2.4, dirt=.3), None, kd)
     # 앞면: 도톰한 물결 무늬와 이름표
     zc, h = (-H-.34)/2-.01, (H-.42)
     r = min(.50, h*.30)

@@ -16,7 +16,7 @@ for k in ('--dots', '--quick'):
 
 def names(city):
     if city == 'corners':
-        return re.findall(r'^def ((?:[a-z]+_\d+|blank))\(', open(os.path.join(HERE, 'cities/corners.py'), encoding='utf8').read(), re.M)
+        return [n for f in ('corners', 'festas') for n in re.findall(r'^def ((?:[a-z]+_\d+|blank))\(', open(os.path.join(HERE, f'cities/{f}.py'), encoding='utf8').read(), re.M)]
     if city == 'pits':
         return [c+'_pit' for c in ('dangjin', 'chungnam', 'pyeongtaek', 'seosan', 'suncheon', 'gyeongju', 'busan', 'cheonan', 'seoul', 'daejeon', 'samcheok', 'gyeryong', 'nonsan', 'asan', 'boryeong', 'gongju')]
     if city == 'action':
@@ -54,12 +54,12 @@ def work(out, jobs):
                 t = int(n[-1])
                 bake(os.path.join(out, 'busan'), n[:-2], lambda: getattr(busan, n[:-2])(t), 'busan', (t,), 0)
             elif city in ('corners', 'pits'):
-                from cities import corners
+                from cities import corners, festas
                 hole = n.endswith('_pit')
-                bake(os.path.join(out, 'corners'), n, (lambda: corners.pit(getattr(corners, n[:-3]+'9'))) if hole else getattr(corners, n), 'busan' if n.startswith('busan') else 'land', (2,), lifted(2), hole=hole)
+                bake(os.path.join(out, 'corners'), n, (lambda: corners.pit(getattr(corners, n[:-3]+'9'))) if hole else getattr(festas if n.endswith('_17') else corners, n), 'busan' if n.startswith('busan') else 'land', (2,), lifted(2), hole=hole)
             else:
                 mod = importlib.import_module('cities.'+city)
-                bake(os.path.join(out, city), n, getattr(mod, n.replace('-', '_')), 'busan' if city == 'busan' else 'land')
+                bake(os.path.join(out, city), n, getattr(mod, n.replace('-', '_')), 'spot')
         except Exception:
             print('FAIL', j, flush=True)
             traceback.print_exc()

@@ -1,42 +1,42 @@
 @cheongju||
-C isle=lake:pavilion fest=book go=ktx mark=book
-5 mod('cheongju','cheongnamdae')||
-7 mod('cheongju','cjairport')||
-10 mod('cheongju','jeongbuk')||
-12 mod('cheongju','ochang')||
-13 mod('cheongju','yukgeori')||
-14 mod('cheongju','musim')||
-19 mod('cheongju','cjzoo')||
-22 mod('cheongju','sangdang')||
-25 mod('cheongju','cjmuseum')||
-28 mod('cheongju','cheoldang')||
-32 mod('cheongju','sinbong')||
-35 mod('cheongju','jikji')||
+C isle=lake:pavilion fest=book go=ktx mark=book c17=festas.f_cheongju
+5 mod('cheongju','cheongnamdae',like='mod')||
+7 mod('cheongju','cjairport',like='mod')||
+10 mod('cheongju','jeongbuk',like='mod')||
+12 mod('cheongju','ochang',like='mod')||
+13 mod('cheongju','yukgeori',like='mod')||
+14 mod('cheongju','musim',like='mod')||
+19 mod('cheongju','cjzoo',like='mod')||
+22 mod('cheongju','sangdang',like='mod')||
+25 mod('cheongju','cjmuseum',like='mod')||
+28 mod('cheongju','cheoldang',like='mod')||
+32 mod('cheongju','sinbong',like='mod')||
+35 mod('cheongju','jikji',like='mod')||
 @chungju||
-C isle=lake:pine fest=sword go=ktx mark=apple
-5 mod('chungju','haneul',like='forest')||
-7 mod('chungju','mireuk_',like='stones')||
-10 mod('chungju','suanbo',like='spring_')||
-12 mod('chungju','suju',like='falls',sea=True)||
-13 mod('chungju','gwana',like='office')||
-14 mod('chungju','tangeum',like='cliffhouse')||
-19 mod('chungju','cheonmun',like='museum')||
-22 mod('chungju','dam_',like='damsite')||
-25 mod('chungju','aqua',like='museum')||
-28 mod('chungju','mokgye',like='harbor')||
-32 mod('chungju','goguryeo',like='stones')||
-35 mod('chungju','jungang',like='stones')||
+C isle=lake:pine fest=sword go=ktx mark=apple c17=festas.f_chungju
+5 mod('chungbuk','haneuljae',like='forest')||
+7 mod('chungbuk','mireuk_',like='stones')||
+10 mod('chungbuk','suanbo',like='spring_')||
+12 mod('chungbuk','suju',like='falls')||
+13 mod('chungbuk','gwana',like='office')||
+14 mod('chungbuk','tangeum',like='cliffhouse')||
+19 mod('chungbuk','goguryeostar',like='museum')||
+22 mod('chungbuk','chungjudam',like='damsite')||
+25 mod('chungbuk','aqua',like='museum')||
+28 mod('chungbuk','mokgye',like='harbor')||
+32 mod('chungbuk','gobi',like='stones')||
+35 mod('chungbuk','jungang',like='stones')||
 @jecheon||
-C isle=lake:pine fest=film go=ktx mark=apple
-5 mod('jecheon','oksun',like='bridge')||
-7 mod('jecheon','worak',like='mountain')||
-10 mod('jecheon','cable',like='cablecar',sea=True)||
-12 mod('jecheon','cheongpung',like='lakehouse')||
-13 mod('jecheon','jeommal',like='cave')||
-14 mod('jecheon','bakdal',like='mountain')||
-19 mod('jecheon','baeron',like='church')||
-22 mod('jecheon','biryong',like='lake')||
-25 mod('jecheon','chorok',like='track')||
-28 mod('jecheon','market',like='market')||
-32 mod('jecheon','jangnak',like='stones')||
-35 mod('jecheon','uirim',like='lake')||
+C isle=lake:pine fest=film go=ktx mark=apple c17=festas.f_jecheon
+5 mod('chungbuk','oksunbong',like='bridge')||
+7 mod('chungbuk','woraksan',like='mountain')||
+10 mod('chungbuk','cheongpungcar',like='cablecar')||
+12 mod('chungbuk','cheongpungmunhwa',like='lakehouse')||
+13 mod('chungbuk','jeommal',like='cave')||
+14 mod('chungbuk','bakdaljae',like='mountain')||
+19 mod('chungbuk','baeron',like='church')||
+22 mod('chungbuk','biryongdam',like='lake')||
+25 mod('chungbuk','chorokgil',like='track')||
+28 mod('chungbuk','odeng',like='market')||
+32 mod('chungbuk','jangnak',like='stones')||
+35 mod('chungbuk','uirimji',like='lake')||

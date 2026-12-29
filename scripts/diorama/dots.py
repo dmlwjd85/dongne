@@ -27,17 +27,20 @@ class Buffer:
         self.o = np.full((h, w), -1, np.int32)
         self.f = np.zeros((h, w), np.int32)
         self.u, self.s = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
-        self.T, self.tint, self.nrm, self.part, self.up, self.nv, self.nt = [], [], [], [], [], 0, 0
-        self.ground = []
+        self.T, self.tint, self.nrm, self.part, self.up, self.kd, self.nv, self.nt = [], [], [], [], [], [], 0, 0
+        self.ground, self.mat, self.emit = [], [], []
 
-    def add(self, ob, flat):
-        """flat(점들)은 화소 자리와 눈에 가까운 정도를 돌려준다."""
+    def add(self, ob, flat, mat=0, emit=0.0):
+        """flat(점들)은 화소 자리와 눈에 가까운 정도를 돌려준다. mat은 재질 번호, emit은 스스로 내는 빛."""
         me = ob.data
         n = len(me.vertices)
         v = np.empty(n*3, np.float32)
         me.vertices.foreach_get('co', v)
         nr = np.empty(n*3, np.float32)
-        me.vertices.foreach_get('normal', nr)
+        if 'nrm' in me.attributes:
+            me.attributes['nrm'].data.foreach_get('vector', nr)
+        else:
+            me.vertices.foreach_get('normal', nr)
         me.calc_loop_triangles()
         t = np.empty(len(me.loop_triangles)*3, np.int32)
         me.loop_triangles.foreach_get('vertices', t)
@@ -46,6 +49,10 @@ class Buffer:
         k = np.zeros(n, np.int32)
         if 'part' in me.attributes:
             me.attributes['part'].data.foreach_get('value', k)
+        q = np.full(n, -1, np.int32)
+        if 'kind' in me.attributes:
+            me.attributes['kind'].data.foreach_get('value', q)
+        self.kd.append(q)
         M = np.array(ob.matrix_world, np.float32)
         v = v.reshape(-1, 3) @ M[:3, :3].T+M[:3, 3]
         nr = nr.reshape(-1, 3) @ np.linalg.inv(M[:3, :3])
@@ -60,22 +67,29 @@ class Buffer:
         self.nv += n
         self.nt += len(t)//3
         self.ground.append(bool(ob.get('ground')))
+        self.mat.append(mat)
+        self.emit.append(emit)
 
     def layers(self):
         """화소마다 (물체, 부품, 깊이, 방향, 물감)."""
         on = self.o >= 0
-        T, tint, nrm, part, up = (np.concatenate(q) for q in (self.T, self.tint, self.nrm, self.part, self.up))
+        T, tint, nrm, part, up, kd = (np.concatenate(q) for q in (self.T, self.tint, self.nrm, self.part, self.up, self.kd))
         q = T[self.f[on]]
         u, s = self.u[on], self.s[on]
         w = np.stack([1-u-s, u, s], 1)
         key = np.full((self.h, self.w), -1, np.int64)
-        key[on] = self.o[on].astype(np.int64)*PARTS+np.minimum(part[q[np.arange(len(q)), w.argmax(1)]], PARTS-1)
+        at = q[np.arange(len(q)), w.argmax(1)]
+        key[on] = self.o[on].astype(np.int64)*PARTS+np.minimum(part[at], PARTS-1)
+        mat, emit = np.array(self.mat, np.int32)[self.o[on]], np.array(self.emit, np.float32)[self.o[on]]
+        kind, emis = np.zeros((self.h, self.w), np.uint8), np.zeros((self.h, self.w), np.float32)
+        kind[on] = np.where(kd[at] >= 0, kd[at], mat)            # 부품에 적힌 재질이 먼저다
+        emis[on] = emit
         N, C = np.zeros((self.h, self.w, 3), np.float32), np.zeros((self.h, self.w, 3), np.float32)
         N[on] = (nrm[q]*w[..., None]).sum(1)
         C[on] = (tint[q]*w[..., None]).sum(1)
         up_ = np.full((self.h, self.w), -9, np.float32)
         up_[on] = (up[q]*w).sum(1)
-        return dict(up=up_, key=key, z=np.where(on, self.z, 0).astype(np.float32), n=N, tint=C, ground=np.array(self.ground, bool))
+        return dict(kind=kind, emis=emis, up=up_, key=key, z=np.where(on, self.z, 0).astype(np.float32), n=N, tint=C, ground=np.array(self.ground, bool))
 
 
 def srgb(c):
@@ -218,7 +232,7 @@ def stack(low, top, on):
     n = len(low['ground'])
     key = np.where(on, np.where(top['key'] >= 0, top['key']+n*PARTS, -1), low['key'])
     pick = lambda k: np.where(on[..., None] if low[k].ndim == 3 else on, top[k], low[k]).astype(np.float32)
-    return dict(key=key, z=pick('z'), n=pick('n'), tint=pick('tint'), up=pick('up'), ground=np.concatenate([low['ground'], top['ground']]))
+    return dict(key=key, z=pick('z'), n=pick('n'), tint=pick('tint'), up=pick('up'), emis=pick('emis'), kind=np.where(on, top['kind'], low['kind']).astype(np.uint8), ground=np.concatenate([low['ground'], top['ground']]))
 
 
 def shift(L, dy):

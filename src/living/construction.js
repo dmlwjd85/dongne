@@ -7,14 +7,22 @@ const beats=[0,170,490,665,838]; // hammer.mp3 onsets, ms
 // The butt of the handle stays put in every cell. FACE is where frame 0 touches the work.
 // One cell is 144 board units wide. DOT is the width of a dot in those units.
 const CELL=288,DOT=144/CELL,SWING=14,FACE=[102,243],HIT=96/DOT,FLASH=7;
-const WIDE=280,TALL=360,SHARP=2; // CSS size, canvas pixels per unit behind the mallet
+const WIDE=280,TALL=360,FOOT=240,SHARP=2; // CSS size, canvas pixels per unit behind the mallet
+// 명소는 망치질 뒤에 한 번 더 자란다. 새 모습이 금빛으로 솟아 부풀었다가 무겁게 내려앉고,
+// 빛살과 고리와 별이 퍼진다. 단계가 높을수록 길고 크며, 마지막 단계에는 불꽃이 터진다.
+const SWELL=1150,LAND=SWELL+390;
+const CROWN=[0,820,1060,1500];
+const GOLD=['#fff8dc','#ffe28a','#ffc65c','#ffb02e'];
+const SKY=['#ff7f6b','#ffd35c','#7fd8ff','#b8f08a','#ff9ed2'];
+const BIG=[470,540,372]; // 명소의 절정에 쓰는 넓은 종이(너비, 높이, 땅의 자리)
+export const buildMs=(level,spot)=>spot&&level>0 ? 318+SWELL+CROWN[Math.min(level,3)] : 1636;
 // c holds the plinth, the building and the dust. front holds everything made of dots.
-function paintSite(c,front,slot,prior,img,site,level,t,first){
+function paintSite(c,front,slot,prior,img,site,level,t,first,crown){
   const {tile,m}=slot;
   const w=tile.w,h=tile.d;
   const time=t-318;
-  const done=clamp((time-838)/480);
-  const Y=level===1?66:level===2?99:138;
+  const done=clamp((time-(crown?LAND:838))/480);
+  const Y=crown?[0,84,104,128][Math.min(level,3)]:level===1?44:level===2?56:78;
   const q=(a,b,z=0)=>[a*tile.u[0]+b*tile.v[0],a*tile.u[1]+b*tile.v[1]-z];
   const snap=n=>Math.round(n/DOT)*DOT;
   const dot=(pen,x,y,n,k)=>{pen.fillStyle=k;pen.fillRect(snap(x),snap(y),n*DOT,n*DOT)};
@@ -56,6 +64,7 @@ function paintSite(c,front,slot,prior,img,site,level,t,first){
     plate(texture);
     c.restore();
   };
+  if(crown)crown.back(c,time,q);
   if(t<262){
     slab(prior,1-.53*sink,1-clamp((sink-.48)/.5),first?11:0);
   }else if(emerge<.4 && site.naturalWidth)plate(site);
@@ -63,7 +72,8 @@ function paintSite(c,front,slot,prior,img,site,level,t,first){
     // Let the roof emerge first. Finish with a short spring and a firm landing.
     const k=emerge*emerge*(3-2*emerge);
     const pop=Math.sin(Math.PI*clamp((time-830)/345));
-    slab(img,.38+.62*k+.045*pop,clamp(emerge*2.5),-pop*5+kick*1.8);
+    if(crown)crown.body(c,time,.38+.62*k,clamp(emerge*2.5),kick*1.8,h*.36,plate,img);
+    else slab(img,.38+.62*k+.045*pop,clamp(emerge*2.5),-pop*5+kick*1.8);
   }
   // Soft shadow under the moving cloud. Every plume uses a small cached sprite.
   const thick=ease(t/340)*(1-clamp((time-915)/395));
@@ -131,6 +141,7 @@ function paintSite(c,front,slot,prior,img,site,level,t,first){
     const [u,v]=spot(j);
     cell(flash,HIT,Math.floor(k*FLASH),u-HIT*DOT/2,v+3-HIT*DOT/2,1);
   }
+  if(crown)crown.front(front,time,q,dot,sparkle,Y);
   if(done>0)for(let i=0;i<11;i++){
     const a=2*Math.PI*i/11;
     sparkle((.41+done*.16)*w*Math.cos(a),-Y*.39+(.41+done*.14)*h*Math.sin(a),Math.round(Math.sin(done*Math.PI)*(9+i%5*1.5)),Math.sin(done*Math.PI));
@@ -170,18 +181,137 @@ function makeDust(){
   pen.putImageData(pixels,0,0);
   return sprite;
 }
+// 명소의 절정. 뒤에는 어스름과 빛살, 몸에는 금빛 실루엣, 앞에는 고리와 별과 불꽃을 그린다.
+function makeCrown(level,img){
+  const n=Math.min(level,3),span=CROWN[n],end=SWELL+span,[W,H,O]=BIG;
+  const glow=document.createElement('canvas');
+  glow.width=W;glow.height=H;
+  const g=glow.getContext('2d');
+  g.translate(W/2,O);
+  // 금빛을 끼얹은 모습은 한 번만 만든다. 절반 크기면 판 위의 도트와 같은 촘촘함이다
+  const gold=document.createElement('canvas');
+  gold.width=312;gold.height=384;
+  const pen=gold.getContext('2d');
+  pen.imageSmoothingEnabled=false;
+  pen.drawImage(img,0,0,312,384);
+  pen.globalCompositeOperation='source-atop';
+  const paint=pen.createLinearGradient(0,30,0,370);
+  paint.addColorStop(0,'rgba(255,252,232,.84)');paint.addColorStop(.5,'rgba(255,226,130,.74)');paint.addColorStop(1,'rgba(255,184,62,.70)');
+  pen.fillStyle=paint;pen.fillRect(0,0,312,384);
+  const reach=[0,176,206,240][n],arms=[0,9,11,14][n],bright=[0,.74,.88,1][n];
+  const shade=g.createRadialGradient(0,-60,20,0,-60,232);
+  shade.addColorStop(0,'rgba(34,16,52,.72)');shade.addColorStop(.55,'rgba(34,16,52,.50)');shade.addColorStop(1,'rgba(34,16,52,0)');
+  const beam=g.createRadialGradient(0,-58,8,0,-58,reach);
+  beam.addColorStop(0,'rgba(255,252,226,1)');beam.addColorStop(.45,'rgba(255,226,128,.92)');beam.addColorStop(.75,'rgba(255,200,86,.50)');beam.addColorStop(1,'rgba(255,186,64,0)');
+  const burst=g.createRadialGradient(0,-34,4,0,-34,150);
+  burst.addColorStop(0,'rgba(255,255,240,.95)');burst.addColorStop(.4,'rgba(255,236,160,.55)');burst.addColorStop(1,'rgba(255,214,110,0)');
+  const lit=time=>clamp((time-SWELL+420)/330)*clamp((end-time)/360);
+  // 0에서 1로 커졌다가 살짝 눌리고 제 크기로 돌아온다. 1보다 큰 만큼이 부푼 정도다
+  const swell=time=>{
+    const u=time-SWELL,big=[0,.12,.16,.21][n];
+    if(u<=0)return 1-.05*clamp((u+240)/240);
+    if(u<230)return .95+(.05+big)*ease(u/230);
+    if(u<390)return 1+big-(big+.055)*((u-230)/160)**2;
+    if(u<540)return .945+.055*ease((u-390)/150)+.018*Math.sin(Math.PI*(u-390)/150);
+    return 1;
+  };
+  return {
+    end,
+    back(c,time){
+      const k=lit(time);
+      if(k<=0)return;
+      g.clearRect(-W/2,-O,W,H);
+      g.globalAlpha=k;g.fillStyle=shade;g.fillRect(-W/2,-O,W,H);
+      g.fillStyle=beam;
+      const spin=time/3100;
+      for(let j=0;j<arms;j++){
+        const a=2*Math.PI*j/arms+spin,wide=(j%2?.20:.33)*Math.PI*2/arms,r=reach*(j%2?.84:1);
+        g.globalAlpha=k*bright*(j%2?.70:.96);
+        g.beginPath();g.moveTo(0,-58);
+        g.lineTo(Math.cos(a-wide)*r,-58+Math.sin(a-wide)*r);
+        g.lineTo(Math.cos(a+wide)*r,-58+Math.sin(a+wide)*r);
+        g.fill();
+      }
+      const f=clamp((time-LAND+40)/60)*(1-clamp((time-LAND-20)/330)); // 내려앉는 순간의 섬광
+      if(f>0){g.globalAlpha=f;g.fillStyle=burst;g.fillRect(-W/2,-O,W,H)}
+      const soft=c.imageSmoothingEnabled;
+      c.imageSmoothingEnabled=false;
+      c.drawImage(glow,-W/2,-O);
+      c.imageSmoothingEnabled=soft;
+    },
+    body(c,time,rise,alpha,y,foot,plate,img){
+      const u=time-SWELL,s=swell(time),k=time<SWELL-240?rise:rise*s,wide=time<SWELL-240?1:s;
+      // 다 부풀 때까지는 금빛이고, 내려앉으면서 제 색이 드러난다
+      const shine=clamp((time-620)/200)*(1-clamp((u-235)/230));
+      const put=(im,a,w,v)=>{
+        if(a<=0)return;
+        c.save();c.globalAlpha=a;c.translate(0,foot+y);c.scale(w,v);c.translate(0,-foot);plate(im);c.restore();
+      };
+      if(shine>0)for(const [grow,faint] of [[1.10,.16],[1.05,.34]])put(gold,alpha*shine*faint,wide*grow,k*grow);
+      put(img,alpha,wide,k);
+      put(gold,alpha*shine,wide,k);
+    },
+    front(pen,time,q,dot,sparkle,Y){
+      const after=time-LAND;
+      if(after<0)return;
+      // 바닥을 울리며 퍼지는 고리
+      for(let ring=0;ring<n;ring++){
+        const k=clamp((after-ring*120)/560);
+        if(k<=0||k>=1)continue;
+        const many=72+16*n,fat=[11,8,5];
+        for(let row=0;row<3;row++){
+          const r=.50+(.56+.12*n)*ease(k)-row*.045;
+          pen.globalAlpha=(1-k)**1.2*[1,.75,.45][row];
+          for(let j=0;j<many;j++){
+            const a=2*Math.PI*(j+row*.5)/many,[x,y]=q(r*Math.cos(a),r*Math.sin(a));
+            dot(pen,x-1,y+4,Math.max(2,Math.round(fat[row]*(1-.6*k))),GOLD[(j+row)%4]);
+          }
+        }
+      }
+      // 지붕에서 솟아 떨어지는 별
+      const stars=[0,26,38,54][n];
+      for(let j=0;j<stars;j++){
+        const age=(after-(j%5)*26)/1000,life=.70+.05*n+(j%7)*.05;
+        if(age<=0||age>=life)continue;
+        const side=Math.sin(j*2.4),up=165+26*n+(j*37%9)*12;
+        const x=side*(84+20*n)*age*1.5+side*16,y=-Y*.70-up*age+275*age*age;
+        const fade=1-clamp((age/life-.6)/.4);
+        if(j%3===0)sparkle(x,y,13-Math.round(8*age/life),fade);
+        else{pen.globalAlpha=fade;dot(pen,x-2,y-2,j%3===1?8:6,GOLD[j%4]);pen.globalAlpha=fade*.5;dot(pen,x-side*4,y+6,4,GOLD[3])}
+      }
+      // 마지막 단계의 불꽃
+      if(n===3)[[-122,-188,60],[118,-214,230],[-52,-272,420],[142,-128,600],[34,-300,760]].forEach(([x,y,at],b)=>{
+        const age=(after-at)/680;
+        if(age<=0||age>=1)return;
+        const r=62*ease(age),fall=20*age*age;
+        for(let j=0;j<36;j++){
+          const inner=j%3===0?.55:1,a=2*Math.PI*j/36+b;
+          pen.globalAlpha=(1-age)**.7;
+          const px=x+Math.cos(a)*r*inner,py=y+Math.sin(a)*r*inner+fall;
+          dot(pen,px,py,age<.45?8:5,j%3===0?'#fff8dc':SKY[(b+j%2)%5]);
+          if(age>.12){pen.globalAlpha*=.45;dot(pen,x+Math.cos(a)*r*inner*.82,y+Math.sin(a)*r*inner*.82+fall,4,SKY[(b+j%2)%5])}
+        }
+        if(age<.3){pen.globalAlpha=1-age/.3;dot(pen,x-4,y-4,16,'#fffdf0')}
+      });
+      pen.globalAlpha=1;
+    },
+  };
+}
+
 let site,dustSprite,mallet,flash;
 const load=src=>{const i=new Image();i.src=src;i.decode().catch(()=>{});return i};
 export function prepareSite(){
   if(!site){site=load('img/city/foundation.webp');mallet=load('img/city/hammer.webp');flash=load('img/city/hit.webp')}
   return site;
 }
-export async function construct({slot,prior,img,level,host,first,cues}){
+export async function construct({slot,prior,img,level,host,first,cues,quake}){
+  const crown=slot.key!=='land' && level>0 ? makeCrown(level,img) : null;
+  const [wide,tall,foot]=crown ? BIG : [WIDE,TALL,FOOT];
   const canvas=document.createElement('canvas');
-  canvas.width=WIDE*SHARP;canvas.height=TALL*SHARP;
+  canvas.width=wide*SHARP;canvas.height=tall*SHARP;
   canvas.className='construction';
   const [x,y]=slot.tile.c;
-  canvas.style.cssText='position:absolute;pointer-events:none;width:'+WIDE+'px;height:'+TALL+'px;left:'+(x-WIDE/2)+'px;top:'+(y-251)+'px;z-index:'+Math.round(y-105);
+  canvas.style.cssText='position:absolute;pointer-events:none;width:'+wide+'px;height:'+tall+'px;left:'+(x-wide/2)+'px;top:'+(y-foot-11)+'px;z-index:'+Math.round(y-105);
   const c=canvas.getContext('2d');
   if(!c)return;
   dustSprite??=makeDust();
@@ -189,9 +319,9 @@ export async function construct({slot,prior,img,level,host,first,cues}){
   // The dots get a canvas of their own. Two pixels per dot on a sharp screen,
   // one on a small one, so the dots stay even and thin outlines never break up.
   const tool=document.createElement('canvas');
-  const shown=canvas.getBoundingClientRect().width/WIDE*(window.devicePixelRatio||1);
+  const shown=canvas.getBoundingClientRect().width/wide*(window.devicePixelRatio||1);
   const fine=(shown*DOT>1.15?2:1)/DOT;
-  tool.width=WIDE*fine;tool.height=TALL*fine;
+  tool.width=wide*fine;tool.height=tall*fine;
   tool.className='construction-tool';
   tool.style.cssText=canvas.style.cssText;
   const front=tool.getContext('2d');
@@ -199,7 +329,8 @@ export async function construct({slot,prior,img,level,host,first,cues}){
   host.appendChild(tool);
   const clear=()=>{canvas.remove();tool.remove()};
   const start=performance.now();
-  let elapsed=0,previous=start,swept=false,hammer=false,lock=false;
+  const total=buildMs(level,!!crown);
+  let elapsed=0,previous=start,swept=false,hammer=false,lock=false,chord=false;
   // Keep a single watchdog per construction. A throttled WebView can stop
   // delivering animation frames while the game and network timers still run.
   let frame, resume, timer;
@@ -213,17 +344,17 @@ export async function construct({slot,prior,img,level,host,first,cues}){
     cancelAnimationFrame(frame);
     resume?.();
   }
-  timer=setTimeout(watchdog,3500);
+  timer=setTimeout(watchdog,total+1900);
   try{
     while(canvas.isConnected){
       const now=performance.now();
       if(!document.getElementById('pauseVeil').hidden){previous=now;await nextFrame();continue}
       elapsed+=now-previous;previous=now;
       for(const [pen,scale] of [[c,SHARP],[front,fine]]){
-        pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,WIDE*scale,TALL*scale);
-        pen.setTransform(scale,0,0,scale,WIDE/2*scale,240*scale);
+        pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,wide*scale,tall*scale);
+        pen.setTransform(scale,0,0,scale,wide/2*scale,foot*scale);
       }
-      paintSite(c,front,slot,prior,img,site,level,Math.min(1636,elapsed),first);
+      paintSite(c,front,slot,prior,img,site,level,Math.min(total,elapsed),first,crown);
       // Paint first. The first strike anchors the five recorded impacts.
       // Skip obsolete events after a long stall instead of playing a pile-up.
       if(elapsed>=42 && !swept){
@@ -234,11 +365,16 @@ export async function construct({slot,prior,img,level,host,first,cues}){
         hammer=true;
         if(elapsed<488)cues.fx(canvas,'hammer',1,.86,{painted:true});
       }
-      if(elapsed>=1493 && !lock){
-        lock=true;
-        cues.fx(canvas,'build',1+.065*level,.62,{painted:true});
+      if(crown && elapsed>=318+SWELL-60 && !chord){
+        chord=true;
+        cues.fx(canvas,'landmark',1,.62+.1*level,{painted:true});
       }
-      if(elapsed>=1636)break;
+      if(elapsed>=(crown?318+LAND:1493) && !lock){
+        lock=true;
+        cues.fx(canvas,crown?'drum':'build',crown?1.12-.08*level:1+.065*level,crown?.9:.62,{painted:true});
+        if(crown)quake?.(level);
+      }
+      if(elapsed>=total)break;
       await nextFrame();
     }
   }finally{clearTimeout(timer);clear()}

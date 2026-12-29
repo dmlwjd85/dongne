@@ -41,7 +41,7 @@ def gat():
     """갓바위: 넓적한 돌 갓을 쓰고 앉은 돌부처."""
     zf = yard_('deep', hill=.6)
     crag(0, 3.1, .1, 3.0, .9, 3.6, 18, 4, moss='#7db556')
-    buddha(0, 1.2, zf(0, 1.2)+.15, 1.85, '#d3c4ad')
+    buddha(0, 1.2, zf(0, 1.2)+.15, 1.55, '#d3c4ad', 4)
     zmax = max((o.matrix_world @ v.co).z for o in bpy.context.scene.objects if o.type == 'MESH' for v in o.data.vertices if abs((o.matrix_world @ v.co).x) < .4 and abs((o.matrix_world @ v.co).y-1.2) < .5)
     blob([(E((0, 0, 0), (1.35, 1.05, .20)), '#a89a88'), (E((.1, 0, .12), (1.05, .82, .16)), '#bcae9a', .05)], 0, 1.15, zmax+.04)
     slabs([(q*.45, -.6-.75*i, zf(0, -.6-.75*i)+.03) for i in range(4) for q in (-1, 1)], r=.36)
@@ -168,7 +168,7 @@ def windcliff():
 
 def udo():
     """제주 우도: 소가 누운 모양의 섬과 하얀 모래, 등대."""
-    I = lambda x, y: np.minimum(oval(-.3, 1.4, 4.4, 2.5)(x, y), oval(2.6, .9, 2.0, 1.6)(x, y)) if False else oval(0, 1.3, 4.7, 2.5)(x, y)
+    I = lambda x, y: oval(0, 1.3, 4.7, 2.5)(x, y)
     zf = ground(water=lambda x, y: -I(x, y), tone='spring', sand=lambda x, y: oval(-1.2, -.5, 2.6, 1.0)(x, y), hills=lambda x, y: 2.7*np.exp(-(((x-2.3)/1.35)**2+((y-1.7)/1.15)**2))+1.5*np.exp(-(((x+.6)/2.0)**2+((y-2.0)/1.1)**2)))
     rocks([(3.9, .1, .1, .75), (4.3, 1.0, .1, .7), (2.9, -.4, .1, .65), (4.2, 2.0, .1, .6), (3.4, -.1, .5, .55)], 4, ('#4a4650', '#5c5762', '#6a6470'))
     z = zf(2.3, 1.8)

@@ -3,10 +3,11 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { cityIds } from './city-packs.mjs';
 
+const only=process.argv[3]?.split(',');   // 도시를 쉼표로 적으면 그 도시만 본다
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 const sizes=[[1920,1080],[3840,2160],[1280,720],[1024,600],[900,460],[844,390],[740,360],[390,844],[320,568]];
 try {
-  for(const pack of cityIds){
+  for(const pack of cityIds.filter(c=>!only||only.includes(c))){
     const page=await browser.newPage({serviceWorkers:'block'});
     const url=new URL(process.argv[2]||'http://127.0.0.1:4181/dongne/');
     url.search=new URLSearchParams({pack,mode:'direct',render:'tablet',quality:'full',seed:7});

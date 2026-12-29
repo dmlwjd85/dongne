@@ -46,6 +46,9 @@ Node 24에서 `npm ci`, `npm test`, `npm run build -- --mode tablet`, `npm run p
 | 논산 | [12곳](docs/nonsan-landmarks.webp) | [60장](docs/nonsan-levels.webp) |
 | 계룡 | [12곳](docs/gyeryong-landmarks.webp) | [60장](docs/gyeryong-levels.webp) |
 | 서울 | [12곳](docs/seoul-landmarks.webp) | [60장](docs/seoul-levels.webp) |
+| 충주 | [12곳](docs/chungju-landmarks.webp) | [60장](docs/chungju-levels.webp) |
+| 제천 | [12곳](docs/jecheon-landmarks.webp) | [60장](docs/jecheon-levels.webp) |
+| 세종 | [12곳](docs/sejong-landmarks.webp) | [60장](docs/sejong-levels.webp) |
 
 **전국편 70개 도시** — 도시마다 한 줄, 명소 열두 곳의 최고 단계다. 가운데 지도는 [도시 제작 기준](docs/city-creation.md)의 '등고선 지도'를 따른다.
 

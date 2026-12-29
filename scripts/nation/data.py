@@ -73,10 +73,11 @@ def season(tile,fn):
             used.add(i); row.append(dict(tile=i,text=(t if fn[i] in ks else '{} 천천히 둘러보기').format(tile[i])))
         out.append(row)
     return out
-STAR=dict(chinatown='street',gov='campus',mireuk='stones',gat='stones',seoseok='mountain',yongdu='seacliff',warship='port',dinoegg='stones',strom='stones',windcliff='windhill',udo='seacliff')   # 손으로 빚은 대표 명소가 속하는 장면 종류
+STAR=dict(chinatown='street',mireuk='stones',gat='stones',seoseok='mountain',yongdu='seacliff',warship='port',dinoegg='stones',strom='stones',windcliff='windhill',udo='seacliff')   # 손으로 빚은 대표 명소가 속하는 장면 종류
+LOOKS=json.load(open(R+'scripts/diorama/nation/looks.json'))   # 손으로 빚은 칸의 단계 이름과 움직임 자리
 def kind_(e):
-    m=re.match(r"mod\('stars','(\w+)'\)",e)
-    return STAR[m.group(1)] if m else re.match(r'(\w+)\(',e).group(1)
+    m=re.search(r"like='(\w+)'",e) or re.match(r"mod\('stars','(\w+)'\)",e)
+    return STAR.get(m.group(1),m.group(1)) if m else re.match(r'(\w+)\(',e).group(1)
 def build(c):
     rows={int(r[3]):r for r in ROWS[c]}; reg=rows[0][1].split('(')[0]
     order=INFO[c]['order']; U={int(k):S.from_wkb(bytes.fromhex(v)) for k,v in json.load(open(WORK_+f'area/{c}.json')).items()}
@@ -142,12 +143,14 @@ def build(c):
             q=zlib.crc32(f'{c}{i}'.encode()); base=BASE.get(fn[i],('처음 만난 모습',)); 
             st=[base[q%len(base)]]+(g or ['꽃 핀 뜰','나들이 온 가족','축제 여는 날'])
             if fn[i]=='mod': st=list(cnt[i][5])
+            look=LOOKS.get(f'{c}{i}')
+            if look: st=look['stages']
             st=[('등불 켠 토성' if s=='별 뜬 토성' else s) for s in st]
             assert len(set(st))==4,(c,i,st)
             kd=cnt[i][6][0] if cn else 'old' if old else 'eat' if fn[i]=='market' else 'see'
             assert 20<=len(a)<=86 and len(b)>8,(c,i,a,b)
             tiles.append(dict(kind='spot',name=names[i],intro=a,**({'old':1} if old else {}),stages=st,story=[kd,b],**({'water':1} if i in wet else {})))
-            life[f'{c}{i}']=list(LIFE.get(fn[i],('motes',58,54)))
+            life[f'{c}{i}']=look['life'] if look else list(LIFE.get(fn[i],('motes',58,54)))
             if cn and fn[i]=='mod': pass
     assert len({t['name'] for t in tiles if t['kind'] in('land','spot')})==27,(c,[n for n in names.values() if list(names.values()).count(n)>1])
     short={n:SHORT[n] for n in [*names.values(),*co] if n in SHORT}

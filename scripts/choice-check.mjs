@@ -11,9 +11,9 @@ try {
   await p.evaluate(()=>{
     document.querySelector('#home').hidden=true;
     window.sent=[];
-    window.ask=(kind,extra={},seat=0)=>{
-      let s=DN.E.createGame([{id:'a',name:'하준',char:'sejong',bot:false},{id:'b',name:'다연',char:'sunsin',bot:false}],{seed:7,pack:'seoul'});
-      s.players[0].laps=1;
+    window.ask=(kind,extra={},seat=0,char='sejong',player={})=>{
+      let s=DN.E.createGame([{id:'a',name:'하준',char,bot:false},{id:'b',name:'다연',char:'sunsin',bot:false}],{seed:7,pack:'seoul'});
+      Object.assign(s.players[0],{laps:1},player);
       s.players[0].island=kind==='island'?2:0;
       s.owners[3]={owner:kind==='tradeOffer'||kind==='skillToll'?1:0,level:0};
       s.pending={kind,actor:0,...extra};
@@ -28,11 +28,15 @@ try {
     ask('roll');
   });
   const dialog=p.locator('#choiceDialog');
+  const list = p.locator('#travelList'), go = p.locator('#mapConfirm');
+  const tile = i => p.locator(`#travelMap polygon[data-dest="${i}"]`);
   await dialog.locator('[data-open-ult]').tap();
+  await list.tap();
   await dialog.locator('[data-tog]').first().tap();
   await p.locator('#choiceHide').tap();
   assert.ok(!await dialog.isVisible());
-  await p.locator('#choiceBack').tap();
+  assert.equal(await p.locator('#travelMap polygon.chosen').count(),1);
+  await list.tap();
   assert.equal(await dialog.locator('.tog.on').count(),1);
   await p.evaluate(()=>__dn.pause(true));
   assert.ok(!await dialog.isVisible());
@@ -47,13 +51,120 @@ try {
   assert.ok(!await dialog.isVisible());
   await p.setViewportSize({width:390,height:844});
   for(const [kind,extra] of Object.entries({
-    island:{},travel:{},buy:{tile:1},build:{tile:3},tradeOwner:{buyer:1,price:300000,tile:3},
+    island:{},buy:{tile:1},build:{tile:3},tradeOwner:{buyer:1,price:300000,tile:3},
     tradeBuyer:{owner:1,price:300000,tile:3},salaryBuild:{tile:3},festival:{},pickSpot:{},
     raise:{amount:2500000},skillToll:{tile:3},march:{tiles:[4,5]},chancePick:{cards:[1,2,3]},
   })){
     await p.evaluate(([kind,extra])=>ask(kind,extra),[kind,extra]);
+    if (['salaryBuild','festival','march'].includes(kind)) await list.tap();
     await dialog.locator('button[data-a]:enabled').first().waitFor({timeout:3000});
     assert.equal(await dialog.getAttribute('data-action'),kind);
+  }
+  // Space after a board tap must not pause everyone or create a checkpoint.
+  await p.evaluate(()=>document.activeElement.blur());
+  await p.keyboard.press('Space');
+  await p.keyboard.press('p');
+  assert.ok(!await p.locator('#pauseVeil').isVisible());
+  await p.locator('#pauseBtn').tap();
+  await p.locator('#pauseCancel').tap();
+  assert.ok(!await p.locator('#pauseVeil').isVisible());
+  await p.evaluate(()=>ask('saleOffer',{next:'land'}));
+  assert.equal(await dialog.locator('[data-sale-tile]').count(),0);
+  await p.locator('#mapSell').tap();
+  await dialog.locator('[data-sale-tile]').first().tap();
+  await dialog.locator('[data-sale-back]').tap();
+  await list.waitFor();
+  assert.equal(await dialog.locator('[data-sale-tile]').count(),0);
+  assert.equal(await p.evaluate(()=>sent.length),1);
+  // A map tap previews the decision. Cancellation and timeouts never commit a draft.
+  const last = () => p.evaluate(()=>sent.pop());
+  const label = await p.locator('#travelMap rect[data-dest="3"]').boundingBox();
+  await p.touchscreen.tap(label.x+label.width/2,label.y+label.height/2);
+  assert.equal(await p.evaluate(()=>sent.length),1);
+  await go.tap();
+  assert.deepEqual(await last(),{type:'salaryBuild',yes:true,tile:3});
+  await p.evaluate(()=>ask('festival'));
+  await tile(3).tap();
+  assert.equal(await p.locator('#travelMap polygon').count(),1);
+  await tile(3).tap();
+  assert.ok(await go.isDisabled());
+  await tile(3).tap();
+  await list.tap();
+  await p.locator('#choiceHide').tap();
+  assert.equal(await p.locator('#travelMap polygon.chosen').count(),1);
+  await go.tap();
+  assert.deepEqual(await last(),{type:'festival',tile:3});
+  await p.evaluate(()=>ask('salaryBuild',{tile:3},0,'sejong',{cash:0}));
+  assert.equal(await p.locator('#travelMap').count(),0);
+  await dialog.locator('button[data-a]:enabled').first().tap();
+  assert.deepEqual(await last(),{type:'salaryBuild',yes:false});
+  await p.evaluate(()=>ask('festival',{},1));
+  assert.equal(await p.locator('#travelMap').count(),0);
+  await p.evaluate(()=>ask('roll'));
+  await dialog.locator('[data-open-ult]').tap();
+  await tile(1).tap();
+  await tile(5).tap();
+  await p.locator('#travelMap polygon.locked').first().tap();
+  assert.match(await p.locator('#travelCost').innerText(),/해제/);
+  assert.equal(await p.locator('#travelMap polygon.chosen').count(),2);
+  await go.tap();
+  await dialog.locator('[data-review-back]').tap();
+  assert.equal(await p.locator('#travelMap polygon.chosen').count(),2);
+  await tile(1).tap();
+  await go.tap();
+  await dialog.locator('[data-confirm-skill]').tap();
+  assert.deepEqual(await last(),{type:'skill',tiles:[5]});
+  for (const [hero,i] of [['yeongsil',3],['saimdang',5],['jeongho',27]]) {
+    await p.evaluate(char=>ask('roll',{},0,char),hero);
+    await dialog.locator('[data-open-ult]').click();
+    await tile(i).click();
+    if (hero==='yeongsil') await go.click();
+    assert.equal(await p.evaluate(()=>sent.length),1);
+    await dialog.locator('[data-confirm-skill]').click();
+    assert.deepEqual(await last(),{type:'skill',tiles:[i]});
+  }
+  await p.evaluate(()=>{
+    const s=__dn.state();
+    ask('roll',{},0,'sejong',{cash:Math.max(DN.E.sejongCost(s,1),DN.E.sejongCost(s,5))});
+  });
+  await dialog.locator('[data-open-ult]').tap();
+  await tile(1).tap();
+  await tile(5).tap();
+  assert.match(await p.locator('#travelCost').innerText(),/부족/);
+  assert.equal(await p.locator('#travelMap polygon.chosen').count(),1);
+  await p.locator('#travelRoll').tap();
+  assert.equal(await p.evaluate(()=>sent.length),1);
+  await p.evaluate(()=>ask('march',{tiles:[1,5]},0,'gwansun'));
+  await tile(1).tap();
+  await tile(5).tap();
+  await go.tap();
+  assert.deepEqual(await last(),{type:'march',tiles:[1,5]});
+  await p.evaluate(()=>ask('roll',{},0,'seondeok',{pos:34}));
+  await dialog.locator('[data-open-ult]').tap();
+  assert.equal(await p.locator('#travelMap polygon').count(),11);
+  await tile(5).tap();
+  await dialog.locator('[data-confirm-skill]').tap();
+  assert.deepEqual(await last(),{type:'skill',sum:7});
+  await p.evaluate(()=>ask('roll',{},0,'kimgu'));
+  await dialog.locator('[data-open-ult]').tap();
+  assert.equal(await p.locator('#travelMap').count(),0);
+  await dialog.locator('[data-close-ult]').tap();
+  await p.evaluate(()=>ask('roll'));
+  await dialog.locator('[data-open-ult]').tap();
+  await tile(1).tap();
+  await p.evaluate(()=>expire());
+  assert.equal(await p.locator('#travelMap').count(),0);
+  assert.equal(await p.evaluate(()=>sent.length),1);
+  for (const [selector,extra] of [['polygon',{}],['circle',{double:true}]]) {
+    await p.evaluate(v=>ask('travel',v),extra);
+    await p.locator('#travelList').tap();
+    assert.equal(await dialog.getAttribute('data-action'),'travel');
+    await p.locator('#choiceHide').tap();
+    assert.equal(await p.locator('#travelMap polygon').count(),35);
+    await p.locator('#travelMap '+selector+'[data-dest="3"]').tap();
+    assert.deepEqual(await p.evaluate(()=>sent.pop()),{type:'pick',tile:3});
+    assert.ok(!await p.locator('#priceBook').isVisible());
+    assert.equal(await p.locator('#travelMap').count(),0);
   }
   await p.evaluate(()=>ask('tradeOwner',{tile:3,buyer:1,price:300000}));
   await dialog.locator('.counter-offer summary').tap();
@@ -86,6 +197,7 @@ try {
   await p.locator('#priceBook button').tap();
   await p.evaluate(()=>ask('roll'));
   await dialog.locator('[data-open-ult]').tap();
+  await list.tap();
   await dialog.locator('[data-tog]').first().tap();
   await dialog.locator('[data-multi-go]').tap();
   await p.evaluate(()=>expire());
@@ -93,7 +205,7 @@ try {
   assert.ok(!await dialog.isVisible());
   await p.evaluate(()=>ask('roll'));
   await dialog.locator('[data-open-ult]').tap();
-  await dialog.locator('[data-close-ult]').tap();
+  await p.locator('#travelRoll').tap();
   await dialog.locator('.aim-roll').tap();
   assert.deepEqual(await p.evaluate(()=>sent.map(a=>a.type)),['skill','roll']);
   const roll=dialog.locator('.aim-roll');
@@ -125,5 +237,5 @@ try {
   assert.deepEqual((await sentActions()).at(-1),{type:'roll'});
   assert.equal((await sentActions()).length,5);
   assert.deepEqual(errors,[]);
-  console.log('PASS human choices, skill, folding, pause, trade, timeout and opponent');
+  console.log('PASS map, list, festival, payday, skill targets and confirmation, pause, trade, timeout and opponent');
 }finally{await b.close()}

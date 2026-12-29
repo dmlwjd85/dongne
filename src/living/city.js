@@ -222,17 +222,35 @@ export function cityBoard(world, stage, art, root, boxes) {
     art.layer.before(canvas);
     crisp=canvas;
   }
-  /** 새로 산 구역에서 천천히 걷어 낼 바랜 지도 조각 */
-  function veil(pts){
-    const n=pts.match(/-?[\d.]+/g).map(Number),xs=n.filter((_,i)=>i%2===0),ys=n.filter((_,i)=>i%2);
+  // 소유권을 칠하기 직전의 조각만 뜬다. 벽 그늘과 돌출된 명소까지 원래 위치를 유지한다.
+  function veil(key,pts){
+    if(!art.box || !pts)return;
+    const reg=art.regions[key],img=reg?.lift && reliefs.get(key);
+    const pairs=[...pts.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)];
+    if(!pairs.length)return;
+    const xs=pairs.map(p=>+p[1]),ys=pairs.map(p=>+p[2]);
+    if(img){
+      const [x,y,w,h]=reg.box;
+      xs.push(x,x+w);ys.push(y,y+h+reg.lift);
+    }
     const l=Math.floor(Math.min(...xs)),t=Math.floor(Math.min(...ys)),w=Math.ceil(Math.max(...xs))-l,h=Math.ceil(Math.max(...ys))-t;
-    const canvas=Object.assign(document.createElement('canvas'),{width:w,height:h}),c=canvas.getContext('2d'),{sink}=art.box;
+    const canvas=document.createElement('canvas');
+    canvas.width=w;canvas.height=h;
+    const c=canvas.getContext('2d');
+    if(!c)return;
     c.translate(-l,-t);
-    c.clip(new Path2D(pts),'evenodd');
-    c.transform(sink.k,0,0,sink.k,sink.x,sink.y);
-    floorMap('gray')(c);
+    c.fill(new Path2D(pts),'evenodd');
+    if(img){
+      const [x,y,w,h]=reg.box;
+      for(let dy=0;dy<=reg.lift;dy+=1.5)c.drawImage(img,x,y+dy,w,h);
+    }
+    c.globalCompositeOperation='source-in';
+    const scale=base.width/2048;
+    c.drawImage(base,l*scale,t*scale,w*scale,h*scale,l,t,w,h);
     canvas.className='grayfade';
-    canvas.style.cssText='position:absolute;pointer-events:none;inset:auto;left:'+l+'px;top:'+t+'px;width:'+w+'px;height:'+h+'px';
+    canvas.setAttribute('aria-hidden','true');
+    canvas.style.cssText='left:'+l+'px;top:'+t+'px;width:'+w+'px;height:'+h+'px';
+    art.layer.before(canvas);
     return canvas;
   }
   // Paint only the ivory bed. Baked wooden blocks must not peek out during a lift.

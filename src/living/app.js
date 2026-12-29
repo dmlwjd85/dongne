@@ -6,6 +6,7 @@ import {setupPrices} from './prices';
 import {decisionClock} from './decision-clock';
 import {sellerChoices, bindCounter} from '../ui/trade';
 import {setupChoices} from './choices.js';
+import {choiceMap} from './choice-map.js';
 import {landOffer} from '../ui/land-offer';
 import {newSeed} from '../engine/rng';
 import {setupScorebook, summary, standings, ultStatus, ultBlock, ultDescription, heojunPreview, fundPreview} from './scorebook.js';
@@ -19,7 +20,7 @@ import {cast,complete,styles} from './tour';
 import {construct,prepareSite} from './construction.js';
 import {aimPanel,aimControl} from './aim.js';
 import { burstDouble, prepareDouble } from './double.js';
-import { arrivalZone, prepareArrival } from './arrival.js';
+import { arrivalZone, prepareArrival, traceArrival } from './arrival.js';
 import {plaqueCache} from './plaques.js';
 import {mapLife,sparkCanvas} from './tablet.js';
 import {layout36,wideButtons,hasCityMap} from './dangjin36.js';
@@ -259,7 +260,7 @@ let camZ = null; // null이면 판 전체
 let camNow = [0,0,1,1]; // 지금(또는 옮겨 가는 끝의) 화면 자리: 화면 x = [0] + 판 x × [2], 화면 y = [1] + 판 y × [3]
 const CAM_CURVE = '.37,0,.63,1'; // city.js easing()과 같은 곡선
 function camFit() {
-  const W = stage.clientWidth, H = stage.clientHeight;
+  const W = stage.clientWidth, H = Math.max(1,stage.clientHeight - $('travelBar').offsetHeight);
   return { W, H, s: Math.min(W / VB.w, H / VB.h) };
 }
 function camApply(ms = 0) {
@@ -369,11 +370,13 @@ async function zoomTo(tile, buy = false) {
   if (speed >= 4 || (lite() && !buy)) return;
   if (camZ && camZ.tile === tile) return;
   camZ = lite() ? { tile, k: stage.clientWidth < 700 ? 2.6 : 2.2 } : { tile };
-  await moveCamera(playing() ? cameraMs('lot',tablet) : D(600));
+  await moveCamera(lotZoomMs());
 }
+function lotZoomMs() { return playing() ? cameraMs('lot',tablet) : D(600); }
 async function zoomOut() {
   if (!camZ) return;
   camZ = null;
+  releaseReveals();
   await moveCamera(playing() ? cameraMs('out',tablet) : D(450));
 }
 /** 다가간 자리에서 가장 가까운 칸. 칸에서 먼 가운데 지도를 볼 때는 없다 */
@@ -726,15 +729,18 @@ function mapZones() {
   }
   return (zoneCache = zones);
 }
-/** 컬러로 돌아오는 구역은 흑백 조각을 한 번 덮었다가 천천히 걷어 낸다 (색 섞기 없이 투명도만) */
-function zoneReveal(pts) {
-  if (tablet || lite() || reduceMotion()) return;
-  const el = board?.veil?.(pts);
-  if (!el) return;
-  (world.querySelector('.map-detail') ?? world.querySelector('.board-bed') ?? $('grayl')).after(el);
-  el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: D(1400), easing: 'ease-out', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
+// 확대 중에는 회색 조각을 남겨 두고, 카메라가 물러나며 지도가 보일 때 걷어 낸다.
+// 방에 다시 들어오거나 새 판을 시작하면 기존 소유권은 연출 없이 복원한다.
+let zonesLit = new Set(), markGen = -1;
+const reveals = new Map();
+function releaseReveals() {
+  for (const el of reveals.values()) {
+    const run = el.animate([{opacity:1},{opacity:1,offset:.17},{opacity:0}],
+      {duration:playing() ? playMs(930) : D(1100), easing:'ease-in-out', fill:'forwards'});
+    run.onfinish = run.oncancel = () => el.remove();
+  }
+  reveals.clear();
 }
-let zonesLit = new Set();
 /** 판이 땅 테두리(window.MAPLAND: 다각형 목록)를 주면 #mapland 잘라내기를 한 번 만든다 */
 let landOk = null;
 function landClip() {
@@ -779,9 +785,18 @@ function drawMarks(s, pulse = null) {
     zh += `<path class="zone${o.owner === mine ? ' mine' : ''}" d="${pts}" fill-rule="evenodd" stroke="${colorOf(o.owner)}"/>`;
   }
   if (zh && landClip()) zh = `<g clip-path="url(#mapland)">${zh}</g>`; // 구역 점선은 땅 안에만 (바다·다른 지역으로 번지지 않게)
-  // 한 판 도중에 새로 산 구역 하나만 천천히 물들인다 (새 판·방 이어 받기처럼 한꺼번에 바뀌면 그냥 바꿈)
-  const fresh = [...lit].filter((k) => !zonesLit.has(k));
-  if (fresh.length === 1) zoneReveal(zones[fresh[0]]);
+  if (markGen !== gen) {
+    reveals.clear();
+    world.querySelectorAll('.grayfade').forEach(el => el.remove());
+    markGen = gen;
+  } else if (!reduceMotion() && speed < 4) {
+    for (const k of lit) {
+      if (zonesLit.has(k)) continue;
+      const el = board?.veil?.(k, zones[k]);
+      if (el) reveals.set(k, el);
+    }
+    if (!camZ) releaseReveals();
+  }
   zonesLit = lit;
   board?.mask?.(mask.join(' '),{zones:open.join(' '),keys:openKeys});
   let h = zh;
@@ -942,7 +957,7 @@ function layoutNames() {
       if (v === 0) break;
     }
     placed.push({ x: best.x - pad, y: best.y - pad, w: w + pad * 2, h: hgt + pad * 2 });
-    h += `<div class="mn" style="left:${(best.x + w / 2).toFixed(1)}px;top:${(best.y + hgt / 2).toFixed(1)}px;font-size:${mf.toFixed(1)}px">${esc(label)}</div>`;
+    h += `<div class="mn" data-region="${k}" style="left:${(best.x + w / 2).toFixed(1)}px;top:${(best.y + hgt / 2).toFixed(1)}px;font-size:${mf.toFixed(1)}px">${esc(label)}</div>`;
   }
   // 모서리 칸 현판: 그림이 칸을 거의 다 채워서 칸 바깥 장식 테두리 쪽으로 비킨다(글자는 줄과 나란히).
 
@@ -1387,7 +1402,12 @@ async function arriveFx(s, tile) {
       if (outline && speed<4) cues.fx(zone.layer,'stamp',1.05,.85,{run:outline,at:D(115)});
       await sleep(playing() ? playMs(reduce ? 360 : 515) : D(reduce ? 620 : 890));
       if (turn !== gen) return;
-      await zone.hide(playing() ? playMs(90) : D(reduce ? 80 : 150));
+      if (!reduce && speed < 4) {
+        const ms = lotZoomMs();
+        traceArrival($('tfxl'), reg.c, TILES[tile], ms, tablet ? '.38,0,.72,1' : CAM_CURVE);
+        // 테두리를 지웠다가 다시 출발하지 않고, 하이라이트가 옅어지는 동안 칸으로 이동한다.
+        await Promise.all([zone.hide(ms * .48), zoomTo(tile)]);
+      } else await zone.hide(playing() ? playMs(90) : D(reduce ? 80 : 150));
     } finally {
       zone.layer.remove();
     }
@@ -1454,7 +1474,7 @@ async function arriveFx(s, tile) {
     hl=null;
   }
   if (turn !== gen) return;
-  if (!reduce) await zoomTo(tile);
+  if (!reduce && !zone) await zoomTo(tile);
   if (hl) { const g = hl.g; g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), fill: 'forwards' }).finished.then(() => g.remove());
     if (hl.base) { const bs = hl.base; bs.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D(260), fill: 'forwards' }).finished.then(() => bs.remove()); } }
   await tilePop(tile, reduce);
@@ -2288,6 +2308,7 @@ async function apply(actor, action, myGen) {
     if (!r.ok) { errors.push(`엔진 거절: ${r.error}`); console.error(r.error); return false; }
   }
   const prev = S, next = r.state;
+  $('pauseQuestion').close();
   S = next;
   visit?.record(next);
   await playEvents(prev, next, myGen);
@@ -2666,9 +2687,15 @@ function humanButtons(s, skill) {
       const tip = tp.diff > 0 ? `<p class="pay tollhint">통행료 ${won(tp.before)} → <b>${won(tp.after)}</b> <em>+${won(tp.diff)}</em></p>` : '';
       return `<p><b>${esc(t.name)}</b>에 투자할까요?</p>${tip}<div class="btns">${B(`${up} ${won(E.buildCost(s, pend.tile, next))}`, { type: 'build', yes: true }, 'primary')}${B('그만두기', { type: 'build', yes: false }, 'ghost')}</div>`;
     }
+    case 'saleOffer':
     case 'salaryBuild': {
+      const canSell = pend.kind === 'saleOffer';
+      if (canSell && saleDraft?.seq === s.seq) return SALE.offerHtml(s, saleDraft.tile == null ? null : saleDraft);
+      const sell = canSell ? '<button type="button" data-sale-open>땅 팔기</button>' : '';
       // 내 땅·명소를 모두 보여 주고 원하는 곳을 고른다(2026-12-12). 안 되는 칸은 까닭을 적어 흐리게
       const all = E.salaryChoices(s, pend.actor);
+      if (!all.some(x => x.ok)) return `<p>월급을 받았어요. 지금은 증축할 곳이 없어요.</p>
+        <div class="btns">${B('계속하기', {type:'salaryBuild',yes:false}, 'primary')}${sell}</div>`;
       const recT = all.some((x) => x.ok && x.tile === pend.tile) ? pend.tile : all.find((x) => x.ok)?.tile;
       const cell = (x) => {
         const nm = esc(pack.tiles[x.tile].name), cur = esc(E.levelName(s, x.tile, s.owners[x.tile].level));
@@ -2677,7 +2704,7 @@ function humanButtons(s, skill) {
         return B(`<b>${nm}</b><small>${cur} → ${esc(E.levelName(s, x.tile, x.next))} · ${won(x.cost)}${x.tile === recT ? ' · 추천' : ''}</small>${up > 0 ? `<small class="tollhint">통행료 +${won(up)}</small>` : ''}`, { type: 'salaryBuild', yes: true, tile: x.tile }, x.tile === recT ? 'primary' : '');
       };
       const rules = `<ul class="rules"><li>짓는 값의 <b>반값</b>으로 한 단계</li><li>키운 뒤 <b>${won(E.money(S, R.SALARY_BUILD_KEEP))}</b>은 남아야 해요</li><li>신도시·랜드마크는 <b>한 바퀴 돈 뒤</b>부터</li></ul>`;
-      return `<p class="pay">월급날 증축! 키울 곳을 골라요.</p>${rules}<div class="btns pick">${all.map(cell).join('')}</div><div class="btns">${B('안 키우기', { type: 'salaryBuild', yes: false }, 'ghost')}</div>`;
+      return `<p class="pay">월급날 증축! 키울 곳을 골라요.</p>${rules}<div class="btns pick">${all.map(cell).join('')}</div><div class="btns">${B('안 키우기', { type: 'salaryBuild', yes: false }, 'ghost')}${sell}</div>`;
     }
     case 'tradeOffer': {
       const min = E.tileValue(s, pend.tile), owner = s.owners[pend.tile].owner;
@@ -2696,7 +2723,6 @@ function humanButtons(s, skill) {
         <div class="btns">${B(short ? won(pend.price-p.cash)+' 부족' : won(pend.price)+'에 사기', {type:'answer',reply:'accept'}, 'primary',short)}${B('거절하기', {type:'answer',reply:'reject'}, 'ghost')}</div>
         ${tut ? '' : '<p class="muted">시간 안에 답하지 않으면 거절돼요.</p>'}`;
     }
-    case 'saleOffer': return SALE.offerHtml(s, saleDraft?.seq === s.seq ? saleDraft : null);
     case 'pickSpot': case 'travel': case 'festival': case 'raise': return pickButtons(s, pend, p, B);
     default: return '<p>선택할 수 있는 행동을 확인해 주세요.</p>';
   }
@@ -2726,7 +2752,8 @@ function pickButtons(s, pend, p, B) {
       return `<p>발로 그린 지도 · <b>여행비 0원</b><small>지금 떠나거나 여기서 차례를 마쳐요. 목적지의 통행료는 내요.</small></p><div class="btns pick">${dest.map((i) => cell(i, { type: 'pick', tile: i })).join('')}</div><div class="btns">${B('여기 머물기', { type: 'roll' }, 'ghost')}</div>`;
     }
     const dest = order(tiles.filter((i) => pack.tiles[i].kind !== 'travel'));
-    return `<p>여행 칸! 여행비 <b>${won(fee)}</b>을 내고 가고 싶은 칸으로 가요. 아니면 그냥 주사위를 굴려요.</p><div class="btns pick">${can ? dest.map((i) => cell(i, { type: 'pick', tile: i })).join('') : '<p class="muted">여행비가 모자라요.</p>'}</div><div class="btns">${B('그냥 주사위 굴리기', { type: 'roll' }, can ? 'ghost' : 'primary')}</div>`;
+    const intro = pend.double ? '더블! 지금 바로 여행하거나 한 번 더 굴려요.' : '여행할 칸을 고르거나 주사위를 굴려요.';
+    return `<p>${intro}<small>여행비 <b>${won(fee)}</b> · 도착지 통행료 별도</small></p><div class="btns pick">${can ? dest.map((i) => cell(i, { type: 'pick', tile: i })).join('') : '<p class="muted">여행비가 모자라요.</p>'}</div><div class="btns">${B(pend.double ? '여행 대신 한 번 더 굴리기' : '그냥 주사위 굴리기', { type: 'roll' }, can ? 'ghost' : 'primary')}</div>`;
   }
   if (pend.kind === 'festival') {
     const mine = order(E.ownedBy(s, pend.actor));
@@ -2802,11 +2829,22 @@ function showChoices() {
   const {actor, kind, tile} = S.pending;
   const p = S.players[actor];
   const skill = kind === 'roll' && ultOpenSeq === S.seq && !ultBlock(S, actor);
-  const action = skill ? 'skill' : kind === 'buy' && pack.tiles[tile].kind === 'spot' ? 'spot' : kind;
+  const payday = kind === 'saleOffer' && saleDraft?.seq !== S.seq;
+  const action = payday ? 'payday' : skill ? 'skill' : kind === 'buy' && pack.tiles[tile].kind === 'spot' ? 'spot' : kind;
   const heroName = charById(CHARS[actor])?.name;
   const label = heroName && p.name !== heroName ? p.name + ' · ' + heroName : p.name;
+  const turn = S;
   choices.open({ action, hero: CHARS[actor], color: colorOf(actor), label, cash: won(p.cash),
-    html: humanButtons(S,skill), paused });
+    html: humanButtons(S,skill), paused,
+    makeMap: host => choiceMap({
+      state:turn, action, host, world, tiles:TILES, regions:REGIONS, zones:mapZones, fit:()=>camApply(0),
+      activate(button) {
+        if (S !== turn || !humanResolve || paused || !choices.onMap() || clock.expired() ||
+            !home.hidden || !host.contains(button) || button.disabled) return;
+        activateChoice(button);
+      }
+    })
+  });
 }
 // ---------------------------------------------------------------- 출발선 땅 팔기: 값 정하기 → 5초 고민 → 둘 이상이면 값 써내기
 let saleDraft = null; // 내놓을 땅과 값 (판 번호가 바뀌면 버린다)
@@ -2894,6 +2932,7 @@ $('act').addEventListener('click', (e) => {
   const d = b.dataset;
   if (saleForm) { saleForm.tap(d); return; }
   if (S.pending?.kind !== 'saleOffer') return;
+  if (saleDraft?.seq !== S.seq) return;
   if (d.saleTile !== undefined) {
     const tile = Number(d.saleTile);
     saleDraft = { seq: S.seq, tile, price: E.tileValue(S, tile) };
@@ -2934,6 +2973,7 @@ function finishChoice(action) {
 
 // Only the final confirmation sends a skill. Keep the original draft for Back.
 function reviewSkill(action, button) {
+  const restorePicker = choices.review();
   const host = $('act'), p = S.players[S.pending.actor];
   const name = SK.skillOf(p.char).ult;
   const targets = action.tiles?.map(i => pack.tiles[i].name).join(' · ');
@@ -2949,9 +2989,11 @@ function reviewSkill(action, button) {
     <button type="button" class="primary" data-confirm-skill>${esc(name)} 사용 확정</button></div>`;
   const back = host.querySelector('[data-review-back]');
   back.onclick = () => {
+    if (S.seq !== seq || !humanResolve || paused || clock.expired()) return;
     host.replaceChildren(form);
     host.scrollTop = scroll;
     button.focus({preventScroll:true});
+    restorePicker();
   };
   back.focus({preventScroll:true});
   host.querySelector('[data-confirm-skill]').onclick = e => {
@@ -2962,10 +3004,21 @@ function reviewSkill(action, button) {
 
 $('act').addEventListener('click', (e) => {
   if (!humanResolve || paused || !choices.visible() || clock.expired()) return;
-  if (e.target.closest('button[data-open-trade]')) { tradeOpenSeq = S.seq; showChoices(); return; }
-  if (e.target.closest('button[data-open-ult]')) { ultOpenSeq = S.seq; showChoices(); return; }
-  if (e.target.closest('button[data-close-ult]')) { ultOpenSeq = -1; showChoices(); return; }
-  const tog = e.target.closest('button[data-tog]');
+  const button = e.target.closest('button');
+  if (button && !button.disabled) activateChoice(button);
+});
+
+// Both the map and list use the same controls, budget checks and action objects.
+function activateChoice(b) {
+  if (b.matches('[data-open-trade]')) { tradeOpenSeq = S.seq; showChoices(); return; }
+  if (b.matches('[data-open-ult]')) { ultOpenSeq = S.seq; showChoices(); return; }
+  if (b.matches('[data-close-ult]')) { ultOpenSeq = -1; showChoices(); return; }
+  if (S.pending?.kind === 'saleOffer' && b.matches('[data-sale-open],[data-sale-back]')) {
+    saleDraft = b.hasAttribute('data-sale-open') ? {seq:S.seq} : null;
+    showChoices();
+    return;
+  }
+  const tog = b.matches('[data-tog]') && b;
   if (tog) {
     // 여러 칸 고르기 (세종·장영실 필살기, 유관순 만세 행진): 최대 개수와 가진 돈 안에서만 켜진다
     const box = tog.closest('[data-multi]'), max = Number(box.dataset.max), cash = Number(box.dataset.cash);
@@ -2991,8 +3044,7 @@ $('act').addEventListener('click', (e) => {
     }
     return;
   }
-  const b = e.target.closest('button[data-a]');
-  if (!b || b.disabled) return;
+  if (!b.dataset.a) return;
   const a = JSON.parse(b.dataset.a);
   if(a.type==='roll' && b.dataset.gauge)a.gauge=Number(b.dataset.gauge);
   if (a.type === 'trade' || a.reply === 'counter') {
@@ -3002,7 +3054,7 @@ $('act').addEventListener('click', (e) => {
   }
   if (a.type === 'skill') return reviewSkill(a,b);
   finishChoice(a);
-});
+}
 
 // ---------------------------------------------------------------- 시티투어: 칸마다 이야기 · 그림엽서 · 여행 도장 수첩 · 계절 명소 · 캐릭터 한마디 · 여행 일기
 // 시티투어(AI 넷이 도는 판)에서만 켠다. 도장과 들은 이야기 차례는 이 기기에 남겨 판이 바뀌어도 이어진다.
@@ -3104,7 +3156,7 @@ const TIPS = {
   tradeOwner: () => ['누가 내 땅을 사고 싶대요', '제시된 금액에 바로 팔거나 거절할 수 있어요. 더 받고 싶으면 내가 원하는 판매가를 직접 입력해서 보내세요. 상대가 동의해야 팔려요.'],
   tradeBuyer: () => ['주인이 더 높은 가격에 팔겠대요', '그 값에 살지, 그만둘지 골라요.'],
   island: () => [PUI.islandLabel, `무인도에서는 최대 ${CHARS[0]==='heojun'?R.ISLAND_TURNS-1:R.ISLAND_TURNS}차례 쉬어요. 더블이 나오거나 뱃삯 ${won(E.money(S, R.ISLAND_FARE))}을 내면 바로 나가요. 갇혀 있어도 내 땅 통행료는 받아요.`],
-  travel: () => ['여행', CHARS[0]==='jeongho' ? SK.SKILLS.jeongho.passiveText : `여행칸에 서면 다음 차례에 원하는 칸으로 갈 수 있어요(${won(E.money(S, R.TRAVEL_FEE))}). 사고 싶은 빈 땅으로 가 보세요.`],
+  travel: () => ['여행', CHARS[0]==='jeongho' ? SK.SKILLS.jeongho.passiveText : `여행 칸에 더블로 도착하면 즉시, 보통은 다음 차례에 원하는 칸으로 갈 수 있어요(${won(E.money(S, R.TRAVEL_FEE))}). 사고 싶은 빈 땅으로 가 보세요.`],
   festival: () => [`축제(${PUI.festName})`, '내 땅 한 곳을 골라 축제를 열면 기본 통행료가 2배예요. 세금칸에서 모인 돈도 여기서 받아요.'],
   tax: () => ['세금', CHARS[0]==='sejong' ? SK.SKILLS.sejong.passiveText : pack.taxLand
     ? '세금 칸에서는 가진 땅의 정가와 건물값을 합쳐 10%를 내요. 명소는 증축한 값만 더해요. 모인 세금은 축제 칸에서 받아요.'
@@ -3136,6 +3188,7 @@ $('coach').addEventListener('click', (e) => {
 const PEND_TIP = { roll: 'roll', island: 'island', travel: 'travel', build: 'build', saleOffer: 'saleOffer', salaryBuild: 'salaryBuild', tradeOffer: 'trade', tradeOwner: 'tradeOwner', tradeBuyer: 'tradeBuyer', festival: 'festival', pickSpot: 'pickSpot', raise: 'raise' };
 function tipForPending(s) {
   const p = s.pending;
+  if (p.kind === 'saleOffer') return E.salaryOffer(s, p.actor) ? 'salaryBuild' : null;
   if (p.kind === 'buy') return pack.tiles[p.tile].kind === 'spot' ? 'buySpot' : 'buyLand';
   return PEND_TIP[p.kind];
 }
@@ -3539,6 +3592,7 @@ async function roomLoop(my) {
     if (paused) { await untilResumed(); continue; }
     if (roomQueue.length) {
       const next = roomQueue.shift();
+      $('pauseQuestion').close();
       const prev = S; S = next;
       // 판이 많이 밀렸을 때만 그 판 연출을 빨리 넘기고, 끝나면 꼭 보통 빠르기로 돌린다
       // (예전에는 4배속으로 바꾼 채 돌려놓지 않아 "갑자기 빠르게 진행되는" 버그가 있었다)
@@ -3849,7 +3903,7 @@ $('scene').addEventListener('change', (e) => {
   if (v === 'new') newGame(); else if (v) runScene(v);
 });
 
-// ---------------------------------------------------------------- 잠시 멈춤 (스페이스바·P로도)
+// ---------------------------------------------------------------- 잠시 멈춤 (명시적으로 확인한 뒤에만 방 전체를 멈추고 저장)
 let pauseTimer, pauseUntil = 0, savedClock = null, saving = 0;
 const vault = window.dongneCheckpoint;
 async function savePause() {
@@ -3909,6 +3963,7 @@ function pauseCountdown() {
   if (seconds) pauseTimer = setTimeout(pauseCountdown, ms - (seconds - 1) * 1000);
 }
 function setPaused(on, info) {
+  if (on || !room) $('pauseQuestion').close();
   if(on){ book.close(); prices.close(); }
   if (on === paused && (!info || info.until === pauseUntil)) return;
   choices.pause(on);
@@ -3924,6 +3979,8 @@ function setPaused(on, info) {
   audio.hold(on); weather.hold(on);
   const wait = !!info && room.kind !== 'host' && room.myUid !== info.uid;
   $('pauseBtn').disabled = $('pauseVeil').disabled = wait;
+  const by = info && room.seats?.().find(seat => seat.uid === info.uid)?.name;
+  $('pauseBy').textContent = by ? by + '님이 게임을 멈췄어요' : '';
   $('pauseVeil').querySelector('small').textContent = wait ? '멈춘 사람이나 방장이 먼저 재개할 수 있어요' : '누르면 바로 이어서 해요';
   $('pauseBtn').textContent = wait ? '재개 대기 중' : on ? '이어서 하기' : '잠시 멈춤';
   $('pauseBtn').setAttribute('aria-pressed', String(on));
@@ -3932,14 +3989,24 @@ function setPaused(on, info) {
   else { saving++; $('pauseSave').textContent = ''; $('retrySave').hidden = true; }
   if (!on) { const w = resumeWaiters; resumeWaiters = []; w.forEach((r) => r()); }
 }
-$('pauseBtn').addEventListener('click', () => requestPause(!paused));
+// 판을 누른 뒤의 스페이스바와 한글 입력 중 P가 방 전체를 멈추지 않게 한다.
+const pauseQuestion = $('pauseQuestion');
+$('pauseBtn').onclick = () => {
+  if (paused) return requestPause(false);
+  if (!boarding.hidden || !home.hidden || S?.winner || pauseQuestion.open) return;
+  const current = gen, seq = S?.seq;
+  $('pauseTitle').textContent = room ? '모두 잠시 멈출까요?' : '잠시 멈출까요?';
+  $('pauseDetail').textContent = (room ? '방 안의 모든 플레이어가 함께 멈춰요. ' : '') +
+    '최대 1시간 뒤 자동으로 다시 시작해요.';
+  $('pauseConfirm').onclick = () => {
+    if (!pauseQuestion.open) return;
+    pauseQuestion.close();
+    if (current === gen && seq === S?.seq && !paused && home.hidden && !S?.winner) requestPause(true);
+  };
+  pauseQuestion.showModal();
+};
+$('pauseCancel').onclick = () => pauseQuestion.close();
 $('pauseVeil').addEventListener('click', () => requestPause(false));
-window.addEventListener('keydown', (e) => {
-  if (e.repeat || $('pauseBtn').disabled || e.target.closest?.('input,textarea,select,dialog,#pricesBtn')) return;
-  if(e.code==='Space' && e.target.closest?.('.tour-question button,.tour-result button,#choiceLayer button,#choiceLayer summary'))return;
-  if (!boarding.hidden) return;
-  if (e.code === 'Space' || e.key === 'p' || e.key === 'P') { if (!$('home') || $('home').hidden) { e.preventDefault(); requestPause(!paused); } }
-});
 function gameMusic() {
   const turn=gen;
   void firstPaint.then(()=>{ if(turn===gen && home.hidden)audio.setTrack('main'); });

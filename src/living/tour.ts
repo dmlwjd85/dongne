@@ -77,7 +77,7 @@ export function question(s:GameState,v:Visit,a:Action) {
 export function routes(pack:string) {
   if(pack==='dangjin')return [275,445,593,187];
   if(pack==='gyeongju')return [126,76,88,450];
-  if(pack==='gyeryong')return [20196,21621,11146,12018];
+  if(pack==='gyeryong')return [20196,21621,1009,12018];
   if(pack==='gongju')return [9626,15482,14838,21621];
   if(pack==='nonsan')return [8521,9626,14838,485];
   if(pack==='boryeong')return [9626,15482,14838,21621];
@@ -85,12 +85,12 @@ export function routes(pack:string) {
   if(pack==='pyeongtaek')return [3785,3518,20196,4618];
   if(pack==='chungnam')return [20196,25095,6649,11146];
   if(pack==='suncheon')return [11375,14838,20196,21621];
-  if(pack==='seosan')return [29423,9626,14838,20196];
+  if(pack==='seosan')return [1013,9626,14838,20196];
   if(pack==='daejeon')return [15482,20196,1016,1353];
   if(pack==='cheonan')return [9626,11375,14838,11996];
   if(pack==='busan')return [14838,15482,20196,28946];
   if(pack==='samcheok')return [9626,20196,799,3907];
-  if(pack==='seoul')return [268,244,76,272];
+  if(pack==='seoul')return [1004,244,76,272];
   const nation=NATION[pack]?.city as City|undefined;
   if(nation)return nation.routes;
   return [95,90,28,46];

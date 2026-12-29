@@ -56,7 +56,7 @@ export type After = { kind: 'move' } | { kind: 'toll'; tile: number; coupon?: bo
 export type Pending =
   | { kind: 'roll'; actor: number }
   | { kind: 'island'; actor: number }
-  | { kind: 'travel'; actor: number; /** 김정호: 여행 칸에 선 그 차례에 바로 떠난다 */ now?: boolean }
+  | { kind: 'travel'; actor: number; double?: boolean; /** 김정호: 여행 칸에 선 그 차례에 바로 떠난다 */ now?: boolean }
   | { kind: 'buy'; actor: number; tile: number }
   | { kind: 'build'; actor: number; tile: number }
   | { kind: 'tradeOffer'; actor: number; tile: number }

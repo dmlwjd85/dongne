@@ -353,6 +353,42 @@ describe('축제·세금·여행', () => {
     expect(s.taxPool).toBe(0);
   });
 
+  it.each([1,2,3,4,5,6])('더블 %i로 여행 칸에 서면 바로 이동하고 추가 굴림은 쓰인다', d => {
+    const start = game();
+    start.players[0].pos = T.travel - 2*d;
+    const s = roll(start,[d,d]);
+    expect(s.pending).toEqual({kind:'travel',actor:0,double:true});
+    expect(s.players[0].travel).toBe(false);
+    expect(s.again).toBe(false);
+    expect(act(s,1,{type:'pick',tile:T.dj3}).ok).toBe(false);
+    const next = go(s,0,{type:'pick',tile:T.dj3});
+    expect(next.players[0].cash).toBe(195*MAN);
+    expect(next.players[0].pos).toBe(T.dj3);
+    expect(go(next,0,{type:'buy',option:'skip'}).turn).toBe(1);
+  });
+
+  it('더블 여행 대신 굴림을 고를 수 있고 세 번째 더블이면 무인도로 간다', () => {
+    const start = game();
+    start.players[0].pos=T.sinpyeong;
+    start.players[0].doubles=1;
+    start.players[0].cash=MAN;
+    const s=roll(start,[2,2]);
+    expect(act(s,0,{type:'pick',tile:T.ugang}).ok).toBe(false);
+    expect(timeoutAction(s)).toEqual({type:'roll'});
+    const next=roll(s,[3,3]);
+    expect(next.players[0].pos).toBe(T.island);
+    expect(next.players[0].travel).toBe(false);
+    expect(next.turn).toBe(1);
+  });
+
+  it('김정호가 더블로 바로 여행할 때도 무료다', () => {
+    const s = game();
+    s.players[0].char='jeongho';
+    s.players[0].pos=T.songak;
+    const next=go(roll(s,[1,1]),0,{type:'pick',tile:T.dj3});
+    expect(next.players[0].cash).toBe(200*MAN);
+  });
+
   it('여행: 다음 차례에 원하는 칸으로 (5만 원), 출발칸을 지나면 월급', () => {
     let s = edit(game(), (c) => (c.players[0].pos = T.songak));
     s = roll(s, [0, 2]); // 24 → 26 여행

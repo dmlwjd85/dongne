@@ -1,3 +1,4 @@
+import {drop} from './canvas-care';
 // One small transparent canvas replaces the active model during construction.
 // All coordinates are local to the top of the button. The live board stays cached.
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -16,7 +17,9 @@ const GOLD=['#fff8dc','#ffe28a','#ffc65c','#ffb02e'];
 const SKY=['#ff7f6b','#ffd35c','#7fd8ff','#b8f08a','#ff9ed2'];
 const BIG=[470,540,372]; // 명소의 절정에 쓰는 넓은 종이(너비, 높이, 땅의 자리)
 export const buildMs=(level,spot)=>spot&&level>0 ? 318+SWELL+CROWN[Math.min(level,3)] : 1636;
-// c holds the plinth, the building and the dust. front holds everything made of dots.
+// c holds the plinth, the building and the dust. front holds the mallet and its hits.
+// A growing landmark's glints spread over the wide sheet, so they go on c: a second wide
+// sheet at the mallet's density would cost 16 MB of graphics memory for every buffered frame.
 function paintSite(c,front,slot,prior,img,site,level,t,first,crown){
   const {tile,m}=slot;
   const w=tile.w,h=tile.d;
@@ -37,14 +40,15 @@ function paintSite(c,front,slot,prior,img,site,level,t,first,crown){
     c.save();c.translate(0,y);c.transform(m.a,m.b,m.c,m.d,m.e-tile.c[0],m.f-tile.c[1]);
     c.drawImage(image,0,0,13,16);c.restore();
   };
+  const glints=crown?c:front;
   const sparkle=(x,y,r,alpha)=>{
-    front.globalAlpha=alpha;
+    glints.globalAlpha=alpha;
     for(let n=0;n<=r;n++){
       const thick=n<r*.4?1:0; // a plump middle, then arms one dot wide
       for(const [i,j] of n?[[n,0],[-n,0],[0,n],[0,-n]]:[[0,0]])
-        dot(front,x+(i-thick)*DOT,y+(j-thick)*DOT,1+2*thick,n>r*.7?'#ffc65c':'#fff8dc');
+        dot(glints,x+(i-thick)*DOT,y+(j-thick)*DOT,1+2*thick,n>r*.7?'#ffc65c':'#fff8dc');
     }
-    front.globalAlpha=1;
+    glints.globalAlpha=1;
   };
   const top=[.08,.23,.42,.60,.78].map(n=>n*Y);
   const beat=beats.filter(v=>time>=v).length-1;
@@ -141,7 +145,7 @@ function paintSite(c,front,slot,prior,img,site,level,t,first,crown){
     const [u,v]=spot(j);
     cell(flash,HIT,Math.floor(k*FLASH),u-HIT*DOT/2,v+3-HIT*DOT/2,1);
   }
-  if(crown)crown.front(front,time,q,dot,sparkle,Y);
+  if(crown)crown.front(glints,time,q,dot,sparkle,Y);
   if(done>0)for(let i=0;i<11;i++){
     const a=2*Math.PI*i/11;
     sparkle((.41+done*.16)*w*Math.cos(a),-Y*.39+(.41+done*.14)*h*Math.sin(a),Math.round(Math.sin(done*Math.PI)*(9+i%5*1.5)),Math.sin(done*Math.PI));
@@ -152,7 +156,8 @@ function paintSite(c,front,slot,prior,img,site,level,t,first,crown){
 function makeDust(){
   const sprite=document.createElement('canvas');
   sprite.width=sprite.height=160;
-  const pen=sprite.getContext('2d');
+  // Kept for the whole game, so it lives in ordinary memory and outlasts a lost graphics context.
+  const pen=sprite.getContext('2d',{willReadFrequently:true});
   // A fixed seed keeps fine detail stable while the puffs move and expand.
   let seed=17421;
   const grid=Float32Array.from({length:4096},()=>{
@@ -217,6 +222,7 @@ function makeCrown(level,img){
   };
   return {
     end,
+    free(){drop(glow);drop(gold)},
     back(c,time){
       const k=lit(time);
       if(k<=0)return;
@@ -311,7 +317,10 @@ export async function construct({slot,prior,img,level,host,first,cues,quake}){
   canvas.width=wide*SHARP;canvas.height=tall*SHARP;
   canvas.className='construction';
   const [x,y]=slot.tile.c;
-  canvas.style.cssText='position:absolute;pointer-events:none;width:'+wide+'px;height:'+tall+'px;left:'+(x-wide/2)+'px;top:'+(y-foot-11)+'px;z-index:'+Math.round(y-105);
+  const place=(el,w,h,f)=>{
+    el.style.cssText='position:absolute;pointer-events:none;width:'+w+'px;height:'+h+'px;left:'+(x-w/2)+'px;top:'+(y-f-11)+'px;z-index:'+Math.round(y-105);
+  };
+  place(canvas,wide,tall,foot);
   const c=canvas.getContext('2d');
   if(!c)return;
   dustSprite??=makeDust();
@@ -321,13 +330,14 @@ export async function construct({slot,prior,img,level,host,first,cues,quake}){
   const tool=document.createElement('canvas');
   const shown=canvas.getBoundingClientRect().width/wide*(window.devicePixelRatio||1);
   const fine=(shown*DOT>1.15?2:1)/DOT;
-  tool.width=wide*fine;tool.height=tall*fine;
+  tool.width=WIDE*fine;tool.height=TALL*fine;
   tool.className='construction-tool';
-  tool.style.cssText=canvas.style.cssText;
+  place(tool,WIDE,TALL,FOOT);
   const front=tool.getContext('2d');
   front.imageSmoothingEnabled=false;
   host.appendChild(tool);
-  const clear=()=>{canvas.remove();tool.remove()};
+  const clear=()=>{drop(canvas);drop(tool)};
+  const sheets=[[c,SHARP,wide,tall,foot],[front,fine,WIDE,TALL,FOOT]];
   const start=performance.now();
   const total=buildMs(level,!!crown);
   let elapsed=0,previous=start,swept=false,hammer=false,lock=false,chord=false;
@@ -350,9 +360,9 @@ export async function construct({slot,prior,img,level,host,first,cues,quake}){
       const now=performance.now();
       if(!document.getElementById('pauseVeil').hidden){previous=now;await nextFrame();continue}
       elapsed+=now-previous;previous=now;
-      for(const [pen,scale] of [[c,SHARP],[front,fine]]){
-        pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,wide*scale,tall*scale);
-        pen.setTransform(scale,0,0,scale,wide/2*scale,foot*scale);
+      for(const [pen,scale,w,h,f] of sheets){
+        pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,w*scale,h*scale);
+        pen.setTransform(scale,0,0,scale,w/2*scale,f*scale);
       }
       paintSite(c,front,slot,prior,img,site,level,Math.min(total,elapsed),first,crown);
       // Paint first. The first strike anchors the five recorded impacts.
@@ -377,5 +387,5 @@ export async function construct({slot,prior,img,level,host,first,cues,quake}){
       if(elapsed>=total)break;
       await nextFrame();
     }
-  }finally{clearTimeout(timer);clear()}
+  }finally{clearTimeout(timer);clear();crown?.free()}
 }

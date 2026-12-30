@@ -1,3 +1,4 @@
+import {drop} from './canvas-care';
 // Start decoding while the pawn is moving. A missing cutout must never
 // block a turn: the seasonal board already contains the complete artwork.
 const art = new Map();
@@ -72,6 +73,7 @@ export function arrivalZone(reg) {
   outline(9,'#48260b');
   outline(7,gold);
   outline(2,'#fff9d8');
+  if (mask) drop(mask.canvas);
   edge.globalCompositeOperation = 'destination-out';
   // Punch out the interior instead of repainting it. Only ownership changes
   // the map's colour, including on parts of a landmark outside its boundary.

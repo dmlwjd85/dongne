@@ -163,11 +163,21 @@ try {
       }
       for(const row of document.querySelectorAll('.raised-row'))
         pen.drawImage(row,parseInt(row.style.left),parseInt(row.style.top));
-      pen.globalCompositeOperation='difference';
-      pen.drawImage(flat,0,0);
-      const diff=pen.getImageData(0,0,2048,2048).data;
-      for(let i=0;i<diff.length;i+=4)
-        if(Math.max(diff[i],diff[i+1],diff[i+2])>2)throw Error('합성본과 실제 판 불일치');
+      // 확대용 그림은 메모리를 아끼려고 판보다 작아 테두리 화소가 조금씩 다르다. 같은 크기로 맞춰 16화소 네모의 평균끼리 견준다.
+      // 칸이나 지명 글자가 하나라도 빠지면 그 네모의 평균이 크게 달라진다
+      const size=flat.width,cells=size/16;
+      const averages=source=>{
+        const copy=document.createElement('canvas');
+        copy.width=copy.height=size;
+        const c=copy.getContext('2d',{willReadFrequently:true});
+        c.drawImage(source,0,0,size,size);
+        const data=c.getImageData(0,0,size,size).data,sum=new Float64Array(cells*cells*3);
+        for(let y=0;y<size;y++)for(let x=0;x<size;x++)for(let k=0;k<3;k++)
+          sum[((y>>4)*cells+(x>>4))*3+k]+=data[(y*size+x)*4+k]/256;
+        return sum;
+      };
+      const one=averages(canvas),two=averages(flat),gap=Math.max(...one.map((v,i)=>Math.abs(v-two[i])));
+      if(gap>6)throw Error('합성본과 실제 판 불일치 '+gap.toFixed(1));
     }
     verify(false);
     samePixels();

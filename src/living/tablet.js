@@ -1,11 +1,14 @@
 import { SceneryPacer } from './frame-rate';
 import { SCENERY_GAP_MS } from './frame-governor';
+import { drop } from './canvas-care';
 
 // Pressed buttons stay in the opaque board. Raised buildings sit on narrow
 // edge strips above the floor FX, below moving pieces. Only repaint the dirty
 // rectangle when an animation hands a tile to or from a strip.
-export function modelCache(art,backdrop,ground) {
-  const canvas = document.createElement('canvas');
+// ground(pen,네모): 판의 바탕을 그리는 함수. 큰 바탕 그림을 따로 들고 있지 않으려고 고칠 네모만 그때그때 다시 그린다
+// watch: 그래픽 장치가 끊기는지 지켜볼 캔버스를 넘기는 곳 (canvas-care.js)
+export function modelCache(art,backdrop,ground,watch=c=>c) {
+  const canvas = watch(document.createElement('canvas'));
   canvas.width = canvas.height = 2048;
   canvas.style.cssText = 'position:absolute;inset:0;pointer-events:none';
   canvas.setAttribute('aria-hidden','true');
@@ -16,9 +19,10 @@ export function modelCache(art,backdrop,ground) {
   const world=art.layer.parentElement;
   let flat=null,rim=[];
   canvas.className='live-board';
-  const scale=window.GFX?.fastRes ? 1280/2048 : 1;
+  // 카메라가 움직이는 동안에만 보이는 그림이라 조금 작게 둔다
+  const scale=window.GFX?.fastRes ? 1280/2048 : 1536/2048;
   function makeFlat(){
-    const copy=canvas.cloneNode(false);
+    const copy=watch(canvas.cloneNode(false));
     if(scale!==1){
       copy.width=copy.height=2048*scale;
       copy.style.width=copy.style.height='2048px';
@@ -49,7 +53,7 @@ export function modelCache(art,backdrop,ground) {
     if (strips.has(edge)) return strips.get(edge);
     const boxes = sorted.filter(box=>Math.floor(box.i / (order.length / 4))===edge);
     const x = Math.min(...boxes.map(box=>box.l)), y = Math.min(...boxes.map(box=>box.t));
-    const layer = document.createElement('canvas');
+    const layer = watch(document.createElement('canvas'));
     layer.width = Math.max(...boxes.map(box=>box.r))-x;
     layer.height = Math.max(...boxes.map(box=>box.b))-y;
     const pen = layer.getContext('2d');
@@ -65,7 +69,6 @@ export function modelCache(art,backdrop,ground) {
   function paint({l,r,t,b},strip=null) {
     const {pen,x,y} = strip || {pen:ctx,x:0,y:0};
     pen.save();
-    pen.imageSmoothingQuality='high'; // 도트 그림은 네 배쯤 줄어든다. 낮은 품질로 줄이면 자글거린다
     pen.translate(-x,-y);
     pen.beginPath();
     pen.rect(l,t,r-l,b-t);
@@ -73,8 +76,9 @@ export function modelCache(art,backdrop,ground) {
     if (strip) pen.clearRect(l,t,r-l,b-t);
     else {
       pen.drawImage(backdrop,-1342,-313,4720,2655);
-      pen.drawImage(ground,0,0,2048,2048);
+      ground(pen,r-l<2048 ? {l,t,r,b} : undefined);
     }
+    pen.imageSmoothingQuality='high'; // 도트 그림은 네 배쯤 줄어든다. 낮은 품질로 줄이면 자글거린다
     for (const box of sorted) {
       if (box.l>=r || box.r<=l || box.t>=b || box.b<=t) continue;
       const item = cached.get(box.i);
@@ -92,7 +96,7 @@ export function modelCache(art,backdrop,ground) {
   }
   function updateFlat({l,r,t,b}){
     if(!flat)return;
-    // 8 board pixels map to 5 texture pixels. Align partial updates to avoid seams.
+    // 8 board pixels map to 5 or 6 texture pixels. Align partial updates to avoid seams.
     if(scale!==1){
       l=Math.floor(l/8)*8;t=Math.floor(t/8)*8;r=Math.ceil(r/8)*8;b=Math.ceil(b/8)*8;
     }
@@ -189,7 +193,7 @@ export function modelCache(art,backdrop,ground) {
     guard.style.cssText='position:absolute;pointer-events:none;left:'+l+'px;top:'+t+'px;z-index:'+(Math.round(depth)-1);
     guard.setAttribute('aria-hidden','true');
     document.getElementById('ents')?.append(guard);
-    return ()=>guard.remove();
+    return ()=>drop(guard);
   }
   function bind(i,img,lift=0) {
     guards.get(i)?.();
@@ -223,6 +227,16 @@ export function modelCache(art,backdrop,ground) {
     paint(full);
     updateFlat(full);
   };
+  // 그래픽 장치가 끊겼다 돌아온 뒤: 비어 버린 건물 띠와 가림 조각까지 새로 그린다. 바탕과 책상은 부른 쪽이 먼저 그려 둔다
+  function restore(){
+    for(const strip of strips.values()){
+      const {width,height}=strip.pen.canvas;
+      paint({l:strip.x,t:strip.y,r:strip.x+width,b:strip.y+height},strip);
+    }
+    for(const [i,remove] of guards){remove?.();guards.set(i,protectFront(i))}
+    refresh();
+  }
+  const lost=()=>[ctx,flat,...[...strips.values()].map(s=>s.pen)].some(pen=>pen?.isContextLost?.());
   function setRim(items) {
     if(!flat && items.length)makeFlat();
     if(!flat)return;
@@ -245,9 +259,9 @@ export function modelCache(art,backdrop,ground) {
     sharpen();
     for(const remove of guards.values())remove?.();
     guards.clear();
-    for(const {pen} of strips.values())pen.canvas.remove();
+    for(const {pen} of strips.values())drop(pen.canvas);
     strips.clear();
-    flat?.canvas.remove();
+    drop(flat?.canvas);
     flat=null;
     rim=[];
     world.classList.remove('cached-rim');
@@ -268,7 +282,7 @@ export function modelCache(art,backdrop,ground) {
   }
   reset();
   art.layer.before(canvas);
-  return {bind,release,reset,refresh,setRim,sharpen,protectFront,get canZoom(){return !!flat}};
+  return {canvas,bind,release,reset,refresh,restore,lost,setRim,sharpen,protectFront,get canZoom(){return !!flat}};
 }
 
 // Local map only. Boats, smoke and highlights share one texture; hold the
@@ -282,8 +296,9 @@ export function mapLife(host,regions,stopped,tier=()=>0) {
   const c=canvas.getContext('2d');
   if(!c)return;
   host.append(canvas);
-  c.scale(.5,.5);
-  c.translate(-256,-256);
+  const aim=()=>c.setTransform(.5,0,0,.5,-128,-128);
+  aim();
+  canvas.addEventListener('contextrestored',aim); // 그래픽 장치가 끊겼다 돌아오면 좌표 맞춤도 처음으로 돌아간다
   const glint=new Path2D('M0 -16 Q2 -2 13 0 Q2 2 0 16 Q-2 2 -13 0 Q-2 -2 0 -16');
   const images=new Map();
   function sprite(name,x,y,w,h){
@@ -431,7 +446,7 @@ export function sparkCanvas(host,specs,paused) {
         if(bar)c.fillRect(-.5,-1.3,1,2.6);
         else c.fill(p.path);
       }
-      if(done){canvas.remove();return}
+      if(done){drop(canvas);return}
     }
     last=now;
     requestAnimationFrame(tick);

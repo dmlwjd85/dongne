@@ -1,6 +1,6 @@
 import {NATION_LIFE} from '../packs/nationLife.js';
 import {SPOT_LIFE} from '../packs/spotLife.js';
-import {drop} from './canvas-care';
+import {drop} from './canvas-care.ts';
 
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.

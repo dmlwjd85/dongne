@@ -13,6 +13,7 @@ type BoxModule = {
   boxGeometry(tiles: unknown[], illustrated: boolean, depth?: number): Box;
   sinkPoint(sink: Sink, p: Point): Point;
   sinkRegions(regions: Record<string, Region>, sink: Sink, floor?: Point[]): Record<string, Region>;
+  touches(spot: { l: number; t: number; r: number; b: number }, points: Point[]): boolean;
 };
 type Place = { left: number; top: number; w: number; h: number };
 type PopModule = {
@@ -152,5 +153,16 @@ describe('무인도 구덩이와 튀어나오는 인물 그림', () => {
         expect(y).toBe(.9);
       }
     }
+  });
+});
+
+describe('칸 하나만 다시 칠할 때', () => {
+  const diamond: Point[] = [[1000, 600], [1400, 1000], [1000, 1400], [600, 1000]];
+  const spot = (x: number, y: number, size = 100) => ({ l: x, t: y, r: x + size, b: y + size });
+  it('가운데 지도에 걸리는 네모만 지도까지 다시 그린다', () => {
+    expect(box.touches(spot(950, 950), diamond)).toBe(true); // 지도 안
+    expect(box.touches(spot(1190, 700), diamond)).toBe(true); // 비스듬한 변에 걸침
+    expect(box.touches(spot(1300, 600), diamond)).toBe(false); // 둘러싼 네모 안이지만 모서리 밖
+    expect(box.touches(spot(100, 100), diamond)).toBe(false);
   });
 });

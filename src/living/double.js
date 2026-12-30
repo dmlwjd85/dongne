@@ -5,7 +5,8 @@ export function prepareDouble() {
   const el = document.createElement('canvas');
   el.className = 'dburst';
   el.width = el.height = 512;
-  const ctx = el.getContext('2d');
+  // 한 번 그려 두고 계속 쓰므로 그래픽 장치가 끊겨도 남도록 일반 메모리에 둔다
+  const ctx = el.getContext('2d', { willReadFrequently: true });
   if (!ctx) return;
   ctx.translate(256, 256);
   const gold = ctx.createRadialGradient(0, 0, 38, 0, 0, 256);

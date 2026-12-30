@@ -3,6 +3,8 @@
 // 지도 위의 모든 자리(확대 중심·구역 테두리·지명·배와 자동차)는 sinkRegions가 같은 식으로 옮기므로
 // 새 도시도 REGIONS만 있으면 따로 할 일이 없다. 한 번 그려 두는 그림이라 움직일 때 드는 값은 없다.
 
+import { drop } from './canvas-care';
+
 /** 시안의 깊이를 1로 볼 때의 값. 사용자 요청으로 시안의 절반만 들어간다 (2026-12-24) */
 export const BOX_DEPTH = .5;
 
@@ -78,6 +80,21 @@ export function sinkRegions(regions,sink,floor) {
   }));
 }
 
+// 네모가 점들을 둘러싼 도형(볼록 껍질)에 닿는가. 네모의 두 축과 도형의 변마다 갈라지는 틈이 있는지 본다
+export function touches({l,t,r,b},points) {
+  const box=[[l,t],[r,t],[r,b],[l,b]],room=12; // 테두리 선의 굵기까지
+  const axes=[[1,0],[0,1]];
+  for(const p of points)for(const q of points){
+    const x=p[1]-q[1],y=q[0]-p[0],n=Math.hypot(x,y);
+    if(n>1)axes.push([x/n,y/n]);
+  }
+  return axes.every(([x,y])=>{
+    const span=list=>{const d=list.map(p=>p[0]*x+p[1]*y);return [Math.min(...d),Math.max(...d)]};
+    const [a,c]=span(box),[d,e]=span(points);
+    return a<=e+room && d<=c+room;
+  });
+}
+
 // ---------------------------------------------------------------- 색
 /** 두 배 지도와 뒷벽 산은 원래 색 한 벌만 두고, 계절과 빈 땅의 색은 쓸 때 입힌다. 빈 땅은 높낮이와 집이 보이게 바랜 색으로만 둔다 */
 export const TONES={gray:[['gray',1],['contrast',.97],['bright',1.02]],spring:[['sat',1.08],['bright',1.04]],summer:[['sat',1.16],['contrast',1.05]],
@@ -96,15 +113,29 @@ function toneMatrix(steps) {
   }
   return M;
 }
+// 크롬은 그림을 그리며 바로 색을 입힌다. 이 기능이 없는 사파리에서만 화소를 직접 셈한다
+export const tints=()=>'filter' in (window.CanvasRenderingContext2D?.prototype ?? {});
+const filterOf=steps=>steps.map(([kind,v])=>FILTER[kind]+'('+v+(kind==='hue'?'deg':'')+')').join(' ');
+/**
+ * 색을 입히며 바로 그린다. 색 입힌 그림을 따로 만들어 두지 않아 그래픽 메모리가 들지 않는다.
+ * 이 방법을 못 쓰는 브라우저에서는 그리지 않고 false를 돌려준다
+ */
+export function tint(c,tone,draw) {
+  const steps=TONES[tone];
+  if(steps && !tints())return false;
+  if(steps)c.filter=filterOf(steps);
+  draw(c);
+  if(steps)c.filter='none';
+  return true;
+}
 /** 그림에 색을 입힌 새 캔버스. tone이 없으면 그림을 그대로 돌려준다 */
 export function toned(image,tone,make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})) {
   const steps=TONES[tone];
   if(!steps)return image;
   const w=image.naturalWidth || image.width,h=image.naturalHeight || image.height,canvas=make(w,h);
-  // 크롬은 그림을 그리며 바로 입힌다. 이 기능이 없는 사파리에서만 화소를 직접 셈한다
-  const fast='filter' in (window.CanvasRenderingContext2D?.prototype ?? {});
+  const fast=tints();
   const c=canvas.getContext('2d',{willReadFrequently:!fast});
-  if(fast)c.filter=steps.map(([kind,v])=>FILTER[kind]+'('+v+(kind==='hue'?'deg':'')+')').join(' ');
+  if(fast)c.filter=filterOf(steps);
   c.drawImage(image,0,0);
   if(fast){c.filter='none';return canvas}
   const data=c.getImageData(0,0,w,h),d=data.data,[[a,b,e,f],[g,i,j,k],[l,m,n,o]]=toneMatrix(steps);
@@ -183,12 +214,15 @@ function cutout(make,reg,image,draw,sink,S=1.5) {
   const [x,y,w,h]=reg.box;
   const canvas=make(Math.ceil(w*S)+2,Math.ceil(h*S)+2),c=canvas.getContext('2d');
   c.scale(S,S);
-  c.drawImage(image,0,0,w,h);
-  c.globalCompositeOperation='source-in';
+  c.save();
   c.translate(-x,-y-reg.lift);
   c.transform(sink.k,0,0,sink.k,sink.x,sink.y);
   c.imageSmoothingEnabled=S<2;
   draw(c);
+  c.restore();
+  // 지도는 여러 조각으로 그려진다. 다 그린 뒤에 명소 모양으로 한 번만 오린다 (먼저 오리면 다음 조각이 앞 조각을 지운다)
+  c.globalCompositeOperation='destination-in';
+  c.drawImage(image,0,0,w,h);
   const side=make(canvas.width,canvas.height),s=side.getContext('2d');
   s.drawImage(canvas,0,0);
   s.globalCompositeOperation='source-atop';
@@ -203,8 +237,9 @@ function cutout(make,reg,image,draw,sink,S=1.5) {
  * zones: 아직 주인 없는 구역의 길(흑백으로 덮을 곳), grayKeys: 그 구역 번호, images: 구역 번호 → 명소 그림
  * ridge: 뒷벽 앞으로 솟은 산과 집을 그리는 함수 (c, 흑백인가). 솟은 땅이 벽에 잘리지 않는다
  * fine: 다가가 멈춘 화면에서 한 눈금에 찍을 화소 수. 주면 지도의 도트를 뭉개지 않고 그대로 키운다
+ * soft: fine을 주었어도 지도를 줄여 그리는 화면인가. 점을 건너뛰면 바다에 네모 무늬가 생기므로 부드럽게 줄인다
  */
-export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map(),colour,gray,zones='',grayKeys=new Set(),skin=WOOD,fine=0,ridge,
+export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map(),colour,gray,zones='',grayKeys=new Set(),skin=WOOD,fine=0,soft=!fine,ridge,
   make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),path=d=>new Path2D(d)}) {
   const {rim,floor,sink,map}=geometry;
   const shape=list=>{c.beginPath();line(c,list);c.closePath()};
@@ -218,10 +253,10 @@ export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map
   // ① 바닥 지도
   c.save();
   shape(floor);c.clip();
-  c.save();c.imageSmoothingEnabled=!fine;c.transform(sink.k,0,0,sink.k,sink.x,sink.y);colour(c);c.restore();
+  c.save();c.imageSmoothingEnabled=soft;c.transform(sink.k,0,0,sink.k,sink.x,sink.y);colour(c);c.restore();
   if(gray && zones){
     c.save();c.clip(path(zones),'evenodd');
-    c.imageSmoothingEnabled=!fine;c.transform(sink.k,0,0,sink.k,sink.x,sink.y);gray(c);c.restore();
+    c.imageSmoothingEnabled=soft;c.transform(sink.k,0,0,sink.k,sink.x,sink.y);gray(c);c.restore();
   }
   // 벽이 바닥에 드리우는 그늘: 왼쪽 위에서 빛이 들어 위·왼쪽 벽 그늘이 길다
   for(const [i,size,dark] of [[0,74,.62],[3,62,.55],[1,30,.42],[2,20,.3]]){
@@ -257,7 +292,8 @@ export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map
     .map(([key,reg])=>{
       const dull=!!gray && grayKeys.has(key),id=key+(dull?'-gray':'');
       if(!cutouts.has(id)){
-        cutouts.delete(dull?key:key+'-gray');
+        const other=dull?key:key+'-gray',old=cutouts.get(other);
+        if(old){cutouts.delete(other);drop(old.canvas);drop(old.side)}
         cutouts.set(id,cutout(make,reg,images.get(key),dull?gray:colour,sink,fine || undefined));
       }
       return {reg,...cutouts.get(id)};

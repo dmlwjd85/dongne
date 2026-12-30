@@ -1,6 +1,7 @@
 import {modelCache} from './tablet.js';
 import {northRail,hasCityMap} from './dangjin36.js';
-import {boxGeometry,paintBox,toned} from './box-map.js';
+import {boxGeometry,paintBox,tint,tints,toned,touches} from './box-map.js';
+import {drop,lossCount,watchLoss} from './canvas-care';
 import {citySkin} from './city-skin.js';
 // The engine owns prices, ownership and levels. Region data only selects artwork.
 const manifests = import.meta.glob('../packs/*/models.json', { eager: true, import: 'default' });
@@ -131,7 +132,10 @@ export function cityBoard(world, stage, art, root, boxes) {
   const reliefs=new Map();
   const reliefReady=()=>art.box ? Promise.all(Object.entries(art.regions ?? {}).filter(([,r])=>r.lift>0)
     .map(([key,r])=>load(r.img).then(image=>reliefs.set(key,image)).catch(()=>{}))) : null;
-  // 뒷벽 앞으로 솟은 산(ridge.webp)과 두 배로 촘촘한 지도(map/)는 원래 색 한 벌만 있다. 계절과 빈 땅의 색은 쓸 때 입힌다
+  // 뒷벽 앞으로 솟은 산(ridge.webp)과 두 배로 촘촘한 지도(map/)는 원래 색 한 벌만 있다. 계절과 빈 땅의 색은 쓸 때 입힌다.
+  // 태블릿은 그래픽 메모리가 빠듯하다. 다가갈 때 쓰는 큰 지도 조각은 색 입힌 것을 만들어 두지 않고 그리면서 입힌다.
+  // 판 전체에 쓰는 바닥 지도와 산은 자주 다시 그리므로 작은 것으로 한 벌만 둔다 (그때마다 입히면 그래픽 장치가 바쁘다)
+  const lean=!!tablet && tints();
   let peaks=null, season;
   const peakReady=()=>load(root+'ridge.webp').then(im=>{peaks=im}).catch(()=>{});
   const dyed=new Map();
@@ -139,12 +143,28 @@ export function cityBoard(world, stage, art, root, boxes) {
     if(!tone)return image;
     const key=id+'/'+tone;
     if(!dyed.has(key)){
-      if(dyed.size>9)dyed.delete(dyed.keys().next().value);
+      if(dyed.size>9){
+        const [old,canvas]=dyed.entries().next().value;
+        dyed.delete(old);drop(canvas);
+      }
       dyed.set(key,toned(image,tone));
     }
     return dyed.get(key);
   }
-  const ridge=(c,dull)=>c.drawImage(dye('ridge',peaks,dull?'gray':season),600,160,1140,380);
+  const ridge=(c,dull)=>c.drawImage(dye('ridge',lean ? small() : peaks,dull?'gray':season),600,160,1140,380);
+  const sharpRidge=(c,dull)=>{
+    if(!(lean && tint(c,dull?'gray':season,c=>c.drawImage(peaks,600,160,1140,380))))ridge(c,dull);
+  };
+  // 판 전체에서는 산의 도트 두 개가 화면 화소 하나보다 작다. 절반 크기면 넉넉하다
+  let low=null;
+  function small(){
+    if(low)return low;
+    low=Object.assign(document.createElement('canvas'),{width:1140,height:380});
+    const c=low.getContext('2d',{willReadFrequently:true}); // 일반 메모리에 두어 그래픽 장치가 끊겨도 남는다
+    c.imageSmoothingQuality='high';
+    c.drawImage(peaks,0,0,1140,380);
+    return low;
+  }
   const lay=images=>c=>boxes.forEach((t,i)=>{if(images[i]?.naturalWidth)c.drawImage(images[i],t.x,t.y,t.w,t.h)});
   // 상자 바닥에 깔 지도: 필요한 만큼만 한 장으로 이어 색을 입혀 둔다
   const FLOOR={x:330,y:300,w:1412,h:1360},sheets=new Map();
@@ -155,14 +175,23 @@ export function cityBoard(world, stage, art, root, boxes) {
     c.translate(-FLOOR.x,-FLOOR.y);
     lay(baseImgs)(c);
     const made=toned(flat,tone);
+    if(made!==flat)drop(flat);
     if(baseImgs.every(im=>im.naturalWidth))sheets.set(key,made); // 못 받은 조각은 다음에 다시 그릴 때 채운다
     return made;
   }
   const floorMap=tone=>c=>c.drawImage(sheet(tone),FLOOR.x,FLOOR.y);
   const cutouts=new Map(); // 솟은 명소 조각은 한 번 오려 두고 다시 쓴다. 계절이 바뀌면 새로 오린다
-  function sunken(){
+  const discard=pieces=>{for(const {canvas,side} of pieces.values()){drop(canvas);drop(side)}pieces.clear()};
+  // 만들어 둔 조각을 모두 버린다. 다음에 그릴 때 <img> 원본에서 새로 만든다
+  function forget(keep){
+    discard(cutouts);
+    for(const canvas of dyed.values())drop(canvas);
+    dyed.clear();
+    for(const [key,canvas] of sheets)if(key!==keep){drop(canvas);sheets.delete(key)}
+  }
+  function sunken(c=ctx){
     if(!art.box)return;
-    paintBox(ctx,{geometry:art.box,regions:art.regions,images:reliefs,cutouts,
+    paintBox(c,{geometry:art.box,regions:art.regions,images:reliefs,cutouts,
       colour:floorMap(season),gray:floorMap('gray'),zones:open.zones,grayKeys:open.keys,skin:art.skin?.box,ridge:peaks && ridge});
   }
   // 판 전체를 구운 그림에서는 지도의 도트가 뭉개진다. 다가가서 멈춘 동안에만 보이는 만큼을 화면 화소에 맞춰 다시 찍는다.
@@ -170,9 +199,10 @@ export function cityBoard(world, stage, art, root, boxes) {
   let crisp=null,crispView=null,crispWait=0;
   function detail(view){
     clearTimeout(crispWait);
-    crisp?.remove();
+    drop(crisp);
     crisp=null;crispView=view ?? null;
-    if(view && art.box && !fast)crispWait=setTimeout(crispen,60);
+    // 그래픽 장치가 거듭 끊기는 기기에서는 덧그리지 않는다. 판을 구운 그림만으로도 게임은 그대로다
+    if(view && art.box && !fast && lossCount()<2)crispWait=setTimeout(crispen,60);
   }
   const sharp=new Map(); // 두 배 지도 조각. 네 귀퉁이 밖은 상자 바닥에 들지 않아 파일이 없다
   const MAPTILES=new Set(['01','02','03','10','11','12','13','20','21','22','23','31','32','33']);
@@ -191,12 +221,15 @@ export function cityBoard(world, stage, art, root, boxes) {
     await Promise.all(need.map(id=>sharp.has(id) ? 0 : load(root+'map/'+id+'.webp').then(im=>sharp.set(id,im),()=>{})));
     if(view!==crispView)return;
     if(need.length && need.every(id=>sharp.get(id))){
-      const put=tone=>c=>need.forEach(id=>{
-        const im=sharp.get(id),x=Math.max(0,id[1]*512-1),y=Math.max(0,id[0]*512-1);
-        c.drawImage(dye('map'+id,im,tone),x,y,im.naturalWidth/2,im.naturalHeight/2);
-      });
+      const place=(c,id,im)=>{
+        const {naturalWidth:w,naturalHeight:h}=sharp.get(id);
+        c.drawImage(im,Math.max(0,id[1]*512-1),Math.max(0,id[0]*512-1),w/2,h/2);
+      };
+      const put=tone=>c=>{
+        if(!(lean && tint(c,tone,c=>need.forEach(id=>place(c,id,sharp.get(id))))))need.forEach(id=>place(c,id,dye('map'+id,sharp.get(id),tone)));
+      };
       // 한 조각씩 쉬어 가며 색을 입혀 다가간 뒤의 연출이 걸리지 않게 한다
-      for(const tone of [season,open.keys.size ? 'gray' : null])for(const id of tone ? need : []){
+      for(const tone of lean ? [] : [season,open.keys.size ? 'gray' : null])for(const id of tone ? need : []){
         dye('map'+id,sharp.get(id),tone);
         await new Promise(r=>setTimeout(r,8));
         if(view!==crispView)return;
@@ -213,12 +246,14 @@ export function cityBoard(world, stage, art, root, boxes) {
       const [x,y,w,h]=art.regions[key].box;
       return x<r && x+w>l && y<b+40 && y+h>t-40;
     }));
-    paintBox(c,{geometry:art.box,regions:art.regions,images:seen,cutouts:new Map(),fine:Math.min(4,Math.max(2,Math.round(k))),
-      colour,gray:dull,zones:open.zones,grayKeys:open.keys,skin:art.skin?.box,ridge:peaks && ridge});
+    const near=new Map();
+    paintBox(c,{geometry:art.box,regions:art.regions,images:seen,cutouts:near,fine:Math.min(4,Math.max(2,Math.round(k))),soft:k*sink.k<2,
+      colour,gray:dull,zones:open.zones,grayKeys:open.keys,skin:art.skin?.box,ridge:peaks && sharpRidge});
+    discard(near);
     canvas.className='map-detail';
     canvas.setAttribute('aria-hidden','true');
     canvas.style.cssText='position:absolute;pointer-events:none;left:'+l+'px;top:'+t+'px;width:'+(r-l)+'px;height:'+(b-t)+'px';
-    crisp?.remove();
+    drop(crisp);
     art.layer.before(canvas);
     crisp=canvas;
   }
@@ -245,8 +280,7 @@ export function cityBoard(world, stage, art, root, boxes) {
       for(let dy=0;dy<=reg.lift;dy+=1.5)c.drawImage(img,x,y+dy,w,h);
     }
     c.globalCompositeOperation='source-in';
-    const scale=base.width/2048;
-    c.drawImage(base,l*scale,t*scale,w*scale,h*scale,l,t,w,h);
+    c.drawImage(art.models?.canvas ?? base,l,t,w,h,l,t,w,h);
     canvas.className='grayfade';
     canvas.setAttribute('aria-hidden','true');
     canvas.style.cssText='left:'+l+'px;top:'+t+'px;width:'+w+'px;height:'+h+'px';
@@ -254,9 +288,11 @@ export function cityBoard(world, stage, art, root, boxes) {
     return canvas;
   }
   // Paint only the ivory bed. Baked wooden blocks must not peek out during a lift.
-  function bed(){
+  // spot: 다시 칠할 네모. 없으면 모든 칸
+  function bed(ctx,spot){
     if(art.rail && !art.skin?.baked)northRail(ctx,art.actions.size?null:art.chance,art.illustrated);
     for(const [i,t] of art.skin?.baked ? [] : art.tiles.entries()){
+      if(spot && Math.max(spot.l-t.c[0],t.c[0]-spot.r,spot.t-t.c[1],t.c[1]-spot.b)>190)continue;
       const slot=art.slots[i];
       if(!art.actions.has(i) && (!slot || slot.missing))continue;
       const {c,u,v}=t;
@@ -273,13 +309,12 @@ export function cityBoard(world, stage, art, root, boxes) {
       ctx.fill();
       ctx.restore();
     }
-    ctx.resetTransform();
   }
   function paintCached(){
     ctx.resetTransform();
     ctx.clearRect(0,0,2048,2048);
     sunken();
-    bed();
+    bed(ctx);
   }
   function cached(){
     paintCached();
@@ -289,12 +324,19 @@ export function cityBoard(world, stage, art, root, boxes) {
     stage.dataset.renderer='cached';
   }
   function turn(key){
-    sheets.delete(season ?? '');
+    forget('gray'); // 빈 땅의 색은 계절과 상관없다
     season=key;
-    cutouts.clear();dyed.clear();
   }
   if(!tablet && params.get('render')!=='gpu'){
     let shown=false;
+    // 그래픽 장치가 끊겼다 돌아오면 지도가 비어 있다. 남은 조각도 모두 비었으니 버리고 새로 그린다
+    watchLoss(()=>{
+      if(!shown)return;
+      if(ctx.isContextLost?.())return false;
+      forget();
+      paintCached();
+      if(crisp)detail(crispView);
+    })(base);
     return {
       async init(){
         // 지도 조각 하나를 못 받아도 판은 펼친다. 그 자리는 다음에 다시 그릴 때 채워진다
@@ -313,7 +355,7 @@ export function cityBoard(world, stage, art, root, boxes) {
       detail,veil,
     };
   }
-  let renderer, frame=0, camera, failed=false;
+  let renderer, frame=0, camera, failed=false, table, tableInk;
   const room=[...world.querySelectorAll('.room img')];
   const shadow=document.getElementById('bshadow');
   const readiness=Promise.all([art.ready,...baseImgs.concat(room,shadow).map(im=>im.decode()),reliefReady(),peakReady()]);
@@ -321,21 +363,38 @@ export function cityBoard(world, stage, art, root, boxes) {
     if(!camera || !renderer?.draw)return;
     renderer.draw(camera,stage.clientWidth,stage.clientHeight);
   }
+  /** 판의 바탕: 테두리, 상자에 담긴 지도, 칸 바닥. spot을 주면 그 네모에 걸리는 것만 그린다 */
+  function ground(c,spot){
+    lay(baseImgs)(c);
+    if(!spot || !art.box || touches(spot,art.box.map.concat(art.box.rim)))sunken(c);
+    bed(c,spot);
+  }
   function compose(){
     if(!renderer){if(failed)paintCached();return}
-    ctx.resetTransform();
-    ctx.clearRect(0,0,2048,2048);
-    const scale=base.width/2048;
-    ctx.scale(scale,scale);
-    lay(baseImgs)(ctx);
-    sunken();
-    bed();
+    if(!tablet){
+      ctx.resetTransform();
+      ctx.clearRect(0,0,2048,2048);
+      ground(ctx);
+    }
     renderer.update();
     render();
   }
+  // 그래픽 장치가 끊겼다 돌아왔다. 책상, 밑그림, 판, 건물 띠를 <img> 원본에서 차례로 다시 그린다
+  const watch=watchLoss(()=>{
+    if(!renderer && !failed)return;
+    // 태블릿은 ctx를 쓰지 않는다(크기 0). 쓰는 것이 모두 돌아왔는지만 본다
+    if((tableInk ?? ctx).isContextLost?.() || art.models?.lost())return false;
+    forget();
+    table?.();
+    if(art.models)art.models.restore();
+    else compose();
+    if(crisp)detail(crispView);
+  });
+  watch(base);
   function fallback(){
     if(failed)return;
     failed=true;
+    forget();
     renderer?.canvas?.remove();
     renderer=null;
     world.classList.remove('city-gpu');
@@ -345,27 +404,28 @@ export function cityBoard(world, stage, art, root, boxes) {
   // Static textures use a bounded pixel size independent of display density.
   // Only a change to the season or ownership requires a board redraw.
   function tabletBoard(){
-    const backdrop=document.createElement('canvas');
+    const backdrop=watch(document.createElement('canvas'));
     backdrop.width=fast?1280:1792;backdrop.height=fast?720:1008;
     backdrop.setAttribute('aria-hidden','true');
     backdrop.style.cssText='position:absolute;left:-1342px;top:-313px;width:4720px;height:2655px;pointer-events:none';
-    const pen=backdrop.getContext('2d',{alpha:false});
-    for(const im of room){
-      const pct=(key,size)=>parseFloat(im.style[key])*size/100;
-      pen.drawImage(im,pct('left',backdrop.width),pct('top',backdrop.height),pct('width',backdrop.width),pct('height',backdrop.height));
-    }
-    pen.scale(backdrop.width/4720,backdrop.height/2655);
-    pen.drawImage(shadow,1342-240,313-226,2560,2560);
-    base.width=base.height=fast?1536:2048; // 메모리에만 두는 밑그림이라 움직일 때 드는 값은 같다
-    base.setAttribute('aria-hidden','true');
-    base.style.cssText='position:absolute;inset:0;width:2048px;height:2048px;pointer-events:none';
+    const pen=tableInk=backdrop.getContext('2d',{alpha:false});
+    table=()=>{
+      pen.resetTransform();
+      for(const im of room){
+        const pct=(key,size)=>parseFloat(im.style[key])*size/100;
+        pen.drawImage(im,pct('left',backdrop.width),pct('top',backdrop.height),pct('width',backdrop.width),pct('height',backdrop.height));
+      }
+      pen.scale(backdrop.width/4720,backdrop.height/2655);
+      pen.drawImage(shadow,1342-240,313-226,2560,2560);
+    };
+    table();
+    drop(base); // 바탕을 따로 만들어 두지 않는다. 판에 바로 그리고, 칸 하나를 고칠 때는 그 네모만 다시 그린다
     renderer={update(){art.models?.refresh()}};
-    compose();
     art.layer.before(backdrop);
     world.classList.add('city-gpu');
     stage.dataset.renderer=fast?'tablet-fast':'tablet';
-    art.models=modelCache(art,backdrop,base);
-    if(!art.models)art.layer.before(base);
+    art.models=modelCache(art,backdrop,ground,watch);
+    if(!art.models)throw new Error('2D canvas unavailable');
   }
   async function init(){
     try{

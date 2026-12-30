@@ -1,5 +1,6 @@
 import {NATION_LIFE} from '../packs/nationLife.js';
 import {SPOT_LIFE} from '../packs/spotLife.js';
+import {drop} from './canvas-care';
 
 // Detail coordinates in a 117 × 144 copy of the final miniature. Keep all
 // motion in the projected frame, with the same transform and depth as its owner.
@@ -125,7 +126,7 @@ export function tileLife(city,mode) {
     timer=0;
     const {off,hold,slow}=mode();
     if(off){
-      for(const {c} of entries.values())c.canvas.remove();
+      for(const {c} of entries.values())drop(c.canvas);
       entries.clear();
       last=0;return;
     }
@@ -157,12 +158,12 @@ export function tileLife(city,mode) {
       const level=s.owners[i]?.level;
       const entry=entries.get(i);
       if(!img || level==null || level<0){
-        entry?.c.canvas.remove();
+        drop(entry?.c.canvas);
         entries.delete(i);
         return;
       }
       if(entry?.img===img && entry.level===level && entry.c.canvas.isConnected)return;
-      entry?.c.canvas.remove();
+      drop(entry?.c.canvas);
       const surface=document.createElement('canvas');
       surface.width=117;surface.height=144;surface.className='tile-life';
       surface.dataset.tile=i;

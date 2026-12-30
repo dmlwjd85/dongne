@@ -1,4 +1,5 @@
 import { frameStats, missedFrames, refreshHz, targetFps } from './frame-rate';
+import { lossCount } from './canvas-care';
 /* 약한 기기에서 무거운 연출을 끄는 '화면 가볍게' 모드를 화면 코드보다 먼저 켠다 (app.js는 window.GFX로 읽는다) */
 import { tablet, setGfx, cycleGfx, gfxLabel, initGfx, isLite, onGfxChange, fastRes, resLabel, switchRes, motion, inMotion, motionTier, onTierChange } from '../gfx';
 
@@ -68,7 +69,7 @@ if (new URLSearchParams(location.search).has('fps')) {
         const renderer = document.getElementById('stage')?.dataset.renderer ?? '-';
         el.textContent = `지금 ${stats.fps} fps · 가장 낮았던 1초 ${worstSecond || '-'} fps · 목표 ${targetFps(hz)} fps` +
           `\n끊긴 장면 ${missed}번 · 화면 ${hz || '?'}Hz · 이번 1초 최장 ${stats.worst.toFixed(1)} ms` +
-          `\n${device} · 그리기 ${renderer}${tablet ? ` · 덜 그리기 ${motionTier()}단계` : ''}${zoom}`;
+          `\n${device} · 그리기 ${renderer}${tablet ? ` · 덜 그리기 ${motionTier()}단계` : ''} · 그래픽 끊김 ${lossCount()}번${zoom}`;
       }
       gaps.length = 0;
       start = t;

@@ -22,6 +22,7 @@ import {construct,prepareSite} from './construction.js';
 import {aimPanel,aimControl} from './aim.js';
 import { burstDouble, prepareDouble } from './double.js';
 import { arrivalZone, prepareArrival, traceArrival } from './arrival.js';
+import {drop} from './canvas-care';
 import {plaqueCache} from './plaques.js';
 import {mapLife,sparkCanvas} from './tablet.js';
 import {layout36,wideButtons,hasCityMap} from './dangjin36.js';
@@ -732,7 +733,7 @@ function releaseReveals() {
   for (const el of reveals.values()) {
     const run = el.animate([{opacity:1},{opacity:1,offset:.17},{opacity:0}],
       {duration:playing() ? playMs(930) : D(1100), easing:'ease-in-out', fill:'forwards'});
-    run.onfinish = run.oncancel = () => el.remove();
+    run.onfinish = run.oncancel = () => drop(el);
   }
   reveals.clear();
 }
@@ -796,7 +797,7 @@ function drawMarks(s, pulse = null) {
   if (zh && landClip()) zh = `<g clip-path="url(#mapland)">${zh}</g>`; // 구역 점선은 땅 안에만 (바다·다른 지역으로 번지지 않게)
   if (markGen !== gen) {
     reveals.clear();
-    world.querySelectorAll('.grayfade').forEach(el => el.remove());
+    world.querySelectorAll('.grayfade').forEach(el => drop(el));
     markGen = gen;
   } else if (!reduceMotion() && speed < 4) {
     for (const k of lit) {
@@ -1429,6 +1430,7 @@ async function arriveFx(s, tile) {
         await Promise.all([zone.hide(ms * .48), zoomTo(tile)]);
       } else await zone.hide(playing() ? playMs(90) : D(reduce ? 80 : 150));
     } finally {
+      zone.layer.querySelectorAll('canvas').forEach(el => drop(el));
       zone.layer.remove();
     }
   } else if (reg && !board36) {

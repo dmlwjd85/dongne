@@ -1759,7 +1759,7 @@ function ambMake(k, reg) {
 }
 const accents=city && tileLife(city,()=>({
   off:lite() || reduceMotion(),
-  hold:paused || document.hidden || !$('home').hidden || cameraMoving || !!GFX.inMotion?.() || view.moving.size>0 || !!$('rollStops') || !!stage.querySelector('.construction'),
+  hold:paused || document.hidden || !$('home').hidden || cameraMoving || !!GFX.inMotion?.() || view.moving.size>0 || !!$('rollStops') || !!stage.querySelector('.construction,.moment'),
 }));
 function refreshTileLife(){ if(S && accents) accents(S,pieces); }
 GFX.onGfxChange(refreshTileLife);
@@ -2190,6 +2190,13 @@ function landmarkLine(s, plan) {
   const lines = [voiceOfPurchase(s, plan), TOUR.spotLine?.(s.players[plan.seat]?.char)];
   return lines.find(line => line && cheers.first(plan.seat, line.key)) ?? null;
 }
+/** 엽서와 무대가 덮는 동안 판에서 끝없이 도는 것(배, 꽃잎, 금빛 테두리, 차례 고리)을 세운다.
+ * 그 밑에서 하나라도 움직이면 덮은 큰 층까지 장면마다 다시 섞는다. 돌려받은 함수를 부르면 이어서 돈다 */
+function calmBoard() {
+  const loops = stage.getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity);
+  loops.forEach(a => a.pause());
+  return () => { if (!paused) loops.forEach(a => { if (a.playState === 'paused') a.play(); }); };
+}
 /** 화면에서 이 칸이 있는 자리 */
 function lotAt(tile) {
   const box = stage.getBoundingClientRect(), [x, y, sx, sy] = camNow, [cx, cy] = TILES[tile].c;
@@ -2211,6 +2218,7 @@ async function landmarkMoment(prev, next, plan, { art, line, said, salary }) {
   };
   const live = playing();
   caption('');
+  const wake = calmBoard();
   const moment = openMoment(stage, grand ? landmarkStage(info) : landmarkCard(info), {
     grand, art, from: lotAt(plan.tile), color: colorOf(plan.seat), still: reduceMotion(), ms: live ? undefined : D,
     label: `${t.name}, ${stageName}. ${info.who}`,
@@ -2219,6 +2227,7 @@ async function landmarkMoment(prev, next, plan, { art, line, said, salary }) {
   if (grand) cues.fx(moment.el, 'landmark', 1.12, .9);
   const hold = MOMENT_MS[deal ? 'buy' : grand ? 'grand' : 'grow'];
   await Promise.race([live ? sleep(hold) : holdWith(D(hold), said), moment.skipped.then(untilResumed)]);
+  wake();
   if (my === gen) await moment.close();
   else moment.el.remove();
 }

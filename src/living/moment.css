@@ -1,0 +1,77 @@
+/* 명소의 순간 (moment.ts). 크기는 모두 em이라 글자 크기 하나로 화면에 맞춘다 */
+.moment{position:absolute;inset:0;z-index:94;overflow:hidden;container-type:size;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;color:var(--ink);font-family:var(--serif)}
+/* 판이 작은 휴대폰과 낮은 화면에서는 화면 전체를 쓴다 */
+@media(max-width:820px),(max-height:540px){.moment{position:fixed;z-index:104}}
+.moment img{display:block;user-select:none;-webkit-user-drag:none}
+
+/* 그림엽서 */
+.mo-card{position:absolute;left:50%;top:50%;translate:-50% -50%;box-sizing:border-box;display:grid;grid-template-columns:20em 1fr;width:38em;height:24em;
+  font-size:min(30px,2.2cqw,3.5cqh);background:#f8eed8;border:.16em solid #c9a14a;border-radius:.7em;box-shadow:0 .2em .5em rgb(0 0 0/.4),0 1.4em 3.4em rgb(10 4 0/.62)}
+.mo-art{display:grid;place-items:center;border-radius:.5em 0 0 .5em;background:radial-gradient(circle at 50% 44%,#fffaf0 12%,#edd5a3 78%,#d9b97e)}
+.mo-art img{height:22.6em;margin-top:-1.8em;aspect-ratio:624/768}
+.mo-text{display:flex;flex-direction:column;min-width:0;padding:1.9em 1.6em 1.15em;word-break:keep-all}
+.mo-text small{font:700 .82em/1.4 var(--sans,inherit);color:#8a5a1c}
+.mo-text h2{margin:.28em 0 .1em;font-size:1.95em;line-height:1.2;font-weight:800;text-wrap:balance}
+.mo-text h2.long{font-size:1.5em}
+.mo-text h3{margin:0;font-size:1.12em;line-height:1.35;font-weight:700;color:#0f5a4e}
+.mo-text p{margin:.75em 0 0;font-size:1.1em;line-height:1.55;font-weight:600;text-wrap:pretty}
+.mo-text p.long{font-size:.96em;line-height:1.46}
+.mo-text footer{display:flex;align-items:center;justify-content:space-between;gap:.8em;margin-top:auto;padding-top:.75em;border-top:1px solid #d9be8a;font-size:.92em;white-space:nowrap}
+.mo-text footer b{color:#a1351d;font-weight:800}
+.mo-pips{display:flex;gap:.34em}
+.mo-pips i{width:.72em;height:.72em;border-radius:50%;box-sizing:border-box;border:.13em solid #b98d3c}
+.mo-pips i.on{background:#e0aa2c;border-color:#a87a18}
+.mo-seal{position:absolute;right:1.1em;bottom:3.3em;width:5em;height:auto;rotate:0deg;transform:rotate(-8deg);opacity:.93}
+.mo-mark{position:absolute;right:1em;bottom:3.3em;padding:.2em .6em;font-size:1.25em;color:#b3261e;background:#f8eed8;border:.14em solid;outline:.06em solid;outline-offset:-.3em;border-radius:.12em;transform:rotate(-8deg);box-shadow:0 .3em .7em rgb(0 0 0/.28)}
+.mo-say{position:absolute;left:50%;bottom:max(6px,calc(50cqh - 12em - 3.4em));translate:-50% 0;display:flex;align-items:center;gap:.6em;font-size:min(30px,2.2cqw,3.5cqh);padding:.35em 1.1em .35em .4em;border-radius:3em;color:#fff;background:#10273c;border:.1em solid var(--c);box-sizing:border-box;width:max-content;max-width:calc(100% - 16px)}
+.mo-say img{flex:none;width:2em;height:2em;border-radius:50%;object-fit:cover;object-position:50% 0;background:#f8eed8}
+.mo-say p{margin:0;font-size:.92em;line-height:1.35;font-weight:700;word-break:keep-all;text-wrap:balance}
+.mo-say b{margin-right:.5em;color:var(--gold-hi)}
+
+/* 랜드마크 완성 무대 */
+.moment.grand{color:#fff}
+.mo-host,.mo-title{font-size:min(30px,2.2cqw,3.4cqh)}
+.mo-back{position:absolute;inset:0;background:
+  linear-gradient(0deg,#060e1c 0,rgb(6 14 28/.88) 24%,rgb(6 14 28/0) 46%),
+  radial-gradient(circle at 50% 40%,rgb(255 220 130/.6) 0,rgb(120 92 52/.62) 22%,rgb(24 30 44/.76) 46%,rgb(6 14 28/.9) 78%)}
+.mo-back::before{content:'';position:absolute;inset:0;
+  background:repeating-conic-gradient(from 5deg at 50% 40%,rgb(255 220 124/.5) 0 4deg,transparent 6deg 20deg);
+  -webkit-mask:radial-gradient(circle at 50% 40%,#000 14%,transparent 64%);mask:radial-gradient(circle at 50% 40%,#000 14%,transparent 64%)}
+.mo-hero{position:absolute;left:50%;top:39%;height:min(73cqh,100cqw);aspect-ratio:624/768;translate:-50% -50%}
+.mo-host{position:absolute;left:4%;bottom:1.2em;height:min(9.6em,30cqh)}
+.mo-title{position:absolute;left:0;right:0;bottom:0;padding:0 1em 1.05em;text-align:center;word-break:keep-all;text-shadow:0 .1em .4em #000}
+.mo-title small{display:block;font-size:.95em;font-weight:700;letter-spacing:.12em;color:#ffd97a}
+.mo-title strong{display:block;font-size:2.7em;line-height:1.25;font-weight:800;text-wrap:balance}
+.mo-title p{max-width:min(36em,100% - 14em);margin:.15em auto 0;font-size:1.08em;line-height:1.5;color:#f6ead0;text-wrap:balance}
+.mo-title em{display:block;margin-top:.35em;font:700 .82em/1.4 var(--sans,inherit);color:#b9c7d6}
+.mo-title em b{color:#ffd97a}
+
+/* 이야기가 두 줄이면 그만큼 명소를 올린다 */
+.moment.long .mo-hero{top:36.5%;height:min(67cqh,100cqw)}
+.moment.long .mo-title strong{font-size:2.4em}
+.moment.long .mo-title p{font-size:1em;line-height:1.42}
+
+/* 눕힌 휴대폰: 밑단이 지역 이름에 닿지 않게 */
+@container (max-height:480px) and (min-aspect-ratio:3/2){
+  .mo-hero{top:37%;height:68cqh}
+  .moment.long .mo-hero{top:33%;height:61cqh}
+}
+
+/* 세로로 긴 화면: 그림을 위에, 글을 아래에 */
+@container (max-aspect-ratio:1/1){
+  .mo-card{grid-template:16.8em 1fr/1fr;width:21.5em;height:33.6em;font-size:min(30px,4.35cqw,2.55cqh)}
+  .mo-art{border-radius:.5em .5em 0 0}
+  .mo-art img{height:17.4em;margin-top:-1em}
+  .mo-text{padding:.95em 1.4em .8em}
+  .mo-text p{margin-top:.6em;line-height:1.52}
+  .mo-seal{right:.8em;top:11em;bottom:auto}
+  .mo-mark{right:.7em;top:.7em;bottom:auto}
+  .mo-say{top:min(50cqh + 17.4em,100cqh - 3.7em);bottom:auto;font-size:min(30px,4.35cqw,2.55cqh)} /* 긴 말은 두 줄 */
+  .mo-say p{font-size:.86em}
+  .moment.grand .mo-hero{top:39%;height:min(73cqh,100cqw)}
+  .mo-host,.mo-title{font-size:min(30px,4.3cqw)}
+  .mo-title{padding-bottom:2.2em}
+  .mo-title p{max-width:none}
+  .moment.grand .mo-title strong{font-size:2.2em}
+  .mo-host{bottom:auto;top:62%;height:min(24cqh,38cqw);left:3%}
+}

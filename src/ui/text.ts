@@ -9,8 +9,4 @@ export function seatColor(char: string | undefined, i: number): string {
 }
 export const PLAYER_COLOR_NAMES = ['빨강', '파랑', '초록', '노랑'];
 
-/** 이름 뒤에 맞는 을/를을 붙인다 */
-export function eul(name: string): string {
-  const code = name.charCodeAt(name.length - 1) - 0xac00;
-  return name + (code < 0 || code > 11171 ? '을(를)' : code % 28 ? '을' : '를');
-}
+export { eul, iga, uro } from '../engine/josa';

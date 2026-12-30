@@ -1,6 +1,7 @@
 import { getPack } from '../packs';
 import type { PackTile, RegionPack } from '../packs/types';
 import { roundMan, wageTimes } from './money';
+import { eul, iga, uro } from './josa';
 import { Rng, randomBelow, throwDice } from './rng';
 import * as R from './rules';
 import * as K from './skills';
@@ -590,7 +591,7 @@ function applySalaryBuild(s: GameState, ctx: Ctx, seat: number, tile: number, co
   p.cash -= cost;
   own.level = (own.level + 1) as Level;
   ctx.ev({ type: 'build', seat, tile, level: own.level, salary: true });
-  ctx.log(`${p.name}님이 월급날 ${tileOf(s, tile).name}을(를) ${levelName(s, tile, own.level)}(으)로 키웠어요. (${won(cost)})`);
+  ctx.log(`${p.name}님이 월급날 ${eul(tileOf(s, tile).name)} ${uro(levelName(s, tile, own.level))} 키웠어요. (${won(cost)})`);
 }
 
 /** 이동이 끝난 뒤: 출발을 지났으면 땅 팔기 → 월급날 증축을 먼저 하고, 그다음 칸 일(land) 또는 차례 끝(end) */
@@ -655,7 +656,7 @@ function botSale(s: GameState, seat: number): { tile: number; price: number } | 
 
 function openSale(s: GameState, ctx: Ctx, seat: number, tile: number, price: number, next: 'land' | 'end') {
   ctx.ev({ type: 'saleOpen', seat, tile, price });
-  ctx.log(`${name(s, seat)}님이 ${tileOf(s, tile).name}을(를) ${won(price)}에 내놓았어요.`);
+  ctx.log(`${name(s, seat)}님이 ${eul(tileOf(s, tile).name)} ${won(price)}에 내놓았어요.`);
   return setPending(s, { kind: 'saleAsk', actor: seat, tile, price, buyers: saleBuyers(s, seat, price), next });
 }
 
@@ -667,10 +668,10 @@ function closeSale(s: GameState, ctx: Ctx, pend: { actor: number; tile: number; 
     s.players[pend.actor].cash += best.price;
     (s.owners[pend.tile] as Owned).owner = best.seat;
     ctx.ev({ type: 'tradeDone', seat: best.seat, owner: pend.actor, tile: pend.tile, price: best.price, sale: true, ...(bids.length > 1 && { bids }) });
-    ctx.log(`${name(s, best.seat)}님이 ${lot}을(를) ${won(best.price)}에 샀어요.`);
+    ctx.log(`${name(s, best.seat)}님이 ${eul(lot)} ${won(best.price)}에 샀어요.`);
   } else {
     ctx.ev({ type: 'saleNo', seat: pend.actor, tile: pend.tile });
-    ctx.log(`${lot}을(를) 사겠다는 사람이 없어요.`);
+    ctx.log(`${eul(lot)} 사겠다는 사람이 없어요.`);
   }
   if (checkWin(s, ctx)) return null;
   salaryStep(s, ctx, pend.actor, pend.next);
@@ -701,14 +702,14 @@ function land(s: GameState, ctx: Ctx, seat: number) {
         // 아주 비싼 땅은 사람에게 부족액과 예상 세금을 보여 주되, AI는 그대로 지나간다.
         if (p.cash >= buyCost(s, i) || ((t.price ?? 0) >= money(s, R.SAVING_PRICE) && !p.bot))
           return setPending(s, { kind: 'buy', actor: seat, tile: i });
-        ctx.log(`${p.name}님은 돈이 모자라 ${t.name}을(를) 못 사요.`);
+        ctx.log(`${p.name}님은 돈이 모자라 ${eul(t.name)} 못 사요.`);
         return endMove(s, ctx);
       }
       if (own.owner === seat) {
         if (own.level < topLevel(s, i)) {
           const next = (own.level + 1) as Level;
           if (next === topLevel(s, i) && !canTop(s, seat)) {
-            ctx.log(`첫 바퀴에는 ${levelName(s, i, next)}을(를) 지을 수 없어요.`);
+            ctx.log(`첫 바퀴에는 ${eul(levelName(s, i, next))} 지을 수 없어요.`);
             return endMove(s, ctx);
           }
           if (p.cash >= buildCost(s, i, next)) return setPending(s, { kind: 'build', actor: seat, tile: i });
@@ -978,7 +979,7 @@ function applyChance(s: GameState, ctx: Ctx, seat: number, card: number) {
         mine.sort((a, b) => buildCost(s, b, (s.owners[b] as Owned).level) - buildCost(s, a, (s.owners[a] as Owned).level));
         const o = s.owners[mine[0]] as Owned;
         o.level = (o.level - 1) as Level;
-        ctx.log(`태풍으로 ${tileOf(s, mine[0]).name}이(가) ${levelName(s, mine[0], o.level)}(으)로 낮아졌어요.`);
+        ctx.log(`태풍으로 ${iga(tileOf(s, mine[0]).name)} ${uro(levelName(s, mine[0], o.level))} 낮아졌어요.`);
       } else ctx.log('낮아질 건물이 없어요.');
       return endMove(s, ctx);
     }
@@ -1191,7 +1192,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       const yes = [...new Set(a.yes)].filter((i) => pend.buyers.includes(i));
       if (yes.length < 2) return closeSale(s, ctx, pend, yes.map((i) => ({ seat: i, price: pend.price })));
       ctx.ev({ type: 'saleRace', seat, tile: pend.tile, price: pend.price, buyers: yes });
-      ctx.log(`${yes.map((i) => name(s, i)).join('·')}님이 ${tileOf(s, pend.tile).name}을(를) 사려고 값을 써내요.`);
+      ctx.log(`${yes.map((i) => name(s, i)).join('·')}님이 ${eul(tileOf(s, pend.tile).name)} 사려고 값을 써내요.`);
       setPending(s, { ...pend, kind: 'saleBid', buyers: yes });
       return null;
     }
@@ -1223,7 +1224,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       p.cash -= fee;
       p.travel = false;
       if (fee > 0) ctx.ev({ type: 'pay', seat, amount: fee, to: 'bank' });
-      ctx.log(`${p.name}님이 ${t.name}(으)로 여행해요.`);
+      ctx.log(`${p.name}님이 ${uro(t.name)} 여행해요.`);
       s.again = false;
       moveForwardTo(s, ctx, seat, a.tile, true);
       settle(s, ctx, seat, 'land');
@@ -1233,7 +1234,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       if (a.type !== 'buy') return '살지 골라 주세요.';
       const t = tileOf(s, pend.tile);
       if (a.option === 'skip') {
-        ctx.log(`${p.name}님은 ${t.name}을(를) 사지 않았어요.`);
+        ctx.log(`${p.name}님은 ${eul(t.name)} 사지 않았어요.`);
         endMove(s, ctx);
         return null;
       }
@@ -1244,7 +1245,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       p.cash -= cost;
       s.owners[pend.tile] = { owner: seat, level };
       ctx.ev({ type: 'buy', seat, tile: pend.tile, level });
-      ctx.log(`${p.name}님이 ${t.name}${level ? '에 땅과 한옥을' : '을(를)'} 샀어요. (${won(cost)})`);
+      ctx.log(`${p.name}님이 ${level ? `${t.name}에 땅과 한옥을` : eul(t.name)} 샀어요. (${won(cost)})`);
       endMove(s, ctx);
       return null;
     }
@@ -1261,7 +1262,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       p.cash -= cost;
       own.level = next;
       ctx.ev({ type: 'build', seat, tile: pend.tile, level: next });
-      ctx.log(`${p.name}님이 ${tileOf(s, pend.tile).name}을(를) ${levelName(s, pend.tile, next)}(으)로 키웠어요. (${won(cost)})`);
+      ctx.log(`${p.name}님이 ${eul(tileOf(s, pend.tile).name)} ${uro(levelName(s, pend.tile, next))} 키웠어요. (${won(cost)})`);
       endMove(s, ctx);
       return null;
     }
@@ -1355,7 +1356,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
         s.owners[i] = { owner: seat, level: 0 };
         ctx.ev({ type: 'buy', seat, tile: i, level: 0 });
       }
-      if (pick.length) ctx.log(`${p.name}님이 만세 행진으로 ${pick.map((i) => tileOf(s, i).name).join('·')}을(를) 샀어요. (${won(cost)})`);
+      if (pick.length) ctx.log(`${p.name}님이 만세 행진으로 ${eul(pick.map((i) => tileOf(s, i).name).join('·'))} 샀어요. (${won(cost)})`);
       if (checkWin(s, ctx)) return null;
       if (pend.salary) ctx.salaryDue = seat;
       settle(s, ctx, seat, 'land');
@@ -1379,7 +1380,7 @@ function handle(s: GameState, ctx: Ctx, p: Player, pend: Pending, a: Action): st
       const amount = sellValue(s, a.tile);
       p.cash += amount;
       ctx.ev({ type: 'sell', seat, tile: a.tile, amount });
-      ctx.log(`${p.name}님이 ${tileOf(s, a.tile).name}을(를) 반값 ${won(amount)}에 팔았어요.`);
+      ctx.log(`${p.name}님이 ${eul(tileOf(s, a.tile).name)} 반값 ${won(amount)}에 팔았어요.`);
       releaseTile(s, a.tile);
       if (p.cash >= pend.amount) {
         transfer(s, ctx, seat, pend.amount, pend.to, pend.after);
@@ -1536,7 +1537,7 @@ function doTrade(s: GameState, ctx: Ctx, tile: number, buyer: number, owner: num
   s.players[owner].cash += price;
   (s.owners[tile] as Owned).owner = buyer;
   ctx.ev({ type: 'tradeDone', seat: buyer, owner, tile, price });
-  ctx.log(`흥정 성사! ${b.name}님이 ${tileOf(s, tile).name}을(를) ${won(price)}에 샀어요.`);
+  ctx.log(`흥정 성사! ${b.name}님이 ${eul(tileOf(s, tile).name)} ${won(price)}에 샀어요.`);
   endMove(s, ctx);
   return null;
 }

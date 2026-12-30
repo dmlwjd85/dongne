@@ -5,6 +5,7 @@ import { act, createGame } from '../engine/engine';
 import type { Action, GameEvent, GameState, Level } from '../engine/types';
 import { dangjin } from '../packs/dangjin';
 import stages from '../packs/dangjin/stages.json';
+import { eul } from './text';
 import {
   BOT_CARD_MS,
   FOCUS_AT,
@@ -17,7 +18,6 @@ import {
   arriveMs,
   cardHtml,
   cardInfo,
-  eulReul,
   holdsFor,
   intensity,
   layerHtml,
@@ -298,7 +298,7 @@ describe('캐릭터 구매 멘트', () => {
 
 describe('구매 연출 글', () => {
   it('을/를이 받침에 맞게 붙는다', () => {
-    expect(['땅', '주택', '아파트', '호텔', '랜드마크'].map(eulReul)).toEqual(['땅을', '주택을', '아파트를', '호텔을', '랜드마크를']);
+    expect(['땅', '주택', '아파트', '호텔', '랜드마크'].map(eul)).toEqual(['땅을', '주택을', '아파트를', '호텔을', '랜드마크를']);
   });
   it('샀을 때·지었을 때·신도시·흥정 문구', () => {
     const base = { kind: 'purchase' as const, tile: 5, seat: 0, seq: 1 };

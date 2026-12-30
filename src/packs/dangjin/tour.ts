@@ -214,6 +214,12 @@ export const CHAR_TILES: Record<string, (number[] | 'spot')[]> = {
   seondeok: [[2], [17]],
 };
 
+/** 명소 아무 데서나 하는 말. 있는 캐릭터만 (세종대왕, 김정호) */
+export function spotLine(char: string | undefined): { text: string; key: string } | null {
+  const n = char ? (CHAR_TILES[char] ?? []).indexOf('spot') : -1;
+  const line = n < 0 ? undefined : (LINES.talk as Record<string, { text: string }[]>)[char!]?.[n];
+  return line ? { text: line.text, key: `talk-${char}-${n + 1}` } : null;
+}
 /** 이 칸에 선 캐릭터의 한마디 { 글, 음성 이름 } (없으면 null). 명소 아무 데나 하는 말은 seq로 가끔만 */
 export function charLine(char: string | undefined, tile: number, isSpot: boolean, seq: number): { t: string; key: string } | null {
   const where = (char && CHAR_TILES[char]) || [];

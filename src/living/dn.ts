@@ -16,6 +16,10 @@ import * as gongjuTour from '../packs/gongju/tour';
 import * as cheonanTour from '../packs/cheonan/tour';
 import * as seoulTour from '../packs/seoul/tour';
 import * as daejeonTour from '../packs/daejeon/tour';
+import * as chungnamTour from '../packs/chungnam/tour';
+import * as pyeongtaekTour from '../packs/pyeongtaek/tour';
+import * as suncheonTour from '../packs/suncheon/tour';
+import * as seosanTour from '../packs/seosan/tour';
 import * as TOUR_DJ from '../packs/dangjin/tour';
 import { packId, packUi } from './packsel';
 import { nationTour } from '../packs/nation';
@@ -28,9 +32,9 @@ import { SEASONS, seasonOf, seasonSpan, Weather } from './season';
 import { AudioMix, arrivalOf, buyLine, guideLine, gradeOf } from '../voice/audio';
 
 const audio = new AudioMix(import.meta.env.BASE_URL, [...__AUDIO__, ...(__GUIDE__.match(/.{7}/g) ?? []).map((m) => `voice/g/${m}.mp3`)]);
-// 이야기·계절 명소·캐릭터 한마디가 아직 없는 판은 빈 자료로 돈다 (칸 소개글은 그대로 나온다)
+// 캐릭터 한마디는 당진편에만 있다. 계절 명소가 없는 판은 빈 자료로 돈다
 const nation = NATION[packId];
-const cityTours: Partial<Record<string, typeof cheonanTour>> = { gongju: gongjuTour, boryeong: boryeongTour, asan: asanTour, nonsan: nonsanTour, gyeryong: gyeryongTour, samcheok: samcheokTour, busan: busanTour, gyeongju: gyeongjuTour, cheonan: cheonanTour, daejeon: daejeonTour, seoul: seoulTour };
+const cityTours: Partial<Record<string, typeof cheonanTour>> = { gongju: gongjuTour, boryeong: boryeongTour, asan: asanTour, nonsan: nonsanTour, gyeryong: gyeryongTour, samcheok: samcheokTour, busan: busanTour, gyeongju: gyeongjuTour, cheonan: cheonanTour, daejeon: daejeonTour, seoul: seoulTour, chungnam: chungnamTour, pyeongtaek: pyeongtaekTour, suncheon: suncheonTour, seosan: seosanTour };
 const TOUR = packId === 'dangjin' ? TOUR_DJ : { ...TOUR_DJ, STORIES: {}, SEASON_SPOTS: [[], [], [], []],
   ...(nation ? nationTour(nation.city) : cityTours[packId]), CHAR_TILES: {}, charLine: () => null };
 // 도착 안내의 이름: 당진편 arrive-<칸>, 다른 판은 <머리말>arrive-<칸> (예: cn-arrive-5)

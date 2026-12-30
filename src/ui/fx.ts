@@ -6,7 +6,7 @@ import * as R from '../engine/rules';
 import type { GameEvent, GameState, Level } from '../engine/types';
 import type { RegionPack } from '../packs/types';
 import { tileDiamond, tilePct, VIEW_BOX } from './board';
-import { esc, seatColor } from './text';
+import { esc, eul, seatColor } from './text';
 
 /**
  * 도착·구매 연출 (규칙은 건드리지 않고, 이미 동기화되는 판 상태의 `events` 만 보고 만든다).
@@ -350,20 +350,13 @@ export function layerHtml(plan: FxPlan, color: string, reduced: boolean, elapsed
   return `<div class="fx-layer buy lv${plan.level}" style="${el}" data-tile="${plan.tile}" aria-hidden="true">${gold}<div class="fx-at" style="${at}">${sparks}<span class="fx-stamp" style="--c:${color};--z:${it.stampSize}" data-tile="${plan.tile}">${esc(it.stamp)}</span></div></div>`;
 }
 
-/** 받침에 따라 을/를 (건물 이름 뒤에 붙인다) */
-export function eulReul(word: string): string {
-  const c = word.charCodeAt(word.length - 1);
-  if (c < 0xac00 || c > 0xd7a3) return `${word}을(를)`;
-  return `${word}${(c - 0xac00) % 28 === 0 ? '를' : '을'}`;
-}
-
 /** 구매 연출 카드 위쪽 한 줄 */
 export function purchaseBanner(plan: FxPlan, who: string, spot = false): string {
   const lvName = R.LEVEL_NAMES[plan.level];
   let what: string;
   if (plan.how === 'trade') what = '흥정으로 땅을 샀어요';
   else if (spot && plan.how === 'build') what = `명소를 ${R.SPOT_LEVEL_NAMES[plan.level]}로 키웠어요`;
-  else if (plan.how === 'build') what = plan.level === R.TOP_LEVEL ? '현대 신도시를 세웠어요' : `${eulReul(lvName)} 지었어요`;
+  else if (plan.how === 'build') what = plan.level === R.TOP_LEVEL ? '현대 신도시를 세웠어요' : `${eul(lvName)} 지었어요`;
   else what = plan.level > 0 ? '땅과 한옥을 샀어요' : '샀어요';
   return `${plan.level === R.TOP_LEVEL ? '🏙️' : '🎉'} ${who}님이 ${what}!`;
 }

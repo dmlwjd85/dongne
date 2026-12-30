@@ -25,6 +25,14 @@ export function purchaseRest(total: number, shown: number, salary: boolean) {
   return Math.round(Math.max(playMs(330), playMs(budget) - shown));
 }
 
+/**
+ * 명소의 순간을 보여 주는 시간(ms). 이야기 한 줄(25~40자)을 읽을 만큼이고, 화면을 누르면 바로 넘어간다.
+ * 살 때는 토지 문서와 소개 카드를 따로 보이던 것을 엽서 한 장으로 합쳐 전보다 짧다.
+ */
+export const MOMENT_MS = { buy: 3000, grow: 2300, grand: 3300 } as const;
+/** 키우는 연출에서 새 모습이 내려앉은 때(construction.js 318+LAND)를 지나 숨 한 번 고른 뒤 */
+export const GROWN_MS = 2160;
+
 export const DICE_MS = playMs(1000);
 /** 구르는 소리는 주사위가 나타나는 첫 장면과 함께 시작해, 마지막 충격이 멈추는 때와 겹친다 */
 export const ROLL_RATE = 1350 / (DICE_MS + 5);

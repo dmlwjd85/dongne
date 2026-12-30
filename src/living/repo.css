@@ -87,7 +87,7 @@ button.ghost { background: transparent; box-shadow: none; }
 .fx-intro { margin: 2px 0 0; line-height: 1.4; }
 .fx-card dl { margin: 0; display: grid; gap: 4px; align-content: start; }
 .fx-card dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px dashed #e5e7eb; padding-bottom: 3px; }
-.fx-card dt { color: var(--soft); font-weight: 700; font-size: 0.9rem; }
+.fx-card dt { flex: none; white-space: nowrap; color: var(--soft); font-weight: 700; font-size: 0.9rem; }
 .fx-card dd { margin: 0; font-weight: 800; text-align: right; }
 .fx-card dd small { display: block; font-weight: 600; color: #6b7280; font-size: 0.72rem; }
 .fx-owner { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }

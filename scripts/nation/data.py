@@ -10,6 +10,7 @@ from shapely.geometry import Point
 with contextlib.redirect_stdout(io.StringIO()):
     from lands import *
 import nation
+TITLE={'gwangjugg':'경기 광주'}  # 같은 이름의 도시가 또 있을 때 화면에 쓰는 이름. 녹음하는 글은 region을 쓴다
 R=ROOT=ROOT_+''; T=nation.table(); INFO=json.load(open(WORK_+'info.json')); MAP=json.load(open(R+'scripts/diorama/nation/map.json')); BAKE=WORK_+'bake/'
 ROUTES=json.load(open(WORK_+'seek/routes.json')) if os.path.exists(WORK_+'seek/routes.json') else {}
 COL=['#a6c982','#80bed4','#e3a272','#d6bd61','#d990ab']
@@ -173,7 +174,7 @@ def build(c):
     c8=13; hike=next((i for i in nation.SPOT if fn[i] in('mountain','ruinfort','temple','cablecar','tower')),28); far=5
     titles={1:f'{co[0]}에서 여행을 시작해요!',2:f'{sh(co[2])}에서 상을 받았어요!',3:f'{reg} 들판에 풍년이 들었어요!',4:f'{reg} 명소를 골라 떠나요!',5:f'{sh(co[2])} 무대에 초대됐어요!',8:f'{ro(names[c8])} 나들이를 가요!',9:f'{co[1]}에 안개가 자욱해요',10:'간식을 너무 많이 먹었어요',13:f'{names[far]} 가는 버스를 놓쳤어요',15:f'{names[hike]} 다녀오니 다리가 아파요'}
     old=json.load(open(R+f'src/packs/{c}/city.json')) if os.path.exists(R+f'src/packs/{c}/city.json') else {}
-    city=dict(id=c,region=reg,**({'coast':1} if coast else {}),**({'inflation':inf} if inf>1 else {}),groups=[[g,COL[k]] for k,g in enumerate(groups)],tiles=tiles,chance8=c8,titles=titles,effect8=f'{ro(names[c8])} 가요.',season=season(names,fn),
+    city=dict(id=c,region=reg,**({'title':TITLE[c]} if c in TITLE else {}),**({'coast':1} if coast else {}),**({'inflation':inf} if inf>1 else {}),groups=[[g,COL[k]] for k,g in enumerate(groups)],tiles=tiles,chance8=c8,titles=titles,effect8=f'{ro(names[c8])} 가요.',season=season(names,fn),
         ui=dict(corners=co,mapNames=[sm(co[0]),sm(co[1]),sm(co[2]),sm(co[3])],splitAt=spl,**({'shortNames':short} if short else {})),pitch=pitch,spring=f'{reg}에 봄이 왔어요! 함께 여행을 떠나요.',routes=ROUTES.get(c) or old.get('routes',[9626,15482,14838,21621]),life=life)
     d=R+f'src/packs/{c}'; os.makedirs(d,exist_ok=True); W=lambda p,s:open(p,'w',encoding='utf8').write(s)
     W(d+'/city.json',json.dumps(city,ensure_ascii=False,indent=1)+'\n'); W(d+'/market.json',json.dumps(market,ensure_ascii=False,indent=2)+'\n'); W(d+'/models.json',json.dumps({names[i]:f'{c}{i}' for i in nation.SPOT},ensure_ascii=False,indent=2)+'\n')

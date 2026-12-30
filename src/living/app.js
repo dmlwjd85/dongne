@@ -1,6 +1,7 @@
 import { monitorRoom, forgetRoom } from '../sync/reconnect';
 import {sceneCues} from './sound-cues';
-import {playMs, livePace, stepMs, cameraMs, purchaseRest, DICE_MS, ROLL_RATE} from './turn-pace';
+import {playMs, livePace, stepMs, cameraMs, purchaseRest, DICE_MS, ROLL_RATE, MOMENT_MS, GROWN_MS} from './turn-pace';
+import {openMoment, landmarkCard, landmarkStage, storyFor, onceEach, nth} from './moment';
 import {tileLife} from './tile-life.js';
 import {setupPrices} from './prices';
 import {decisionClock} from './decision-clock';
@@ -35,7 +36,7 @@ import {preloadPop,popImages,popPlace,popAim,popOut,clearPop} from './pop-out.js
 import {preview,cityArt,cityBoard,pawnImage} from './city.js';
 import {walkPlan} from './pawn-walk';
 import * as SALE from './sale.js';
-import {eul} from '../ui/text';
+import {eul, uro} from '../ui/text';
 import {saleBidOf,saleWant} from '../engine/ai';
 import {turnSeat,holdSeat,TURN_RING_HTML,TURN_ARROW_HTML} from './turn-mark';
 /* 동네방네 당진편 · 살아 있는 판
@@ -64,7 +65,7 @@ export function setupControls() {
     b.addEventListener('click', () => {
       const playing = $('home').hidden;
       const next = GFX.fastRes ? '고화질' : '빠른 반응';
-      if (playing && !confirm(`화질을 '${next}'(으)로 바꾸려면 화면을 다시 불러와요. 지금 게임은 처음부터 다시 시작해요. 바꿀까요?`)) return;
+      if (playing && !confirm(`화질을 '${next}'${uro(next).slice(next.length)} 바꾸려면 화면을 다시 불러와요. 지금 게임은 처음부터 다시 시작해요. 바꿀까요?`)) return;
       GFX.switchRes();
     });
   }
@@ -832,11 +833,10 @@ function seatSeal(seat, mine) {
   return `<span class="seat-seal${me?' personal':''}" aria-hidden="true">${me?'나':seat+1}</span>`;
 }
 function lotSeal(i, seat, mine) {
-  // Keep the badge upright and anchor it just inside the edge nearest its name.
-  const {q,c}=TILES[i], k=sideOf(i);
-  const edge = k===0 ? 2 : k;
-  const a=q[edge], b=q[(edge+1)%4];
-  const x=c[0]*.23+(a[0]+b[0])*.385, y=c[1]*.23+(a[1]+b[1])*.385;
+  // Keep the badge upright at the middle of the front edge. No pawn waits there: at the edge
+  // nearest the name it hid 70% of the first player's pawn on the left rail and 54% of the second's on the right.
+  const {c,v}=TILES[i];
+  const x=c[0]+v[0]*.4, y=c[1]+v[1]*.4;
   return `<div class="lot-seal" data-i="${i}" data-owner="${seat}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${colorOf(seat)}">${seatSeal(seat,mine)}</div>`;
 }
 let markKey = '';
@@ -2160,14 +2160,11 @@ function showPurchase(s, plan) {
   const card = FX.cardHtml(FX.cardInfo(pack, s, plan.tile), { banner: esc(FX.purchaseBanner(plan, s.players[plan.seat].name, pack.tiles[plan.tile].kind === 'spot')), gold: true, closable: false });
   dock.innerHTML = (faceFix(FX.bubbleHtml(c.char, c.name, c.text, color), CHARS[plan.seat]) + card).replace(/🎉\s*/g, '');
 }
-const finalSound = text => /[가-힣]$/.test(text) ? (text.charCodeAt(text.length - 1) - 0xac00) % 28 : 0;
-const direction = text => finalSound(text) && finalSound(text) !== 8 ? '으로' : '로';
 // 실제 월급날 증축 사건이 있을 때만 일반 구매 카드 대신 결과를 알린다.
 function showSalaryUpgrade(s, { seat, tile, level }) {
   const place = pack.tiles[tile].name;
   const result = E.levelName(s, tile, level);
-  const object = finalSound(place) ? '을' : '를';
-  const to = direction(result);
+  const object = eul(place).slice(place.length), to = uro(result).slice(result.length); // 이름만 굵게 쓴다
   dock.innerHTML = `<div class="salary-upgrade" role="status" style="--c:${colorOf(seat)}">
     <img src="img/${CHARS[seat]}-cheer.webp" alt="">
     <div><h4>월급날 증축</h4><p><b>${esc(s.players[seat].name)}</b>님이 <b>${esc(place)}</b>${object}
@@ -2186,6 +2183,44 @@ function hideDock() { dock.innerHTML = ''; }
 // 4배속에서는 말하지 않는다. 음성 파일이 아직 없으면 조용히 넘어가고 자막만 나온다.
 function voiceOfPurchase(s, plan) {
   return buyLine(s.players[plan.seat]?.char, gradeOf(plan.how, pack.tiles[plan.tile].kind, plan.level));
+}
+const cheers = onceEach();
+/** 명소 앞에서 하는 말은 한 판에 한 번씩만 한다. 사고 키울 때마다 같은 말을 하면 물린다 */
+function landmarkLine(s, plan) {
+  const lines = [voiceOfPurchase(s, plan), TOUR.spotLine?.(s.players[plan.seat]?.char)];
+  return lines.find(line => line && cheers.first(plan.seat, line.key)) ?? null;
+}
+/** 화면에서 이 칸이 있는 자리 */
+function lotAt(tile) {
+  const box = stage.getBoundingClientRect(), [x, y, sx, sy] = camNow, [cx, cy] = TILES[tile].c;
+  return { x: box.x + x + cx * sx, y: box.y + y + cy * sy };
+}
+/** 명소를 사거나 키운 뒤: 그림엽서. 랜드마크가 되면 명소만 남은 무대 (moment.ts) */
+async function landmarkMoment(prev, next, plan, { art, line, said, salary }) {
+  const t = pack.tiles[plan.tile], p = next.players[plan.seat], my = gen;
+  const deal = plan.how !== 'build', grand = plan.level === R.TOP_LEVEL && !deal;
+  const { spots, spotsNeed } = E.winProgress(next, plan.seat);
+  const now = won(E.toll(next, plan.tile)), stageName = E.levelName(next, plan.tile, plan.level);
+  const info = {
+    art: art.src, name: t.name, stage: stageName, level: plan.level, deal, region: PUI.region,
+    story: storyFor(TOUR.STORIES[plan.tile], t.intro, plan.level),
+    toll: deal ? `<b>${now}</b>` : `${won(E.toll(prev, plan.tile))} → <b>${now}</b>`,
+    who: salary ? `월급날 증축 · ${p.name}님의 명소` : deal ? `${p.name}님의 ${nth(spots)} 명소${spots < spotsNeed && p.name.length < 5 ? ` · ${spotsNeed}곳이면 승리` : ''}` : `${p.name}님의 명소`,
+    mark: FX.stampText(plan.level, true), hero: `img/${CHARS[plan.seat]}-cheer-body.webp`,
+    say: line && { face: `img/${CHARS[plan.seat]}-cheer.webp`, name: charById(CHARS[plan.seat])?.name ?? p.name, text: line.text },
+  };
+  const live = playing();
+  caption('');
+  const moment = openMoment(stage, grand ? landmarkStage(info) : landmarkCard(info), {
+    grand, art, from: lotAt(plan.tile), color: colorOf(plan.seat), still: reduceMotion(), ms: live ? undefined : D,
+    label: `${t.name}, ${stageName}. ${info.who}`,
+  });
+  if (moment.pressed) cues.fx(moment.seal, 'stamp', deal ? 1 : 1.12, .85, { run: moment.pressed, at: live ? 500 : D(500) });
+  if (grand) cues.fx(moment.el, 'landmark', 1.12, .9);
+  const hold = MOMENT_MS[deal ? 'buy' : grand ? 'grand' : 'grow'];
+  await Promise.race([live ? sleep(hold) : holdWith(D(hold), said), moment.skipped.then(untilResumed)]);
+  if (my === gen) await moment.close();
+  else moment.el.remove();
 }
 function talk(line,node=stage,frame) {
   if (!line?.key || speed >= 4) return Promise.resolve();
@@ -2565,48 +2600,66 @@ async function playEventsRun(prev, next, myGen) {
   // 구매·짓기: 땅 조각이 솟고 건물이 자란다
   if (plan && plan.kind === 'purchase') {
     pulseTile = null;
-    let lay;
+    let lay, site;
     try {
       const slot=city?.slots[plan.tile];
+      const salary = evs.find(e => e.type === 'build' && e.salary && e.seat === plan.seat && e.tile === plan.tile);
+      // 명소는 짓는 동안 아무것도 덮지 않고, 다 지은 뒤 엽서나 무대로 크게 보인다
+      site = slot && speed < 4 && pack.tiles[plan.tile].kind === 'spot';
+      const line = site ? landmarkLine(next, plan) : voiceOfPurchase(next, plan);
+      const art = site && new Image();
+      if (art) { art.src = slot.path(plan.level); art.ready = art.decode().catch(() => {}); }
       if(slot)slot.preload=city.node(plan.tile,plan.level,artOf(plan.tile).x,artOf(plan.tile).y);
       slot?.preload.decode().catch(()=>{});
       await zoomTo(plan.tile, true);
       if(myGen!==gen)return;
       const isDeal = plan.how === 'buy' || plan.how === 'trade';
       posePawn(plan.seat, 'cheer-body');
-      if (isDeal) await deedFx(next, plan, prev);
+      if (isDeal && !site) await deedFx(next, plan, prev); // 명소의 계약 도장은 엽서에 찍는다
       if (myGen !== gen) return;
       const building=plan.how==='build' || (plan.how==='buy' && plan.level>0);
       if(building && slot && speed<4 && (!reduceMotion() || qs.get('construction')==='on'))how[plan.tile]='construct';
       lay = burst(next, plan);
-      if (isDeal) lay.classList.add('deal');
-      const salary = evs.find(e => e.type === 'build' && e.salary && e.seat === plan.seat && e.tile === plan.tile);
-      if (salary) showSalaryUpgrade(next, salary);
-      else showPurchase(next, plan);
-      showTollRise(prev, next, evs);
+      if (isDeal || site) lay.classList.add('deal'); // 도장은 토지 문서나 엽서에 찍는다
+      if (site) {
+        hideDock();
+        const { name } = pack.tiles[plan.tile];
+        caption(`<em>${esc(next.players[plan.seat].name)}</em>님이 <b>${esc(eul(name))}</b> ${isDeal ? '샀어요' : '키우고 있어요'}`);
+      } else {
+        if (salary) showSalaryUpgrade(next, salary);
+        else showPurchase(next, plan);
+        showTollRise(prev, next, evs);
+      }
       await beat();
       if (myGen !== gen) return;
       // Start the line once this lot actually appears, not while its sprite
       // is decoding. Play over the animation so it doesn't add another wait.
-      const card=dock.firstElementChild;
+      const card=dock.firstElementChild ?? $('cap');
       let said, visibleAt;
       const presented=i=>{
         if(i!==plan.tile || said || myGen!==gen)return;
         if(building && how[i]!=='construct')cues.fx(card,'hammer',speed>=4?1.4:1,.8);
         visibleAt=performance.now();
-        said=talk(voiceOfPurchase(next,plan),card);
+        said=talk(line,card);
       };
       renderSide(next);
       delta(plan.seat, next.players[plan.seat].cash - prev.players[plan.seat].cash);
       if ((!tablet || phone) && plan.level >= 2 && speed < 4 && !reduceMotion()) stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'none' }], { duration: 260, iterations: 2 });
       await beat();
       if (myGen !== gen) return;
-      await syncPieces(next, how, presented);
+      const raised = syncPieces(next, how, presented);
+      if (site && how[plan.tile]==='construct') await Promise.race([raised, sleep(GROWN_MS)]); // 남은 반짝임은 엽서 뒤에서 마저 돈다
+      else await raised;
       if(myGen!==gen)return;
       presented(plan.tile); // non-model or unavailable artwork: the card is still visible
       layoutPawns(next, true);
       const total=FX.purchaseMs(plan.level);
-      if(playing()){
+      if(site){
+        await Promise.race([art.ready, sleep(900)]);
+        if(myGen!==gen)return;
+        await landmarkMoment(prev, next, plan, { art, line, said, salary: !!salary });
+        await raised;
+      } else if(playing()){
         const rest=purchaseRest(total,performance.now()-visibleAt,!!salary);
         // Narration can finish during the pullback. A slow download must not block input.
         await sleep(rest);
@@ -2623,7 +2676,7 @@ async function playEventsRun(prev, next, myGen) {
       if(myGen===gen){
         posePawn(plan.seat, null);
         turnHold = null; markTurn(next); // 장면이 끝났으니 화면이 물러날 때 표시는 이미 다음 사람에게 가 있게 한다
-        hideDock();
+        hideDock(); if (site) caption('');
         await zoomOut();
       }
     }
@@ -2801,7 +2854,7 @@ function humanButtons(s, skill) {
     case 'build': {
       const o = s.owners[pend.tile], next = o.level + 1;
       const target = E.levelName(s, pend.tile, next);
-      const up = t.kind === 'spot' ? target + direction(target) + ' 키우기' : target + ' 짓기';
+      const up = t.kind === 'spot' ? uro(target) + ' 키우기' : target + ' 짓기';
       const tp = TR.tollPreview(s, pend.tile, next);
       const tip = tp.diff > 0 ? `<p class="pay tollhint">통행료 ${won(tp.before)} → <b>${won(tp.after)}</b> <em>+${won(tp.diff)}</em></p>` : '';
       return `<p><b>${esc(t.name)}</b>에 투자할까요?</p>${tip}<div class="btns">${B(`${up} ${won(E.buildCost(s, pend.tile, next))}`, { type: 'build', yes: true }, 'primary')}${B('그만두기', { type: 'build', yes: false }, 'ghost')}</div>`;
@@ -2949,7 +3002,7 @@ function showChoices() {
   const p = S.players[actor];
   const skill = kind === 'roll' && ultOpenSeq === S.seq && !ultBlock(S, actor);
   const payday = kind === 'saleOffer' && saleDraft?.seq !== S.seq;
-  const action = payday ? 'payday' : skill ? 'skill' : kind === 'buy' && pack.tiles[tile].kind === 'spot' ? 'spot' : kind;
+  const action = payday ? 'payday' : skill ? 'skill' : pack.tiles[tile]?.kind === 'spot' ? ({ buy: 'spot', build: 'grow' })[kind] ?? kind : kind;
   const heroName = charById(CHARS[actor])?.name;
   const label = heroName && p.name !== heroName ? p.name + ' · ' + heroName : p.name;
   const turn = S;
@@ -3407,7 +3460,7 @@ function chanceOutcome(prev, next, e, evs) {
   // 이동
   for (const m of after.filter((x) => x.type === 'move' && x.seat === seat)) {
     const n = pack.tiles.length, back = m.back ? (m.from - m.to + n) % n : 0;
-    rows.push({ ic: '🚶', html: back ? `뒤로 <b>${back}칸</b> → <b>${tn(m.to)}</b>` : `<b>${tn(m.to)}</b>(으)로 이동` });
+    rows.push({ ic: '🚶', html: back ? `뒤로 <b>${back}칸</b> → <b>${tn(m.to)}</b>` : `<b>${tn(m.to)}</b>${uro(pack.tiles[m.to].name).slice(pack.tiles[m.to].name.length)} 이동` });
   }
   for (const x of after.filter((x) => x.type === 'salary')) rows.push({ ic: '🎉', html: `${x.exact ? '출발 도착! 월급 두 배' : '출발을 지나 월급'} <b class="p">+${won(x.amount)}</b>` });
   // 건물이 낮아진 칸 (태풍)
@@ -3624,7 +3677,8 @@ function reset(seed,watch=false,restored=null) {
   if (humanResolve) finishChoice(null);
   $('win').hidden = true;
   $('dicefx').replaceChildren(); clearPop();
-  stage.querySelectorAll('.payday,.deed,#tollPop').forEach(el=>el.remove());
+  stage.querySelectorAll('.payday,.deed,.moment,#tollPop').forEach(el=>el.remove());
+  cheers.reset();
   ents.replaceChildren(...cornerTops.values()); $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); lettering?.update(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
@@ -3696,6 +3750,7 @@ function startRoom(r) {
   room = r; roomQueue = []; savedClock = null;
   $('win').hidden = true;
   $('dicefx').replaceChildren(); clearPop();
+  stage.querySelectorAll('.moment').forEach(el=>el.remove()); cheers.reset();
   ents.replaceChildren(...cornerTops.values()); $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); lettering?.update(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
   if (coachDone) coachDone();
@@ -4224,6 +4279,12 @@ function rehearsals() {
     const lay = burst(s, plan);
     return () => { lay.remove(); lay._ring.remove(); hideDock(); };
   };
+  const postcard = () => { // 명소 엽서의 큰 그림과 글자
+    const tile = pack.tiles.findIndex((t, i) => t.kind === 'spot' && city.slots[i]?.cap), spot = pack.tiles[tile];
+    if (!spot) return;
+    const { el } = openMoment(stage, landmarkCard({ art: city.slots[tile].cap.src, name: spot.name, stage: spot.stageNames?.[0] ?? '', who: NAMES[0], story: spot.intro, level: 0, toll: won(10000), deal: true }), { still: true, label: spot.name, color: colorOf(0) });
+    return () => el.remove();
+  };
   const zone = () => { // 땅 주인이 바뀔 때 지도에 긋는 선과, 옛 색을 덮어 두는 조각
     const sheet = document.createElement('canvas'), pen = sheet.getContext('2d'), path = Object.values(mapZones())[0];
     if (!pen || !path) return;
@@ -4243,7 +4304,7 @@ function rehearsals() {
     $('act').querySelector('.aim-roll')?.classList.add('pressed');
     return () => choices.close();
   };
-  return [[board, season, choice], [dice, panel, deed], [closer, card, site(620), zone], [site(1150)]];
+  return [[board, season, choice], [dice, panel, deed], [closer, card, site(620), zone], [site(1150), postcard]];
 }
 // Never present a bare stage between the atlas and a game. Prepare the corners
 // and the DOM fallback too. The tablet renderer already awaits its own textures.

@@ -17,6 +17,8 @@ export type CityTile =
 export interface City {
   id: string;
   region: string;
+  /** 같은 이름의 도시가 또 있을 때 화면에 쓰는 이름 (경기 광주). 안내원 녹음의 글은 region 그대로다 */
+  title?: string;
   /** 바다가 닿는 도시면 sea, 아니면 강·호수 칸 waterfront */
   coast?: 1;
   /** 땅값이 비싼 만큼 처음 돈과 월급, 명소 값도 커진다 (docs/regional-market.md) */
@@ -46,7 +48,7 @@ export function nationPack(city: unknown, market: Record<string, MarketRow>): Re
     return { kind: t.kind, name: t.name };
   });
   return {
-    market, id: c.id, name: `${c.region}편`, nickname: `${c.region}의 마블`, winGroups: 2,
+    market, id: c.id, name: `${c.title ?? c.region}편`, nickname: `${c.title ?? c.region}의 마블`, winGroups: 2,
     ...(up > 1 ? { inflation: up } : {}),
     groups: c.groups.map(([name, color]) => ({ name, color })),
     tiles,
@@ -58,7 +60,7 @@ export function nationPack(city: unknown, market: Record<string, MarketRow>): Re
 export function nationUi(city: unknown): PackUi {
   const c = city as City, [start, island, festival, travel] = c.ui.corners;
   return {
-    img: `img/${c.id}/`, region: c.region, kick: `${[...c.region].join(' ')} 편`,
+    img: `img/${c.id}/`, region: c.title ?? c.region, kick: `${[...(c.title ?? c.region).replace(' ', '')].join(' ')} 편`,
     corners: [['출발', start], ['무인도', island], ['축제', festival], ['여행', travel]],
     islandLabel: `무인도(${island})`, festName: festival,
     mapNames: c.ui.mapNames, splitAt: c.ui.splitAt, shortNames: c.ui.shortNames, voice: `${c.id}-`,

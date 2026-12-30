@@ -26,4 +26,5 @@ export function purchaseRest(total: number, shown: number, salary: boolean) {
 }
 
 export const DICE_MS = playMs(1000);
-export const ROLL_RATE = 1350 / (DICE_MS - 55);
+/** 구르는 소리는 주사위가 나타나는 첫 장면과 함께 시작해, 마지막 충격이 멈추는 때와 겹친다 */
+export const ROLL_RATE = 1350 / (DICE_MS + 5);

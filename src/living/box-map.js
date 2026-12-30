@@ -95,6 +95,27 @@ export function touches({l,t,r,b},points) {
   });
 }
 
+// ---------------------------------------------------------------- 차지하는 네모 (판 좌표 {l,t,r,b})
+const spans=new Map();
+/** 구역선(SVG 길)이 들어가는 네모. 해안선은 점이 수천 개라 한 번 센 것을 적어 둔다 */
+export function spanOf(path='') {
+  let span=spans.get(path);
+  if(span)return span;
+  span={l:Infinity,t:Infinity,r:-Infinity,b:-Infinity};
+  for(const [,x,y] of path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)){
+    span.l=Math.min(span.l,x);span.r=Math.max(span.r,x);span.t=Math.min(span.t,y);span.b=Math.max(span.b,y);
+  }
+  if(spans.size>200)spans.clear();
+  spans.set(path,span);
+  return span;
+}
+export const joinSpans = list => list.reduce((a,s)=>({l:Math.min(a.l,s.l),t:Math.min(a.t,s.t),r:Math.max(a.r,s.r),b:Math.max(a.b,s.b)}),
+  {l:Infinity,t:Infinity,r:-Infinity,b:-Infinity});
+/** 두 네모가 겹치는가 */
+export const overlaps = (a,b) => a.l<b.r && a.r>b.l && a.t<b.b && a.b>b.t;
+/** 점들을 감싸는 네모를 사방으로 grow만큼 넓힌 것 */
+export const around = (points,grow=0) => joinSpans(points.map(([x,y])=>({l:x-grow,t:y-grow,r:x+grow,b:y+grow})));
+
 // ---------------------------------------------------------------- 색
 /** 두 배 지도와 뒷벽 산은 원래 색 한 벌만 두고, 계절과 빈 땅의 색은 쓸 때 입힌다. 빈 땅은 높낮이와 집이 보이게 바랜 색으로만 둔다 */
 export const TONES={gray:[['gray',1],['contrast',.97],['bright',1.02]],spring:[['sat',1.08],['bright',1.04]],summer:[['sat',1.16],['contrast',1.05]],
@@ -114,7 +135,7 @@ function toneMatrix(steps) {
   return M;
 }
 // 크롬은 그림을 그리며 바로 색을 입힌다. 이 기능이 없는 사파리에서만 화소를 직접 셈한다
-export const tints=()=>'filter' in (window.CanvasRenderingContext2D?.prototype ?? {});
+export const tints=()=>'filter' in ((globalThis.CanvasRenderingContext2D ?? globalThis.OffscreenCanvasRenderingContext2D)?.prototype ?? {});
 const filterOf=steps=>steps.map(([kind,v])=>FILTER[kind]+'('+v+(kind==='hue'?'deg':'')+')').join(' ');
 /**
  * 색을 입히며 바로 그린다. 색 입힌 그림을 따로 만들어 두지 않아 그래픽 메모리가 들지 않는다.
@@ -238,11 +259,13 @@ function cutout(make,reg,image,draw,sink,S=1.5) {
  * ridge: 뒷벽 앞으로 솟은 산과 집을 그리는 함수 (c, 흑백인가). 솟은 땅이 벽에 잘리지 않는다
  * fine: 다가가 멈춘 화면에서 한 눈금에 찍을 화소 수. 주면 지도의 도트를 뭉개지 않고 그대로 키운다
  * soft: fine을 주었어도 지도를 줄여 그리는 화면인가. 점을 건너뛰면 바다에 네모 무늬가 생기므로 부드럽게 줄인다
+ * area: 이 네모 안만 쓸 때 준다. 네모에 닿지 않는 것은 건너뛸 뿐이고, 네모 안의 모습은 전부 그린 것과 같다
  */
-export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map(),colour,gray,zones='',grayKeys=new Set(),skin=WOOD,fine=0,soft=!fine,ridge,
+export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map(),colour,gray,zones='',grayKeys=new Set(),skin=WOOD,fine=0,soft=!fine,ridge,area,
   make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),path=d=>new Path2D(d)}) {
   const {rim,floor,sink,map}=geometry;
   const shape=list=>{c.beginPath();line(c,list);c.closePath()};
+  const seen=span=>!area || overlaps(span,area);
   c.save();
   // 넓은 칸 아래로 비어져 나오는 옛 지도 가장자리를 상자 테두리로 덮는다
   const mid=mix(map[0],map[2],.5);
@@ -275,11 +298,11 @@ export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map
     const j=(i+1)%4,a=rim[i],b=rim[j],d=floor[j],e=floor[i];
     // 바닥이 테두리 밑으로 들어가 보이지 않는 벽(앞쪽)은 건너뛴다
     if((b[0]-a[0])*(e[1]-a[1])-(b[1]-a[1])*(e[0]-a[0])<=0)return;
-    wall(c,a,b,d,e,light[i],i*7919+11,skin);
+    if(seen(around([a,b,d,e],12)))wall(c,a,b,d,e,light[i],i*7919+11,skin);
   });
   // ③ 뒷벽 앞으로 솟은 산과 집
   if(ridge){
-    const wild=[...grayKeys].map(k=>regions[k]?.wild || '').join('');
+    const wild=[...grayKeys].map(k=>regions[k]?.wild || '').filter(d=>d && seen(spanOf(d))).join('');
     c.save();c.transform(sink.k,0,0,sink.k,sink.x,sink.y);ridge(c,false);c.restore();
     if(gray && wild){
       c.save();c.clip(path(wild),'evenodd');
@@ -287,7 +310,8 @@ export function paintBox(c,{geometry,regions={},images=new Map(),cutouts=new Map
     }
   }
   // ④ 바닥에서 솟은 명소: 그림자 → 옆면 → 윗면
-  const pieces=Object.entries(regions).filter(([key,r])=>r.lift>0 && images.get(key))
+  const pieces=Object.entries(regions).filter(([key,r])=>r.lift>0 && images.get(key) &&
+      seen({l:r.box[0]-20,t:r.box[1]-20,r:r.box[0]+r.box[2]+r.lift+20,b:r.box[1]+r.box[3]+r.lift*2.4+20}))
     .sort(([,a],[,b])=>a.box[1]+a.box[3]-b.box[1]-b.box[3])
     .map(([key,reg])=>{
       const dull=!!gray && grayKeys.has(key),id=key+(dull?'-gray':'');

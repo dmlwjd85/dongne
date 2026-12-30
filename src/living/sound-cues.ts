@@ -8,8 +8,9 @@ interface Frame {
   painted?: boolean;
 }
 
-// A DOM mutation and its first animation callback both precede paint. Let one
-// frame with the cue pass before starting Web Audio. Never await this in the
+// 소리는 내라고 한 뒤 audio.lag만큼 지나서 들리고(기기에 따라 0.03~0.15초), 화면은 그린 뒤 한두 장면 지나서 보인다.
+// 그래서 첫 장면을 그리는 순간에 바로 소리를 내고, 정해진 때(at)가 있는 소리는 lag만큼 먼저 낸다.
+// 장면을 하나 더 기다렸다 내면 약한 기기에서 그만큼 늦게 들린다. Never await this in the
 // movement loop: a delayed device must not slow the pawn or hold the turn.
 export function sceneCues(audio: AudioMix, generation: () => number, paused: () => boolean) {
   function after(node: Element, fire: (valid: () => boolean) => void | Promise<void>,
@@ -31,14 +32,18 @@ export function sceneCues(audio: AudioMix, generation: () => number, paused: () 
       }
       function check() {
         if (!valid() || run?.playState === 'idle') return cancel();
-        const ready = !run || (run.currentTime !== null && Number(run.currentTime) >= at);
-        id = requestAnimationFrame(ready ? play : check);
+        const ready = !run || (run.currentTime !== null && Number(run.currentTime) >= at - audio.lag);
+        if (ready) play();
+        else id = requestAnimationFrame(check);
       }
-      id = requestAnimationFrame(painted ? play : check);
+      if (painted) play(); // 캔버스는 이미 이번 장면에 그렸다
+      else id = requestAnimationFrame(check);
     });
   }
   return {
     after,
+    /** 소리를 몇 ms 먼저 내야 화면과 함께 들리는가 */
+    get lag() { return audio.lag; },
     fx(node: Element, name: string, rate=1, volume=1, frame?: Frame) {
       if (audio.voiceOn) void after(node, valid => audio.fx(name,rate,volume,valid),frame);
     },

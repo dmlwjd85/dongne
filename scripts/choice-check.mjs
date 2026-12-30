@@ -217,7 +217,7 @@ try {
   assert.ok(!await dialog.isVisible());
   await p.evaluate(()=>ask('roll',{},1));
   assert.ok(!await dialog.isVisible());
-  assert.equal(await p.locator('.lot-seal[data-i="3"] .seat-seal').innerText(),'1');
+  assert.equal(await p.locator('.lot-seal[data-i="3"] .seat-seal').textContent(),'1');
   assert.equal(await p.locator('#players [data-seat="0"] .seat-seal').innerText(),'1');
   assert.equal(await p.locator('#players [data-seat="1"] .seat-seal').innerText(),'나');
   assert.equal(await p.locator('#nms .mn.owned.personal').count(),0);
@@ -227,7 +227,7 @@ try {
   assert.match(await p.locator('#priceBook summary:visible').innerText(),/331만 원/);
   await p.locator('#priceBook button').tap();
   await p.evaluate(()=>ask('roll'));
-  assert.equal(await p.locator('.lot-seal[data-i="3"] .seat-seal').innerText(),'나');
+  assert.equal(await p.locator('.lot-seal[data-i="3"] .seat-seal').textContent(),'나');
   assert.equal(await p.locator('#nms .mn.owned.personal[data-region="3"]').count(),1);
   await dialog.locator('[data-open-ult]').tap();
   await list.tap();

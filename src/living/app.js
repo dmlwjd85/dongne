@@ -23,7 +23,9 @@ import {aimPanel,aimControl} from './aim.js';
 import { burstDouble, prepareDouble } from './double.js';
 import { arrivalZone, prepareArrival, traceArrival } from './arrival.js';
 import {drop} from './canvas-care';
-import {plaqueCache} from './plaques.js';
+import {labelCache} from './labels.js';
+import {rehearse,until} from './rehearsal.js';
+import {shrink,unpack} from './tile-pictures.js';
 import {mapLife,sparkCanvas} from './tablet.js';
 import {layout36,wideButtons,hasCityMap} from './dangjin36.js';
 import {citySkin} from './city-skin.js';
@@ -72,6 +74,14 @@ export function setupControls() {
   $('voiceBtn').addEventListener('click', () => { audio.toggleVoice(); soundLabels(); });
   $('bgmBtn').addEventListener('click', () => { audio.toggleBgm(); soundLabels(); });
   soundLabels();
+  // 단추는 손이 닿는 순간 '딸깍' 하고 대답한다. 밀어서 넘기는 목록에서는 눌렀을 때만 낸다
+  audio.preloadFx(['click']);
+  const press = (e) => {
+    const b = e.target.closest?.('button,[role=button]'), list = b?.closest('.pick');
+    if (b && !b.disabled && (e.type === 'click') === !!list) audio.fx('click', 1, .32);
+  };
+  addEventListener('pointerdown', press, { capture: true, passive: true });
+  addEventListener('click', press, true);
   const qs = new URLSearchParams(location.search);
   if (!playBuild && (qs.get('scene') || qs.has('mode') || qs.get('promo')==='1' || qs.has('seed') || qs.has('play'))) setupBoard();
 }
@@ -97,6 +107,13 @@ let paused = false;
 let resumeWaiters = [];
 const untilResumed = () => (paused ? new Promise((r) => resumeWaiters.push(r)) : Promise.resolve());
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)).then(untilResumed);
+/** 지금까지 바뀐 것이 한 장면으로 화면에 나갈 틈을 준다 */
+const shown = () => new Promise((resolve) => {
+  const late = setTimeout(resolve, 80); // 숨긴 화면에는 장면이 오지 않는다
+  requestAnimationFrame(() => setTimeout(() => { clearTimeout(late); resolve(); }));
+});
+/** 태블릿: 카드, 안내판, 지도가 한꺼번에 바뀌면 약한 그래픽 칩은 그 한 장면에서 멈칫한다. 한 장면씩 나눠 보인다 */
+const beat = () => (window.GFX?.tablet ? shown() : Promise.resolve());
 
 // ---------------------------------------------------------------- 칸 모양 (판 그림 위에서 찍은 칸 윗면 네 꼭짓점)
 const railTiles = GEO.tiles.map((t) => {
@@ -195,7 +212,8 @@ let visit=null;
 function stopTour(){visit?.stop();visit=null;}
 let humanResolve = null;
 let tradeOpenSeq = -1; // '흥정하기'를 눌러 흥정 창을 연 판 상태 번호
-const view = { pos: [0, 0, 0, 0], moving: new Set(), pawnXY: [null, null, null, null] };
+const view = { pos: [0, 0, 0, 0], moving: new Set(), pawnXY: [null, null, null, null], heading: new Map() }; // heading: 걷는 말이 가고 있는 자리
+let lettering = null; // 굳힌 판에 굽는 글자 (labels.js). 태블릿 그리기에서만 쓴다
 const pieces = new Map(); // tile -> {el, key, owner}
 const errors = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
@@ -208,14 +226,14 @@ const D = ms => speed >= 4 ? ms / 4 : playing() ? playMs(ms) : ms * (visit?.prom
 // 화면 가볍게(약한 기기): 확대·먼지·그림자 번짐 같은 무거운 연출을 건너뛴다
 const GFX = window.GFX || { isLite: () => false, cycleGfx() {}, gfxLabel: () => '', onGfxChange() {} };
 const lite = () => GFX.isLite();
-/** 덜 그리기 단계(frame-governor.ts): 약한 칩에 화소가 많은 화면에서 0 → 1 → 2로 스스로 내려간다 */
+/** 덜 그리기 단계(frame-governor.ts): 약한 칩에 화소가 많은 화면에서 0 → 1로 스스로 내려간다 */
 const gfxTier = () => GFX.tier?.() ?? 0;
-/** 말 걷기·화면 이동·주사위 동안 장면 간격을 재게 한다. 1단계부터는 그동안 배경 움직임도 세워 둔다 */
+/** 말 걷기·화면 이동·주사위 동안 장면 간격을 재게 한다 */
 function watchMotion(run) {
   const end = GFX.motion?.();
   return end ? run.finally(end) : run;
 }
-const tablet = GFX.tablet;
+const tablet = GFX.tablet, phone = !!GFX.phone; // phone: 휴대폰도 판은 태블릿처럼 한 장으로 그리지만, 흔들림과 조각 수는 휴대폰의 것을 지킨다
 
 // ---------------------------------------------------------------- 카메라
 const stage = $('stage'), world = $('world');
@@ -265,32 +283,68 @@ function camFit() {
   const W = stage.clientWidth, H = Math.max(1,stage.clientHeight - $('travelBar').offsetHeight);
   return { W, H, s: Math.min(W / VB.w, H / VB.h) };
 }
-function camApply(ms = 0) {
+/** 굳힌 판(tablet.js)을 판 전체를 볼 때의 화면 화소에 맞춘다. 창 크기가 바뀌면 다시 굽는다 */
+function fitBoard() {
+  const { W, s } = camFit(), dot = window.devicePixelRatio || 1;
+  if (s > 0 && city?.models?.fit(s * Math.min(1.28, W / (1860 * s)) * dot, s * dot)) lettering?.update();
+}
+/** 배율 k로 다가갔을 때 판 한 눈금이 차지하는 화소. 그보다 촘촘히 그려 봐야 줄여서 보일 뿐이다 */
+const pxAt = (k) => camFit().s * k * (window.devicePixelRatio || 1);
+/** 도착한 고장을 보는 배율, 칸을 보는 배율 */
+const regionZoom = () => (stage.clientWidth < 700 ? 2.5 : tablet ? 1.72 : 2.2);
+const lotZoom = () => (stage.clientWidth < 700 ? 3.4 : tablet ? 2.45 : 3.0);
+const edgeScale = () => Math.min(2, Math.max(1, Math.ceil(pxAt(lite() || reduceMotion() ? 1 : regionZoom()) * 4) / 4));
+let closeSpot = null; // 다가가 멈출(멈춘) 자리. 판 전체를 볼 때는 null
+/** 그 화면 자리에서 보이는 판의 네모와 한 눈금의 화소 */
+function spotOf([x, y, sx, sy]) {
+  const dot = window.devicePixelRatio || 1, w = Math.ceil(stage.clientWidth * dot), h = Math.ceil(stage.clientHeight * dot);
+  const kx = sx * dot, ky = sy * dot, l = -x / sx, t = -y / sy;
+  return { l, t, w, h, kx, ky, r: l + w / kx, b: t + h / ky };
+}
+/** z(camZ 꼴)를 볼 때의 화면 자리 [x, y, 가로 배율, 세로 배율] */
+function camAt(z) {
   const { W, H, s } = camFit();
   let cx = VB.x + VB.w / 2, cy = VB.y + VB.h / 2, sc = s, fx = 0.5, fy = 0.5;
-  if (camZ) {
+  if (z) {
     const small = W < 700;
-    sc = s * (camZ.k ?? (small ? 3.4 : tablet ? 2.45 : 3.0));
-    if (camZ.pt) { [cx, cy] = camZ.pt; fy = board36 ? 0.5 : small ? 0.42 : 0.46; if (camZ.at) [fx, fy] = camZ.at; } else {
-      [cx, cy] = TILES[camZ.tile].c;
+    sc = s * (z.k ?? lotZoom());
+    if (z.pt) { [cx, cy] = z.pt; fy = board36 ? 0.5 : small ? 0.42 : 0.46; if (z.at) [fx, fy] = z.at; } else {
+      [cx, cy] = TILES[z.tile].c;
       if (!board36) {
         cy -= 30;
         fy = small ? 0.34 : 0.36;
       }
     }
   }
-  // 작은 화면(판이 작게 보일 때)에서는 말의 받침과 소유자 표식을 조금 더 키운다
-  const fk = Math.min(2.2, Math.max(1, 0.4 / s)).toFixed(2);
-  if (world._fk !== fk) { world.style.setProperty('--marker-scale', fk); world._fk = fk; }
   // Fit the landscape stage without cropping the rail on narrow screens.
   // Keep zoom/pan affine, so the tablet can move a single cached texture.
   const sx = board36 && s ? sc * Math.min(1.28, W / (1860 * s)) : sc;
+  const cam = [W*fx-cx*sx,H*fy-cy*sc,sx,sc];
+  if (tablet && board36) {
+    // 멈춘 자리에서는 판의 화소와 화면의 화소가 딱 맞게 선다. 어긋나면 한 장으로 구운 판(tablet.js)의 글자가 흐려진다
+    const { left, top } = stage.getBoundingClientRect(), dot = window.devicePixelRatio || 1;
+    cam[0] = Math.round((left + cam[0]) * dot) / dot - left;
+    cam[1] = Math.round((top + cam[1]) * dot) / dot - top;
+  }
+  return cam;
+}
+function camApply(ms = 0) {
+  const { W, H, s } = camFit(), camera = camNow = camAt(camZ), [, , sx, sc] = camera;
+  // 작은 화면(판이 작게 보일 때)에서는 말의 받침과 소유자 표식을 조금 더 키운다
+  const fk = Math.min(2.2, Math.max(1, 0.4 / s)).toFixed(2);
+  if (world._fk !== fk) { world.style.setProperty('--marker-scale', fk); world._fk = fk; }
   const aspect = sx ? (sc/sx).toFixed(3) : '1';
   if (world._sealAspect !== aspect) {
     world.style.setProperty('--seal-aspect',aspect);
     world._sealAspect = aspect;
   }
-  const camera = camNow = [W*fx-cx*sx,H*fy-cy*sc,sx,sc];
+  if (tablet && board36) {
+    fitBoard();
+    closeSpot = camZ && spotOf(camera);
+    city?.models?.approach(closeSpot);
+    city?.models?.camera({ moving: ms > 0, far: !camZ });
+    lettering?.settle();
+  }
   if (board?.move) {
     clearTimeout(world._wc);
     if(ms && !lite()){
@@ -373,10 +427,12 @@ async function waitForEffect(animation) {
  * 칸으로 다가간다(클로즈업). 가벼운 화면에서는 땅을 사거나 건물을 올릴 때(buy)만, 조금 덜 당겨서 한다:
  * 확대할 때마다 화면을 새 크기로 다시 그리므로, 도착할 때마다 하지 않고 볼거리가 있는 순간에만 쓴다.
  */
+/** 칸 하나를 보는 화면. 가볍게에서는 덜 다가간다 */
+const lotView = (tile) => (lite() ? { tile, k: stage.clientWidth < 700 ? 2.6 : 2.2 } : { tile });
 async function zoomTo(tile, buy = false) {
   if (speed >= 4 || (lite() && !buy)) return;
   if (camZ && camZ.tile === tile) return;
-  camZ = lite() ? { tile, k: stage.clientWidth < 700 ? 2.6 : 2.2 } : { tile };
+  camZ = lotView(tile);
   await moveCamera(lotZoomMs());
 }
 function lotZoomMs() { return playing() ? cameraMs('lot',tablet) : D(600); }
@@ -386,16 +442,25 @@ async function zoomOut() {
   releaseReveals();
   await moveCamera(playing() ? cameraMs('out',tablet) : D(450));
 }
-/** 다가간 자리에서 가장 가까운 칸. 칸에서 먼 가운데 지도를 볼 때는 없다 */
-function tileNear({tile,pt}) {
-  if(tile!=null || !pt)return tile;
-  const far=TILES.map(t=>Math.hypot(t.c[0]-pt[0],t.c[1]-pt[1])), least=Math.min(...far);
-  return least<230 ? far.indexOf(least) : undefined;
-}
 /** 지금 카메라에 보이는 판의 네모와 한 눈금의 화소 수 */
-function mapView() {
-  const [x,y,sx,sy]=camNow,{W,H}=camFit();
+function mapView(camera=camNow) {
+  const [x,y,sx,sy]=camera,{W,H}=camFit();
   return {l:-x/sx,r:(W-x)/sx,t:-y/sy,b:(H-y)/sy,k:Math.min(2.5,devicePixelRatio || 1)*sy};
+}
+/** 멈춘 자리에서 지도를 자세히 덧그릴까. 잠깐 들르는 고장에서는 판을 구운 그림으로 넉넉하면 그대로 둔다 */
+const wantsDetail=z=>z && board36 && gfxTier()<1 && !(z.pt && pxAt(z.k)<1.6);
+/** 곧 멈출 자리의 자세한 지도를 말이 걷는 동안 미리 그려 둔다 */
+function foresee(tile) {
+  if(!tablet || !board?.foresee || speed>=4)return;
+  const z=lotView(tile),reg=REGIONS[tile];
+  if(wantsDetail(z))board.foresee(mapView(camAt(z)));
+  // 고장을 보는 자리, 칸을 보는 자리
+  for(const next of [!lite() && reg?.c && reg.zone && {pt:reg.c,k:regionZoom()},z]){
+    if(!next)continue;
+    const spot=spotOf(camAt(next));
+    lettering?.foresee(spot);
+    void city?.models?.foresee(spot);
+  }
 }
 // Wait for the actual transform, including a slow first frame. A timer can
 // otherwise start the highlight while the camera is still moving.
@@ -409,16 +474,14 @@ async function moveCameraRun(ms) {
     // Read stage dimensions before switching layers to avoid a second style flush.
     board?.detail?.();
     camApply(ms);
-    city?.models?.sharpen();
-    if(city?.models?.canZoom)world.classList.add('zooming');
+    if(city?.models && wantsDetail(camZ))board.detail(mapView());
     if (!board36 || board?.move) { await sleep(ms); return; }
     const transition = world.getAnimations().find(a => a.transitionProperty === 'transform');
     if (transition) await waitForEffect(transition); // resize or new game
   } finally {
     if(run===cameraRun){
-      world.classList.remove('zooming');
-      if(camZ)city?.models?.sharpen(tileNear(camZ));
-      if(camZ && board36 && gfxTier()<1)board?.detail?.(mapView());
+      if(tablet && board36){city?.models?.camera({moving:false,far:!camZ});lettering?.settle()}
+      if(!city?.models && wantsDetail(camZ))board?.detail?.(mapView());
       if(tablet && board36)camHush(false);
       if(measure)window.dispatchEvent(new Event('dongne-zoom-end'));
     }
@@ -531,7 +594,10 @@ async function raiseCity(i,el,kind,old,level,presented){
   if(building)prepareSite();
   let timer;
   try{
-    await Promise.race([img.decode().catch(()=>{}),new Promise(resolve=>{timer=setTimeout(resolve,2000)})]);
+    // 짓는 동안에는 그림을 종이에 옮겨 그린다. 화면에 크게 보일 때만 원래 크기로 풀어 둔다
+    const large=building && pxAt(camZ ? lotZoom() : 1)>1.25;
+    const ready=[img.decode().catch(()=>{}),tablet && shrink(img.src),large && unpack(img.src),large && unpack(prior.src)];
+    await Promise.race([Promise.all(ready),new Promise(resolve=>{timer=setTimeout(resolve,2000)})]);
   }finally{clearTimeout(timer)}
   const current=()=>el.isConnected && pieces.get(i)?.el===el;
   if(!current()){el.remove();return}
@@ -565,7 +631,7 @@ async function raiseCity(i,el,kind,old,level,presented){
     try{
       // 명소가 자랄 때는 내려앉는 순간 판이 함께 울린다
       const quake=n=>{
-        if(tablet || lite() || speed>=4 || reduceMotion())return;
+        if(tablet && !phone || lite() || speed>=4 || reduceMotion())return;
         const k=1.6+1.3*Math.min(n,3);
         stage.animate([{transform:'none'},{transform:`translate(${-k*.5}px,${k}px)`},{transform:`translate(${k*.7}px,${-k*.6}px)`},{transform:`translate(${-k*.3}px,${k*.4}px)`},{transform:'none'}],{duration:250+60*n,easing:'ease-out'});
       };
@@ -580,12 +646,13 @@ async function raiseCity(i,el,kind,old,level,presented){
   if(!building)presented?.(i);
   if(kind!=='rise' && kind!=='up'){settle();return}
   if(!lite() && speed<4 && !reduceMotion()){
-    if(gfxTier()<2)dust(i,tablet?6:10,D(900));
+    dust(i,tablet && !phone?6:10,D(900));
     if(tablet){
       const flash=document.createElement('div');
       flash.className='build-rays';
       const [x,y]=TILES[i].c;
       flash.style.left=x+'px';flash.style.top=y+'px';
+      flash.reach={l:x-160,t:y-148,r:x+160,b:y+148};
       $('tfxl').append(flash);
       flash.animate([{opacity:0,transform:'scale(.35)'},{opacity:1,offset:.32},
         {opacity:0,transform:'scale(1.2)'}],{duration:950}).finished.then(()=>flash.remove());
@@ -729,13 +796,18 @@ function mapZones() {
 // 방에 다시 들어오거나 새 판을 시작하면 기존 소유권은 연출 없이 복원한다.
 let zonesLit = new Set(), markGen = -1;
 const reveals = new Map();
+let painted = Promise.resolve(); // 새 땅의 색이 판에 다 칠해졌는가. 덜 칠해졌으면 덮개를 걷지 않고 기다린다
 function releaseReveals() {
-  for (const el of reveals.values()) {
+  const veils = [...reveals.values()];
+  reveals.clear();
+  if (veils.length) void painted.then(() => liftVeils(veils));
+}
+function liftVeils(veils) {
+  for (const el of veils) {
     const run = el.animate([{opacity:1},{opacity:1,offset:.17},{opacity:0}],
       {duration:playing() ? playMs(930) : D(1100), easing:'ease-in-out', fill:'forwards'});
     run.onfinish = run.oncancel = () => drop(el);
   }
-  reveals.clear();
 }
 /** 판이 땅 테두리(window.MAPLAND: 다각형 목록)를 주면 #mapland 잘라내기를 한 번 만든다 */
 let landOk = null;
@@ -772,25 +844,26 @@ function drawMarks(s, pulse = null) {
   // 깜빡이는 칸 표시는 따로 둔 층(#pulse)에서 투명도만 바꾼다: 판 표시 층을 매 프레임 다시 그리지 않게
   const ph = pulse !== null ? `<polygon class="pulse" points="${quadPts(pulse, 6)}"/>` : '';
   const pl = $('pulse');
-  if (pl._h !== ph) { pl.innerHTML = ph; pl._h = ph; pl.classList.toggle('on', !!ph); }
+  const blink = pl._h !== ph;
+  if (blink) {
+    pl.innerHTML = ph; pl._h = ph; pl.classList.toggle('on', !!ph);
+    if (phone && ph) { // 휴대폰에서는 깜빡이므로 판에 굽지 않고, 글자와 지붕 아래에 둔다 (tablet.js shelter)
+      const xs = TILES[pulse].q.map(p => p[0]), ys = TILES[pulse].q.map(p => p[1]);
+      pl.firstElementChild.reach = { l: Math.min(...xs) - 16, r: Math.max(...xs) + 16, t: Math.min(...ys) - 16, b: Math.max(...ys) + 16 };
+    }
+  }
 
   const mine = highlightedSeat(s);
   const key = `${gen}/${mine}/${stage.dataset.renderer}/${s.owners.map(o=>o ? o.owner*4+o.level : '').join(',')}`;
-  if(key===markKey)return;
-  // 아직 아무도 안 산 칸은 튀어나온 모양 그대로 두고 색만 회색 톤으로 (산 칸은 원래 색)
-  const mask=[], open=[], openKeys=new Set(); // open: 상자 바닥에서 흑백으로 남을 구역
-  for (let i = 0; i < N; i += 1) {
-    if (!properties.has(i) || s.owners[i]) continue;
-    const corners=quadPts(i,-2);
-    if(board?.mask)mask.push("M"+corners+"Z");
-  }
+  if(key===markKey){if(blink)lettering?.update();return}
   // 특수 칸은 처음부터 컬러이며 매입 연출 대상에서도 제외한다.
   const zones = mapZones(), lit = new Set();
+  const openKeys = new Set(); // 상자 바닥에서 흑백으로 남을 구역: 아직 아무도 안 산 땅과 명소
   let zh = '';
   for (const [k, pts] of Object.entries(zones)) {
     if (!properties.has(Number(k))) continue;
     const o = s.owners[Number(k)];
-    if (!o) { mask.push(pts); open.push(pts); openKeys.add(k); continue; }
+    if (!o) { openKeys.add(k); continue; }
     lit.add(k);
     zh += `<path class="zone${o.owner === mine ? ' mine' : ''}" d="${pts}" fill-rule="evenodd" stroke="${colorOf(o.owner)}"/>`;
   }
@@ -805,10 +878,9 @@ function drawMarks(s, pulse = null) {
       const el = board?.veil?.(k, zones[k]);
       if (el) reveals.set(k, el);
     }
-    if (!camZ) releaseReveals();
   }
   zonesLit = lit;
-  board?.mask?.(mask.join(' '),{zones:open.join(' '),keys:openKeys});
+  painted = Promise.resolve(board?.mask?.({paths:zones,keys:openKeys})).catch(() => {});
   let h = zh, seals = '';
   for (let i = 0; i < N; i += 1) {
     const o = s.owners[i];
@@ -824,6 +896,8 @@ function drawMarks(s, pulse = null) {
   const mk = $('marks');
   if (mk._h !== h) { mk.innerHTML = h; mk._h = h; } // 같은 표시면 다시 그리지 않는다 (깜빡임 방지)
   paintNames(s);
+  lettering?.update();
+  if (!camZ) releaseReveals();
   markKey=key;
 }
 
@@ -832,8 +906,12 @@ function drawMarks(s, pulse = null) {
 const TILE_NAME = { [I_FEST]: PUI.festName };
 const MAP_NAME = Object.fromEntries([I_START, I_ISLAND, I_FEST, I_TRAVEL].map((k, j) => [k, PUI.mapNames[j]]).filter(([, v]) => v));
 const nmEls = [];
-const refreshRim=tablet && board36 ? plaqueCache(signs,()=>city?.models) : null;
-if(refreshRim)Promise.all([document.fonts.ready,boardReady]).then(refreshRim);
+// 확대하는 동안 쓸 글자 (labels.js). 이름·구역선·표식이 바뀔 때마다 부르면 한가할 때 바뀐 것만 다시 굳힌다
+if(tablet && board36)lettering=labelCache(()=>city?.models,
+  // 서 있는 말과 가고 있는 칸. 그 자리의 표식은 말 위에 보여야 한다
+  ()=>[...view.pawnXY,...view.heading.values()].filter(Boolean).map(([x,y])=>({l:x-30,t:y-116,r:x+30,b:y+12})),
+  ()=>closeSpot);
+if(lettering)Promise.all([document.fonts.ready,boardReady]).then(()=>{fitBoard();lettering.update()});
 const nameLen = (t) => [...t].reduce((a, c) => a + (/[()·]/.test(c) ? 0.5 : c === ' ' ? 0.4 : 1), 0);
 // 두 줄로 나눌 때 단어 단위로 끊는다 (정해 둔 이름은 그 자리에서만)
 const SPLIT_AT = PUI.splitAt;
@@ -1032,7 +1110,7 @@ function layoutNames() {
   // Keep the rim lettering on the wood underneath the raised models.
   if(city) nms.querySelectorAll('.bp').forEach(el=>signs.append(el));
   paintNames(S);
-  refreshRim?.();
+  lettering?.update();
 }
 /** 산 칸 이름표는 주인 색 테두리 */
 function paintNames(s) {
@@ -1050,11 +1128,10 @@ function paintNames(s) {
     if (!el) continue;
     const o = s.owners[i];
     const mine = !!o && o.owner === me;
-    if(refreshRim){
-      const state=o ? colorOf(o.owner)+'/'+o.level+'/'+mine : '';
+    if(lettering){
+      const state=o ? colorOf(o.owner)+'/'+mine : '';
       if(el._owner===state)continue;
       el._owner=state;
-      refreshRim();
     }
     el.classList.toggle('mine', mine);
     el.classList.toggle('own', !!o);
@@ -1082,6 +1159,7 @@ function makePawns() {
     el.remove();
   }
   pawnEls.length = 0;
+  view.heading.clear();
   for (let k = 0; k < NP(); k += 1) {
     const el = document.createElement('div');
     el.className = 'pawn';
@@ -1097,7 +1175,7 @@ function makePawns() {
     pawnEls.push(el);
   }
   prepareSite();
-  audio.preloadFx(['sweep','tick','build','step','roll', 'hop', 'myturn', 'coin', 'stamp', 'double', 'hammer', 'bankrupt']);
+  audio.preloadFx(['sweep','tick','build','step','roll', 'hop', 'myturn', 'coin', 'stamp', 'double', 'hammer', 'bankrupt', 'landmark', 'drum', 'click']);
   audio.preload('double');
   audio.preload('salary-double');
   audio.preload(arriveLine(I_ISLAND)?.key ?? 'arrive-9');
@@ -1177,6 +1255,7 @@ function layoutPawns(s, animate = true) {
   }
   for (let k = 0; k < NP(); k += 1) pawnEls[k].classList.toggle('out', !!s && !s.players[k].alive);
   markTurn(s);
+  lettering?.settle();
 }
 // 차례 표시: 차례인 말 머리 위에 금빛 화살표가 까딱이고 발밑에 금빛 고리가 선다(app.css .pawn .mk, .rg).
 // 한 행동의 연출이 도는 동안에는 그 행동을 한 사람에게 붙잡아 둔다(turnHold): 엔진은 차례를 이미 넘겼어도
@@ -1232,12 +1311,14 @@ async function walkPawnRun(k, plan, onStep, alive) {
   }
 }
 async function movePawn(s, k, from, to, opt = {}) {
-  if (board36) prepareArrival(REGIONS[to]);
+  if (board36) prepareArrival(REGIONS[to], edgeScale());
   const turn=gen;
   view.moving.add(k);
   pawnEls[k].classList.remove('inpit');
-  layoutPawns(s, true); // 남은 사람들 자리 정리
   const q = HOME[k];
+  view.heading.set(k, quadPos(to, q, isBuilt(s, to)));
+  foresee(to);
+  layoutPawns(s, true); // 남은 사람들 자리 정리
   const steps = [];
   // 여행·무인도·찬스로 멀리 갈 때도 판을 가로지르지 않고 칸을 따라 돈다 (출발을 지나는 게 보이게, 2026-12-11 요청). 대신 빠르게 종종걸음
   const quick = !!opt.jump;
@@ -1276,6 +1357,7 @@ async function movePawn(s, k, from, to, opt = {}) {
     }
   }
   view.moving.delete(k);
+  view.heading.delete(k);
   view.pos[k] = to;
   facePawn(k, 0, 1); // 도착하면 다시 앞을 본다 (왼쪽 앞/오른쪽 앞은 걸어온 쪽 그대로)
   layoutPawns(s, true);
@@ -1286,7 +1368,7 @@ async function movePawn(s, k, from, to, opt = {}) {
 /** 튀어나왔으면 true. 그림이 없거나 늦으면 아무것도 하지 않고 false (예전처럼 안내 띠만 보인다) */
 async function leapOut(seat, char) {
   if (speed >= 4 || !ART_CHARS.includes(char)) return false;
-  const turn = gen, still = reduceMotion(), light = lite() || gfxTier() >= 2;
+  const turn = gen, still = reduceMotion(), light = lite();
   const art = await popImages(char);
   if (!art || turn !== gen || view.moving.has(seat)) return turn !== gen;
   const main = $('main'), a = stage.getBoundingClientRect(), b = main.getBoundingClientRect();
@@ -1402,20 +1484,19 @@ function mapHighlightRing(reg) {
   return { g, cut, shadow, lab, R, base };
 }
 async function arriveFx(s, tile) {
-  if (board36) prepareArrival(REGIONS[tile]);
+  if (board36) prepareArrival(REGIONS[tile], edgeScale());
   const reg = REGIONS[String(tile)];
   const turn = gen;
   const reduce = reduceMotion();
-  const small = stage.clientWidth < 700;
   let hl = null;
   if (reg) {
     if (!reduce && speed < 4 && !lite()) {
-      camZ = { pt: reg.c, k: small ? 2.5 : tablet ? 1.72 : 2.2 };
+      camZ = { pt: reg.c, k: regionZoom() };
       await moveCamera(playing() ? cameraMs('region',tablet) : D(480));
     }
     if (turn !== gen) return;
   }
-  const zone = board36 && reg?.zone && arrivalZone(reg);
+  const zone = board36 && reg?.zone && arrivalZone(reg, edgeScale());
   if (zone) {
     fxl.append(zone.layer);
     try {
@@ -1679,13 +1760,11 @@ function ambMake(k, reg) {
 const accents=city && tileLife(city,()=>({
   off:lite() || reduceMotion(),
   hold:paused || document.hidden || !$('home').hidden || cameraMoving || !!GFX.inMotion?.() || view.moving.size>0 || !!$('rollStops') || !!stage.querySelector('.construction'),
-  slow:gfxTier()>=1,
 }));
 function refreshTileLife(){ if(S && accents) accents(S,pieces); }
 GFX.onGfxChange(refreshTileLife);
 window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',refreshTileLife);
-const life=tablet && board36 && mapLife($('amb'), REGIONS,
-  ()=>cameraMoving || paused || lite() || !$('home').hidden || (gfxTier()>=1 && !!GFX.inMotion?.()), gfxTier);
+const life=tablet && board36 && mapLife($('amb'),REGIONS);
 function syncAmbient(s) {
   const want = new Set();
   if (s && !reduceMotion()) {
@@ -2116,10 +2195,12 @@ function talk(line,node=stage,frame) {
 function holdWith(ms, voice) {
   return Promise.all([sleep(ms), speed === 1 ? voice : null]).then(untilResumed);
 }
-function localRing(layer,t) {
-  const [x,y]=t.c;
-  const side=Math.ceil(Math.max(...t.q.map(([a,b])=>Math.max(Math.abs(a-x),Math.abs(b-y))))*3+48);
-  const left=x-side/2,top=y-side/2;
+/** 칸 둘레만 한 작은 층. grow배까지 퍼지는 빛이면 그만큼을 글자와 지붕 아래에 둔다 (tablet.js shelter) */
+function localRing(layer,t,grow=0) {
+  const [x,y]=t.c,half=Math.max(...t.q.map(([a,b])=>Math.max(Math.abs(a-x),Math.abs(b-y))));
+  const side=Math.ceil(half*3+48);
+  const left=x-side/2,top=y-side/2,wide=Math.max(side/2,grow*(half+10));
+  layer.reach={l:x-wide,t:y-wide,r:x+wide,b:y+wide};
   layer.style.cssText+=';inset:auto;left:'+left+'px;top:'+top+'px;width:'+side+'px;height:'+side+'px';
   const svg=layer.querySelector('svg');
   svg.style.cssText='width:100%;height:100%';
@@ -2130,9 +2211,8 @@ function burst(s, plan) {
   const color = colorOf(plan.seat);
   const it = FX.intensity(plan.level, pack.tiles[plan.tile].kind === 'spot'); // 명소는 도장도 명소 단계 이름으로
   const specs = FX.sparkSpecs(plan.seq + plan.tile, plan.level, color);
-  const calm=tablet && gfxTier()>=2; // 2단계: 불꽃 조각은 빼고 금빛 테두리와 도장만
-  const useCanvas=tablet && !lite() && !reduceMotion() && speed<4 && !calm;
-  const makeSparks = () => specs.filter((_,i)=>!tablet || i%2===0).map((p) =>
+  const useCanvas=tablet && !lite() && !reduceMotion() && speed<4;
+  const makeSparks = () => specs.filter((_,i)=>!tablet || phone || i%2===0).map((p) =>
     `<i class="fx-spark ${p.shape}" style="--dx:${(p.dx * .55).toFixed(2)}cqw;--dy:${(p.dy * .55).toFixed(2)}cqw;--sz:${(p.size * .7).toFixed(2)}cqw;--r:${p.rot}deg;--t:${p.delay.toFixed(2)}s;--k:${p.color}"></i>`).join('');
   const lk = look(s, plan.tile);
   const slot = city?.slots[plan.tile];
@@ -2146,10 +2226,10 @@ function burst(s, plan) {
   ring.className = `fx-layer buy lv${plan.level} ring-only`;
   ring.style.cssText = lay.style.cssText = `--el:0s;animation-duration:${D(1000)}ms`;
   ring.innerHTML = `<svg viewBox="0 0 2048 2048"><polygon class="fx-ring" points="${quadPts(plan.tile, 8)}"/><polygon class="fx-gold" points="${quadPts(plan.tile, 8)}" style="stroke-width:7"/><polygon class="fx-gold2" points="${quadPts(plan.tile, 16)}" style="stroke-width:3"/></svg>`;
-  if(tablet) localRing(ring,t);
+  if(tablet) localRing(ring,t,2.6);
   $('tfxl').appendChild(ring);
   lay._ring = ring;
-  lay.innerHTML = `<div class="fx-at" style="left:${t.c[0]}px;top:${t.c[1] - 20}px">${useCanvas||calm?'':makeSparks()}</div>
+  lay.innerHTML = `<div class="fx-at" style="left:${t.c[0]}px;top:${t.c[1] - 20}px">${useCanvas?'':makeSparks()}</div>
     <div class="fx-at" style="left:${t.c[0]}px;top:${(t.c[1] - top - 6).toFixed(1)}px"><span class="fx-stamp" style="--c:${color};--z:${(it.stampSize * 1.25).toFixed(2)}">${esc(it.stamp)}</span></div>`;
   if (speed > 1) [lay, ring].forEach((l) => l.querySelectorAll('*').forEach((e) => { e.style.animationDuration = ''; }));
   $('fxl').appendChild(lay);
@@ -2186,6 +2266,9 @@ function dblText(evs) {
   if (evs.some((x) => x.type === 'leaveIsland')) return { big: '더블!', sub: '무인도 탈출', full: '더블! 무인도 탈출' };
   return { big: '더블!', sub: '한 번 더', full: '더블! 한 번 더' };
 }
+/** 주사위가 놓이는 층: 판 한가운데에 주사위 하나씩, 뒤에 옅은 어둠 */
+const diceStage = ({ width: w, height: h }, ds, offs, flat) =>
+  `<div class="dt" style="--ds:${ds}px;--dim:${(Math.min(w, h) * .85).toFixed(1)}px">${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(w / 2 + o).toFixed(1)}px;top:${(h / 2).toFixed(1)}px">${flat ? dieHtml(1, false, ' big') : cubeHtml()}</div>`).join('')}</div>`;
 function throwDice(next, e, evs) { return watchMotion(throwDiceRun(next, e, evs)); }
 async function throwDiceRun(next, e, evs) {
   const layer = $('dicefx'), turn = gen;
@@ -2204,7 +2287,7 @@ async function throwDiceRun(next, e, evs) {
   const n = e.dice.length;
   const gap = ds * 0.72;
   const offs = n === 2 ? [-gap, gap] : [0];
-  layer.innerHTML = `<div class="dt" style="--ds:${ds}px">${offs.map((o, k) => `<div class="dw" data-k="${k}" style="left:${(cx + o).toFixed(1)}px;top:${cy.toFixed(1)}px">${flat ? dieHtml(1, false, ' big') : cubeHtml()}</div>`).join('')}</div>`;
+  layer.innerHTML = diceStage(sr, ds, offs, flat);
   const dt = layer.firstChild, dws = [...layer.querySelectorAll('.dw')];
   const dimmer=dt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fast ? 80 : playing() ? playMs(110) : 220, fill: 'backwards' }); // 어둠막이 한 번에 덮이면 화면이 깜빡여 보인다
   const cubes = flat ? [] : dws.map((d) => d.querySelector('.cube'));
@@ -2218,9 +2301,8 @@ async function throwDiceRun(next, e, evs) {
   if (fireworks) prepareDouble();
   const rnd = () => e.dice.map(() => 1 + Math.floor(Math.random() * 6));
   setHtml($('turn'), turnHtml(next, rnd()));
-  // Both the dice and their parent fade in. Use the animation clock, not
-  // the tap time, including when preparing the first roll takes a long frame.
-  cues.fx(dt,'roll',fast?1.25:playing()?ROLL_RATE:1,1,{run:dimmer,at:fast?33:flat?76:56});
+  // 누른 사람에게는 구르는 소리가 곧 대답이다. 주사위가 나타나는 첫 장면에 맞춰 바로 낸다.
+  cues.fx(dt,'roll',fast?1.25:playing()?ROLL_RATE:1,1,{run:dimmer,at:cues.lag});
   // 주사위가 구르는 모습은 빠르기와 상관없이 1초 가까이 꼭 보이게 (설치판에서 "주사위 도는 게 안 보인다")
   // The rolling sample lasts 1.35 s. Land just after its last bounce.
   const T = fast ? 520 : playing() ? DICE_MS : Math.min(1560,Math.max(950,D(1350)));
@@ -2465,9 +2547,11 @@ async function playEventsRun(prev, next, myGen) {
       dock.innerHTML = (line ? faceFix(FX.bubbleHtml(next.players[plan.seat].char, next.players[plan.seat].name, line.t, colorOf(plan.seat)), CHARS[plan.seat]) : '') + postcardHtml(next, plan.tile, plan.seat, tv);
       tvLine = line;
     } else showArrive(next, plan.tile, plan.seat);
-    renderSide(next);
     // AI 차례에도 안내원이 끝까지 말한다. 캐릭터 한마디는 안내원 말이 끝난 뒤에 (음성끼리 겹치지 않게 차례로)
     let said = talk(arriveLine(plan.tile),dock.firstElementChild);
+    await beat();
+    if (myGen !== gen) return;
+    renderSide(next);
     if (tvLine) { const k = tvLine.key; said = Promise.all([said, talk({ key: k },dock.firstElementChild)]); tvLine = null; }
     if (visit || !FX.holdsFor(next, plan.tile)) {
       await holdWith(D(visit ? (visit.promo?1400:2600) : FX.arriveMs(!isMine(plan.seat)) + (tv ? 2600 : 0)), said); // 엽서 이야기를 읽을 틈
@@ -2500,6 +2584,8 @@ async function playEventsRun(prev, next, myGen) {
       if (salary) showSalaryUpgrade(next, salary);
       else showPurchase(next, plan);
       showTollRise(prev, next, evs);
+      await beat();
+      if (myGen !== gen) return;
       // Start the line once this lot actually appears, not while its sprite
       // is decoding. Play over the animation so it doesn't add another wait.
       const card=dock.firstElementChild;
@@ -2512,7 +2598,9 @@ async function playEventsRun(prev, next, myGen) {
       };
       renderSide(next);
       delta(plan.seat, next.players[plan.seat].cash - prev.players[plan.seat].cash);
-      if (!tablet && plan.level >= 2 && speed < 4 && !reduceMotion()) stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'none' }], { duration: 260, iterations: 2 });
+      if ((!tablet || phone) && plan.level >= 2 && speed < 4 && !reduceMotion()) stage.animate([{ transform: 'none' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(3px,-2px)' }, { transform: 'none' }], { duration: 260, iterations: 2 });
+      await beat();
+      if (myGen !== gen) return;
       await syncPieces(next, how, presented);
       if(myGen!==gen)return;
       presented(plan.tile); // non-model or unavailable artwork: the card is still visible
@@ -2575,14 +2663,19 @@ function seasonBase() {
   const name = !lite() && seasonNow >= 0 ? SEASONS[seasonNow].key : undefined;
   if (name === baseWant) return;
   baseWant = name;
-  boardReady?.then(() => { if (baseWant === name) board?.season?.(name); });
+  board?.season?.(name); // 판을 펼치기 전이면 색만 정해 두고, 처음부터 그 색으로 한 번에 그린다
 }
 GFX.onGfxChange(seasonBase);
+const seasonSpots = (i) => (tourOn() ? TOUR.SEASON_SPOTS[i] ?? [] : []);
+function seasonHtml(round, i) {
+  const se = SEASONS[i], [a, b] = seasonSpan(round), spots = seasonSpots(i);
+  return `<b>${se.han}</b><h3>${se.name}</h3><p>${esc(se.note)}</p>${spots.length ? `<ul class="sspots"><li class="h">이 계절에 가 볼 곳</li>${spots.map((x) => `<li>${esc(x.text)}</li>`).join('')}</ul>` : ''}<small>${visit ? PUI.region+' 시티투어' : a+'~'+b+'턴'}</small>`;
+}
 async function showSeason(round, i) {
-  const se = SEASONS[i], [a, b] = seasonSpan(round), el = $('seasonCard');
+  const se = SEASONS[i], el = $('seasonCard');
   el.dataset.k = se.key;
-  const spots = tourOn() ? TOUR.SEASON_SPOTS[i] ?? [] : [];
-  el.innerHTML = `<b>${se.han}</b><h3>${se.name}</h3><p>${esc(se.note)}</p>${spots.length ? `<ul class="sspots"><li class="h">이 계절에 가 볼 곳</li>${spots.map((x) => `<li>${esc(x.text)}</li>`).join('')}</ul>` : ''}<small>${visit ? PUI.region+' 시티투어' : a+'~'+b+'턴'}</small>`;
+  const spots = seasonSpots(i);
+  el.innerHTML = seasonHtml(round, i);
   el.hidden = false;
   const fast = speed >= 4;
   const appear=el.animate([{ opacity: 0, transform: 'translate(-50%,-46%) scale(.92)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: fast ? 160 : 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
@@ -2592,7 +2685,11 @@ async function showSeason(round, i) {
 }
 async function seasonCheck(s) {
   const i = visit ? visit.season() : seasonOf(s.round);
-  if (i === seasonNow) return;
+  if (i === seasonNow) {
+    const next = visit ? i : seasonOf(s.round + 1);
+    if (next !== i && !lite()) void board?.prepare?.(SEASONS[next].key); // 다음 턴에 계절이 바뀐다
+    return;
+  }
   applySeason(i);
   renderSide(s);
   await showSeason(s.round, i);
@@ -3416,6 +3513,8 @@ async function loop() {
         if (tut) { await coach(tipForPending(S), S); if (my !== gen) break; }
         action = await askHuman();
         if (my !== gen) break;
+        await shown(); // 고른 창이 닫히는 것이 먼저 보여야 눌린 줄 안다. 셈과 연출은 그다음 장면부터
+        if (my !== gen) break;
       } else if(visit){
         action=await visit.step(S);
         await untilResumed();
@@ -3526,7 +3625,7 @@ function reset(seed,watch=false,restored=null) {
   $('win').hidden = true;
   $('dicefx').replaceChildren(); clearPop();
   stage.querySelectorAll('.payday,.deed,#tollPop').forEach(el=>el.remove());
-  ents.replaceChildren(...cornerTops.values()); $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
+  ents.replaceChildren(...cornerTops.values()); $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); lettering?.update(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false); audio.stopVoice(); // 지난 판 음성이 새 판에 이어지지 않게
   if (coachDone) coachDone();
   bannerTurn = ''; turnHold = null;
@@ -3597,7 +3696,7 @@ function startRoom(r) {
   room = r; roomQueue = []; savedClock = null;
   $('win').hidden = true;
   $('dicefx').replaceChildren(); clearPop();
-  ents.replaceChildren(...cornerTops.values()); $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); refreshRim?.(); hideDock(); caption('');
+  ents.replaceChildren(...cornerTops.values()); $('fxl').innerHTML = ''; pieces.clear(); city?.reset(); lettering?.update(); hideDock(); caption('');
   threatSeen = new Set(); document.body.classList.remove('finale'); setPaused(false);
   if (coachDone) coachDone();
   const tutMode = mode === 'tutorial';
@@ -3634,7 +3733,7 @@ function startRoom(r) {
 let saleReplied = -1; // 이미 답한 땅 팔기 판 번호
 async function roomLoop(my) {
   // Watch the room immediately, but signal readiness only once the board is visible.
-  if (!world.classList.contains('ready')) await firstPaint;
+  await firstPaint;
   while (my === gen && room) {
     if (paused) { await untilResumed(); continue; }
     if (roomQueue.length) {
@@ -4071,12 +4170,94 @@ window.__dn = { restoreSolo, deedPaper, pause: requestPause, season: (i) => appl
   ownAll: async (lvl = 1, every = 1) => { gen += 1; pack.tiles.forEach((t, i) => { if ((t.kind === 'land' || t.kind === 'spot') && i % every === 0) S.owners[i] = { owner: i % 4, level: t.kind === 'land' ? lvl : 0 }; }); await syncPieces(S); layoutPawns(S, false); paintNames(S); syncAmbient(S); } };
 makeCorners();
 layoutNames();
-if(!refreshRim)setTimeout(layoutNames, 600);
+if(!lettering)setTimeout(layoutNames, 600);
+/** 판을 펼치는 동안 한 번씩 그려 볼 연출들 (rehearsal.js). 소리는 내지 않고, 저마다 치우는 함수를 돌려준다 */
+function rehearsals() {
+  const lot = pack.tiles.findIndex((t, i) => t.kind === 'land' && city?.slots[i]?.cap), slot = city?.slots[lot];
+  if (!slot) return [];
+  const seats = [0, 1].map(k => ({ id: 'r' + k, name: NAMES[k], bot: true, char: CHARS[k] }));
+  const s = E.createGame(seats, { pack: pack.id, seed: 1, turnLimit: 20 });
+  s.owners[lot] = { owner: 0, level: 1 };
+  const plan = { tile: lot, seat: 0, level: 1, how: 'buy', seq: 1 }, box = stage.getBoundingClientRect(), ds = Math.round(Math.min(136, Math.max(60, box.width * .17)));
+  const site = at => () => { // 망치와 먼지, 다 지은 뒤의 반짝임
+    void construct({ slot, prior: slot.cap, img: slot.cap, level: 1, host: ents, first: true, cues: { fx() {} }, at }).catch(() => {});
+    return () => ents.querySelectorAll('.construction,.construction-tool').forEach(el => drop(el));
+  };
+  const board = async () => { // 글자까지 구운 판 (labels.js)
+    fitBoard(); lettering?.update();
+    await until(() => world.classList.contains('flat'), 800);
+  };
+  const season = () => {
+    const el = $('seasonCard'), i = Math.max(0, seasonNow);
+    el.dataset.k = SEASONS[i].key; el.innerHTML = seasonHtml(1, i); el.hidden = false;
+    return () => { el.hidden = true; };
+  };
+  const dice = () => { // 구르는 주사위와 결과. 땅문서에 가리지 않게 왼쪽에 둔다
+    const layer = $('dicefx'), left = ds - box.width / 2;
+    layer.innerHTML = diceStage(box, ds, [left, left + ds * 1.44], lite());
+    layer.querySelectorAll('.cube').forEach((el, k) => { el.style.transform = `rotateX(${k ? 130 : -36}deg) rotateY(${k ? 215 : 40}deg)`; });
+    layer.firstChild.insertAdjacentHTML('beforeend', '<div class="dsum" style="left:20%;top:70%"><b>8</b><small>칸</small></div><div class="dban" style="left:25%;top:20%"><b>더블!</b><span>한 번 더</span></div>');
+    prepareDouble(); burstDouble(layer.firstChild, ds * 6, 4000);
+    return () => layer.replaceChildren();
+  };
+  const panel = () => { // 옆 안내판의 돈과 순위와 땅, 오르내리는 숫자
+    if (!S) return;
+    const next = { ...S, players: S.players.map(p => ({ ...p, cash: p.cash + 10000 })), owners: S.owners.map((o, i) => (i === lot ? { owner: Math.max(0, meSeat()), level: 1 } : o)) };
+    setHtml($('players'), playersHtml(next)); setHtml($('chips'), chipsHtml(next)); setHtml($('turn'), turnHtml(next, [3, 5]));
+    if (!tourOn()) { setHtml($('mine'), mineHtml(next)); setHtml(stats, summary(next, 0, true)); }
+    delta(0, 10000);
+    return () => { document.querySelectorAll('.delta').forEach(el => el.remove()); renderSide(S); };
+  };
+  const deed = () => {
+    const paper = deedPaper(pack.tiles[lot].name, NAMES[0], charById(CHARS[0])?.name, 10, 1);
+    paper.querySelector('.seal').style.opacity = 1;
+    stage.append(paper);
+    return () => paper.remove();
+  };
+  const closer = async () => { // 칸으로 다가간 화면
+    camZ = lotView(lot); camApply(0);
+    await until(() => world.classList.contains('near'), 900);
+  };
+  const card = () => { // 소개 카드와 말풍선, 산 칸의 금빛 테두리와 불꽃
+    dock.innerHTML = FX.bubbleHtml(CHARS[0], NAMES[0], pack.tiles[lot].name, colorOf(0))
+      + FX.cardHtml(FX.cardInfo(pack, s, lot), { banner: pack.tiles[lot].name, gold: true, closable: false });
+    const lay = burst(s, plan);
+    return () => { lay.remove(); lay._ring.remove(); hideDock(); };
+  };
+  const zone = () => { // 땅 주인이 바뀔 때 지도에 긋는 선과, 옛 색을 덮어 두는 조각
+    const sheet = document.createElement('canvas'), pen = sheet.getContext('2d'), path = Object.values(mapZones())[0];
+    if (!pen || !path) return;
+    sheet.width = sheet.height = 512; sheet.style.cssText = 'position:absolute;inset:0';
+    const line = new Path2D(path), [, x, y] = path.match(/(-?[\d.]+),(-?[\d.]+)/);
+    pen.translate(256 - x, 256 - y);
+    pen.fill(line, 'evenodd');
+    pen.globalCompositeOperation = 'source-in'; pen.fillRect(0, 0, 2048, 2048);
+    pen.globalCompositeOperation = 'source-over';
+    pen.lineWidth = 5; pen.lineJoin = 'round'; pen.setLineDash([14, 8]); pen.stroke(line);
+    world.append(sheet);
+    return () => drop(sheet);
+  };
+  const choice = () => { // 선택 창과 눌린 단추
+    if (!S?.pending || !isMine(S.pending.actor)) return;
+    choices.open({ action: 'roll', hero: CHARS[0], color: colorOf(0), label: NAMES[0], cash: won(10000), html: humanButtons(S, false), paused: false });
+    $('act').querySelector('.aim-roll')?.classList.add('pressed');
+    return () => choices.close();
+  };
+  return [[board, season, choice], [dice, panel, deed], [closer, card, site(620), zone], [site(1150)]];
+}
 // Never present a bare stage between the atlas and a game. Prepare the corners
 // and the DOM fallback too. The tablet renderer already awaits its own textures.
 const firstPaint = (async()=>{
   const images=world.querySelectorAll(':scope > .base img,:scope > .room img,#bshadow,#corners img');
   await Promise.all([boardReady,...Array.from(images,im=>im.decode().catch(()=>{}))]);
+  if(tablet && speed<4){
+    world.classList.add('rehearsing');
+    lettering?.hurry(true);
+    await rehearse(rehearsals(),[home,boarding]);
+    if(camZ){camZ=null;camApply(0)}
+    lettering?.hurry(false);
+    world.classList.remove('rehearsing');
+  }
   world.classList.add('ready');
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   clearTimeout(retryTimer);

@@ -14,8 +14,35 @@ export const places = {
 const HOME={door:[63,79],flat:[[44,69],[77,65]],tops:[[63,36],[43,45],[78,53]],
   north:{door:[63,79],flat:[[48,71],[74,67]],tops:[[62,48],[44,55],[79,63]]}};
 const tau = Math.PI*2;
-function paint(c,key,level,north,time,home) {
-  c.clearRect(0,0,117,144);
+/** 받침도 주인공도 단계마다 자라므로 자리를 단계마다 하나씩 적어 둔다 [움직임, x0,y0, x1,y1, x2,y2, x3,y3] */
+function origin(key,level) {
+  const spot = places[key] || ['motes',55,66], own = spot.length===9;
+  const at = own ? 1+2*Math.max(0,Math.min(3,level)) : 1;
+  return [spot[0],spot[at],spot[at+1]+(own?0:3-level)];
+}
+// 움직임마다 가운데에서 [왼쪽, 위, 오른쪽, 아래]로 닿는 데까지. 여기 없는 것은 아래 paint의 default다
+const REACH = {
+  door:[9,9,9,9], window:[20,14,20,14], beacon:[9,9,9,9], glint:[11,11,11,11], wheel:[27,29,27,29], windmill:[17,18,17,18],
+  flood:[36,30,36,0], rainbow:[31,20,30,19], wave:[25,8,24,9], foam:[25,18,24,9], mist:[7,30,18,6], smoke:[7,30,18,6],
+};
+/**
+ * 그 칸의 움직임이 그려지는 네모 [왼쪽, 위, 오른쪽, 아래] (117×144 좌표).
+ * 종이를 칸 그림 크기로 두면 거의 다 빈 종이를 칸마다 한 장씩 겹치게 된다. 불빛이 있는 만큼만 둔다
+ */
+export function reach(key,level,north,home) {
+  let boxes;
+  if(key==='land'){
+    const at=home||(north?HOME.north:HOME);
+    const near=(points,r)=>points.map(([x,y])=>[x-r,y-r,x+r,y+r]);
+    boxes=level===0 ? [[36,75,73,91]] : level===1 ? near([at.door],12) : level===2 ? near(at.flat,14) : near(at.tops,5);
+  }else{
+    const [kind,x,y]=origin(key,level),[l,t,r,b]=REACH[kind] ?? [25,24,25,24];
+    boxes=[[x-l,y-t,x+r,y+b]];
+  }
+  const side=(n,pick,from,to)=>Math.max(from,Math.min(to,pick(...boxes.map(box=>box[n]))));
+  return [Math.floor(side(0,Math.min,0,116)),Math.floor(side(1,Math.min,0,143)),Math.ceil(side(2,Math.max,1,117)),Math.ceil(side(3,Math.max,1,144))];
+}
+export function paint(c,key,level,north,time,home) {
   c.save();
   const dot = (x,y,r,fill,alpha=1)=>{
     c.fillStyle = fill;
@@ -55,10 +82,8 @@ function paint(c,key,level,north,time,home) {
     c.restore();return;
   }
 
-  // 받침도 주인공도 단계마다 자라므로 자리를 단계마다 하나씩 적어 둔다 [움직임, x0,y0, x1,y1, x2,y2, x3,y3]
-  const spot = places[key] || ['motes',55,66], own = spot.length===9;
-  const kind = spot[0], at = own ? 1+2*Math.max(0,Math.min(3,level)) : 1;
-  c.translate(spot[at],spot[at+1]+(own?0:3-level));
+  const [kind,x0,y0] = origin(key,level);
+  c.translate(x0,y0);
   switch(kind){
     case 'door': {
       const w=3.4*(1+Math.sin(time*.9));
@@ -119,12 +144,14 @@ function paint(c,key,level,north,time,home) {
 
 // One clock. Small transparent surfaces share the sprite's transform, so no
 // map texture, picking geometry or animation state needs to be rebuilt.
+// 모든 칸을 한 번에 다시 그린다. 나눠 그리면 같은 움직임에 화면을 세 배 자주 새로 겹쳐야 한다.
+const GAP=108;
 export function tileLife(city,mode) {
   const entries=new Map();
-  let timer=0, elapsed=0, last=0, batch=0;
+  let timer=0, elapsed=0, last=0;
   function tick(){
     timer=0;
-    const {off,hold,slow}=mode();
+    const {off,hold}=mode();
     if(off){
       for(const {c} of entries.values())drop(c.canvas);
       entries.clear();
@@ -134,15 +161,14 @@ export function tileLife(city,mode) {
       const now=performance.now();
       elapsed+=last?Math.min(180,now-last)/1000:0;
       last=now;
-      let index=0;
-      for(const [i,{key,level,c,home}] of entries){
+      for(const [i,{key,level,c,home,box:[l,t]}] of entries){
         if(!c.canvas.isConnected){entries.delete(i);continue}
-        if(index++%3!==batch)continue;
+        c.setTransform(1,0,0,1,-l,-t);
+        c.clearRect(0,0,117,144);
         paint(c,key,level,i>=10&&i<=17,elapsed+i*3.43,home);
       }
-      batch=(batch+1)%3;
     }else last=0;
-    if(entries.size)timer=setTimeout(tick,hold?200:slow?76:36);
+    if(entries.size)timer=setTimeout(tick,hold?200:GAP);
   }
   function sync(s,pieces){
     const {off}=mode();
@@ -164,17 +190,22 @@ export function tileLife(city,mode) {
       }
       if(entry?.img===img && entry.level===level && entry.c.canvas.isConnected)return;
       drop(entry?.c.canvas);
+      const box=reach(slot.key,level,i>=10&&i<=17,slot.lights),[l,t,r,b]=box;
       const surface=document.createElement('canvas');
-      surface.width=117;surface.height=144;surface.className='tile-life';
+      surface.width=r-l;surface.height=b-t;surface.className='tile-life';
       surface.dataset.tile=i;
       surface.setAttribute('aria-hidden','true');
       surface.style.cssText=img.style.cssText;
       surface.style.visibility='';
       surface.style.pointerEvents='none';
+      // 칸 그림(364×448)과 같은 기울기로, 그 안의 제자리에 놓는다
+      const k=364/117;
+      surface.style.width=(r-l)*k+'px';surface.style.height=(b-t)*448/144+'px';
+      surface.style.transform+=' translate('+l*k+'px, '+t*448/144+'px)';
       const c=surface.getContext('2d');
       if(!c)return;
       piece.append(surface);
-      entries.set(i,{c,img,key:slot.key,level,home:slot.lights});
+      entries.set(i,{c,img,key:slot.key,level,home:slot.lights,box});
     });
     if(!timer)tick();
   }

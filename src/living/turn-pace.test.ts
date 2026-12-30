@@ -14,7 +14,7 @@ describe('직접 플레이의 연출 시간', () => {
     expect(stepMs(6,false)).toBeCloseTo(204 / 0.6);
     expect(stepMs(20,true)).toBeCloseTo(97.5 / 0.6);
     expect(cameraMs('lot',false)).toBeCloseTo(420 / 0.6);
-    for (const start of [56, 76]) {
+    for (const start of [0, 8]) { // 첫 장면에서 바로 낸다 (sound-cues.ts)
       const end = start + 1350 / ROLL_RATE;
       expect(end).toBeGreaterThanOrEqual(DICE_MS);
       expect(end - DICE_MS).toBeLessThan(25);

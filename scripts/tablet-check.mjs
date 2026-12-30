@@ -245,14 +245,13 @@ try {
   const payday=page.locator('.payday[role="status"]');
   await payday.waitFor();
   assert.match(await payday.innerText(), /월급 두 배/);
-  const notice=page.locator('.salary-upgrade[role="status"]');
+  const notice=page.locator('.growth[role="status"]');
   await notice.waitFor();
-  const particle=(names[0].charCodeAt(names[0].length-1)-0xac00)%28?'을':'를';
   const who=await page.evaluate(()=>window.__dn.state().players[0].name);
-  assert.equal((await notice.locator('p').innerText()).replace(/\s+/g,' '),
-    `${who}님이 ${names[0]}${particle} 아파트로 업그레이드했습니다.`);
+  assert.equal(await notice.locator('h4').innerText(), `월급날 증축 · ${who}님`);
+  assert.equal((await notice.locator('.tu-where').innerText()).replace(/\s+/g,' '), `${names[0]} 한옥 → 아파트`);
   await page.waitForFunction(()=>window.__dn.sceneDone==='salary');
-  assert.equal(await page.locator('.salary-upgrade,#dicefx .dt').count(),0);
+  assert.equal(await page.locator('.growth,#dicefx .dt').count(),0);
   assert.equal(await page.evaluate(i=>window.__dn.state().owners[i].level,sceneTiles[0]),2);
   const cues=await page.evaluate(()=>window.calls.filter(key=>['fx/double','say/double','say/salary-double','fx/hammer'].includes(key)));
   assert.deepEqual(cues,['fx/double','say/double','say/salary-double','fx/hammer']);

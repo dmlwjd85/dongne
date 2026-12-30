@@ -2160,22 +2160,15 @@ function showPurchase(s, plan) {
   const card = FX.cardHtml(FX.cardInfo(pack, s, plan.tile), { banner: esc(FX.purchaseBanner(plan, s.players[plan.seat].name, pack.tiles[plan.tile].kind === 'spot')), gold: true, closable: false });
   dock.innerHTML = (faceFix(FX.bubbleHtml(c.char, c.name, c.text, color), CHARS[plan.seat]) + card).replace(/🎉\s*/g, '');
 }
-// 실제 월급날 증축 사건이 있을 때만 일반 구매 카드 대신 결과를 알린다.
-function showSalaryUpgrade(s, { seat, tile, level }) {
-  const place = pack.tiles[tile].name;
-  const result = E.levelName(s, tile, level);
-  const object = eul(place).slice(place.length), to = uro(result).slice(result.length); // 이름만 굵게 쓴다
-  dock.innerHTML = `<div class="salary-upgrade" role="status" style="--c:${colorOf(seat)}">
-    <img src="img/${CHARS[seat]}-cheer.webp" alt="">
-    <div><h4>월급날 증축</h4><p><b>${esc(s.players[seat].name)}</b>님이 <b>${esc(place)}</b>${object}
-    <strong>${esc(result)}</strong>${to} 업그레이드했습니다.</p></div>
-  </div>`;
-}
-// 증축하면 통행료가 얼마에서 얼마로 올랐는지 카드 위에 한 줄로 알린다. 숫자는 규칙 엔진 값 그대로(src/ui/toll-rise.ts).
-// 가만히 있는 조각 하나라 움직임 부담이 없다. 카드와 함께 hideDock에서 지워진다.
-function showTollRise(prev, next, evs) {
-  const html = TR.tollRiseHtml(TR.tollRises(prev, next, evs));
-  if (html) dock.insertAdjacentHTML('afterbegin', html);
+/** 땅에 건물이 올라가는 동안은 화면 아래 얇은 띠 하나만 둔다. 카드, 대사, 통행료 알림을 쌓으면 짓는 건물이 안 보인다 */
+function showGrowth(prev, next, plan, evs, line, salary) {
+  const { name, kind } = pack.tiles[plan.tile], who = next.players[plan.seat].name;
+  const after = E.toll(next, plan.tile), rises = TR.tollRises(prev, next, evs);
+  dock.innerHTML = TR.growthHtml({
+    title: salary ? `월급날 증축 · ${who}님` : FX.purchaseBanner(plan, who, kind === 'spot').replace(/^\S+\s/, ''),
+    rows: rises.length ? rises : [{ name, fromName: '', toName: E.levelName(next, plan.tile, plan.level), before: 0, after, diff: after }],
+    face: `img/${CHARS[plan.seat]}-cheer.webp`, color: colorOf(plan.seat), say: (line ?? FX.cheerOf(next, plan)).text,
+  });
 }
 function hideDock() { dock.innerHTML = ''; }
 
@@ -2634,11 +2627,8 @@ async function playEventsRun(prev, next, myGen) {
         hideDock();
         const { name } = pack.tiles[plan.tile];
         caption(`<em>${esc(next.players[plan.seat].name)}</em>님이 <b>${esc(eul(name))}</b> ${isDeal ? '샀어요' : '키우고 있어요'}`);
-      } else {
-        if (salary) showSalaryUpgrade(next, salary);
-        else showPurchase(next, plan);
-        showTollRise(prev, next, evs);
-      }
+      } else if (building) showGrowth(prev, next, plan, evs, line, salary);
+      else showPurchase(next, plan);
       await beat();
       if (myGen !== gen) return;
       // Start the line once this lot actually appears, not while its sprite

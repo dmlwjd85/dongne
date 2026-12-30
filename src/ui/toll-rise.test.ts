@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, createGame, toll } from '../engine/engine';
 import type { Action, GameState, Level } from '../engine/types';
-import { tollAtLevel, tollPreview, tollRiseHtml, tollRises } from './toll-rise';
+import { tollAtLevel, tollPreview, growthHtml, tollRises } from './toll-rise';
 import stages from '../packs/dangjin/stages.json';
 
 // 땅값은 시세를 따라 바뀐다. 규칙은 고정한 값으로 검사한다.
@@ -149,18 +149,24 @@ describe('고르기 전 미리 보기 (tollPreview)', () => {
   });
 });
 
-describe('알림 글 (tollRiseHtml)', () => {
-  it('칸 이름·단계·전·후·오른 만큼이 모두 들어간다', () => {
+describe('건물을 올린 순간의 띠 (growthHtml)', () => {
+  const look = { title: '하준님이 아파트를 지었어요!', face: 'img/sejong-cheer.webp', color: '#c00' };
+  it('칸 이름·단계·전·후·오른 만큼·한마디가 한 장에 모두 들어간다', () => {
     const prev = onMyLot(T.godae, 1);
     const next = go(prev, 0, { type: 'build', yes: true });
-    const html = tollRiseHtml(tollRises(prev, next, next.events));
-    for (const part of ['통행료가 올랐어요', '고대면', '한옥 → 아파트', '8만 원', '20만 원', '+12만 원', 'role="status"']) expect(html).toContain(part);
+    const html = growthHtml({ ...look, rows: tollRises(prev, next, next.events), say: '높이 지었도다!' });
+    for (const part of [look.title, '고대면', '한옥 → 아파트', '통행료', '8만 원', '20만 원', '+12만 원', '높이 지었도다!', 'role="status"']) expect(html).toContain(part);
   });
 
-  it('알릴 것이 없으면 빈 글, 이름의 꺾쇠는 글자로 바꾼다', () => {
-    expect(tollRiseHtml([])).toBe('');
-    const html = tollRiseHtml([{ tile: 1, seat: 0, name: '<b>동', fromName: '땅', toName: '한옥', before: MAN, after: 3 * MAN, diff: 2 * MAN }]);
-    expect(html).toContain('&lt;b&gt;동');
+  it('땅과 한옥을 함께 사면 전 단계와 오른 만큼 없이 지금 통행료만 적는다', () => {
+    const html = growthHtml({ ...look, rows: [{ tile: 1, seat: 0, name: '고대면', fromName: '', toName: '한옥', before: 0, after: 8 * MAN, diff: 8 * MAN }] });
+    expect(html).toContain('8만 원');
+    expect(html).not.toMatch(/→|\+8만/);
+  });
+
+  it('이름의 꺾쇠는 글자로 바꾼다', () => {
+    const html = growthHtml({ ...look, title: '<b>님', rows: [{ tile: 1, seat: 0, name: '<b>동', fromName: '땅', toName: '한옥', before: MAN, after: 3 * MAN, diff: 2 * MAN }], say: '<b>말' });
+    for (const part of ['&lt;b&gt;동', '&lt;b&gt;님', '&lt;b&gt;말']) expect(html).toContain(part);
     expect(html).not.toContain('<b><b>');
   });
 });

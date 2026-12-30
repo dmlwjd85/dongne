@@ -68,10 +68,26 @@ export function tollRises(prev: GameState, next: GameState, events: GameEvent[])
   return out;
 }
 
-/** 알림 조각(HTML): 칸 이름 · 단계 → 단계 · 통행료 전 → 후 · 오른 만큼 */
-export function tollRiseHtml(rows: TollRise[]): string {
-  if (!rows.length) return '';
-  const row = (r: TollRise) =>
-    `<p><span class="tu-where"><b>${esc(r.name)}</b> ${esc(r.fromName)} → ${esc(r.toName)}</span><span class="tu-num"><i>${won(r.before)}</i> → <strong>${won(r.after)}</strong> <em>+${won(r.diff)}</em></span></p>`;
-  return `<div class="tollup" role="status"><h4>통행료가 올랐어요</h4>${rows.map(row).join('')}</div>`;
+export interface GrowthInfo {
+  /** 작은 금빛 글: 누가 무엇을 했나 */
+  title: string;
+  /** 땅과 한옥을 함께 샀으면 전 단계가 없다(fromName이 빈 글) */
+  rows: TollRise[];
+  face: string;
+  color: string;
+  /** 캐릭터의 한마디 */
+  say?: string;
+}
+
+/**
+ * 땅에 건물을 올린 순간의 얇은 띠(HTML): 칸 이름 · 단계 → 단계 · 통행료 전 → 후 · 오른 만큼 · 한마디.
+ * 통행료 알림, 대사, 소개 카드를 따로 쌓으면 방금 지은 건물을 덮으므로 한 장으로 합쳤다.
+ */
+export function growthHtml({ title, rows, face, color, say }: GrowthInfo): string {
+  const row = (r: TollRise) => {
+    const step = r.fromName ? `${esc(r.fromName)} → ${esc(r.toName)}` : esc(r.toName);
+    const num = r.fromName ? `<i>${won(r.before)}</i> → <strong>${won(r.after)}</strong> <em>+${won(r.diff)}</em>` : `<strong>${won(r.after)}</strong>`;
+    return `<p><span class="tu-where"><b>${esc(r.name)}</b> ${step}</span><span class="tu-num"><small>통행료</small> ${num}</span></p>`;
+  };
+  return `<div class="growth" role="status" style="--c:${color}"><img src="${esc(face)}" alt=""><div><h4>${esc(title)}</h4>${rows.map(row).join('')}${say ? `<p class="tu-say">“${esc(say)}”</p>` : ''}</div></div>`;
 }

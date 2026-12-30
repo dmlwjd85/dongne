@@ -137,30 +137,28 @@ html.lite .pawn .rg::after{display:none}
 .fx-x{display:none!important}
 .fx-face{border-radius:50%;border:1px solid var(--gold)!important;box-shadow:0 0 0 2px var(--lacquer)!important}
 .fx-face.pt{font-size:0;background-size:cover;background-position:center 10%;width:50px;height:50px}
-#dock .salary-upgrade{display:flex;align-items:center;gap:1em;padding:.9em 1.15em;pointer-events:none;
-  color:#fff7df;background:linear-gradient(110deg,#392618,#1d1510);border:2px solid #dfb366;border-radius:10px;
-  box-shadow:inset 0 0 0 4px #281909,inset 0 0 0 5px #926e37,0 6px 16px #190f0966;font-size:clamp(15px,2vw,21px)}
-.salary-upgrade img{width:3.5em;height:3.5em;object-fit:cover;object-position:center 10%;border-radius:50%;border:3px solid var(--c);background:#fae9c7}
-.salary-upgrade h4{margin:0 0 .25em;font:800 .85em var(--serif);letter-spacing:.1em;color:#ffda8c}
-.salary-upgrade p{margin:0;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
-.salary-upgrade strong{color:#ffda8c}
-@media (prefers-reduced-motion:no-preference){
-  .salary-upgrade{animation:salary-in .22s ease-out}
-  @keyframes salary-in{from{opacity:0;transform:translateY(10px)}}
-}
-/* 증축 통행료 알림(.tollup): 카드 바로 위 한 줄. 얼마에서 얼마로, 얼마나 올랐는지. 그림자·흐림 없이 가만히 있는 조각이라 저사양 기기에도 가볍다 */
-#dock .tollup{display:flex;flex-direction:column;gap:.1em;padding:.5em 1em;pointer-events:none;
+/* 땅에 건물을 올린 순간의 얇은 띠: 무엇이 얼마로 올랐는지와 한마디. 건물을 덮지 않게 화면 아래에 낮게 둔다. 그림자와 흐림이 없어 저사양 기기에도 가볍다 */
+#dock .growth{display:flex;align-items:center;gap:.7em;padding:.4em .9em;pointer-events:none;
   color:#fff7df;background:#2b1d13;border:2px solid #dfb366;border-radius:10px;
-  font-size:clamp(14px,1.8vw,19px);line-height:1.4;word-break:keep-all}
-.tollup h4{margin:0;font:800 .78em var(--serif);letter-spacing:.1em;color:#ffda8c}
-.tollup p{margin:0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 1em}
-.tollup .tu-where b{font-family:var(--serif)}
-.tollup .tu-num{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
-.tollup i{font-style:normal;opacity:.78}
-.tollup strong{color:#ffda8c;font-size:1.15em}
-.tollup em{font-style:normal;font-weight:800;color:#9fd08a;margin-left:.3em}
+  font-size:clamp(13.5px,1.5vw,16.5px);line-height:1.38;word-break:keep-all}
+.growth img{flex:none;width:3.3em;height:3.3em;object-fit:cover;object-position:center 10%;border-radius:50%;border:3px solid var(--c);background:#fae9c7}
+.growth>div{flex:1;min-width:0}
+.growth h4{margin:0;font:800 .78em var(--serif);letter-spacing:.06em;color:#ffda8c}
+.growth p{margin:0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 .7em}
+.growth .tu-where b{font-family:var(--serif)}
+.growth .tu-num{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.growth small{font-size:.78em;opacity:.78}
+.growth i{font-style:normal;opacity:.78}
+.growth strong{color:#ffda8c;font-size:1.15em}
+.growth em{font-style:normal;font-weight:800;color:#9fd08a;margin-left:.2em}
+.growth .tu-say{font-size:.86em;color:#e9dcc0}
+@media (max-height:540px){ /* 눕힌 휴대폰: 판이 낮아 한 줄만 남긴다 */
+  .growth h4,.growth .tu-say{display:none}
+  .growth img{width:2em;height:2em;border-width:2px}
+}
 @media (prefers-reduced-motion:no-preference){
-  .tollup{animation:salary-in .22s ease-out}
+  .growth{animation:growth-in .22s ease-out}
+  @keyframes growth-in{from{opacity:0;transform:translateY(10px)}}
 }
 /* 고르기 전 미리 보기: 지을지 묻는 말 아래, 월급날 증축 단추 안 */
 #act .tollhint em{font-style:normal;font-weight:800;color:var(--gold-hi);margin-left:.3em}

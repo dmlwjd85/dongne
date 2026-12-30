@@ -50,16 +50,25 @@ export function showCollection(first: string): void {
   box.setAttribute('aria-label', '전국 명소 컬렉션');
   const rank = (id: string) => (id === first ? 0 : got[id] ? 1 : cityState(id) === 'open' ? 2 : 3);
   const cities = Object.keys(PACKS).sort((a, b) => rank(a) - rank(b));
-  box.innerHTML = `<header><h2>전국 명소 컬렉션 <b>${countOf(got)} / ${SPOT_TOTAL}</b></h2><button class="shut">닫기 ×</button></header>
-    <div class="found"><p>게임에서 내가 직접 산 명소만 모여요. 시티투어에서 찍은 도장은 여행 수첩에 따로 있어요.</p>${cities.map((id) => {
+  const page = (id: string) => {
     const icons = models[`../packs/${id}/models.json`], mine = got[id] ?? [], spots = spotsOf(id);
-    return `<h3>${PACK_UI[id].region} <small>${mine.length} / ${spots.length}</small></h3><ul>${spots.map((name) => mine.includes(name)
+    return `<section><h3>${PACK_UI[id].region} <small>${mine.length} / ${spots.length}</small></h3><ul>${spots.map((name) => mine.includes(name)
       ? `<li class="got"><img loading="lazy" alt="" src="${import.meta.env.BASE_URL}img/city/${id}/${icons[name]}-${SPOT_LEVEL_NAMES.length - 1}.webp"><b>${name}</b></li>`
-      : `<li aria-label="${name}, 아직 못 모은 명소"><i aria-hidden="true">?</i><b>${name}</b></li>`).join('')}</ul>`;
-  }).join('')}</div>`;
+      : `<li aria-label="${name}, 아직 못 모은 명소"><i aria-hidden="true">?</i><b>${name}</b></li>`).join('')}</ul></section>`;
+  };
+  // 첫 화면에 보이는 도시만 먼저 만들어 바로 연다. 여든여섯 곳을 한꺼번에 만들면 누르고 0.7초 뒤에야 열린다
+  box.innerHTML = `<header><h2>전국 명소 컬렉션 <b>${countOf(got)} / ${SPOT_TOTAL}</b></h2><button class="shut">닫기 ×</button></header>
+    <div class="found"><p>게임에서 내가 직접 산 명소만 모여요. 시티투어에서 찍은 도장은 여행 수첩에 따로 있어요.</p>${cities.splice(0, 4).map(page).join('')}</div>`;
+  const list = box.querySelector('.found')!;
+  const more = () => {
+    if (!box.isConnected || !cities.length) return;
+    list.insertAdjacentHTML('beforeend', cities.splice(0, 8).map(page).join(''));
+    setTimeout(more, 30);
+  };
   box.querySelector<HTMLElement>('.shut')!.onclick = () => box.close();
   box.onclick = (e) => { if (e.target === box) box.close(); };
   box.onclose = () => box.remove();
   document.body.append(box);
   box.showModal();
+  requestAnimationFrame(() => setTimeout(more));
 }

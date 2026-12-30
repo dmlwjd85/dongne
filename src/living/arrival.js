@@ -1,8 +1,18 @@
 import {drop} from './canvas-care';
+import {edgeFrame,paintEdge} from './arrival-edge.js';
+import {ask} from './tile-pictures.js';
 // Start decoding while the pawn is moving. A missing cutout must never
 // block a turn: the seasonal board already contains the complete artwork.
 const art = new Map();
-export function prepareArrival(reg) {
+// 말이 가고 있는 곳의 테두리. 일꾼이 걷는 동안 그려서 넘긴다. 한 곳만 들고 있는다
+let ahead = null;
+/** scale: 도착해서 볼 때 판 한 눈금이 차지하는 화소 */
+export function prepareArrival(reg, scale) {
+  if (reg?.zone && scale && !(ahead?.reg === reg && ahead.scale === scale)) {
+    const box = reg.img && reg.box, frame = edgeFrame(reg.zone, box), job = ahead = {reg, scale, frame, picture: null};
+    if (frame) ask({edge: {zone: reg.zone, box, frame, scale}, url: box ? new URL(reg.img, document.baseURI).href : null})
+      .then(({image}) => { job.picture = image ?? null; });
+  }
   if (!reg?.img || !reg.box || art.has(reg.img)) return;
   const img = new Image();
   img.src = reg.img;
@@ -10,75 +20,34 @@ export function prepareArrival(reg) {
   img.decode().catch(() => art.delete(reg.img));
 }
 
+/** 미리 그려 둔 테두리. 아직 없으면 null이고, 그때는 여기서 바로 그린다 */
+function ready(reg) {
+  const {picture, frame, reg: whose} = ahead ?? {};
+  if (whose !== reg || !picture) return null;
+  ahead = null;
+  const canvas = document.createElement('canvas');
+  canvas.width = picture.width; canvas.height = picture.height;
+  const pen = canvas.getContext('bitmaprenderer');
+  if (!pen) return null;
+  pen.transferFromImageBitmap(picture);
+  return {canvas, frame};
+}
+
 // The Dangjin boundaries use absolute M/L/Z coordinates, including islands.
 // Only rasterize the local patch. Neither the whole board nor the ownership
 // masks change when visiting a place.
-export function arrivalZone(reg) {
-  const points = [...reg.zone.matchAll(/([\d.]+),([\d.]+)/g)];
-  if (!points.length) return null;
-  const xs = points.map(p => +p[1]), ys = points.map(p => +p[2]);
-  const image = art.get(reg.img);
-  const box = image?.naturalWidth ? reg.box : null;
-  if (box) {
-    xs.push(box[0], box[0]+box[2]);
-    ys.push(box[1], box[1]+box[3]);
+export function arrivalZone(reg, scale = 2) {
+  let made = ready(reg);
+  if (!made) {
+    const image = art.get(reg.img), box = image?.naturalWidth ? reg.box : null, frame = edgeFrame(reg.zone, box);
+    const canvas = frame && paintEdge({zone: reg.zone, box, frame, scale}, box && image,
+      (width, height) => Object.assign(document.createElement('canvas'), {width, height}), drop);
+    if (!canvas) return null;
+    made = {canvas, frame};
   }
-  const x = Math.min(...xs) - 14, y = Math.min(...ys) - 14;
-  const w = Math.max(...xs) + 14 - x, h = Math.max(...ys) + 14 - y;
-  const path = new Path2D(reg.zone);
-  function surface(name) {
-    const canvas = document.createElement('canvas');
-    canvas.className = name;
-    canvas.width = w * 2;
-    canvas.height = h * 2;
-    canvas.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    ctx.scale(2, 2);
-    ctx.translate(-x, -y);
-    return ctx;
-  }
-  const edge = surface('arrival-edge');
-  if (!edge) return null;
-
-  // Extend the perimeter around artwork that projects beyond the zone
-  // (steelworks, lighthouse). Stamp its alpha at a few offsets only once.
-  const gold = edge.createLinearGradient(x,y,x+w,y+h);
-  gold.addColorStop(0,'#fff9c5');
-  gold.addColorStop(.36,'#ffb82a');
-  gold.addColorStop(.66,'#fff5a0');
-  gold.addColorStop(1,'#f4a52b');
-  const mask = box && surface('');
-  function outline(radius, ink) {
-    const pen = mask || edge;
-    if (mask) {
-      pen.clearRect(x,y,w,h);
-      for (let i=0; i<12; i++) {
-        const angle = i * Math.PI / 6;
-        pen.drawImage(image, box[0]+radius*Math.cos(angle), box[1]+radius*Math.sin(angle), box[2], box[3]);
-      }
-    }
-    pen.lineJoin = 'round';
-    pen.strokeStyle = ink;
-    pen.lineWidth = radius * 2;
-    pen.stroke(path);
-    if (mask) {
-      pen.globalCompositeOperation = 'source-in';
-      pen.fillStyle = ink;
-      pen.fillRect(x,y,w,h);
-      pen.globalCompositeOperation = 'source-over';
-      edge.drawImage(pen.canvas,x,y,w,h);
-    }
-  }
-  outline(9,'#48260b');
-  outline(7,gold);
-  outline(2,'#fff9d8');
-  if (mask) drop(mask.canvas);
-  edge.globalCompositeOperation = 'destination-out';
-  // Punch out the interior instead of repainting it. Only ownership changes
-  // the map's colour, including on parts of a landmark outside its boundary.
-  edge.fill(path, 'evenodd');
-  if (box) edge.drawImage(image, ...box);
+  const {canvas, frame: {x, y, w, h}} = made;
+  canvas.className = 'arrival-edge';
+  canvas.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
 
   const layer = document.createElement('div');
   layer.className = 'mapfx arrival-zone';
@@ -87,12 +56,12 @@ export function arrivalZone(reg) {
   label.textContent = reg.name.replace(/\(.*\)/, '');
   label.style.left = reg.c[0]+'px';
   label.style.top = y+'px';
-  layer.append(edge.canvas, label);
+  layer.append(canvas, label);
   return {
     layer,
     show(reduce, duration) {
       if (reduce) return;
-      const outline=edge.canvas.animate([{opacity:0},{opacity:1}],
+      const outline=canvas.animate([{opacity:0},{opacity:1}],
         {duration:duration(115), fill:'backwards', easing:'ease-out'});
       label.animate([
         {opacity:0, transform:'translate(-50%,-75%)'},
@@ -109,6 +78,7 @@ export function arrivalZone(reg) {
 
 // The marker follows the camera's easing. A short trail bridges the recessed
 // map and the inner lip of the actual button, below buildings and pawns.
+// reach: the box the trail stays in. The tablet lifts its labels and roofs above it (tablet.js shelter).
 export function traceArrival(layer, from, tile, ms, curve) {
   if (!ms) return;
   const [x,y] = from;
@@ -126,16 +96,17 @@ export function traceArrival(layer, from, tile, ms, curve) {
     if (t>0 && edge>=0 && edge<=1) stop = Math.min(stop,t);
   });
   const rise = Math.min(66,distance*.13);
-  const frames = Array.from({length:13},(_,i) => {
-    const t=i/12;
-    return {
-      transform:`translate3d(${x+(u-x)*t*stop}px,${y+(v-y)*t*stop-4*rise*t*(1-t)}px,0)`,
-      opacity:i===0 || i===12 ? 0 : 1
-    };
-  });
+  const spots = Array.from({length:13},(_,i) => [x+(u-x)*i/12*stop, y+(v-y)*i/12*stop-4*rise*i/12*(1-i/12)]);
+  const frames = spots.map(([px,py],i) => ({
+    transform:`translate3d(${px}px,${py}px,0)`,
+    opacity:i===0 || i===12 ? 0 : 1
+  }));
+  const reach = {l:Math.min(x,spots[12][0])-34, r:Math.max(x,spots[12][0])+34,
+    t:Math.min(...spots.map(p=>p[1]))-34, b:Math.max(...spots.map(p=>p[1]))+34};
   for(let i=3;i>=0;i--) {
     const dot=document.createElement('i');
     dot.className='map-trace';
+    dot.reach=reach;
     dot.setAttribute('aria-hidden','true');
     layer.appendChild(dot);
     const run=dot.animate(frames.map(f=>({

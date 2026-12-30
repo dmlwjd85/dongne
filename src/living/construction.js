@@ -1,4 +1,5 @@
 import {drop} from './canvas-care';
+import {shelf,shrunk,unpacked} from './tile-pictures.js';
 // One small transparent canvas replaces the active model during construction.
 // All coordinates are local to the top of the button. The live board stays cached.
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -8,7 +9,7 @@ const beats=[0,170,490,665,838]; // hammer.mp3 onsets, ms
 // The butt of the handle stays put in every cell. FACE is where frame 0 touches the work.
 // One cell is 144 board units wide. DOT is the width of a dot in those units.
 const CELL=288,DOT=144/CELL,SWING=14,FACE=[102,243],HIT=96/DOT,FLASH=7;
-const WIDE=280,TALL=360,FOOT=240,SHARP=2; // CSS size, canvas pixels per unit behind the mallet
+const WIDE=280,TALL=360,FOOT=240,SHARP=2; // CSS size, most canvas pixels per unit behind the mallet
 // 명소는 망치질 뒤에 한 번 더 자란다. 새 모습이 금빛으로 솟아 부풀었다가 무겁게 내려앉고,
 // 빛살과 고리와 별이 퍼진다. 단계가 높을수록 길고 크며, 마지막 단계에는 불꽃이 터진다.
 const SWELL=1150,LAND=SWELL+390;
@@ -20,7 +21,8 @@ export const buildMs=(level,spot)=>spot&&level>0 ? 318+SWELL+CROWN[Math.min(leve
 // c holds the plinth, the building and the dust. front holds the mallet and its hits.
 // A growing landmark's glints spread over the wide sheet, so they go on c: a second wide
 // sheet at the mallet's density would cost 16 MB of graphics memory for every buffered frame.
-function paintSite(c,front,slot,prior,img,site,level,t,first,crown){
+// pic: the unpacked copy of a picture, or the picture itself.
+function paintSite(c,front,slot,prior,img,site,level,t,first,crown,pic){
   const {tile,m}=slot;
   const w=tile.w,h=tile.d;
   const time=t-318;
@@ -31,23 +33,25 @@ function paintSite(c,front,slot,prior,img,site,level,t,first,crown){
   const dot=(pen,x,y,n,k)=>{pen.fillStyle=k;pen.fillRect(snap(x),snap(y),n*DOT,n*DOT)};
   // Whole cells only, on whole dots, never rotated or smoothed.
   const cell=(sheet,size,n,x,y,alpha)=>{
-    if(!sheet?.naturalWidth || alpha<=0)return;
+    if(!(sheet=pic(sheet)) || alpha<=0)return;
     front.globalAlpha=Math.min(1,alpha);
     front.drawImage(sheet,n*size,0,size,size,snap(x),snap(y),size*DOT,size*DOT);
     front.globalAlpha=1;
   };
   const plate=(image,y=0)=>{
     c.save();c.translate(0,y);c.transform(m.a,m.b,m.c,m.d,m.e-tile.c[0],m.f-tile.c[1]);
-    c.drawImage(image,0,0,13,16);c.restore();
+    c.drawImage(pic(image) ?? image,0,0,13,16);c.restore();
   };
   const glints=crown?c:front;
+  // 반짝임 하나는 점 수십 개다. 크기마다 한 번 찍어 둔 것을 옮겨 그린다.
+  // 가운데는 점이 서로 겹쳐 사라질 때도 더 진하게 남으므로 한 번 더 겹친다.
   const sparkle=(x,y,r,alpha)=>{
+    if(alpha<=0 || r<0)return;
+    const n=Math.min(MAXSPARK,r)*SPARK,left=snap(x)-(SPARK-1)/2*DOT,top=snap(y)-(SPARK-1)/2*DOT;
     glints.globalAlpha=alpha;
-    for(let n=0;n<=r;n++){
-      const thick=n<r*.4?1:0; // a plump middle, then arms one dot wide
-      for(const [i,j] of n?[[n,0],[-n,0],[0,n],[0,-n]]:[[0,0]])
-        dot(glints,x+(i-thick)*DOT,y+(j-thick)*DOT,1+2*thick,n>r*.7?'#ffc65c':'#fff8dc');
-    }
+    glints.drawImage(sparks,n,0,SPARK,SPARK,left,top,SPARK*DOT,SPARK*DOT);
+    glints.globalAlpha=1-(1-alpha)**2;
+    glints.drawImage(sparks,n,SPARK,SPARK,SPARK,left,top,SPARK*DOT,SPARK*DOT);
     glints.globalAlpha=1;
   };
   const top=[.08,.23,.42,.60,.78].map(n=>n*Y);
@@ -71,7 +75,7 @@ function paintSite(c,front,slot,prior,img,site,level,t,first,crown){
   if(crown)crown.back(c,time,q);
   if(t<262){
     slab(prior,1-.53*sink,1-clamp((sink-.48)/.5),first?11:0);
-  }else if(emerge<.4 && site.naturalWidth)plate(site);
+  }else if(emerge<.4 && pic(site))plate(site);
   if(emerge>0){
     // Let the roof emerge first. Finish with a short spring and a firm landing.
     const k=emerge*emerge*(3-2*emerge);
@@ -150,6 +154,26 @@ function paintSite(c,front,slot,prior,img,site,level,t,first,crown){
     const a=2*Math.PI*i/11;
     sparkle((.41+done*.16)*w*Math.cos(a),-Y*.39+(.41+done*.14)*h*Math.sin(a),Math.round(Math.sin(done*Math.PI)*(9+i%5*1.5)),Math.sin(done*Math.PI));
   }
+}
+
+// Twinkles of every size: the whole shape on top, the overlapping middle below it.
+const MAXSPARK=15,SPARK=2*(MAXSPARK+1)+1;
+function makeSparks(){
+  const sheet=document.createElement('canvas');
+  sheet.width=SPARK*(MAXSPARK+1);sheet.height=SPARK*2;
+  const pen=sheet.getContext('2d',{willReadFrequently:true}),mid=(SPARK-1)/2;
+  for(let r=0;r<=MAXSPARK;r++){
+    const count=new Uint8Array(SPARK*SPARK);
+    for(let n=0;n<=r;n++){
+      const thick=n<r*.4?1:0,ink=n>r*.7?'#ffc65c':'#fff8dc'; // a plump middle, then arms one dot wide
+      for(const [i,j] of n?[[n,0],[-n,0],[0,n],[0,-n]]:[[0,0]])for(let y=-thick;y<=thick;y++)for(let x=-thick;x<=thick;x++){
+        const u=mid+i+x,v=mid+j+y;
+        pen.fillStyle=ink;pen.fillRect(r*SPARK+u,v,1,1);
+        if(++count[v*SPARK+u]>1){pen.clearRect(r*SPARK+u,SPARK+v,1,1);pen.fillRect(r*SPARK+u,SPARK+v,1,1)}
+      }
+    }
+  }
+  return sheet;
 }
 
 // Bake the lit, scalloped edge once. No per-frame blur or full-screen filter.
@@ -304,31 +328,40 @@ function makeCrown(level,img){
   };
 }
 
-let site,dustSprite,mallet,flash;
-const load=src=>{const i=new Image();i.src=src;i.decode().catch(()=>{});return i};
+let site,dustSprite,sparks,mallet,flash;
+// The mallet sheet is 4032 pixels wide. Unpacked during a strike it would hold that frame back.
+const tools=shelf({},4);
+const load=src=>{const i=new Image();i.src=src;i.decode().catch(()=>{});tools.fetch(i.src);return i};
 export function prepareSite(){
-  if(!site){site=load('img/city/foundation.webp');mallet=load('img/city/hammer.webp');flash=load('img/city/hit.webp')}
+  if(!site){
+    site=load('img/city/foundation.webp');mallet=load('img/city/hammer.webp');flash=load('img/city/hit.webp');
+    setTimeout(()=>{dustSprite??=makeDust();sparks??=makeSparks()},900);
+  }
   return site;
 }
-export async function construct({slot,prior,img,level,host,first,cues,quake}){
-  const crown=slot.key!=='land' && level>0 ? makeCrown(level,img) : null;
-  const [wide,tall,foot]=crown ? BIG : [WIDE,TALL,FOOT];
+/** at: 이만큼(ms) 지난 모습부터 시작한다. 미리 그려 볼 때만 쓴다 (rehearsal.js) */
+export async function construct({slot,prior,img,level,host,first,cues,quake,at=0}){
+  const [wide,tall,foot]=slot.key!=='land' && level>0 ? BIG : [WIDE,TALL,FOOT];
   const canvas=document.createElement('canvas');
-  canvas.width=wide*SHARP;canvas.height=tall*SHARP;
   canvas.className='construction';
   const [x,y]=slot.tile.c;
   const place=(el,w,h,f)=>{
     el.style.cssText='position:absolute;pointer-events:none;width:'+w+'px;height:'+h+'px;left:'+(x-w/2)+'px;top:'+(y-f-11)+'px;z-index:'+Math.round(y-105);
   };
   place(canvas,wide,tall,foot);
-  const c=canvas.getContext('2d');
-  if(!c)return;
-  dustSprite??=makeDust();
+  dustSprite??=makeDust();sparks??=makeSparks();
   host.appendChild(canvas);
+  // As many pixels as this screen shows of one unit. More would only be shrunk again on every frame.
+  const shown=canvas.getBoundingClientRect().width/wide*(window.devicePixelRatio||1);
+  const sharp=Math.min(SHARP,Math.max(1,Math.ceil(shown*4)/4));
+  const pic=im=>tools.get(im?.src)?.image ?? (shown>1.25 && unpacked(im?.src)?.image || shrunk(im?.src)?.image) ?? (im?.naturalWidth ? im : null);
+  const crown=wide===WIDE ? null : makeCrown(level,pic(img) ?? img);
+  canvas.width=wide*sharp;canvas.height=tall*sharp;
+  const c=canvas.getContext('2d');
+  if(!c){canvas.remove();return}
   // The dots get a canvas of their own. Two pixels per dot on a sharp screen,
   // one on a small one, so the dots stay even and thin outlines never break up.
   const tool=document.createElement('canvas');
-  const shown=canvas.getBoundingClientRect().width/wide*(window.devicePixelRatio||1);
   const fine=(shown*DOT>1.15?2:1)/DOT;
   tool.width=WIDE*fine;tool.height=TALL*fine;
   tool.className='construction-tool';
@@ -337,10 +370,10 @@ export async function construct({slot,prior,img,level,host,first,cues,quake}){
   front.imageSmoothingEnabled=false;
   host.appendChild(tool);
   const clear=()=>{drop(canvas);drop(tool)};
-  const sheets=[[c,SHARP,wide,tall,foot],[front,fine,WIDE,TALL,FOOT]];
+  const sheets=[[c,sharp,wide,tall,foot],[front,fine,WIDE,TALL,FOOT]];
   const start=performance.now();
-  const total=buildMs(level,!!crown);
-  let elapsed=0,previous=start,swept=false,hammer=false,lock=false,chord=false;
+  const total=buildMs(level,!!crown),early=cues.lag || 0; // 소리는 이만큼 먼저 내야 망치가 닿을 때 들린다
+  let elapsed=at,previous=start,swept=false,hammer=false,lock=false,chord=false;
   // Keep a single watchdog per construction. A throttled WebView can stop
   // delivering animation frames while the game and network timers still run.
   let frame, resume, timer;
@@ -360,26 +393,28 @@ export async function construct({slot,prior,img,level,host,first,cues,quake}){
       const now=performance.now();
       if(!document.getElementById('pauseVeil').hidden){previous=now;await nextFrame();continue}
       elapsed+=now-previous;previous=now;
+      // The mallet's sheet is blank after its last hit. Take it off the screen instead of wiping it every frame.
+      if(crown && elapsed>318+1100 && sheets.length>1){sheets.pop();tool.style.display='none'}
       for(const [pen,scale,w,h,f] of sheets){
         pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,w*scale,h*scale);
         pen.setTransform(scale,0,0,scale,w/2*scale,f*scale);
       }
-      paintSite(c,front,slot,prior,img,site,level,Math.min(total,elapsed),first,crown);
+      paintSite(c,front,slot,prior,img,site,level,Math.min(total,elapsed),first,crown,pic);
       // Paint first. The first strike anchors the five recorded impacts.
       // Skip obsolete events after a long stall instead of playing a pile-up.
-      if(elapsed>=42 && !swept){
+      if(elapsed>=42-early && !swept){
         swept=true;
         if(elapsed<260)cues.fx(canvas,'sweep',1,.72,{painted:true});
       }
-      if(elapsed>=318 && !hammer){
+      if(elapsed>=318-early && !hammer){
         hammer=true;
         if(elapsed<488)cues.fx(canvas,'hammer',1,.86,{painted:true});
       }
-      if(crown && elapsed>=318+SWELL-60 && !chord){
+      if(crown && elapsed>=318+SWELL-60-early && !chord){
         chord=true;
         cues.fx(canvas,'landmark',1,.62+.1*level,{painted:true});
       }
-      if(elapsed>=(crown?318+LAND:1493) && !lock){
+      if(elapsed>=(crown?318+LAND:1493)-early && !lock){
         lock=true;
         cues.fx(canvas,crown?'drum':'build',crown?1.12-.08*level:1+.065*level,crown?.9:.62,{painted:true});
         if(crown)quake?.(level);

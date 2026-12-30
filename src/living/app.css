@@ -39,6 +39,8 @@ button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
 #main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 380px}
 /* 판 무대: 밤 장터 그림을 깊게 눌러 깔고 판에만 빛을 모은다 */
 /* 판 무대: 따뜻한 카펫이 깔린 거실, 앉은뱅이 탁자 위에 판이 놓여 있다 (거실 그림은 판과 함께 움직인다) */
+/* 두 번 두드려 확대하는 동작을 기다리지 않게 한다. 기다리는 기기에서는 누를 때마다 0.3초가 늦는다 */
+html{touch-action:manipulation}
 #stage{position:relative;overflow:hidden;touch-action:manipulation;background:#5b3a22}
 #stage::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgb(30 14 4 / .5);z-index:70}
 #world>.room{position:absolute;left:-1342px;top:-313px;width:4720px;height:2655px;pointer-events:none}
@@ -105,10 +107,8 @@ body:has(#home:not([hidden]):not([inert])) #main{visibility:hidden}
 @keyframes turnbob{from{transform:translateY(0)}to{transform:translateY(-10px)}}
 @keyframes turnpop{from{opacity:0;transform:translateY(-26px) scale(.5)}}
 @keyframes turnping{from{transform:scale(1);opacity:.95}70%,to{transform:scale(1.75);opacity:0}}
-/* 덜 움직이기: 가볍게 모드와 덜 그리기 1단계부터는 고리 물결을 빼고, 2단계에서는 화살표도 나타날 때 한 번만 움직이고 가만히 선다.
-   어느 경우에도 화살표와 고리 자체는 그대로 보인다. */
-html.lite .pawn .rg::after,html.tablet:is([data-tier="1"],[data-tier="2"]) .pawn .rg::after{display:none}
-html.tablet[data-tier="2"] .pawn.turn .mk{animation:turnpop .34s cubic-bezier(.2,.9,.3,1.3) backwards}
+/* 덜 움직이기: 가볍게 모드에서는 고리 물결을 뺀다. 화살표와 고리 자체는 그대로 보인다. */
+html.lite .pawn .rg::after{display:none}
 @media (prefers-reduced-motion:reduce){.pawn.turn .mk{animation:none}.pawn .rg::after{display:none}}
 .dust{position:absolute;width:0;height:0}
 .dust i{position:absolute;left:0;top:0;border-radius:50%;background:radial-gradient(closest-side,rgb(255 248 230 / .9),rgb(240 225 195 / .5) 55%,rgb(240 225 195 / 0));transform:translate(-50%,-50%)}
@@ -304,7 +304,7 @@ html.tablet[data-tier="2"] .pawn.turn .mk{animation:turnpop .34s cubic-bezier(.2
   font-size:min(20px,3.95cqw,3.6cqh);width:23em;padding:1.15em 1.45em .45em;
   border:2em solid transparent;border-image:url(/img/deed-frame.webp) 50 / 1 stretch;
   background:#f1e6cc url(/img/hanji.webp) center/cover border-box;
-  filter:drop-shadow(0 16px 24px rgb(0 0 0 / .5))}
+  box-shadow:0 16px 48px rgb(0 0 0 / .5)} /* 네모난 종이라 drop-shadow(0 16px 24px)와 같은 모양이다. 필터는 움직이는 동안 매번 다시 번진다 */
 .deed .hd{display:block;text-align:center;font:700 .78em/1.3 var(--serif);letter-spacing:.65em;text-indent:.65em;
   color:#7a5d2c;border-bottom:1px solid rgb(120 90 40 / .4);padding-bottom:.55em}
 .deed h3{margin:.32em 0 .45em;text-align:center;font-family:var(--serif);letter-spacing:.065em;line-height:1.48;white-space:nowrap}
@@ -344,7 +344,7 @@ img.corner.art,.corner-top{position:absolute;max-width:none;border-radius:0;poin
 #amb .shine i{position:absolute;top:-10%;bottom:-10%;left:0;width:45%;background:linear-gradient(100deg,transparent 0,var(--k,rgb(255 244 210 / .38)) 50%,transparent 100%);transform:translateX(-120%);animation:shine var(--d,8s) ease-in-out infinite;animation-delay:var(--t,0s);will-change:transform}
 @keyframes shine{0%,62%{transform:translateX(-120%)}100%{transform:translateX(330%)}}
 @media (prefers-reduced-motion: reduce){#amb{display:none}}
-#world:not(.ready){opacity:0}
+#world:not(.ready,.rehearsing){opacity:0}
 #amb .ambk{position:absolute;left:0;top:0;width:0;height:0}
 #amb .car{position:absolute;left:0;top:0;width:38px;height:auto;margin:-22px 0 0 -19px;filter:drop-shadow(0 1.5px 1px rgb(0 0 0 / .25))}
 #amb .fishw{position:absolute;width:0;height:0}
@@ -391,7 +391,9 @@ img.corner.art,.corner-top{position:absolute;max-width:none;border-radius:0;poin
 #nms .mn.pt-map-name.spot{color:#193849}
 /* ---------- 주사위 던지기와 더블 ---------- */
 #dicefx{position:absolute;inset:0;z-index:92;pointer-events:none;overflow:hidden}
-#dicefx .dt{position:absolute;inset:0;background:radial-gradient(closest-side at 50% 50%,rgb(0 0 0 / .2),rgb(0 0 0 / 0) 85%)}
+#dicefx .dt{position:absolute;inset:0}
+/* 주사위 뒤의 옅은 어둠. 어두운 원만큼만 칠한다. 화면을 다 덮는 종이로 두면 4K에서 한 장면마다 830만 화소를 더 겹친다 */
+#dicefx .dt::before{content:'';position:absolute;left:50%;top:50%;width:var(--dim);height:var(--dim);transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgb(0 0 0 / .2),rgb(0 0 0 / 0))}
 #dicefx .dw{position:absolute;width:var(--ds);height:var(--ds);margin:calc(var(--ds)/-2) 0 0 calc(var(--ds)/-2);will-change:transform}
 #dicefx .die.big{width:100%;height:100%;border-radius:calc(var(--ds)*.17);padding:calc(var(--ds)*.12);border:2px solid #cdb98f;
   background:linear-gradient(145deg,#fffaf0,#efe4cb 60%,#dccfae);box-shadow:inset 0 -.07em 0 rgb(0 0 0 / .1),inset 0 .05em 0 rgb(255 255 255 / .85),0 .05em 0 #6e6250;font-size:var(--ds)}
@@ -854,16 +856,19 @@ html.tablet #world .piece.city-piece img.city-model,
 html.tablet #world .pawn img,html.tablet #amb :is(.boat,.car),
 html.tablet .mobj,html.tablet .deed,html.tablet #dicefx .dw,html.tablet .fx-gold {filter:none!important}
 html.tablet #stage::after{box-shadow:none}
-html.tablet #pulse.on{will-change:auto;animation:none}
+html.tablet:not(.phone) #pulse.on{will-change:auto;animation:none}
 html.tablet .fx-gold{stroke:#ffdb79!important;animation:none;stroke-dasharray:none}
 html.tablet .fx-gold2{stroke:#fff6ce!important}
 html.tablet .fx-spark.dot{box-shadow:none}
 html.tablet .build-rays{position:absolute;width:265px;height:245px;margin:-122px -132px;border-radius:50%;
  background:radial-gradient(ellipse,transparent 30%,#ffdf84c9 45%,#ffe5a332 60%,transparent 72%)}
 html.tablet .mglow{filter:none;opacity:.32}
-/* 덜 그리기 1단계부터(frame-governor.ts): 주사위가 구르는 동안 화면 전체를 덮는 옅은 어둠막을 뺀다.
-   4K에서는 이 한 겹이 화면 한 장(830만 화소)을 한 번 더 칠하는 값이다. 주사위와 결과 글자는 그대로. */
-html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
+/* 판 위에 늘 떠 있는 작은 것들. 한 층에 모이면 판만 한 투명한 종이를 한 겹 더 겹치는 값이 들어서, 하나씩 제 크기의 층에 둔다.
+   will-change에 transform을 쓰면 다가갔을 때 글자를 새 크기로 다시 그리지 않아 흐려진다. */
+html.tablet :is(#chips .chip,.lot-seal){will-change:opacity}
+/* 말 그림자: 같은 타원, 같은 번짐(1.5px)을 그림으로 둔다. 필터로 두면 말이 서 있어도 화면을 겹칠 때마다 다시 번지게 한다 */
+html.tablet .pawn .sh{left:-27px;top:-12px;width:54px;height:25px;border-radius:0;filter:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='25'%3E%3Cfilter id='b' x='-20%25' y='-60%25' width='140%25' height='220%25'%3E%3CfeGaussianBlur stdDeviation='1.5'/%3E%3C/filter%3E%3Cellipse cx='27' cy='12.5' rx='21' ry='6.5' fill='%23140e06' fill-opacity='.38' filter='url(%23b)'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
 
 /* Ground markings, then rim labels, then roofs. Isolate floor animations
    so even a child with its own z-index cannot jump over a roof or a pawn. */
@@ -872,14 +877,20 @@ html.tablet:is([data-tier="1"],[data-tier="2"]) #dicefx .dt{background:none}
 #world.raised-board .raised-row{position:absolute;pointer-events:none;z-index:2}
 #world.raised-board #ents{z-index:3}
 
-.zoom-board{visibility:hidden}
-#world.zooming>.zoom-board{visibility:visible}
-/* The opaque zoom texture covers the base. Keep the base resident behind it
-   on both hand-offs, even when the compositor uploads the texture a frame late. */
-#world.zooming>.raised-row{visibility:hidden}
-#world.zooming>:is(#signs,#marks,#pulse,#nms,#tfxl){clip-path:var(--roof-cut,none)}
-
-#world.zooming.cached-rim #signs .bp:not(.mine){visibility:hidden}
+/* 한 장으로 구운 판(tablet.js). 판 전체를 볼 때와 화면이 움직이는 동안은 zoom-board, 다가가서 멈추면 그 위의 near-board만 보인다.
+   글자·구역선·표식(labels.js)과 지붕도 거기에 있으므로 원래 것은 감춘다. 말과 겹치는 표식(.live)만 말 위에 남는다.
+   다 구워지기 전까지는 맨 밑의 판 그림이 그대로 보인다. */
+.zoom-board,.near-board{visibility:hidden}
+#world:is(.flat,.zooming)>.zoom-board,#world.near>.near-board{visibility:visible}
+#world:is(.flat,.zooming)>.raised-row{visibility:hidden}
+/* 한 장에 다 가려진 원본. 보이지 않게 두어야 브라우저가 화면에 올릴 복사본(한 장에 16MB)을 두세 벌 만들지 않는다 */
+#world.flat>.live-board{visibility:hidden}
+#world.flat>:is(#corners,#marks,#nms,#signs,#lotSeals),html:not(.phone) #world.flat>#pulse,#world.flat .corner-top{visibility:hidden}
+#world.flat .lot-seal.live{visibility:visible}
+/* 바닥에 그리는 효과는 글자와 지붕에 가려야 한다. 효과가 닿는 네모만 그것들을 따로 떠서 덮는다 (tablet.js shelter) */
+.roof-cover{z-index:2}
+/* 글자를 아직 굽지 못했을 때 움직이면 원래 글자가 함께 움직인다. 지붕 자리는 오려 낸다 */
+#world.zooming:not(.flat)>:is(#signs,#marks,#pulse,#nms,#tfxl){clip-path:var(--roof-cut,none)}
 
 .arrival-zone .mlabel{color:#fff4d3;border-color:#e6b957;background:#201709f5;letter-spacing:.055em}
 

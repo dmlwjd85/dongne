@@ -63,7 +63,9 @@ try {
         const list=surfaces();
         const check=document.querySelectorAll('.city-caps [hidden]').length===lots.length && list.every(el=>{
           const img=el.parentElement.querySelector('.city-model');
-          return img?.naturalWidth===624 && img.style.transform===el.style.transform;
+          // 종이는 빛이 닿는 만큼만 잘라 쓴다(tile-life.js reach). 기울기와 방향은 칸 그림과 같아야 한다
+          const a=new DOMMatrix(img?.style.transform),b=new DOMMatrix(el.style.transform);
+          return img?.naturalWidth===624 && Math.abs(a.a*b.b-a.b*b.a)<1e-3 && Math.abs(a.c*b.d-a.d*b.c)<1e-3;
         });
         levels.push([list.length,check]);
       }

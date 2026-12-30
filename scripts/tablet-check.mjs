@@ -133,78 +133,63 @@ try {
       if (rect.top<stage.top || centerBottom>corner.top) throw Error(name.textContent);
     }
   });
-  // Check both hand-offs separately from the timing run. A cached camera
-  // frame must contain the same tiles as the four live foreground strips.
-  await page.evaluate(async () => {
-    const dn=window.__dn;
-    const flat=document.querySelector('.zoom-board');
-    const plaques=[...document.querySelectorAll('#signs .bp')];
-    if(plaques.length!==32)throw Error('테두리 지명 누락');
-    function verify(moving) {
-      const visible=el=>getComputedStyle(el).visibility==='visible';
-      if (!visible(document.querySelector('.live-board'))) throw Error('확대 전환 중 바탕이 사라짐');
-      const live=document.querySelectorAll('.raised-row');
-      if (!flat || visible(flat)!==moving || [...live].some(el=>visible(el)===moving))
-        throw Error('카메라와 건물 표시 전환 실패');
-      if(plaques.some(el=>!el.matches('.mine')&&visible(el)===moving))throw Error('지명판 전환 실패');
-      if (moving && getComputedStyle(document.querySelector('#signs')).clipPath==='none')
-        throw Error('확대 중 지붕이 지명에 가려짐');
-    }
-    function samePixels() {
-      const canvas=document.createElement('canvas');
-      canvas.width=canvas.height=2048;
-      const pen=canvas.getContext('2d',{willReadFrequently:true});
-      pen.drawImage(document.querySelector('.live-board'),0,0);
-      // 내 땅의 금색 이름표는 확대 그림에 굳히지 않고 늘 위에 살아 있다
-      for(const el of plaques){
-        if(el.matches('.mine'))continue;
-        const {canvas,l,t}=el._plaque;
-        pen.drawImage(canvas,l,t);
-      }
-      for(const row of document.querySelectorAll('.raised-row'))
-        pen.drawImage(row,parseInt(row.style.left),parseInt(row.style.top));
-      // 확대용 그림은 메모리를 아끼려고 판보다 작아 테두리 화소가 조금씩 다르다. 같은 크기로 맞춰 16화소 네모의 평균끼리 견준다.
-      // 칸이나 지명 글자가 하나라도 빠지면 그 네모의 평균이 크게 달라진다
-      const size=flat.width,cells=size/16;
-      const averages=source=>{
-        const copy=document.createElement('canvas');
-        copy.width=copy.height=size;
-        const c=copy.getContext('2d',{willReadFrequently:true});
-        c.drawImage(source,0,0,size,size);
-        const data=c.getImageData(0,0,size,size).data,sum=new Float64Array(cells*cells*3);
-        for(let y=0;y<size;y++)for(let x=0;x<size;x++)for(let k=0;k<3;k++)
-          sum[((y>>4)*cells+(x>>4))*3+k]+=data[(y*size+x)*4+k]/256;
-        return sum;
-      };
-      const one=averages(canvas),two=averages(flat),gap=Math.max(...one.map((v,i)=>Math.abs(v-two[i])));
-      if(gap>6)throw Error('합성본과 실제 판 불일치 '+gap.toFixed(1));
-    }
-    verify(false);
-    samePixels();
-    for (const move of [()=>dn.zoomTo(12,true),()=>dn.zoomOut()]) {
-      const done=move();
-      await new Promise(requestAnimationFrame);
-      verify(true);
-      await done;
-      verify(false);
-    }
-    dn.setSpeed(4);
-    await dn.ownAll(1,2);
-    await new Promise(requestAnimationFrame);
-    samePixels();
-    // A small edit must refresh the lettering inside the fixed plaque.
-    await dn.ownAll(2,12);
-    await new Promise(requestAnimationFrame);
-    samePixels();
-    dn.setSpeed(1);
+  // 판은 늘 한 장으로 보인다(tablet.js). 그 한 장이 원래 층들(DOM 글자, 구역선, 건물 띠)을 겹친 모습과 같은지,
+  // 멀리서·움직이는 동안·다가가서 저마다 맞는 한 장이 보이는지 본다.
+  await page.addStyleTag({content:'#weather,.tile-life,#amb,.pawn{visibility:hidden!important}'});
+  const shows=()=>page.evaluate(()=>{
+    const visible=q=>[...document.querySelectorAll(q)].some(el=>getComputedStyle(el).visibility==='visible');
+    return {far:visible('.zoom-board'),near:visible('.near-board'),live:visible('.live-board,.raised-row,#signs .bp,#nms>*,#marks>*')};
   });
+  async function sameAsLayers(where){
+    const flat=await page.screenshot();
+    await page.evaluate(()=>document.querySelector('#world').classList.remove('flat','near'));
+    const layers=await page.screenshot();
+    await page.evaluate(()=>document.querySelector('#world').classList.add('flat'));
+    // 글자 가장자리의 화소는 조금씩 다르다. 24화소 네모의 평균끼리 견주면 칸이나 글자가 하나라도 빠졌을 때 크게 달라진다
+    const gap=await page.evaluate(async pics=>{
+      const [one,two]=await Promise.all(pics.map(async data=>{
+        const image=await createImageBitmap(await (await fetch('data:image/png;base64,'+data)).blob());
+        const canvas=document.createElement('canvas'),k=24;
+        canvas.width=Math.floor(image.width/k);canvas.height=Math.floor(image.height/k);
+        const c=canvas.getContext('2d',{willReadFrequently:true});
+        const full=document.createElement('canvas');full.width=image.width;full.height=image.height;
+        const f=full.getContext('2d',{willReadFrequently:true});f.drawImage(image,0,0);
+        const {data:px,width}=f.getImageData(0,0,image.width,image.height),sum=new Float64Array(canvas.width*canvas.height*3);
+        for(let y=0;y<canvas.height*k;y++)for(let x=0;x<canvas.width*k;x++)for(let n=0;n<3;n++)
+          sum[(Math.floor(y/k)*canvas.width+Math.floor(x/k))*3+n]+=px[(y*width+x)*4+n]/(k*k);
+        return {sum,w:canvas.width};
+      }));
+      let worst=0,at='';
+      one.sum.forEach((v,i)=>{const d=Math.abs(v-two.sum[i]);if(d>worst){worst=d;at=Math.floor(i/3)%one.w*24+','+Math.floor(i/3/one.w)*24}});
+      return {worst,at};
+    },[flat.toString('base64'),layers.toString('base64')]);
+    if(process.env.SHOT){const {writeFileSync}=await import('node:fs');writeFileSync(process.env.SHOT+'-flat.png',flat);writeFileSync(process.env.SHOT+'-layers.png',layers)}
+    assert.ok(gap.worst<16,where+' 한 장과 원래 층이 다름 '+gap.worst.toFixed(1)+' 자리 '+gap.at);
+    return gap.worst;
+  }
+  const settled=cls=>page.waitForFunction(c=>document.querySelector('#world').matches(c),cls,{timeout:8000});
+  await settled('.flat:not(.near,.zooming)');
+  assert.deepEqual(await shows(),{far:true,near:false,live:false});
+  const gaps=[await sameAsLayers('다 산 판')];
+  for(const [move,end] of [['zoomTo(12,true)','.near'],['zoomOut()',':not(.near,.zooming)']]){
+    await page.evaluate(m=>{window.moving=eval('__dn.'+m)},move);
+    await page.evaluate(()=>new Promise(requestAnimationFrame));
+    assert.deepEqual(await shows(),{far:true,near:false,live:false},'움직이는 동안에는 구운 한 장만 보인다');
+    await page.evaluate(()=>window.moving);
+    await settled(end);
+    assert.deepEqual(await shows(),{far:true,near:end==='.near',live:false});
+  }
+  await page.evaluate(async()=>{__dn.setSpeed(4);await __dn.ownAll(1,2);await __dn.ownAll(2,12);__dn.setSpeed(1)});
+  await page.waitForTimeout(700);
+  gaps.push(await sameAsLayers('몇 칸을 고친 판'));
+  console.log('한 장과 원래 층의 차이',gaps.map(n=>n.toFixed(1)).join(' · '));
   assert.deepEqual(await north(),unowned);
   assert.equal(check.caps,27);
   assert.deepEqual(check.errors,[]);
   await page.evaluate(() => { window.__dn.newGame(); window.__dn.stop(); });
   assert.equal(await page.locator('.city-caps img[hidden]').count(),0);
-  assert.equal(await page.locator('.city-piece,.raised-row,.zoom-board:visible').count(),0);
-  await page.waitForSelector('#world.cached-rim');
+  assert.equal(await page.locator('.city-piece,.raised-row').count(),0);
+  await page.waitForSelector('#world.flat',{state:'attached'});
   assert.equal(await page.locator('#signs .bp.own').count(),0);
   url.searchParams.set('scene','arrival');
   await page.goto(url.href);
@@ -217,7 +202,9 @@ try {
     await zone.waitFor();
     const result=await zone.evaluate(el=>{
       const canvas=el.querySelector('.arrival-edge');
-      const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+      const copy=document.createElement('canvas');copy.width=canvas.width;copy.height=canvas.height;
+      const pen=copy.getContext('2d');pen.drawImage(canvas,0,0);
+      const data=pen.getImageData(0,0,canvas.width,canvas.height).data;
       let gold=0;
       for(let i=0;i<data.length;i+=4)
         if(data[i+3]>220 && data[i]>215 && data[i+1]>140 && data[i]-data[i+2]>40)gold++;

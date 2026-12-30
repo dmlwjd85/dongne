@@ -39,16 +39,24 @@ describe('화면에 맞춘 효과음과 대사',()=>{
     expect(fx).not.toHaveBeenCalled();
     run.currentTime=355;
     frame();
-    expect(fx).not.toHaveBeenCalled();
-    frame();frame();
     expect(fx).toHaveBeenCalledTimes(1);
   });
-  it('망치가 이미 그려진 콜백이라면 다음 프레임에 재생한다',()=>{
+  it('소리가 귀에 닿기까지 걸리는 만큼 먼저 낸다',()=>{
     const {audio,cues,node,frame}=setup();
     const fx=vi.spyOn(audio,'fx').mockImplementation(()=>{});
-    cues.fx(node,'hammer',1,1,{painted:true});
-    expect(fx).not.toHaveBeenCalled();
+    vi.spyOn(audio,'lag','get').mockReturnValue(90);
+    const run={currentTime:255,playState:'running'};
+    cues.fx(node,'coin',1,.8,{run:run as Animation,at:350});
     frame();
+    expect(fx).not.toHaveBeenCalled();
+    run.currentTime=262;
+    frame();
+    expect(fx).toHaveBeenCalledTimes(1);
+  });
+  it('이미 그린 장면의 소리는 기다리지 않는다',()=>{
+    const {audio,cues,node}=setup();
+    const fx=vi.spyOn(audio,'fx').mockImplementation(()=>{});
+    cues.fx(node,'hammer',1,1,{painted:true});
     expect(fx).toHaveBeenCalledTimes(1);
   });
   it.each(['pause','reset','mute','remove','hide'])('%s 이후 이전 장면을 재생하지 않는다',async reason=>{
@@ -57,7 +65,6 @@ describe('화면에 맞춘 효과음과 대사',()=>{
     const say=vi.spyOn(audio,'say').mockResolvedValue();
     cues.fx(node,'double');
     const voice=cues.say(node,'double');
-    frame();
     if(reason==='pause')pause();
     if(reason==='reset')reset();
     if(reason==='mute'){audio.toggleVoice();audio.toggleVoice()}

@@ -29,7 +29,7 @@ try {
       await document.fonts.ready;
       await new Promise(requestAnimationFrame);
       const zoom=dn.zoomTo(35,true);
-      const texture=document.querySelector('.zooming .zoom-board')?.width;
+      const board=document.querySelector('.zooming .zoom-board'),texture=board && board.width*board.height;
       await zoom;
       await dn.zoomOut();
       return {texture,near:area(32)/area(13),min:Math.min(...gaps),max:Math.max(...gaps),
@@ -37,7 +37,7 @@ try {
     });
     console.log(pack,stats);
     assert.equal(stats.count,32);
-    assert.equal(stats.texture,1280);
+    assert.ok(stats.texture>1e6 && stats.texture<=2048*2048*1.01,'움직이는 판의 화소 '+stats.texture);
     assert.ok(stats.near>1.30 && stats.min>=0 && stats.max<=9);
     assert.deepEqual(stats.errors,[]);
     assert.equal(await page.evaluate(()=>DN.pack.id),pack);

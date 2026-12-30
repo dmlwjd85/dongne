@@ -2,6 +2,7 @@ import { oldSeat } from '../packs/seats';
 import { nationSay } from '../packs/nation';
 import { NATION } from '../packs/nationList';
 import LINES from './lines.json';
+import { MusicStream, readScore } from './music-stream';
 
 /**
  * 더빙 음성 + 배경음악. Web Audio 하나로 튼다(아이폰도 첫 터치 뒤에는 막히지 않게).
@@ -97,7 +98,9 @@ const BGM_VOL = 0.32;
 const BGM_DUCK = 0.1;
 // Quiet lead-ins measured on the shipped MP3s, in seconds. Start just before
 // the attack so the first audible impact follows the painted frame closely.
-const START_OFFSET: Record<string, number> = { roll: .045, stamp: .028, step: .035, coin: .11 };
+const START_OFFSET: Record<string, number> = { roll: .054, stamp: .048, step: .043, coin: .11, bankrupt: .021, drum: .02, sweep: .012 };
+/** 풀어서 들고 있을 음성 수. 한 마디가 0.4MB쯤이라 판이 길어질수록 쌓이면 램 4GB 기기가 버거워한다 */
+const KEEP_VOICES = 14;
 
 export class AudioMix {
   voiceOn = read(VOICE_KEY) !== 'off';
@@ -109,7 +112,7 @@ export class AudioMix {
   private bufs = new Map<string, Promise<AudioBuffer | null>>();
   private cur: AudioBufferSourceNode | null = null;
   private endCur: (() => void) | null = null;
-  private bgmSrc: AudioBufferSourceNode | null = null;
+  private bgmSrc: { stop(): void } | null = null;
   private bgmName = '';
   /** 지금 틀어야 할 곡 (홈 화면은 home, 게임 중은 main. home이 없으면 main) */
   private want = 'main';
@@ -120,13 +123,23 @@ export class AudioMix {
     files: readonly string[],
   ) {
     this.have = new Set(files);
+    // 손가락으로 누르면 브라우저는 '뗄 때'부터 소리를 허락한다. 누를 때 한 번만 열어 보면 열리지 않은 채로 남는다.
+    // 전화가 오거나 화면을 껐다 켜서 소리가 멈춘 뒤에도 다음 터치에 다시 열린다
     const unlock = () => {
-      this.ensure();
-      void this.ctx?.resume();
-      if (this.bgmOn) void this.startBgm();
+      const ctx = this.ensure();
+      if (!ctx || ctx.state === 'running' || this.held) return;
+      void ctx.resume().then(() => { if (this.bgmOn) void this.startBgm(); }, () => {});
     };
-    addEventListener('pointerdown', unlock, { once: true, capture: true });
-    addEventListener('keydown', unlock, { once: true, capture: true });
+    for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+      addEventListener(type, unlock, { capture: true, passive: true });
+    }
+  }
+  private held = false;
+
+  /** 소리를 내라고 한 뒤 귀에 닿기까지 걸리는 시간(ms). 기기와 스피커마다 다르다 */
+  get lag(): number {
+    const { baseLatency = 0, outputLatency = 0 } = this.ctx ?? {};
+    return Math.min(180, 1000 * (baseLatency + outputLatency)) || 0;
   }
 
   /** 이 음성 파일이 있나 */
@@ -155,26 +168,34 @@ export class AudioMix {
   private load(path: string): Promise<AudioBuffer | null> {
     if (!this.has(path)) return Promise.resolve(null);
     let p = this.bufs.get(path);
+    if (p && path.startsWith('voice/')) { // 최근에 쓴 음성을 뒤로
+      this.bufs.delete(path);
+      this.bufs.set(path, p);
+    }
     if (!p) {
       const ctx = this.ensure();
       if (!ctx) return Promise.resolve(null);
       const controller = new AbortController();
       let timer: ReturnType<typeof setTimeout>;
       // Aborting fetch alone cannot release a stuck decodeAudioData call.
+      // 기다리는 쪽은 저마다 짧은 기한을 둔다(fx 0.14초, 음성 0.45~3초). 여기서 3초 만에 포기하면 판을 펼치느라 바쁜
+      // 약한 기기에서 다 받은 소리까지 버리고 1분 동안 소리가 빠진다
       const timeout = new Promise<null>((resolve) => {
         timer = setTimeout(() => {
           resolve(null);
           controller.abort();
-        }, path.startsWith('bgm/') ? 15000 : 3000);
+        }, 20000);
       });
       const load = fetch(this.base + path, { signal: controller.signal })
         .then(async (r) => r.ok ? ctx.decodeAudioData(await r.arrayBuffer()) : null)
         .catch(() => null);
       p = Promise.race([load, timeout]).finally(() => clearTimeout(timer));
       this.bufs.set(path, p);
+      const voices = [...this.bufs.keys()].filter((key) => key.startsWith('voice/'));
+      for (const old of voices.slice(0, -KEEP_VOICES)) this.bufs.delete(old);
       // Avoid a retry storm on repeated sound effects, but recover after a transient failure.
       void p.then((buf) => {
-        if (!buf) setTimeout(() => this.bufs.delete(path), 60000);
+        if (!buf) setTimeout(() => this.bufs.delete(path), 8000);
       });
     }
     return p;
@@ -298,9 +319,9 @@ export class AudioMix {
     // The scene preloads its line. A cache miss may finish in the background,
     // but it must not leave a silent screen waiting on a slow connection.
     let deadline: ReturnType<typeof setTimeout> | undefined;
-    const buf = valid ? await Promise.race([loading, new Promise<null>(resolve => {
-      deadline = setTimeout(() => resolve(null), 450);
-    })]).finally(() => clearTimeout(deadline)) : await loading;
+    const buf = await Promise.race([loading, new Promise<null>(resolve => {
+      deadline = setTimeout(() => resolve(null), valid ? 450 : 3000);
+    })]).finally(() => clearTimeout(deadline));
     if (!ctx || !buf || !this.voiceGain || ctx.state !== 'running' || !this.voiceOn ||
         my !== this.vgen || (valid && !valid())) return;
     const src = ctx.createBufferSource();
@@ -375,6 +396,7 @@ export class AudioMix {
     if (!this.bgmOn || this.bgmSrc) return;
     const ctx = this.ensure();
     if (!ctx || ctx.state !== 'running') return;
+    if (await this.streamBgm(name)) return;
     const buf = await this.load(`bgm/${name}.mp3`);
     // 불러오는 사이 곡이 바뀌었으면 바뀐 곡으로 다시 시작
     if (this.want !== name) return void this.startBgm();
@@ -388,6 +410,35 @@ export class AudioMix {
     this.bgmName = name;
   }
 
+  private opening = '';
+  /** 열 초씩 풀어 가며 튼다(music-stream.ts). 이 방식으로 틀 수 없는 브라우저나 파일이면 false */
+  private async streamBgm(name: string): Promise<boolean> {
+    // 토막을 잘라 풀었을 때 표본까지 같은 소리가 나는 것은 크롬 계열에서만 확인했다
+    if (this.whole || !/Chrome\//.test(navigator.userAgent)) return false;
+    if (this.opening === name) return true;
+    this.opening = name;
+    try {
+      const res = await fetch(`${this.base}bgm/${name}.mp3`).catch(() => null);
+      const score = res?.ok ? readScore(new Uint8Array(await res.arrayBuffer())) : null;
+      if (!score) return !res?.ok; // 못 받았으면 조용히 넘어가고, 짜임새가 다르면 통째로 푼다
+      if (this.want !== name || !this.bgmOn || this.bgmSrc || !this.ctx || !this.bgmGain) {
+        this.opening = '';
+        if (this.want !== name && !this.bgmSrc) void this.startBgm();
+        return true;
+      }
+      const music = new MusicStream(this.ctx, this.bgmGain, score);
+      this.bgmSrc = music;
+      this.bgmName = name;
+      if (await music.play()) return true;
+      if (this.bgmSrc === music) this.stopBgm();
+      this.whole = true;
+      return false;
+    } finally {
+      if (this.opening === name) this.opening = '';
+    }
+  }
+  private whole = false;
+
   stopBgm(): void {
     try {
       this.bgmSrc?.stop();
@@ -399,6 +450,7 @@ export class AudioMix {
 
   /** 잠시 멈춤: 음성·음악을 그 자리에서 멈췄다가 이어서 */
   hold(on: boolean): void {
+    this.held = on;
     if (!this.ctx) return;
     void (on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
   }

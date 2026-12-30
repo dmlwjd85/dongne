@@ -3,6 +3,9 @@ import { FrameGovernor, devicePixels, startTier, tierOf, type Tier } from './liv
 
 export type GfxChoice = 'lite' | 'full';
 
+/** 램이 4GB 이하인 기기. 다시 만들 수 있는 그림은 들고 있지 않는다. 크롬만 알려 준다 */
+export const lowMemory = typeof navigator !== 'undefined' && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
+
 const KEY = 'gfx-mode';
 const listeners = new Set<(lite: boolean) => void>();
 let lite = true;
@@ -23,12 +26,17 @@ export function choiceOf(saved: string | null): GfxChoice {
 export function tabletScreen(android: boolean, shortSide: number, longSide: number, ratio: number, touch = false) {
   return (android && shortSide >= 600) || ((android || touch) && longSide * ratio >= 3200);
 }
+const render = typeof window === 'undefined' ? null : new URLSearchParams(location.search).get('render');
 export const tablet = typeof window !== 'undefined' && (() => {
-  const render = new URLSearchParams(location.search).get('render');
   if (render) return render === 'tablet';
   return tabletScreen(/Android/i.test(navigator.userAgent), Math.min(screen.width, screen.height),
     Math.max(screen.width, screen.height), devicePixelRatio || 1, navigator.maxTouchPoints > 0);
 })();
+/**
+ * 안드로이드 휴대폰. 태블릿처럼 판을 한 장으로 구워 그린다 (living/tablet.js). 다가갈 때마다 판을 새 크기로 다시 그리지 않아
+ * 램 4GB 기기에서도 멈칫하지 않는다. 연출의 가짓수와 '가볍게'로 시작하는 것은 그대로다. ?render=dom 이면 예전 방식으로 그린다.
+ */
+export const phone = typeof window !== 'undefined' && !tablet && !render && /Android/i.test(navigator.userAgent);
 export const gfxChoice = (): GfxChoice => {
   const saved = read();
   return tablet && saved === null ? 'full' : choiceOf(saved);
@@ -68,11 +76,11 @@ export function cycleGfx(): GfxChoice {
 
 /**
  * 덜 그리기 단계 (frame-governor.ts). 약한 칩에 4K 화면처럼 화소가 많은 기기에서,
- * 움직이는 동안 장면을 건너뛰면 게임이 스스로 한 단계씩 덜 그린다. 태블릿 그리기에서만 쓴다.
+ * 움직이는 동안 장면을 건너뛰면 게임이 스스로 한 단계 덜 그린다. 연출은 그대로다. 태블릿 그리기에서만 쓴다.
  * - 내려간 단계는 기기에 저장한다. '화면 연출' 단추를 누르면 저장을 지우고 처음 단계부터 다시 잰다.
- * - 주소 끝 ?tier=0|1|2 는 그 단계로 고정한다(기기에서 비교해 볼 때). 저장하지 않는다.
+ * - 주소 끝 ?tier=0|1 은 그 단계로 고정한다(기기에서 비교해 볼 때). 저장하지 않는다.
  */
-const TIER_KEY = 'gfx-tier';
+const TIER_KEY = 'gfx-tier-2'; // 예전 단계(gfx-tier)는 연출까지 빼던 것이라 이어 쓰지 않는다
 const tierListeners = new Set<(tier: Tier) => void>();
 const forcedTier = typeof window === 'undefined' ? null : tierOf(new URLSearchParams(location.search).get('tier'));
 const screenPixels = () => devicePixels(screen.width, screen.height, devicePixelRatio || 1);
@@ -94,14 +102,14 @@ function announceTier() {
   for (const fn of tierListeners) fn(governor.tier);
 }
 function resetTier() {
-  if (!tablet || forcedTier !== null) return;
+  if (!(tablet || phone) || forcedTier !== null) return;
   try {
     localStorage.removeItem(TIER_KEY);
   } catch {
     /* 저장소를 못 써도 이번 화면은 되돌린다 */
   }
   const before = governor.tier;
-  governor.reset(startTier(tablet, screenPixels(), null));
+  governor.reset(startTier(tablet || phone, screenPixels(), null));
   if (governor.tier !== before) announceTier();
 }
 function probeTick(now: number) {
@@ -127,7 +135,7 @@ function probeTick(now: number) {
  */
 export function motion(): () => void {
   moving += 1;
-  if (tablet && forcedTier === null && !probe && typeof requestAnimationFrame === 'function') {
+  if ((tablet || phone) && forcedTier === null && !probe && typeof requestAnimationFrame === 'function') {
     lastTick = 0;
     probe = requestAnimationFrame(probeTick);
   }
@@ -141,8 +149,8 @@ export function motion(): () => void {
 
 /**
  * 화질: 고화질(sharp) / 빠른 반응(fast).
- * - 고화질: 지금까지의 그리기 그대로. 판 그림을 기기 화소 그대로 쌓아 그린다.
- * - 빠른 반응: 이동 중에는 1280px 합성판 하나만 옮기고 정지하면 원본으로 돌아간다.
+ * - 고화질: 판을 화면 화소 그대로 한 장으로 굽는다. 지도와 책상은 또렷한 그림을 따로 받는다.
+ * - 빠른 반응: 판 한 장을 2048×2048 넓이까지만 굽고, 지도와 책상도 작은 그림을 쓴다.
  * 그리는 방식이 처음 불러올 때 정해지므로, 바꾸면 화면을 다시 불러온다.
  * 주소 끝 ?res=fast 또는 ?res=sharp 가 저장된 값보다 먼저다(기기에서 비교해 볼 때).
  */
@@ -184,9 +192,10 @@ export function switchRes() {
 export function initGfx() {
   if (started) return;
   started = true;
-  document.documentElement.classList.toggle('tablet', tablet || fastRes);
+  document.documentElement.classList.toggle('tablet', tablet || phone || fastRes);
+  document.documentElement.classList.toggle('phone', phone);
   document.documentElement.classList.toggle('fast-res', fastRes);
-  governor.reset(forcedTier ?? startTier(tablet, screenPixels(), read(TIER_KEY)));
+  governor.reset(forcedTier ?? startTier(tablet || phone, screenPixels(), read(TIER_KEY)));
   announceTier();
   apply(gfxChoice() !== 'full');
 }

@@ -175,6 +175,7 @@ node scripts/gpu-loss-check.mjs http://localhost:4181/dongne/ seoul
 - 계속 두고 쓰는 캔버스는 [canvas-care.ts](src/living/canvas-care.ts)의 `watchLoss`로 지켜보고, 돌아오면 `<img>` 원본에서 다시 그린다. 한 번 그려 두는 작은 그림은 `willReadFrequently: true`로 일반 메모리에 둔다.
 - 잠깐 쓰는 캔버스는 `remove()` 대신 `drop()`으로 치운다. 그냥 떼어 내면 메모리가 한참 남는다.
 - 큰 그림에 색을 입힌 사본을 쌓아 두지 않는다. 다가갈 때는 `tint`로 그리면서 입힌다.
+- 램이 4GB 이하인 기기(`gfx.ts`의 `lowMemory`)에서는 지도를 칠하는 일꾼을 쉬는 동안 내보내고, 풀어 둔 칸 그림도 적게 둔다. 새로 붙이는 큰 그림도 이 값을 보고 줄인다.
 - 고친 뒤에는 `gpu-loss-check.mjs`를 돌린다. 그래픽 장치를 일부러 끊어 보고 화면이 그대로인지 본다. 실제 기기에서는 주소에 `?fps=1`을 붙이면 끊긴 횟수가 보인다.
 
 ### 대전편의 시점 맞추기

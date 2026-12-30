@@ -23,9 +23,9 @@
 .mo-pips i.on{background:#e0aa2c;border-color:#a87a18}
 .mo-seal{position:absolute;right:1.1em;bottom:3.3em;width:5em;height:auto;rotate:0deg;transform:rotate(-8deg);opacity:.93}
 .mo-mark{position:absolute;right:1em;bottom:3.3em;padding:.2em .6em;font-size:1.25em;color:#b3261e;background:#f8eed8;border:.14em solid;outline:.06em solid;outline-offset:-.3em;border-radius:.12em;transform:rotate(-8deg);box-shadow:0 .3em .7em rgb(0 0 0/.28)}
-.mo-say{position:absolute;left:50%;bottom:max(6px,calc(50cqh - 12em - 3.4em));translate:-50% 0;display:flex;align-items:center;gap:.6em;font-size:min(30px,2.2cqw,3.5cqh);padding:.35em 1.1em .35em .4em;border-radius:3em;color:#fff;background:#10273c;border:.1em solid var(--c);white-space:nowrap}
-.mo-say img{width:2em;height:2em;border-radius:50%;object-fit:cover;object-position:50% 0;background:#f8eed8}
-.mo-say p{margin:0;font-size:.92em;font-weight:700}
+.mo-say{position:absolute;left:50%;bottom:max(6px,calc(50cqh - 12em - 3.4em));translate:-50% 0;display:flex;align-items:center;gap:.6em;font-size:min(30px,2.2cqw,3.5cqh);padding:.35em 1.1em .35em .4em;border-radius:3em;color:#fff;background:#10273c;border:.1em solid var(--c);box-sizing:border-box;width:max-content;max-width:calc(100% - 16px)}
+.mo-say img{flex:none;width:2em;height:2em;border-radius:50%;object-fit:cover;object-position:50% 0;background:#f8eed8}
+.mo-say p{margin:0;font-size:.92em;line-height:1.35;font-weight:700;word-break:keep-all;text-wrap:balance}
 .mo-say b{margin-right:.5em;color:var(--gold-hi)}
 
 /* 랜드마크 완성 무대 */
@@ -66,7 +66,7 @@
   .mo-text p{margin-top:.6em;line-height:1.52}
   .mo-seal{right:.8em;top:11em;bottom:auto}
   .mo-mark{right:.7em;top:.7em;bottom:auto}
-  .mo-say{bottom:max(6px,calc(50cqh - 16.8em - 3.4em));font-size:min(30px,4.35cqw,2.55cqh)}
+  .mo-say{top:min(50cqh + 17.4em,100cqh - 3.7em);bottom:auto;font-size:min(30px,4.35cqw,2.55cqh)} /* 긴 말은 두 줄 */
   .mo-say p{font-size:.86em}
   .moment.grand .mo-hero{top:39%;height:min(73cqh,100cqw)}
   .mo-host,.mo-title{font-size:min(30px,4.3cqw)}

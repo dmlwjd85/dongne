@@ -4,7 +4,7 @@
 import { adsRemoved, openStore, playBuild } from './play-store';
 import { adsSupported, watchRewardedAd } from './rewarded-ads';
 import { bichumLinked, checkGate, classModeOn, makeGate, setClassMode } from './class-mode';
-import { breakDue, gateNeeded, grantExtra, loadFreq, noteBreakShown, noteFinished, saveFreq } from './ad-frequency';
+import { countInterstitialGame, gateNeeded, grantExtra, loadFreq, noteBreakShown, noteFinished, saveFreq } from './ad-frequency';
 
 export type PlayContext = {
   room: boolean; // 온라인 방(교실 TV 방 포함)
@@ -27,7 +27,6 @@ const bridge = (): Port | undefined => {
   }
 };
 
-let sessionFinished = 0; // 이번 실행에서 끝난 혼자 하기·시티투어 판 수
 let interstitialReady = false;
 let listening = false;
 let waiting: ((shown: boolean) => void) | null = null;
@@ -118,10 +117,10 @@ export function cancelBreakIfLeftResult() {
 /** 혼자 하기·시티투어 결과 화면이 뜬 뒤 부른다 */
 export function onSoloFinished(ctx: PlayContext, now = Date.now()) {
   if (adsBlocked(ctx)) return;
-  sessionFinished += 1;
   const state = noteFinished(loadFreq(now), now);
   saveFreq(state);
-  if (!breakDue(state, sessionFinished, now)) {
+  cancelPendingBreak();
+  if (!countInterstitialGame()) {
     preloadInterstitial();
     return;
   }
@@ -131,8 +130,6 @@ export function onSoloFinished(ctx: PlayContext, now = Date.now()) {
     pendingBreak = null;
     const win = document.getElementById('win');
     if (adsBlocked(ctx) || breakShowing || !win || win.hidden || document.querySelector('dialog[open]')) return;
-    const later = Date.now();
-    if (!breakDue(loadFreq(later), sessionFinished, later)) return;
     void showInterstitial().then((shown) => {
       if (shown) saveFreq(noteBreakShown(loadFreq(), Date.now()));
       preloadInterstitial();

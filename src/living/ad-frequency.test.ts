@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  BREAK_GAP_MS,
   FREQ_KEY,
-  breakDue,
   emptyState,
   gateNeeded,
   grantExtra,
@@ -35,35 +33,11 @@ beforeEach(() => {
 describe('전면 광고 빈도', () => {
   const ready = () => ({ ...emptyState(T0), sinceBreak: 3 });
 
-  it('실행 직후 첫 판(첫 실행 포함)은 띄우지 않는다', () => {
-    expect(breakDue(ready(), 1, T0)).toBe(false);
-    expect(breakDue(ready(), 0, T0)).toBe(false);
-    expect(breakDue(ready(), 2, T0)).toBe(true);
-  });
-
-  it('최소 3판에 1회', () => {
-    let s = emptyState(T0);
-    s = noteFinished(s, T0);
-    s = noteFinished(s, T0);
-    expect(breakDue(s, 5, T0)).toBe(false);
-    s = noteFinished(s, T0);
-    expect(breakDue(s, 5, T0)).toBe(true);
-    s = noteBreakShown(s, T0);
+  it('기존 하루 기록은 마지막 광고 표시도 그대로 기록한다', () => {
+    const s = noteBreakShown(noteFinished(ready(), T0), T0);
     expect(s.sinceBreak).toBe(0);
-    expect(breakDue(s, 6, T0 + BREAK_GAP_MS)).toBe(false);
-  });
-
-  it('4분 간격을 지킨다', () => {
-    const s = noteBreakShown({ ...ready(), sinceBreak: 3 }, T0);
-    const later = { ...s, sinceBreak: 3 };
-    expect(breakDue(later, 5, T0 + BREAK_GAP_MS - 1)).toBe(false);
-    expect(breakDue(later, 5, T0 + BREAK_GAP_MS)).toBe(true);
-  });
-
-  it('하루 최대 6회', () => {
-    const s = { ...ready(), breaks: 6, lastBreakAt: T0 - BREAK_GAP_MS };
-    expect(breakDue(s, 5, T0)).toBe(false);
-    expect(breakDue({ ...s, breaks: 5 }, 5, T0)).toBe(true);
+    expect(s.breaks).toBe(1);
+    expect(s.finished).toBe(1);
   });
 
   it('날짜가 바뀌면 하루 단위 값만 0으로 돌린다', () => {

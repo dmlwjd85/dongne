@@ -2196,7 +2196,7 @@ function lotAt(tile) {
   return { x: box.x + x + cx * sx, y: box.y + y + cy * sy };
 }
 /** 명소를 사거나 키운 뒤: 그림엽서. 랜드마크가 되면 명소만 남은 무대 (moment.ts) */
-async function landmarkMoment(prev, next, plan, { art, line, said, salary }) {
+async function landmarkMoment(prev, next, plan, { art, earlier, line, said, salary }) {
   const t = pack.tiles[plan.tile], p = next.players[plan.seat], my = gen;
   const deal = plan.how !== 'build', grand = plan.level === R.TOP_LEVEL && !deal;
   const { spots, spotsNeed } = E.winProgress(next, plan.seat);
@@ -2213,11 +2213,13 @@ async function landmarkMoment(prev, next, plan, { art, line, said, salary }) {
   caption('');
   const wake = calmBoard();
   const moment = openMoment(stage, grand ? landmarkStage(info) : landmarkCard(info), {
-    grand, art, from: lotAt(plan.tile), color: colorOf(plan.seat), still: reduceMotion(), ms: live ? undefined : D,
+    grand, art, earlier: earlier.every(img => img.decoded) ? earlier : [], from: lotAt(plan.tile), color: colorOf(plan.seat), still: reduceMotion(), ms: live ? undefined : D,
     label: `${t.name}, ${stageName}. ${info.who}`,
   });
   if (moment.pressed) cues.fx(moment.seal, 'stamp', deal ? 1 : 1.12, .85, { run: moment.pressed, at: live ? 500 : D(500) });
-  if (grand) cues.fx(moment.el, 'landmark', 1.12, .9);
+  const { grown } = moment, top = grown.at(-1);
+  grown.slice(0, -1).forEach((step, i) => cues.fx(moment.el, 'build', 1.08 + .14 * i, .7, step));
+  if (grand) cues.fx(moment.el, 'landmark', 1.12, .9, top);
   const hold = MOMENT_MS[deal ? 'buy' : grand ? 'grand' : 'grow'];
   await Promise.race([live ? sleep(hold) : holdWith(D(hold), said), moment.skipped.then(untilResumed)]);
   wake();
@@ -2611,6 +2613,13 @@ async function playEventsRun(prev, next, myGen) {
       const line = site ? landmarkLine(next, plan) : voiceOfPurchase(next, plan);
       const art = site && new Image();
       if (art) { art.src = slot.path(plan.level); art.ready = art.decode().catch(() => {}); }
+      // 랜드마크 무대는 처음 모습부터 자라난다. 짓는 동안 미리 풀어 두고, 늦으면 기다리지 않고 완성된 모습만 보인다
+      const earlier = site && plan.how === 'build' && plan.level === R.TOP_LEVEL && !reduceMotion() ? [0, 1, 2].map(level => {
+        const img = new Image();
+        img.src = slot.path(level);
+        img.decode().then(() => { img.decoded = true; }, () => {});
+        return img;
+      }) : [];
       if(slot)slot.preload=city.node(plan.tile,plan.level,artOf(plan.tile).x,artOf(plan.tile).y);
       slot?.preload.decode().catch(()=>{});
       await zoomTo(plan.tile, true);
@@ -2656,7 +2665,7 @@ async function playEventsRun(prev, next, myGen) {
       if(site){
         await Promise.race([art.ready, sleep(900)]);
         if(myGen!==gen)return;
-        await landmarkMoment(prev, next, plan, { art, line, said, salary: !!salary });
+        await landmarkMoment(prev, next, plan, { art, earlier, line, said, salary: !!salary });
         await raised;
       } else if(playing()){
         const rest=purchaseRest(total,performance.now()-visibleAt,!!salary);

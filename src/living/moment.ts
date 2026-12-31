@@ -23,6 +23,8 @@ interface MomentOptions {
   from?: { x: number; y: number };
   /** 미리 풀어 둔 그림 */
   art?: HTMLImageElement;
+  /** 무대에서만: 이 명소의 앞 세 단계 그림(미리 풀어 둔 것). 있으면 처음 모습부터 자라난다 */
+  earlier?: HTMLImageElement[];
 }
 
 /** 판 하나 동안 자리마다 명소 앞에서 몇 번 말했나. 같은 대사를 살 때마다 되풀이하지 않는다 */
@@ -57,23 +59,29 @@ export function landmarkCard({art,name,stage,who,story,level,toll,deal,mark='',s
     ${deal ? '<img class="mo-seal" src="img/stamp.webp" alt="계약 완료">' : `<b class="mo-mark">${esc(mark)}</b>`}
   </div>${line(say)}`;
 }
+/**
+ * 무대에서 명소가 처음 모습부터 자라나는 때(ms): 이름난 명소, 대표 명소, 랜드마크.
+ * 그림은 이미 있는 네 단계 그림이다. 전국 1,033곳 모두 크기와 밑단 자리가 같아서 그대로 겹치면 위로 자란다.
+ */
+export const GROW_STEPS = [520,860,1220] as const;
+
 /** 랜드마크 완성. 명소와 이름만 남기고 셈은 맨 끝에 작게 둔다 */
 export function landmarkStage({art,hero,name,region='',stage,who,story,toll}: MomentInfo): string {
   return `<div class="mo-back"></div>
-    <img class="mo-hero" src="${art}" alt="${esc(name)}, ${esc(stage)}">
+    <div class="mo-hero"><img src="${art}" alt="${esc(name)}, ${esc(stage)}"></div>
     ${hero ? `<img class="mo-host" src="${hero}" alt="">` : ''}
     <div class="mo-title"><small>${esc(region)} · ${esc(name)}</small><strong>${esc(stage)}</strong><p>${esc(story)}</p><em>${esc(who)} · 통행료 ${toll}</em></div>`;
 }
 
 /** 판 위에 올린다. 화면을 누르면 skipped가 풀린다 */
-export function openMoment(host: Element,html: string,{grand=false,label='',color='',still=false,ms=t=>t,from,art}: MomentOptions={}) {
+export function openMoment(host: Element,html: string,{grand=false,label='',color='',still=false,ms=t=>t,from,art,earlier=[]}: MomentOptions={}) {
   const el=document.createElement('div');
   el.className='moment'+(grand?' grand':'');
   el.setAttribute('role','status');
   el.setAttribute('aria-label',label);
   el.style.setProperty('--c',color);
   el.innerHTML=html;
-  const shown=el.querySelector<HTMLImageElement>('.mo-hero,.mo-art img')!;
+  const shown=el.querySelector<HTMLImageElement>('.mo-hero img,.mo-art img')!;
   if(art?.naturalWidth){art.className=shown.className;art.alt=shown.alt;shown.replaceWith(art)}
   let skip=()=>{};
   const skipped=new Promise<void>(resolve=>{skip=resolve});
@@ -87,6 +95,11 @@ export function openMoment(host: Element,html: string,{grand=false,label='',colo
   };
   const story=el.querySelector<HTMLElement>('.mo-title p'); // 이야기가 두 줄이면 명소를 조금 올려 자리를 낸다
   if(story && story.offsetHeight>2.2*parseFloat(getComputedStyle(story).fontSize))el.classList.add('long');
+  const stages=grand && !still && earlier.length===GROW_STEPS.length ? [...earlier,el.querySelector<HTMLImageElement>('.mo-hero img')!] : [];
+  if(stages.length){
+    earlier.forEach(img=>{img.alt=''});
+    el.querySelector('.mo-hero')!.prepend(...earlier);
+  }
   const box=el.getBoundingClientRect();
   const away=from && !still ? `translate(${(from.x-box.x-box.width/2).toFixed(0)}px,${(from.y-box.y-box.height/2).toFixed(0)}px) ` : '';
   if(grand){
@@ -94,10 +107,29 @@ export function openMoment(host: Element,html: string,{grand=false,label='',colo
     play('.mo-hero',[{opacity:0,transform:away+'scale(.3)'},{opacity:1,offset:.25},{transform:'scale(1.07)',offset:.72},{transform:'none'}],620);
     play('.mo-host',[{opacity:0,transform:'translateY(40%)'},{opacity:1,transform:'none'}],340,{delay:ms(380)});
     play('.mo-title',[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],380,{delay:ms(430)});
+    if(stages.length)play('.mo-title strong',[{opacity:0,transform:'scale(1.3)'},{opacity:1,transform:'none'}],260,{delay:ms(GROW_STEPS[2]+180)});
   }else{
     play('.mo-card',[{opacity:0,transform:away+'scale(.34)'},{opacity:1,offset:.4},{transform:'none'}],360);
     play('.mo-say',[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],240,{delay:ms(260)});
   }
+  // 새 모습이 밑단부터 차올라 앞 모습을 덮고, 다 덮으면 앞 모습은 바로 치운다.
+  // 창틀(.mo-rise)은 올라오고 그 안의 그림은 같은 만큼 내려와 제자리에 있다. 움직이는 것은 위치와 크기뿐이라 다시 그리지 않는다
+  const grown=stages.slice(1).map((img,i)=>{
+    const top=i===GROW_STEPS.length-1, timing={duration:ms(top?380:250),delay:ms(GROW_STEPS[i]),fill:'backwards',easing:'cubic-bezier(.4,.1,.5,1)'} as const;
+    const rise=document.createElement('div');
+    rise.className='mo-rise';
+    img.replaceWith(rise);
+    rise.append(img,document.createElement('i'));
+    const run=rise.animate([{transform:'translateY(100%)'},{transform:'none'}],timing);
+    img.animate([{transform:'translateY(-100%)'},{transform:'none'}],timing);
+    rise.lastElementChild!.animate([{opacity:0},{opacity:1,offset:.04},{opacity:1,offset:.7},{opacity:0}],{...timing,fill:'both'});
+    run.finished.then(()=>{(i ? stages[i].parentElement! : stages[i]).remove()},()=>{});
+    el.querySelector('.mo-hero')!.animate(top
+      ? [{scale:'1'},{scale:'1.04 .94',offset:.14},{scale:'.98 1.06',offset:.5},{scale:'1.01 .99',offset:.78},{scale:'1'}]
+      : [{scale:'1'},{scale:'1.025 .965',offset:.22},{scale:'.99 1.025',offset:.65},{scale:'1'}],
+      {duration:ms(top?560:300),delay:timing.delay,easing:'ease-out'});
+    return {run,at:timing.delay};
+  });
   const seal=el.querySelector('.mo-seal,.mo-mark');
   const pressed=seal && !still && seal.animate([
     {opacity:0,transform:'rotate(-14deg) translateY(-90%) scale(2)'},
@@ -106,6 +138,8 @@ export function openMoment(host: Element,html: string,{grand=false,label='',colo
   ],{duration:ms(230),delay:ms(330),fill:'backwards',easing:'cubic-bezier(.6,0,.9,.6)'});
   return {
     el, skipped, seal, pressed,
+    /** 자라나는 순간들. 효과음을 맞출 때 쓴다 */
+    grown,
     async close(){
       el.style.pointerEvents='none';
       await Promise.race([

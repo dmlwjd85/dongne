@@ -88,6 +88,8 @@ export function openMoment(host: Element,html: string,{grand=false,label='',colo
   // 올라오는 동안 눌린 손가락에 넘어가지 않게, 다 올라온 뒤부터 받는다
   const ready=performance.now()+ms(320);
   el.addEventListener('click',()=>{if(performance.now()>=ready)skip()});
+  // 휴대폰에서는 화면 전체를 덮는데(position:fixed), 판이 흔들리는 동안에는 판 안에 갇혔다가 튄다. 남은 흔들림을 먼저 거둔다
+  host.getAnimations().forEach(a=>{if((a.effect as KeyframeEffect | null)?.getKeyframes().some(k=>'transform' in k))a.cancel()});
   host.append(el);
   const play=(q: string,frames: Keyframe[],duration: number,rest: KeyframeAnimationOptions={})=>{
     const node=el.querySelector(q);

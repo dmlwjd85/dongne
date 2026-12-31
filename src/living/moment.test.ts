@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { landmarkCard, landmarkStage, nth, onceEach, storyFor } from './moment';
+import { GROW_STEPS, landmarkCard, landmarkStage, nth, onceEach, storyFor } from './moment';
 import { GROWN_MS, MOMENT_MS } from './turn-pace';
 import { readFileSync } from 'node:fs';
 
@@ -41,6 +41,10 @@ describe('명소의 순간', () => {
     expect(MOMENT_MS.buy).toBeLessThan(4900);
     expect(MOMENT_MS.grand).toBeGreaterThan(MOMENT_MS.grow);
     expect(GROWN_MS).toBeGreaterThan(1858); // 새 모습이 내려앉은 뒤 (construction.js)
+  });
+  it('무대에서 다 자란 뒤에도 랜드마크를 볼 시간이 1.5초 넘게 남는다', () => {
+    expect([...GROW_STEPS].sort((a, b) => a - b)).toEqual([...GROW_STEPS]);
+    expect(MOMENT_MS.grand - (GROW_STEPS[2] + 560)).toBeGreaterThan(1500);
   });
   it('app.js의 다른 함수와 이름이 겹치지 않는다 (겹치면 묶을 때 오류 없이 다른 함수가 불린다)', () => {
     const app = readFileSync('src/living/app.js', 'utf8');

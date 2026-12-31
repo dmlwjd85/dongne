@@ -2221,7 +2221,14 @@ async function landmarkMoment(prev, next, plan, { art, earlier, line, said, sala
   grown.slice(0, -1).forEach((step, i) => cues.fx(moment.el, 'build', 1.08 + .14 * i, .7, step));
   if (grand) cues.fx(moment.el, 'landmark', 1.12, .9, top);
   const hold = MOMENT_MS[deal ? 'buy' : grand ? 'grand' : 'grow'];
-  await Promise.race([live ? sleep(hold) : holdWith(D(hold), said), moment.skipped.then(untilResumed)]);
+  // 잠시 멈춤이면 화면의 움직임과 함께 이 시계도 선다. 풀면 못 본 만큼 마저 보여 준다
+  const total = live ? hold : D(hold), watch = moment.el.animate([{ outlineWidth: 0 }, { outlineWidth: 0 }], total);
+  const seen = async () => {
+    await (live ? sleep(hold) : holdWith(total, said));
+    const left = total - Number(watch.currentTime ?? total);
+    if (watch.playState === 'running' && left > 100) await sleep(left);
+  };
+  await Promise.race([seen(), moment.skipped.then(untilResumed)]);
   wake();
   if (my === gen) await moment.close();
   else moment.el.remove();

@@ -33,7 +33,7 @@
 .mo-host,.mo-title{font-size:min(30px,2.2cqw,3.4cqh)}
 .mo-back{position:absolute;inset:0;background:
   linear-gradient(0deg,#060e1c 0,rgb(6 14 28/.88) 24%,rgb(6 14 28/0) 46%),
-  radial-gradient(circle at 50% 40%,rgb(255 220 130/.6) 0,rgb(120 92 52/.62) 22%,rgb(24 30 44/.76) 46%,rgb(6 14 28/.9) 78%)}
+  radial-gradient(circle at 50% 40%,#a48a55 0,#57482f 22%,#1a2130 46%,#08101f 78%) #08101f} /* 불투명해야 가려진 판을 장면마다 다시 섞지 않는다 */
 .mo-back::before{content:'';position:absolute;inset:0;
   background:repeating-conic-gradient(from 5deg at 50% 40%,rgb(255 220 124/.5) 0 4deg,transparent 6deg 20deg);
   -webkit-mask:radial-gradient(circle at 50% 40%,#000 14%,transparent 64%);mask:radial-gradient(circle at 50% 40%,#000 14%,transparent 64%)}

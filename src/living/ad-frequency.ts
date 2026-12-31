@@ -3,9 +3,8 @@
 import { dayKey } from './class-mode';
 
 export const FREQ_KEY = 'dongne.ads.freq.v1';
-export const BREAK_EVERY = 3; // 최소 3판에 1회
-export const BREAK_GAP_MS = 4 * 60 * 1000; // 4분 간격
-export const BREAK_DAILY_MAX = 6; // 하루 최대 6회
+export const INTERSTITIAL_COUNT_KEY = 'dongne.ads.interstitial-count.v1';
+export const BREAK_EVERY = 2; // 광고가 나올 수 있는 판 두 판마다 1회
 export const FREE_PER_DAY = 3; // 하루 무료 3판
 
 export type FreqState = {
@@ -71,14 +70,27 @@ export function noteFinished(state: FreqState, now: number): FreqState {
   return { ...s, finished: s.finished + 1, sinceBreak: s.sinceBreak + 1 };
 }
 
-/** 전면 광고를 띄워도 되는 빈도인지. sessionFinished 는 이번 실행에서 끝난 판 수(방금 끝난 판 포함) */
-export function breakDue(state: FreqState, sessionFinished: number, now: number): boolean {
-  const s = normalize(state, now);
-  if (sessionFinished <= 1) return false; // 실행 직후 첫 판(첫 실행 포함)은 제외
-  if (s.sinceBreak < BREAK_EVERY) return false;
-  if (s.breaks >= BREAK_DAILY_MAX) return false;
-  if (s.lastBreakAt && now - s.lastBreakAt < BREAK_GAP_MS) return false;
-  return true;
+// 전면 광고용 누적 판수. 하루 무료 판수와 별개인 새 키에 저장한다.
+let interstitialMemoryCount = 0;
+let interstitialMemoryOnly = false;
+
+export function countInterstitialGame(): boolean {
+  let previous = interstitialMemoryCount;
+  try {
+    const target = storage();
+    if (target && !interstitialMemoryOnly) {
+      const raw = target.getItem(INTERSTITIAL_COUNT_KEY);
+      previous = raw && /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : 0;
+    }
+    interstitialMemoryCount = previous + 1;
+    if (target && !interstitialMemoryOnly) target.setItem(INTERSTITIAL_COUNT_KEY, String(interstitialMemoryCount));
+    else interstitialMemoryOnly = true;
+  } catch {
+    // 저장하지 못해도 게임은 계속한다.
+    if (interstitialMemoryCount === previous) interstitialMemoryCount = previous + 1;
+    interstitialMemoryOnly = true;
+  }
+  return interstitialMemoryCount % BREAK_EVERY === 0;
 }
 
 /** 전면 광고를 실제로 보여 준 뒤 */

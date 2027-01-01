@@ -13,7 +13,8 @@ import {newSeed} from '../engine/rng';
 import {setupScorebook, summary, standings, ultStatus, ultBlock, ultDescription, heojunPreview, fundPreview} from './scorebook.js';
 import {playBuild} from './play-store';
 import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
-import {beforeNewGame,onSoloFinished} from './ad-breaks';
+import {beforeNewGame,clearInterstitialDue,onSoloFinished} from './ad-breaks';
+import {noteReviewFinished} from './review-flow';
 import {bonusOf,claimFinish,finishRanks,roomReceipt,isOpen,stateOf,wallet} from './points';
 import {PLACES} from './places';
 import {collect} from './collection';
@@ -3660,9 +3661,12 @@ function showWin(s) {
   if ($('winCheer')) $('winCheer').onclick = () => { void offerCheer(); };
   actSet('<p class="muted">판이 끝났어요.</p>');
   if (!room && !tut && !seededGame && mode === 'direct' && humans.size === 1) onSoloFinished({ room: false, solo: true });
+  // 평점 요청용: 혼자 하기와 온라인 방을 끝까지 마친 판만 센다(튜토리얼·검수 판·시티투어 제외, 시티투어는 tour-view 에서 센다)
+  if (!tut && !seededGame && (room || (mode === 'direct' && humans.size === 1))) noteReviewFinished();
   window.__dn.finished = true;
 }
 function reset(seed,watch=false,restored=null) {
+  clearInterstitialDue();
   savedClock = null;
   seededGame = seed != null || mode === 'tutorial';
   gameId = `${Date.now().toString(36)}-${newSeed().toString(36)}`;
@@ -3749,6 +3753,7 @@ function leaveRoom() {
 }
 function wakeRoom() { if (roomWake) { const w = roomWake; roomWake = null; w(); } }
 function startRoom(r) {
+  clearInterstitialDue();
   stopMonitor?.();
   wakeRoom();
   if (humanResolve) finishChoice(null);

@@ -3,6 +3,7 @@ import {won} from '../engine/engine';
 import {esc} from '../ui/text';
 import {adsOffered,offerBonusStory,offerCheer} from './rewarded-ads';
 import {onSoloFinished} from './ad-breaks';
+import {noteReviewFinished} from './review-flow';
 import './tour.css';
 
 const $=id=>document.getElementById(id);
@@ -152,6 +153,7 @@ export function createTour({pack,region,promo,model,portrait,actSet,setHtml,say,
       <details><summary>여행 일기${recap}</summary>${diary()}</details>`}</div>`;
     win.hidden=false;
     if(!promo)onSoloFinished({ room: false, solo: true });
+    if(!promo)noteReviewFinished();
     if(promo){
       await sleep(fast()?1200:6500);
       if(!disposed)replay();

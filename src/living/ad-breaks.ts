@@ -32,6 +32,7 @@ let listening = false;
 let waiting: ((shown: boolean) => void) | null = null;
 let breakShowing = false;
 let pendingBreak: ReturnType<typeof setTimeout> | null = null;
+let interstitialDue = false; // 방금 끝난 판 뒤에 전면 광고가 나올 차례인지(평점 요청을 미루는 데 쓴다)
 
 /** 이 판이 광고를 끌 상황인지 (구매 기록은 매번 새로 읽는다) */
 export function adsBlocked(ctx: PlayContext): boolean {
@@ -110,17 +111,29 @@ function cancelPendingBreak() {
 }
 
 /** 처음 화면으로 나가면 예약된 전면 광고를 취소한다 */
+/** 방금 끝난 혼자 하기·시티투어 판 뒤에 전면 광고가 나올 차례인지 */
+export function interstitialDueAfterFinish(): boolean {
+  return interstitialDue;
+}
+
+/** 새 판이 시작되면 지난 판의 전면 광고 차례 표시를 지운다 */
+export function clearInterstitialDue(): void {
+  interstitialDue = false;
+}
+
+
 export function cancelBreakIfLeftResult() {
   cancelPendingBreak();
 }
 
 /** 혼자 하기·시티투어 결과 화면이 뜬 뒤 부른다 */
 export function onSoloFinished(ctx: PlayContext, now = Date.now()) {
-  if (adsBlocked(ctx)) return;
+  if (adsBlocked(ctx)) { interstitialDue = false; return; }
   const state = noteFinished(loadFreq(now), now);
   saveFreq(state);
   cancelPendingBreak();
-  if (!countInterstitialGame()) {
+  interstitialDue = countInterstitialGame();
+  if (!interstitialDue) {
     preloadInterstitial();
     return;
   }

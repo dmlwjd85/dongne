@@ -21,6 +21,7 @@ public final class MainActivity extends Activity {
     private CityBilling billing;
     private RewardedAds ads;
     private InterstitialAds interstitial;
+    private ReviewPrompt review;
     private boolean fullscreen;
 
     private void applyFullscreen() {
@@ -86,6 +87,7 @@ public final class MainActivity extends Activity {
             billing = new CityBilling(this);
             ads = new RewardedAds(this);
             interstitial = new InterstitialAds(this);
+            review = new ReviewPrompt(this);
             interstitial.setAdsRemoved(billing.adsRemoved());
             interstitial.start();
             billing.setOnOwnedChanged(() -> {
@@ -103,6 +105,12 @@ public final class MainActivity extends Activity {
                         if (interstitial == null || !interstitial.handle(message.getData(),reply))
                             ads.handle(message.getData(),reply);
                 });
+            // 인앱 평점 요청. 광고 브리지와 같은 방식으로 번들 페이지에서만 받는다.
+            WebViewCompat.addWebMessageListener(game,"DongneReview",Collections.singleton(ORIGIN),
+                (view,message,origin,main,reply) -> {
+                    if(main && ORIGIN.equals(origin.toString()) && message.getType()==0 && review!=null)
+                        review.handle(message.getData(),reply);
+                });
         }
         game.loadUrl(PAGE);
     }
@@ -118,6 +126,7 @@ public final class MainActivity extends Activity {
         if(billing!=null)billing.close();
         if(ads!=null)ads.close();
         if(interstitial!=null)interstitial.close();
+        if(review!=null)review.close();
         game.destroy();
         super.onDestroy();
     }
